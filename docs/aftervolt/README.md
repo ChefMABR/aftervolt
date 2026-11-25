@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (M4.1 fuel-line diagnostics)
+
+Start with `AGENTS.md`. New rules-side file `frontier/diagnostics.js` (loaded last, after `save.js`): `colony.fuelLineStages()` returns the pit, fuel belt, splitter, generator buffer and furnace buffer, each with a state and a one-line reason, and `FuelLineLedger` counts charcoal loaded, delivered to the generator and diverted to the furnace per colony day. The page shows both in a "Fuel line" strip under the HUD; `world.js` feeds the ledger through `ColonyFrameClock.onStep`. Nothing here changes ticks or saves; the ledger lives outside the colony and restarts after a load. New suite `tests/frontier-fuel-line.js` (~16 s); `tests/m01.js` checks the strip. All 24 suites pass. Checked in headless Chromium at 1366 and 380 px with no console errors.
+
+**Next.** The remaining M4 gate item is a brownout that throttles production and recovers predictably; the ticket is not yet chosen. Open decision: the page still launches generator version 5 by default while New Colony offers version 6.
+
 ## Pickup — 2026-11-25 (module split)
 
 Start with `AGENTS.md`. `frontier.js` is now 16 files under `frontier/`: constants, map, preview, colony, gathering, hauling, construction, farming, crafting, industry, goals, idle, crew, power, belts, save. Each system file adds its methods with `frontierMixin(FrontierColony, class { ... })`. The page loads them with plain `<script>` tags in that order, and `frontier.js` loads the same list for Node. No rules changed. All 23 suites exit 0 with output byte-identical to the pre-split code (only `frontier-power`'s wall-clock ms differs). Every method's source text matches, and seeded saves match up to tick 62,000 on generators 1, 5 and 6. `tests/m01.js` now loads `FRONTIER_MODULES` and checks the script order in `index.html`. The map was not opened in a real browser. Originals are in `_backup/2026-11-25-module-split/`.

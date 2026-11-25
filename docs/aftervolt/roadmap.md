@@ -15,9 +15,11 @@ All milestones are open. The prototype is the starting point. Estimates, thresho
 
 **Archive.** Completed M0–M3 notes, audits and old ticket write-ups are in [roadmap-archive.md](roadmap-archive.md). Search it with `grep -n` when a ticket needs history. Do not read it whole.
 
-## Current ticket — M4.1 throughput diagnostics for the fuel line (proposed 2026-11-25)
+## Current ticket — M4.1 throughput diagnostics for the fuel line (done 2026-11-25)
 
-No ticket is open. The module split and the earlier M4 pieces (fuel belt, automated charcoal pit, wood yield, splitter, turned buildings, pacing) are done; their write-ups are in the archive. This is the first remaining item in the M4 row: throughput diagnostics.
+**Done 2026-11-25.** The Fuel line strip under the HUD names each stage with its state and shows charcoal moved per day; see `frontier/diagnostics.js` and `node tests/frontier-fuel-line.js`. The counts are observer-side and restart after a load. No next ticket is chosen yet; the remaining M4 gate item is the brownout throttle-and-recover check.
+
+The module split and the earlier M4 pieces (fuel belt, automated charcoal pit, wood yield, splitter, turned buildings, pacing) are done; their write-ups are in the archive. This is the first remaining item in the M4 row: throughput diagnostics.
 
 The M4 gate says a line "exposes a blocked output, and recovers when the blockage clears." The line already blocks and recovers (the pit holds its paid wood when the output is full; the generator pauses the pit under 30 W). What is missing is the observer showing it. Scope: in the observer HUD, name each automated stage on the fuel line (pit, fuel belt, splitter, generator buffer, furnace buffer) with its state (running, waiting for input, output full, unpowered) and a per-day count of charcoal moved, so a player can see where the line is stuck without reading the radio log.
 

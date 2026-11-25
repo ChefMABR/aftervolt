@@ -6,6 +6,9 @@ let colony = new FrontierColony({
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
 });
 const frameClock = new ColonyFrameClock(colony);
+// Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
+const fuelLedger = new FuelLineLedger();
+frameClock.onStep = stepped => fuelLedger.observe(stepped);
 const byId = id => document.getElementById(id);
 const canvas = byId("map");
 const ctx = canvas.getContext("2d");
@@ -737,11 +740,35 @@ function refreshHud() {
   byId("hud-power-value").textContent = colony.power.generator
     ? `${power.fuel} charcoal · ${power.supplyW} W of ${power.demandW} W needed · ${link} · ${Math.floor(power.runwaySeconds)} sim s`
     : "No generator yet · all work by hand";
+  refreshFuelLine();
   byId("hud-power").onclick = () => {
     if (colony.power.generator) inspectFrontierSite("generator", true);
     else if (colony.workshop) inspectFrontierSite("workshop", true);
     else inspectFrontierSite("farm");
   };
+}
+
+// M4.1 fuel-line diagnostics: one chip per automated stage, plus charcoal moved per day.
+// Read-only: it calls colony.fuelLineStages() and the observer-side ledger, nothing else.
+const fuelStageSites = { pit: "charcoal", belt: "generator", splitter: "furnace", generator: "generator", furnace: "furnace" };
+function refreshFuelLine() {
+  const strip = byId("fuel-line");
+  const stages = colony.fuelLineStages();
+  strip.hidden = stages.every(stage => stage.state === "absent");
+  if (strip.hidden) return;
+  for (const stage of stages) {
+    const chip = byId(`fuel-stage-${stage.id}`);
+    byId(`fuel-stage-${stage.id}-state`).textContent = stage.stateLabel;
+    byId(`fuel-stage-${stage.id}-detail`).textContent = stage.detail;
+    chip.setAttribute("data-state", stage.state);
+    chip.setAttribute("aria-label", `${stage.label}: ${stage.stateLabel}. ${stage.detail}`);
+    chip.onclick = () => inspectFrontierSite(fuelStageSites[stage.id], true);
+  }
+  const { today, yesterday, sinceDay } = fuelLedger.report(colony);
+  const moved = count => `${count.generator + count.furnace} delivered (${count.generator} generator, ${count.furnace} furnace), ${count.pulled} loaded`;
+  byId("fuel-line-moved").textContent = `Charcoal moved · day ${today.day}: ${moved(today)}`
+    + (yesterday ? ` · day ${yesterday.day}: ${moved(yesterday)}` : "")
+    + (sinceDay === null ? " · counting starts on the next tick" : sinceDay > 1 ? ` · counted since day ${sinceDay}` : "");
 }
 
 function refreshColonyGoals() {

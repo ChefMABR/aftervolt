@@ -25,6 +25,17 @@
 <button id="hud-blocker" type="button"><span>Blockers</span><strong id="hud-blocker-value"></strong></button>
 <button id="hud-power" type="button"><span>Fuel and power</span><strong id="hud-power-value"></strong></button>
 </nav>
+<section id="fuel-line" class="fuel-line" aria-label="Fuel line diagnostics" hidden>
+<h2>Fuel line</h2>
+<ol id="fuel-line-stages">
+<li><button id="fuel-stage-pit" type="button"><span>Charcoal pit</span><strong id="fuel-stage-pit-state"></strong><small id="fuel-stage-pit-detail"></small></button></li>
+<li><button id="fuel-stage-belt" type="button"><span>Fuel belt</span><strong id="fuel-stage-belt-state"></strong><small id="fuel-stage-belt-detail"></small></button></li>
+<li><button id="fuel-stage-splitter" type="button"><span>Splitter</span><strong id="fuel-stage-splitter-state"></strong><small id="fuel-stage-splitter-detail"></small></button></li>
+<li><button id="fuel-stage-generator" type="button"><span>Generator buffer</span><strong id="fuel-stage-generator-state"></strong><small id="fuel-stage-generator-detail"></small></button></li>
+<li><button id="fuel-stage-furnace" type="button"><span>Furnace buffer</span><strong id="fuel-stage-furnace-state"></strong><small id="fuel-stage-furnace-detail"></small></button></li>
+</ol>
+<p id="fuel-line-moved"></p>
+</section>
 <main>
 <section class="world" aria-label="Colony map">
 <div class="caption"><strong id="district-title">Frontier</strong><span id="map-condition"></span></div>
@@ -147,6 +158,7 @@
 <script src="frontier/power.js"></script>
 <script src="frontier/belts.js"></script>
 <script src="frontier/save.js"></script>
+<script src="frontier/diagnostics.js"></script>
 <script src="canvas-art.js"></script>
 <script src="frontier-art.js"></script>
 <script src="world.js"></script>
