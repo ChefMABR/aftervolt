@@ -41,10 +41,12 @@ const finished = run.tick;
 for (let i = 0; i < 2000; i++) run.step();
 // With nothing left to build, the crew waits on either a growth goal or plain upkeep. Both are
 // legitimate: what must not happen is a goal that hides work or a worker with no reason at all.
-// Since tool wear, a worker can also be fetching or waiting for a fresh kit, which is a real reason too.
+// Since tool wear, a worker can also be fetching or waiting for a fresh kit, which is a real reason too,
+// and since the pressure goal a worker can wait on its stated reason or on "needs new land".
 assert(run.workers.every(worker => ["Raise food output.", "Routine upkeep", "Fetching a fresh tool kit",
   "Tools worn out. Waiting for a fresh kit from the bench"].includes(run.farmWait(worker))
   || / holds the (operator|farm) slot$/.test(run.farmWait(worker))
+  || ["follow-on-goal", "resource-pressure"].includes(run.waitStatus(worker)?.reason)
   || worker.job), run.workers.map(worker => `${worker.name}: ${worker.job?.purpose ?? run.farmWait(worker)}`).join(", "));
 assert(run.workers.every(worker => !["storage", "workshop"].includes(worker.job?.purpose)));
 const trace = run.idleReport();

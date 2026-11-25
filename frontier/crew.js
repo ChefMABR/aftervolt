@@ -4,17 +4,7 @@
 frontierMixin(FrontierColony, class {
   decide(worker) {
     if (worker.energy < 48) {
-      const item = FOOD_ITEMS.find(food => worker.cargo[food] > 0);
-      if (item) {
-        worker.cargo[item]--;
-        if (item === "Crops") this.cropMeals++;
-        else if (item === "Berries") this.berryMeals++;
-        else this.rationMeals++;
-        worker.meals++;
-        worker.energy = Math.min(100, worker.energy + 56);
-        this.note("meal", worker, { item });
-        return;
-      }
+      if (this.eatCarried(worker)) return;
       if (this.chooseFoodPickup(worker)) return;
       if (this.chooseGather(worker, "Berries", 2, "forage")) return;
     }
@@ -164,6 +154,9 @@ frontierMixin(FrontierColony, class {
       if (worker.job?.stage === "deliver" && this.continuity.startedTick !== null) this.rerouteStockHaul(worker);
       const blocked = worker.job && !worker.nextTile && this.route(worker.tile, this.jobTile(worker)) === null;
       worker.energy = Math.max(0, worker.energy - (worker.job && !blocked ? 0.88 : 0.25) / 60);
+      // Pressure work sends workers to far deposits, and a meal used to wait for the end of the
+      // job. After the drive, a worker running low eats carried food on the way instead.
+      if (worker.job && worker.energy < 24 && this.continuity.startedTick !== null) this.eatCarried(worker);
       const effort = 0.32 + 0.68 * Math.min(worker.energy / 50, 1);
       if (worker.nextTile) {
         this.advance(worker, 1.9 * effort / 60);
@@ -192,6 +185,19 @@ frontierMixin(FrontierColony, class {
       if (this.continuity.dirty || this.continuity.startedTick === null && this.stored("Drive assemblies")) this.reassessColony();
       if (this.idleTrace && !worker.job) this.observeIdle(worker, null, false);
     }
+  }
+
+  eatCarried(worker) {
+    const item = FOOD_ITEMS.find(food => worker.cargo[food] > 0);
+    if (!item) return false;
+    worker.cargo[item]--;
+    if (item === "Crops") this.cropMeals++;
+    else if (item === "Berries") this.berryMeals++;
+    else this.rationMeals++;
+    worker.meals++;
+    worker.energy = Math.min(100, worker.energy + 56);
+    this.note("meal", worker, { item });
+    return true;
   }
 
   releaseBlockedPickup(worker) {

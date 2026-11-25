@@ -56,7 +56,7 @@ frontierMixin(FrontierColony, class {
     const needed = Math.min(this.benchFeedDemand(), BENCH_INPUT - bench.input - countSlots(this.fabrication.input)
       - this.claimed("bench-input") - this.fabricationClaims("bench", "fabrication-input"));
     return this.assignHaul(worker, "bench-input", "Wood", needed)
-      || (this.spareProductionNeeded() || this.kitShortfall() > 0)
+      || (this.spareProductionNeeded() || this.kitDemand() > 0)
         && this.chooseGather(worker, "Wood", needed, "bench-input", null, { ...bench, stationKey: "bench" });
   }
 
@@ -138,6 +138,33 @@ frontierMixin(FrontierColony, class {
     const job = this.benchOperator()?.job;
     const running = Number(job?.stage === "fabricate" && job.recipe === "replacement" && job.started === true);
     return Math.max(0, toolless - this.kitsInCamp() - running);
+  }
+
+  // Pressure ticket 3: growth raises a floor of spare kits the crew keeps in camp. A met
+  // "Raise food output" target keeps one spare per two workers, and a met "Raise alloy output"
+  // target one per worker. The floor never asks for more kits than free stockpile room allows,
+  // less a few slots kept open for station output, so growth cannot fill storage.
+  spareKitFloor() {
+    const level = this.continuity.growthLevel ?? 0;
+    if (!level || !this.stored("Drive assemblies")) return 0;
+    const floor = level >= 2 ? this.workers.length : Math.ceil(this.workers.length / 2);
+    const free = this.piles().reduce((sum, pile) => sum + (pile.inventory ? this.stockpileFree(pile.id) : 0), 0);
+    return Math.min(floor, this.stored("Tool kits") + Math.max(0, free - KIT_FLOOR_SLACK));
+  }
+
+  // Kits the camp still owes: one per worker without Tools plus the spare floor, less kits in
+  // camp and a replacement batch already running. This drives production; kitShortfall()
+  // (worn sets only) still decides when a set may give out or be patched. Spares the wood and
+  // ore in reach cannot cover are not owed, or the line would wait on batches it can never run.
+  kitDemand(uncapped = false) {
+    const worn = this.kitShortfall();
+    const floor = this.spareKitFloor();
+    if (!floor) return worn;
+    const toolless = this.fabrication.toolsWorn ? this.workers.filter(worker => !worker.cargo.Tools).length : 0;
+    const job = this.benchOperator()?.job;
+    const running = Number(job?.stage === "fabricate" && job.recipe === "replacement" && job.started === true);
+    const demand = Math.max(0, toolless + floor - this.kitsInCamp() - running);
+    return !uncapped && demand > worn && !this.kitsMakeable(demand) ? worn : demand;
   }
 
   chooseToolKit(worker) {
@@ -252,7 +279,7 @@ frontierMixin(FrontierColony, class {
     if (this.blocksDriveForPower()) return false;
     if (!this.fabrication.batches.drive && this.chooseFabrication(worker, "drive")) return true;
     if (this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement")) return true;
-    return this.kitShortfall() > 0 && this.chooseFabrication(worker, "replacement");
+    return this.kitDemand() > 0 && this.chooseFabrication(worker, "replacement");
   }
 
   workshopView() {

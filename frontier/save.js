@@ -85,8 +85,10 @@ frontierMixin(FrontierColony, class {
     const powerEra = save.schemaVersion >= 8 || record(save.power);
     // Each worn-out set of tools can add one bench, furnace and pit batch for its replacement kit.
     const worn = Number.isInteger(save.fabrication?.toolsWorn) && save.fabrication.toolsWorn > 0 ? save.fabrication.toolsWorn : 0;
-    const boardCap = spare => worn + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
-    const industryCap = (usesFuel, workshopOpen, spare) => worn + (powerEra ? 8
+    // A met growth target adds at most one spare-floor kit per worker (pressure ticket 3).
+    const kits = worn + ([1, 2].includes(save.continuity?.growthLevel) ? FRONTIER_CREW.length : 0);
+    const boardCap = spare => kits + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
+    const industryCap = (usesFuel, workshopOpen, spare) => kits + (powerEra ? 8
       : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
     const validateSite = (site, candidates, cost, width, depth, label) => {
       if (site === null) return;
@@ -201,7 +203,7 @@ frontierMixin(FrontierColony, class {
         && (fabrication.kitsUsed === undefined || whole(fabrication.kitsUsed) && fabrication.kitsUsed <= worn)
         && (fabrication.toolsPatched === undefined || whole(fabrication.toolsPatched)
           && fabrication.toolsPatched > 0 && fabrication.toolsPatched + (fabrication.kitsUsed ?? 0) <= worn)
-        && fabrication.batches.replacement <= Number(fabrication.spareRequested) + worn
+        && fabrication.batches.replacement <= Number(fabrication.spareRequested) + kits
         && (!fabrication.spareRequested || run.map.sites.workshop)
         && (workshop || !countSlots(fabrication.input) && !countSlots(fabrication.output) && !countSlots(fabrication.batches)),
         "fabrication data");
@@ -405,8 +407,8 @@ frontierMixin(FrontierColony, class {
           const recipe = FABRICATION[job.recipe];
           valid(job.purpose === "fabricate" && recipe?.station === job.station && run[job.station]?.status === "commissioned"
             && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET
-              : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + worn : 1)
-            && (job.recipe !== "replacement" || run.fabrication.spareRequested || worn > 0)
+              : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + kits : 1)
+            && (job.recipe !== "replacement" || run.fabrication.spareRequested || kits > 0)
             && typeof job.started === "boolean" && between(job.work, 0, recipe.work) && job.work < recipe.work
             && (job.started ? job.work > 0 && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
             "fabrication batch");
@@ -694,7 +696,7 @@ frontierMixin(FrontierColony, class {
       const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
         record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
       const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
-        && ["food", "logistics", "workshop", "wood-yield", "ambition"].includes(value.kind) && clock(value.startedTick)
+        && ["food", "logistics", "workshop", "wood-yield", "pressure", "ambition"].includes(value.kind) && clock(value.startedTick)
         && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
           pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
         && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices));
@@ -703,7 +705,10 @@ frontierMixin(FrontierColony, class {
         && whole(state.storageCooldown) && state.storageCooldown <= tick + CONTINUITY_COOLDOWN
         && whole(state.nextId) && state.nextId > 0 && typeof state.threshold === "string"
         && (state.dirty === null || typeof state.dirty === "string")
-        && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY, "continuous colony");
+        && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY
+        && (state.growthLevel === undefined || [0, 1, 2].includes(state.growthLevel) && (!state.growthLevel || state.startedTick !== null))
+        && (state.pressureCooldown === undefined || whole(state.pressureCooldown) && state.pressureCooldown <= tick + run.dayTicks() * 60),
+        "continuous colony");
       valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
         && entry.finishedTick >= entry.startedTick && entry.id > (state.history[index - 1]?.id ?? 0)
         && typeof entry.outcome === "string")
@@ -712,7 +717,7 @@ frontierMixin(FrontierColony, class {
       valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
         : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
           && record(state.decision) && state.decision.tick === state.lastCheck
-          && ["food", "clear", "expand", "wait", "wood-yield", "ambition"].includes(state.decision.chosen)
+          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "ambition"].includes(state.decision.chosen)
           && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
           && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
       run.continuity = state;

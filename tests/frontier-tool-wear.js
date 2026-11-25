@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const uses = 6; // TOOL_WEAR_USES
+const uses = 3; // TOOL_WEAR_USES
 const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 const toolless = colony => colony.workers.filter(worker => !worker.cargo.Tools);

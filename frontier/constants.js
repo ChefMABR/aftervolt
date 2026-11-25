@@ -32,8 +32,14 @@ const AMBITION_PATIENCE_TICKS = 30000;
 const AMBITION_REST = 1200;
 // Tool wear (pressure ticket 2): after the drive is stored, a worker's Tools wear out after this many
 // finished tool jobs (cutting wood, working ore, a pit or furnace batch, a bench craft, a fabrication).
-// A worn-out worker cannot cut wood or work ore until they fit a stored Tool kit.
-const TOOL_WEAR_USES = 6;
+// A worn-out worker cannot cut wood or work ore until they fit a stored Tool kit. At 3, the tool jobs
+// that make one kit wear out about one more set, so demand lasts until the deposits in reach run dry
+// (at 6 it faded out a sim day or two after the drive; pressure ticket 3).
+const TOOL_WEAR_USES = 3;
+// Pressure goal (pressure ticket 3): growth keeps spare kits in camp. The floor leaves this many
+// stockpile slots free for station output.
+const KIT_FLOOR_SLACK = 4;
+const PRESSURE_DRY = "No reachable wood or ore for kits. The crew needs new land.";
 const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
 const FABRICATION = Object.freeze({
   fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },

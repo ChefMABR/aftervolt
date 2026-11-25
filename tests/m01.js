@@ -391,7 +391,8 @@ async function checkSaveControls() {
   // crew honestly reports upkeep instead of holding a goal that does nothing.
   assert.match(elements.get("frontier-goal-current").textContent, /Raise food output|Routine upkeep/);
   assert.match(elements.get("frontier-goal-evidence").textContent, /meals carried.*reachable storage slots/);
-  assert.equal(elements.get("frontier-goal-choices").children.length, 6);
+  // Six choices plus "Relieve resource pressure" (pressure ticket 3).
+  assert.equal(elements.get("frontier-goal-choices").children.length, 7);
   assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
   elements.get("request-tool-kit").onclick();
   assert.match(elements.get("frontier-fabrication").textContent, /Spare kit requested/);

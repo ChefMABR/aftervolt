@@ -23,7 +23,10 @@ frontierMixin(FrontierColony, class {
     const pit = this.industry.charcoal;
     const generator = this.power.generator;
     if (pit?.status !== "commissioned" || generator?.status !== "commissioned") return false;
-    const pickups = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0);
+    // Charcoal a worker is on the way to pick up is spoken for, whether it goes to the generator
+    // or to the furnace (pressure work makes furnace fuel hauls common while the leg runs).
+    const pickups = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0)
+      + this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup");
     if (pit.output - this.furnaceCharcoalReserve() - pickups <= 0) return false;
     const held = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" ? job.count : 0), 0);
     if (generator.fuel + held + this.legCharcoal() < GENERATOR_FUEL) return true;
