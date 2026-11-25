@@ -42,6 +42,9 @@ const KIT_FLOOR_SLACK = 4;
 // A tool kit made at the powered workshop after the drive takes this many times the bench recipe's
 // work, so each one holds the workshop's 60 W load for longer.
 const SHOP_KIT_WORK = 5;
+// Before the drive, a worker on a job eats food they carry once energy falls below this. Kept under the
+// lowest pre-drive energy on the measured maps (v6 seed 4242 dips to about 9), so their play is unchanged.
+const HUNGER_FLOOR = 8;
 const PRESSURE_DRY = "No reachable wood or ore for kits. The crew needs new land.";
 const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
 const FABRICATION = Object.freeze({
