@@ -32,6 +32,7 @@ frontierMixin(FrontierColony, class {
       }
     } else if (project.status === "commissioned") {
       const food = this.foodReserve();
+      if (!worker.cargo.Tools && (this.chooseToolKit(worker) || this.patchTools(worker))) return;
       if (this.continuity.decision?.chosen === "food" && frontierFood(worker) < 2
         && (this.chooseFoodPickup(worker) || this.chooseGather(worker, "Berries", 2, "forage"))) return;
       this.proposeFarm(worker, food);
@@ -158,6 +159,8 @@ frontierMixin(FrontierColony, class {
     }
     this.reassessColony();
     for (const worker of this.workers) {
+      // A set worn out before the drive was stored gives out at the worker's next idle moment.
+      if (!worker.job && worker.toolWear === TOOL_WEAR_USES) this.breakWornTools(worker);
       if (worker.job?.stage === "deliver" && this.continuity.startedTick !== null) this.rerouteStockHaul(worker);
       const blocked = worker.job && !worker.nextTile && this.route(worker.tile, this.jobTile(worker)) === null;
       worker.energy = Math.max(0, worker.energy - (worker.job && !blocked ? 0.88 : 0.25) / 60);
@@ -256,6 +259,7 @@ frontierMixin(FrontierColony, class {
         this.note("depleted", worker, { node: node.id, item: node.item });
         this.say(worker.name, node.item + " source depleted. " + (node.recovery ? "The patch can recover." : "Looking for another source."));
       }
+      if (["Wood", "Ore"].includes(job.item)) this.wearTools(worker);
       if (job.purpose === "forage") worker.job = null;
       else { job.stage = "deliver"; job.work = 0; }
       return;
@@ -268,6 +272,10 @@ frontierMixin(FrontierColony, class {
       else if (["farm-stock", "farm-meal"].includes(job.purpose)) this.farm.food -= job.count;
       else this.pile(job.pileId).inventory[job.item] -= job.count;
       worker.cargo[job.item] += job.count;
+      if (job.purpose === "tool-kit") {
+        this.fitToolKit(worker);
+        return;
+      }
       if (["farm-meal", "stock-meal"].includes(job.purpose)) worker.job = null;
       else job.stage = "deliver";
       const pickupType = job.purpose === "logistics-supply" ? "logistics-delivered"
@@ -288,6 +296,7 @@ frontierMixin(FrontierColony, class {
       bench.output += BOARDS_PER_BATCH;
       bench.batches++;
       this.note("boards-crafted", worker, { count: BOARDS_PER_BATCH });
+      this.wearTools(worker);
       worker.job = null;
       return;
     }
@@ -304,6 +313,7 @@ frontierMixin(FrontierColony, class {
       buffers.output[recipe.output] += recipe.count;
       this.fabrication.batches[job.recipe]++;
       this.note("fabricated", worker, { recipe: job.recipe, item: recipe.output, count: recipe.count });
+      this.wearTools(worker);
       worker.job = null;
       return;
     }
@@ -320,6 +330,7 @@ frontierMixin(FrontierColony, class {
       site.output += 2;
       site.batches++;
       this.note("industry-processed", worker, { machine: job.machine, item: recipe.output, count: 2 });
+      this.wearTools(worker);
       worker.job = null;
       return;
     }

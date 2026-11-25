@@ -395,8 +395,9 @@ async function checkSaveControls() {
   assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
   elements.get("request-tool-kit").onclick();
   assert.match(elements.get("frontier-fabrication").textContent, /Spare kit requested/);
-  evaluate('while (!colony.stored("Tool kits") && colony.tick < 24000) colony.step(); refresh();');
-  assert.match(elements.get("frontier-fabrication").textContent, /Spare hand-tool kit stored/);
+  // Since tool wear, a worn-out worker may fit the spare as soon as it is stored.
+  evaluate('while (!colony.stored("Tool kits") && !colony.fabrication.kitsUsed && colony.tick < 24000) colony.step(); refresh();');
+  assert.match(elements.get("frontier-fabrication").textContent, /Spare hand-tool kit stored|kits? fitted to replace worn tools/);
   assert(mapLabels.includes("Stone furnace"));
   // M4.1 fuel-line strip: shows once the pit exists, names every stage, and opens its site.
   assert.equal(elements.get("fuel-line").hidden, false);
@@ -420,6 +421,8 @@ async function checkSaveControls() {
   evaluate(`replaceColony(new Colony({ terrain:"frontier-generated", scenario:"frontier", generatorVersion:5,
     size:"standard", seed:197, patchSettings:FRONTIER_PATCH_DEFAULTS }));
     while(colony.continuity.startedTick === null && colony.tick < 16000) colony.step();
+    // This drill-down tests the storage jam, so start it on fresh tools (tool wear has its own suite).
+    for (const worker of colony.workers) worker.toolWear = 0;
     fillPrimary(colony);
     while(colony.continuity.active?.kind !== "logistics" && colony.tick < 22000) colony.step();
     refresh();`);

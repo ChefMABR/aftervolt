@@ -31,7 +31,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/hauling.js` | Stockpiles, stock claims, haul assignment, follow-on outputs |
 | `frontier/construction.js` | Stockpile expansion |
 | `frontier/farming.js` | Farm plots, farm work, food pickup, farm view |
-| `frontier/crafting.js` | Carpentry bench, workshop, fabrication |
+| `frontier/crafting.js` | Carpentry bench, workshop, fabrication, tool wear and replacement kits (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`) |
 | `frontier/industry.js` | Charcoal pit / stone furnace jobs, batch targets, fuel hauls |
 | `frontier/goals.js` | `reassessColony`, goal completion, workshop surveys, wait status |
 | `frontier/idle.js` | Idle trace and idle report |
@@ -44,7 +44,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
-| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/25 pass`; exits non-zero on any failure |
+| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/26 pass`; exits non-zero on any failure |
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
@@ -53,13 +53,22 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 25 suites two at a time (~8 min) and prints `N/25 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 26 suites two at a time (~8 min) and prints `N/26 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s).
 
-## Current state — 2026-11-25 (pressure ledger)
+## Current state — 2026-11-25 (tool wear)
+
+- **Pressure step, ticket 2 of 3: tool wear is in.** Every finished tool job (cutting wood, working ore, a pit or furnace batch, a bench craft, a fabrication) adds one to `worker.toolWear`, capped at `TOOL_WEAR_USES` (6). A set only gives out after the drive is stored, so the run up to the drive plays out tick for tick as before; the only difference before then is the new `toolWear` field in saves. A worn-out worker loses `Tools`, cannot cut wood, work ore or run a station, and picks up a stored Tool kit (`tool-kit` pickup job) which turns back into Tools.
+- Kits are made on demand: `kitShortfall()` (workers without Tools, less kits in camp or on the bench) adds bench, furnace and pit batches through `kitBatches()` on top of the planned targets (`plannedBatchTarget()`), and the bench makes `replacement` kits. The pressure ledger picks this up as wood and ore owed.
+- Guards against stranding: one set gives out at a time; the last set in camp holds; a set holds while `kitsMakeable()` says the wood and ore in reach cannot cover its replacement; and a worker already without Tools, when no kit can be made, patches the old set for one more job (`patchTools`).
+- Save: optional `worker.toolWear`, `fabrication.toolsWorn`, `fabrication.kitsUsed`, `fabrication.toolsPatched`; batch caps grow by one per worn set; a new tool accounting check (workers without Tools = worn - fitted - patched); events `tools-worn`, `tool-kit-fitted`, `tools-patched`. Schema version unchanged; old saves load.
+- **Measured (84,000 ticks):** v5 seed 197: 5 sets worn and 5 kits fitted; Routine upkeep after the drive drops from about 81% to 63-67% per worker. v6 seed 4242: 1 set worn and patched, because that map runs out of wood; upkeep 81% vs 89-91% before. The chain fades by about tick 70,000 on seed 197, because nothing raises demand yet: that is ticket 3 (the pressure goal and spare-kit floors).
+- Tests: new `tests/frontier-tool-wear.js` (~10 s). Suites that assumed an idle crew after the drive were updated: `frontier-continuity` and the `m01` storage drill-down start their storage scenarios on fresh tools; `frontier-idle` accepts the tool-kit and operator-slot waits; `frontier-leg` and `frontier-fuel-line` move or count charcoal instead of deleting it, since the generator is now often full; `frontier-pressure` now expects ore owed after the drive.
+
+Earlier, pressure ledger:
 
 - **Pressure step, ticket 1 of 3: the resource pressure ledger is in.** `frontier/pressure.js` (loaded last) adds `colony.pressureLedger()`: one row each for wood, ore and power. Wood and ore list what is owed to the current targets (boards, charcoal, the farm plot, alloy), what is on hand (free stock plus carried cargo), what is left in reachable deposits, and a state: nothing owed, covered, needs gathering, or runs dry. Power gives the current load, fuel in the generator plus charcoal already made, and days of runway: no generator, no load, covered, or under a day. The Goals pane shows the three rows under "Resource pressure".
 - Read-only: no tick, rule or save changed. `tests/frontier-pressure.js` (~20 s) checks every row's state against its numbers on a seeded run, the owed ore against the furnace target, a dry ore case, a short power runway, and that a copy read every tick stays byte-identical (v5 and fixed v1). `tests/m01.js` checks the rows in the page harness. Checked in headless Chromium at 1366 and 380 px: no console errors, no sideways scroll.
@@ -92,7 +101,7 @@ Earlier, module split:
 
 ## Git rules
 
-1. **`main` is the only permanent branch and always works.** All 25 suites pass on it. Never push to `main`; it changes only by merging a pull request.
+1. **`main` is the only permanent branch and always works.** All 26 suites pass on it. Never push to `main`; it changes only by merging a pull request.
 2. **One branch per ticket,** named `ticket/<short-name>` (for example `ticket/m4-belt-load`). **At most 2 ticket branches open at once.** Finish or close one before opening a third.
 3. **One pull request per ticket,** with a plain-English summary Brandon can read without code knowledge: what changed, what the player will notice, and the CI result.
 4. **Squash merge only.** Each ticket becomes one commit on `main`.
@@ -128,4 +137,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-Pressure ledger (pressure ticket 1) is done. Next pressure ticket: tool wear (ticket 2), once Brandon approves it. M4 also continues: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+Pressure tickets 1 (ledger) and 2 (tool wear) are done. Next pressure ticket: the pressure goal (ticket 3), once Brandon approves it. M4 also continues: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

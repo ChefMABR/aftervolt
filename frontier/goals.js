@@ -207,7 +207,8 @@ frontierMixin(FrontierColony, class {
   }
 
   goalComplete() {
-    return this.stored("Drive assemblies") > 0 && (!this.fabrication.spareRequested || this.stored("Tool kits") > 0)
+    return this.stored("Drive assemblies") > 0
+      && (!this.fabrication.spareRequested || this.stored("Tool kits") > 0 || this.fabrication.kitsUsed > 0)
       && !this.extraPiles.some(pile => !pile.inventory);
   }
 
@@ -247,7 +248,9 @@ frontierMixin(FrontierColony, class {
     if (this.continuity.startedTick !== null || this.goalComplete()) {
       const decision = this.continuity.decision;
       if (this.continuity.active) return { reason: "follow-on-goal", label: decision?.why ?? "Waiting for follow-on work" };
-      if (this.fabrication.spareRequested && !this.stored("Tool kits"))
+      if (!worker.cargo.Tools) return { reason: "tool-kit", label: this.stored("Tool kits")
+        ? "Fetching a fresh tool kit" : "Tools worn out. Waiting for a fresh kit from the bench" };
+      if (this.fabrication.spareRequested && !this.stored("Tool kits") && !this.fabrication.kitsUsed)
         return { reason: "workshop-demand", label: "Waiting for the requested spare hand-tool kit" };
       return { reason: "routine-upkeep", label: "Routine upkeep" };
     }

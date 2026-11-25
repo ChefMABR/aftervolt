@@ -36,6 +36,9 @@ function drawDownFood(colony) {
 
 const first = new Colony(configuration);
 until(first, colony => colony.continuity.startedTick !== null);
+// These scenarios test food, storage and routing goals, so start them on fresh tools. Tool wear
+// after the drive has its own suite (frontier-tool-wear.js).
+for (const worker of first.workers) worker.toolWear = 0;
 const seed = first.exportSave();
 const food = Colony.fromSave(seed);
 drawDownFood(food);

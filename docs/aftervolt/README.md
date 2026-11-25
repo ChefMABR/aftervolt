@@ -4,13 +4,17 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (tool wear)
+
+Start with `AGENTS.md`. Pressure ticket 2: tools wear out after the drive. The rules are in `frontier/crafting.js` (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`, `fitToolKit`), the extra batches in `frontier/industry.js` (`kitBatches`, `plannedBatchTarget`), the hooks in `frontier/crew.js` (`work()` completions, the idle check in `step()`, the kit pickup in `decide()`), and the save checks in `frontier/save.js`. `TOOL_WEAR_USES` is 6: at the proposed 12 no set ever wore out, because each worker finishes only about 7 tool jobs before the drive and almost none after it. New suite `tests/frontier-tool-wear.js`. All 26 suites pass.
+
+**Next.** Pressure ticket 3, the `pressure` goal in `reassessColony()` with spare-kit floors raised by met growth targets, so the demand does not fade out as it does now by about tick 70,000 on seed 197. Power demand is still near zero after the drive; the plan's open question (kits at the powered workshop) is still open.
+
 ## Pickup — 2026-11-25 (pressure ledger)
 
 Start with `AGENTS.md`. New rules-side file `frontier/pressure.js` (loaded last, after `diagnostics.js`): `colony.pressureLedger()` returns wood, ore and power rows. Wood and ore show what the current targets still owe, what is on hand, what is left in reach, and a state; power shows load, fuel and days of runway. The Goals pane lists them under "Resource pressure" (`refreshPressure()` in `world.js`). Read-only, never saved. New suite `tests/frontier-pressure.js` (~20 s); `tests/m01.js` checks the rows. All 25 suites pass. Follow-up fix (PR #5): `pressureRunning(kind)` subtracts a batch that is already running, so its input is not shown as owed twice.
 
 Design for the whole pressure step (pitch step 2): https://claude.ai/artifact/V7LhPhDemXbDCLZQLPrV51 . Brandon approved tool wear as the sink: worn Tools leave the worker's cargo and block wood and ore work until a stored Tool kit is fetched.
-
-**Next.** Pressure ticket 2, tool wear: `toolWear` on workers, break after `TOOL_WEAR_USES` (proposed 12) tool jobs, post-drive only, a kit pickup job, and a kit order count in place of `fabrication.spareRequested`. Then ticket 3, the `pressure` goal in `reassessColony()`. The baseline assertion in `tests/frontier-pressure.js` (no ore owed and no power load after the drive) must be updated by those tickets.
 
 ## Pickup — 2026-11-25 (M4.1 fuel-line diagnostics)
 
