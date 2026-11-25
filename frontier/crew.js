@@ -162,8 +162,10 @@ frontierMixin(FrontierColony, class {
       const blocked = worker.job && !worker.nextTile && this.route(worker.tile, this.jobTile(worker)) === null;
       worker.energy = Math.max(0, worker.energy - (worker.job && !blocked ? 0.88 : 0.25) / 60);
       // Pressure work sends workers to far deposits, and a meal used to wait for the end of the
-      // job. After the drive, a worker running low eats carried food on the way instead.
-      if (worker.job && worker.energy < 24 && this.continuity.startedTick !== null) this.eatCarried(worker);
+      // job. After the drive, a worker running low eats carried food on the way instead. Before
+      // the drive the same holds once a worker is nearly spent (HUNGER_FLOOR), which only long
+      // first-day trips reach (v7 seed 197 hit 0 energy on a far wood delivery).
+      if (worker.job && worker.energy < (this.continuity.startedTick !== null ? 24 : HUNGER_FLOOR)) this.eatCarried(worker);
       const effort = 0.32 + 0.68 * Math.min(worker.energy / 50, 1);
       if (worker.nextTile) {
         this.advance(worker, 1.9 * effort / 60);

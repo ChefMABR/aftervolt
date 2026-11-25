@@ -55,13 +55,21 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 34 suites two at a time (~10 min) and prints `N/34 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 35 suites two at a time (~10 min) and prints `N/35 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (ground art)
+## Current state — 2026-11-25 (eat on the way)
+
+- **Workers no longer run out of energy before the drive.** A worker on a job eats food they carry (`eatCarried`, `frontier/crew.js`) once energy falls under `HUNGER_FLOOR` (8, `constants.js`) before the drive, or under 24 after it (unchanged). Before, mid-job meals waited for the drive, so on v7 seeds 197 and 9001 (and v6 seed 42) a worker on a far first-day delivery carried rations all the way to 0 energy and worked at 32% effort for a few hundred ticks.
+- The floor sits under the lowest pre-drive energy of the measured maps (v5 seed 197 about 39, v6 seed 4242 about 9), so they play tick for tick as before: v5 seed 197 still stores the drive at 13,702 and v6 seed 4242 at 16,823.
+- **Measured:** v7 seeds 1-15 played to 50,000 ticks: no worker below 8 energy, every save valid. v7 seed 197 now stores the drive at 20,945 (21,201 before).
+- No save change: a meal on the way was already a valid event after the drive.
+- Tests: new `tests/frontier-hunger.js` (~26 s).
+
+Earlier, ground art:
 
 - **Display only: the map ground no longer repeats on a grid.** `drawFrontierGround()` (`frontier-art.js`) drew its little grass marks with `!(mix & 3)`, where `mix` was a multiply-only hash whose low bits depend only on x mod 4 and y mod 4, so the marks sat on an exact 4×4 grid. It now uses `groundHash()` (full avalanche on x, y and seed) and works out each tile's look once per map in `groundTiles()` (cached on `colony.map`).
 - **What the player sees:** each tile's colour drifts lighter or darker with a smooth value noise (`groundDrift`, 6-tile scale) plus a small per-tile jitter (`groundShade`); a thin band of each neighbouring biome's colour softens biome edges, and water gets a pale shore line; low props are scattered by hash (`GROUND_PROPS`: shrubs on timber, reeds on silt, pebbles on brine, rubble and rods on foundry, tufts on v5 scrub), never on a deposit tile or within a tile of a building site, and drawn after every floor so none is cut off. Props are a few pixels tall, so workers are never hidden behind one.
@@ -76,7 +84,7 @@ Earlier, map generator v7:
 - **Measured.** 72 maps (24 seeds × 3 sizes) build in under 0.1 s each; patch centres cover all 64 positions mod 8 (the old grid gave a handful) with 75 distinct patch shapes. Eleven standard seeds played to 40,000–60,000 ticks: the drive is stored at ticks 16,600–21,200 (v6: about 16,800–19,500 on the same seeds) and every save round-trips.
 - Save: configuration `generatorVersion` 7 keeps `size` and `patchSettings` like 5 and 6 (`colony.js`). Schema version unchanged.
 - Tests: new `tests/frontier-terrain.js` (~7 s). Updated: `m01` (New Colony copies "version 7").
-- **Seen while testing, not changed (also on v6):** before the drive a worker on a long delivery does not eat the rations they carry and can reach 0 energy (v7 seeds 197 and 9001, v6 seed 42); v6 seed 42 gives an invalid save ("resource node") at tick 60,000.
+- **Seen while testing, not changed (also on v6):** before the drive a worker on a long delivery does not eat the rations they carry and can reach 0 energy (v7 seeds 197 and 9001, v6 seed 42; fixed in the eat-on-the-way ticket); v6 seed 42 gives an invalid save ("resource node") at tick 60,000.
 
 Earlier, district open:
 

@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (eat on the way)
+
+Start with `AGENTS.md`. Before the drive, a worker on a job now eats carried food once energy drops under `HUNGER_FLOOR` (8), so long first-day trips on v7 no longer end at 0 energy. Maps that never dip that low (v5 seed 197, v6 seed 4242) play exactly as before. New suite `tests/frontier-hunger.js`. All 35 suites pass.
+
+**Next.** Open: pitch step 4 (Observer) and the M4 performance check. Known bug, not yet a ticket: v6 seed 42 gives an invalid save ("resource node") at tick 60,000.
+
 ## Pickup — 2026-11-25 (ground art)
 
 Start with `AGENTS.md`. Display-only map ground pass in `frontier-art.js`: the grass marks no longer repeat on a 4×4 grid (`groundHash` replaces a multiply-only hash), tiles drift in tone (`groundDrift`, `groundShade`), biome edges get a soft band of the neighbour's colour, water a shore line, and low props are scattered by biome (`GROUND_PROPS`). Per-tile results are cached once per map (`groundTiles`). No rule or save change. All 34 suites pass.
