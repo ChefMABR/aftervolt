@@ -16,23 +16,137 @@ const frontierItemColor = {
   Seed: ["#e8e2a0", "#bbac72", "#786b49"],
 };
 
+// Ground hash with full avalanche: every output bit depends on both coordinates and the seed.
+// (The old multiply-only hash left its low bits depending on x mod 4 and y mod 4 alone, which
+// drew the grass marks on an exact 4×4 grid.)
+function groundHash(seed, x, y, salt = 0) {
+  let n = Math.imul(x + 0x632be5ab, 0x9e3779b1) ^ Math.imul(y + 0x85157af5, 0x7feb352d) ^ Math.imul((seed ^ salt) >>> 0, 0x846ca68b);
+  n = Math.imul(n ^ n >>> 16, 0x7feb352d);
+  n = Math.imul(n ^ n >>> 15, 0x846ca68b);
+  return (n ^ n >>> 16) >>> 0;
+}
+
+const groundUnit = (seed, x, y, salt) => groundHash(seed, x, y, salt) / 4294967296;
+
+// Smooth value noise: broad light and dark drifts that run across tile and biome edges.
+function groundDrift(seed, x, y, scale) {
+  const gx = Math.floor(x / scale), gy = Math.floor(y / scale);
+  const fx = x / scale - gx, fy = y / scale - gy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const at = (ix, iy) => groundUnit(seed, ix, iy, 0x51f3);
+  const top = at(gx, gy) + (at(gx + 1, gy) - at(gx, gy)) * sx;
+  const bottom = at(gx, gy + 1) + (at(gx + 1, gy + 1) - at(gx, gy + 1)) * sx;
+  return top + (bottom - top) * sy;
+}
+
+// Lightens (amount > 0) or darkens a #rrggbb colour.
+function groundShade(hex, amount) {
+  const channel = offset => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(offset, offset + 2), 16) * (1 + amount))));
+  return "#" + [1, 3, 5].map(offset => channel(offset).toString(16).padStart(2, "0")).join("");
+}
+
+const GROUND_INK = Object.freeze({ silt: "#5f7348", timber: "#3d5c40", brine: "#8a7d5c", foundry: "#6e5248", scrub: "#465449" });
+// Share of free tiles in each biome that carry a small prop, drawn low so workers never hide behind one.
+const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, scrub: 0.1 });
+let groundCache = null;
+
+// Per-tile ground look for the current map, worked out once per map rather than on every redraw.
+function groundTiles() {
+  const map = colony.map;
+  if (groundCache?.map === map) return groundCache.tiles;
+  const seed = colony.configuration.seed >>> 0;
+  const [cx, cy] = map.camp;
+  const busy = new Set();
+  for (const [, , x, y] of map.nodes) busy.add(x + "," + y);
+  for (const list of Object.values(map.sites ?? {})) for (const [x, y] of list) {
+    for (let dy = -1; dy <= 3; dy++) for (let dx = -1; dx <= 3; dx++) busy.add((x + dx) + "," + (y + dy));
+  }
+  const biome = (x, y) => {
+    if (x < 0 || y < 0 || x >= map.width || y >= map.height) return null;
+    const named = map.biomeAt?.(x, y);
+    if (named) return named;
+    return colony.surface(x, y) === "water" ? "water" : "scrub";
+  };
+  const tiles = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    const here = biome(x, y);
+    const water = here === "water";
+    const nearCamp = !map.biomeAt && Math.abs(x - cx) + Math.abs(y - cy) < 4;
+    const drift = groundDrift(seed, x, y, 6) - 0.5;
+    const jitter = groundUnit(seed, x, y, 0x2b1d) - 0.5;
+    const base = water ? "#23424a" : nearCamp ? "#5c5c4c" : GROUND_INK[here] || GROUND_INK.scrub;
+    const tile = { x, y, water, color: groundShade(base, drift * (water ? 0.16 : 0.2) + jitter * 0.05), edges: [], prop: null, mark: null };
+    // Soft edges: a thin band of each differing neighbour's colour along the shared side.
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const there = biome(x + dx, y + dy);
+      if (!there || there === here) continue;
+      if (water) tile.edges.push({ dx, dy, color: "#a8cfc455", width: 0.1 });
+      else if (there !== "water") tile.edges.push({ dx, dy, color: (GROUND_INK[there] || GROUND_INK.scrub) + "66", width: 0.16 + groundUnit(seed, x + dx, y + dy, 0x7a3) * 0.14 });
+    }
+    const roll = groundUnit(seed, x, y, 0x4c1f);
+    if (!water && !nearCamp && !busy.has(x + "," + y) && roll < (GROUND_PROPS[here] ?? 0)) {
+      tile.prop = { kind: here, u: 0.18 + groundUnit(seed, x, y, 0x11) * 0.5, v: 0.18 + groundUnit(seed, x, y, 0x22) * 0.5,
+        size: groundUnit(seed, x, y, 0x33), count: 1 + (groundHash(seed, x, y, 0x44) % 3) };
+    } else if (groundUnit(seed, x, y, 0x5e) < (water ? 0.12 : 0.3)) {
+      tile.mark = { u: 0.1 + groundUnit(seed, x, y, 0x66) * 0.45, v: 0.15 + groundUnit(seed, x, y, 0x77) * 0.7,
+        length: 0.22 + groundUnit(seed, x, y, 0x88) * 0.3 };
+    }
+    tiles.push(tile);
+  }
+  groundCache = { map, tiles };
+  return tiles;
+}
+
+function drawGroundProp(x, y, { kind, u, v, size, count }) {
+  const px = x + u, py = y + v;
+  if (kind === "timber") {
+    // A low shrub, sometimes two.
+    for (let i = 0; i < Math.min(count, 2); i++) {
+      const s = 0.16 + size * 0.1 - i * 0.04;
+      block(px - i * 0.22, py + i * 0.16, s, s, 0, 4 + size * 5 - i * 2, ["#55784f", "#3f5d3e", "#2f4733"]);
+    }
+  } else if (kind === "silt") {
+    // Reeds.
+    for (let i = 0; i < count + 1; i++) {
+      const [bx, by] = iso(px + i * 0.1, py - i * 0.05, 0);
+      line([[bx, by], [bx + (i - 1) * 1.2, by - 6 - size * 5]], "#9db36d", 1);
+    }
+  } else if (kind === "brine") {
+    // Pale pebbles.
+    for (let i = 0; i < count; i++) block(px + i * 0.14, py + (i % 2) * 0.12, 0.1 + size * 0.06, 0.1, 0, 2 + size * 2, ["#cdbf98", "#9f9271", "#7b7056"]);
+  } else if (kind === "foundry") {
+    // Rusted rubble and a bent rod.
+    block(px, py, 0.16 + size * 0.08, 0.14, 0, 3 + size * 3, ["#9a6a52", "#6f4a3b", "#4f362c"]);
+    if (count > 1) {
+      const [bx, by] = iso(px + 0.2, py + 0.1, 0);
+      line([[bx, by], [bx + 3, by - 7 - size * 4]], "#a07b62", 1.5);
+    }
+  } else {
+    // Scrub tufts.
+    const [bx, by] = iso(px, py, 0);
+    line([[bx - 2, by], [bx - 1, by - 4]], "#7f8e70", 1);
+    line([[bx + 1, by], [bx + 2, by - 5]], "#7f8e70", 1);
+  }
+}
+
 function drawFrontierGround() {
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvas.width, canvas.height]);
-  for (let y = 0; y < colony.map.height; y++) {
-    for (let x = 0; x < colony.map.width; x++) {
-      const [sx, sy] = iso(x, y);
-      if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
-      const mix = Math.imul(x + 17, 16777619) ^ Math.imul(y + 23, 131071) ^ colony.configuration.seed;
-      const named = colony.map.biomeAt?.(x, y);
-      const water = named ? named === "water" : colony.surface(x, y) === "water";
-      const biomeInk = { silt: "#5f7348", timber: "#3d5c40", brine: "#8a7d5c", foundry: "#6e5248" };
-      const ground = named ? biomeInk[named] || "#425044" : ["#425044", "#465449", "#4b5849", "#475349"][(mix >>> 9) & 3];
-      const nearCamp = !named && Math.abs(x - colony.map.camp[0]) + Math.abs(y - colony.map.camp[1]) < 4;
-      floor(x, y, 1, 1, water ? -7 : 0, water ? "#23424a" : nearCamp ? "#5c5c4c" : ground, "#223a332d");
-      if (!(mix & 3)) floor(x + 0.22, y + 0.58, 0.47, 0.035, water ? -6 : 1, "#b6bda731");
+  const visible = [];
+  for (const tile of groundTiles()) {
+    const [sx, sy] = iso(tile.x, tile.y);
+    if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
+    visible.push(tile);
+    const z = tile.water ? -7 : 0;
+    floor(tile.x, tile.y, 1, 1, z, tile.color, "#223a332d");
+    for (const { dx, dy, color, width } of tile.edges) {
+      const u = dx > 0 ? 1 - width : 0, v = dy > 0 ? 1 - width : 0;
+      floor(tile.x + (dx ? u : 0), tile.y + (dy ? v : 0), dx ? width : 1, dy ? width : 1, z, color);
     }
+    if (tile.mark) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#9fc4c825" : "#b6bda731");
   }
+  // Props after every floor, back to front, so a prop never sits under the next tile's floor.
+  for (const tile of visible) if (tile.prop) drawGroundProp(tile.x, tile.y, tile.prop);
 }
 
 function drawCampMarker() {

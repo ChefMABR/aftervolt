@@ -236,4 +236,29 @@ for (const [caption, site, width, depth, roof] of roofs) {
   }
 }
 
+// --- Ground: no repeating grid, props keep off deposits ----------------------
+// The old ground hash drew its grass marks on an exact 4×4 grid (its low bits depended only on
+// x mod 4 and y mod 4). Every 4×4 residue class must now get a fair share of marks and props.
+const ground = vm.runInContext("groundTiles()", context);
+assert.equal(vm.runInContext("groundTiles()", context), ground, "ground is worked out once per map");
+const classes = new Map();
+for (const tile of ground) {
+  if (tile.water) continue;
+  const key = `${tile.x % 4},${tile.y % 4}`;
+  const entry = classes.get(key) ?? { tiles: 0, decorated: 0 };
+  entry.tiles++;
+  if (tile.mark || tile.prop) entry.decorated++;
+  classes.set(key, entry);
+}
+for (const [key, { tiles, decorated }] of classes) {
+  assert.ok(decorated / tiles > 0.15 && decorated / tiles < 0.6, `ground residue ${key}: ${decorated}/${tiles} decorated`);
+}
+const depositTiles = new Set(colony.map.nodes.map(([, , x, y]) => x + "," + y));
+assert.ok(ground.some(tile => tile.prop), "the ground carries props");
+assert.ok(ground.filter(tile => tile.prop).every(tile => !depositTiles.has(tile.x + "," + tile.y)), "a prop sits on a deposit");
+assert.ok(new Set(ground.filter(tile => !tile.water).map(tile => tile.color)).size > 20, "ground tone varies");
+const painted = ctx.calls.length;
+vm.runInContext("drawFrontierGround()", context);
+assert.ok(ctx.calls.length > painted, "the ground paints");
+
 console.log("frontier render: ok");
