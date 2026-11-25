@@ -1,0 +1,711 @@
+"use strict";
+
+// Save and load: exportSave and fromSave validation.
+frontierMixin(FrontierColony, class {
+  exportSave() {
+    const { configuration, tick, project, bench, farm, storage, workers, nodes, messages, events, sequence,
+      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity } = this;
+    const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
+    const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
+    return JSON.stringify({ kind: "frontier", schemaVersion: 8, configuration, tick, project, bench, farm, storage, workers,
+      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, closedTiles: [...this.closedTiles] }, null, 2);
+  }
+
+  static fromSave(save) {
+    const valid = (condition, label) => {
+      if (!condition) throw new Error("Invalid Frontier save: " + label + ".");
+    };
+    const record = value => value && typeof value === "object" && !Array.isArray(value);
+    const whole = value => Number.isSafeInteger(value) && value >= 0;
+    const between = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+    const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
+    const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
+      && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
+    valid([1, 2, 3, 4, 5, 6, 7, 8].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+    const run = new FrontierColony(save.configuration);
+    valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
+    const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
+    let project = save.project;
+    // Earlier saves have no orientation. Every building defaults to facing south.
+    // Rebuild the record so the new field keeps its place after the entrance.
+    const faceSouth = site => {
+      if (!site || typeof site !== "object" || Array.isArray(site)) return site;
+      const orientation = frontierOrientation(site);
+      const rebuilt = {};
+      for (const [key, value] of Object.entries(site)) {
+        rebuilt[key] = value;
+        if (key === "entrance") rebuilt.orientation = orientation;
+      }
+      if (!("orientation" in rebuilt)) rebuilt.orientation = orientation;
+      return rebuilt;
+    };
+    if (project) save.project = faceSouth(project);
+    if (save.bench) save.bench = faceSouth(save.bench);
+    if (save.farm) save.farm = faceSouth(save.farm);
+    if (save.workshop) save.workshop = faceSouth(save.workshop);
+    if (save.power?.generator) save.power.generator = faceSouth(save.power.generator);
+    if (Array.isArray(save.power?.poles)) save.power.poles = save.power.poles.map(faceSouth);
+    if (save.industry) for (const kind of Object.keys(save.industry)) {
+      if (save.industry[kind]) save.industry[kind] = faceSouth(save.industry[kind]);
+    }
+    if (Array.isArray(save.extraPiles)) save.extraPiles = save.extraPiles.map(faceSouth);
+    project = save.project;
+    const bench = save.schemaVersion === 1 ? null : save.bench;
+    const farm = save.schemaVersion < 3 ? null : save.farm;
+    const cropMeals = save.schemaVersion < 3 ? 0 : save.cropMeals;
+    const surveys = save.schemaVersion < 3 ? {} : save.surveys;
+    if (save.schemaVersion < 3) {
+      const inventories = [harvested, ...(storage === null ? [] : [storage]),
+        ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : [])];
+      for (const entry of inventories) {
+        const added = save.schemaVersion === 1 ? ["Boards", "Seed", "Crops"] : ["Seed", "Crops"];
+        valid(record(entry) && added.every(item => !Object.hasOwn(entry, item)), "legacy inventory");
+        for (const item of added) entry[item] = 0;
+      }
+    }
+    if (save.schemaVersion < 5) {
+      const inventories = [harvested, ...(storage === null ? [] : [storage]),
+        ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+        ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+      for (const entry of inventories) {
+        valid(record(entry) && !Object.hasOwn(entry, "Charcoal") && !Object.hasOwn(entry, "Alloy"), "legacy industry inventory");
+        Object.assign(entry, { Charcoal: 0, Alloy: 0 });
+      }
+    }
+    if (save.schemaVersion < 6) {
+      const inventories = [harvested, storage, ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+        ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+      for (const entry of inventories.filter(value => value !== null)) {
+        const added = ["Fittings", "Tool kits", "Drive assemblies"];
+        valid(record(entry) && added.every(item => !Object.hasOwn(entry, item)), "legacy fabrication inventory");
+        for (const item of added) entry[item] = 0;
+      }
+    }
+    const materials = Object.keys(STOCKPILE_COST);
+    const powerEra = save.schemaVersion >= 8 || record(save.power);
+    const boardCap = spare => powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare);
+    const industryCap = (usesFuel, workshopOpen, spare) => powerEra ? 8
+      : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1);
+    const validateSite = (site, candidates, cost, width, depth, label) => {
+      if (site === null) return;
+      const required = Object.keys(cost);
+      valid(record(site) && pair(site.tile) && candidates.some(tile => frontierSameTile(tile, site.tile))
+        && [0, 1, 2, 3].includes(site.orientation)
+        && pair(site.entrance) && frontierSameTile(site.entrance, frontierEntrance(site.tile, width, depth, site.orientation))
+        && FRONTIER_CREW.some(([name]) => name === site.sponsor) && typeof site.reason === "string"
+        && whole(site.proposedTick) && site.proposedTick <= tick
+        && ["supplying", "building", "commissioned"].includes(site.status)
+        && inventory(site.staged, required) && required.every(item => site.staged[item] <= cost[item])
+        && whole(site.trips) && site.trips <= countSlots(site.staged) && between(site.work, 0, 180), label);
+      if (site.status !== "supplying") valid(required.every(item => site.staged[item] === cost[item]), "incomplete bill");
+      valid(site.status === "commissioned" ? site.work === 180 && whole(site.commissionedTick)
+        && site.commissionedTick >= site.proposedTick && site.commissionedTick <= tick
+        : site.work < 180 && (site.status !== "supplying" || site.work === 0), "construction progress");
+    };
+    validateSite(project, run.map.sites.stockpile, STOCKPILE_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "stockpile project");
+    valid(project?.status === "commissioned" ? inventory(storage, FRONTIER_ITEMS)
+      && countSlots(storage) <= STOCKPILE_CAPACITY && !storage.Tools && !storage.Rations && !storage.Berries && !storage.Seed
+      : storage === null, "stockpile storage");
+    run.project = project;
+    validateSite(bench, run.map.sites.bench, BENCH_COST, BENCH_WIDTH, 1, "workbench project");
+    if (bench) {
+      valid(project?.status === "commissioned" && bench.proposedTick >= project.commissionedTick
+        && whole(bench.input) && bench.input <= BENCH_INPUT && whole(bench.output) && bench.output <= BENCH_OUTPUT
+        && whole(bench.batches) && bench.batches <= boardCap(save.fabrication?.spareRequested === true)
+        && (bench.status === "commissioned" || !(bench.input || bench.output || bench.batches))
+        && run.walkable(bench.tile) && run.walkable(frontierEntrance(bench.tile, BENCH_WIDTH, 1, bench.orientation)), "workbench buffers or site");
+    }
+    run.bench = bench;
+    validateSite(farm, run.map.sites.farm, FARM_COST, FARM_SIZE, FARM_SIZE, "farm project");
+    if (farm) {
+      const [x, y] = farm.tile;
+      const phase = farm.crop;
+      valid(project?.status === "commissioned" && farm.proposedTick >= project.commissionedTick
+        && [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(tile => run.walkable(tile))
+        && run.farmWaterAccess(farm.entrance)
+        && ["fallow", "planting", "growing", "ready", "harvested"].includes(phase)
+        && whole(farm.seed) && farm.seed <= 1 && whole(farm.food) && farm.food <= FARM_YIELD
+        && whole(farm.harvests) && (farm.harvests === 0 ? farm.harvestTick === null && farm.food === 0
+          : whole(farm.harvestTick) && farm.harvestTick <= tick)
+        && (farm.status === "commissioned" || phase === "fallow" && !farm.harvests), "farm buffers or site");
+      valid(farm.plantedTick === null ? ["fallow", "planting", "harvested"].includes(phase)
+        : whole(farm.plantedTick) && farm.plantedTick >= farm.commissionedTick && farm.plantedTick <= tick
+          && !farm.seed && ["planting", "growing", "ready"].includes(phase), "planted seed");
+      valid(["growing", "ready"].includes(phase) ? whole(farm.readyTick) && whole(farm.plantedTick)
+        && farm.readyTick >= farm.plantedTick + FARM_GROW_TICKS && farm.readyTick <= tick + FARM_GROW_TICKS
+        && (phase === "growing" ? tick < farm.readyTick : tick >= farm.readyTick)
+        : farm.readyTick === null, "crop schedule");
+    }
+    run.farm = farm;
+    run.storage = storage;
+    if (save.schemaVersion >= 4) {
+      const { extraPiles, pressureSince, lastExpansionCheck } = save;
+      valid(Array.isArray(extraPiles) && extraPiles.length <= run.map.sites.expansion.length
+        && Number.isInteger(lastExpansionCheck) && lastExpansionCheck >= -60 && lastExpansionCheck <= tick
+        && (pressureSince === null || whole(pressureSince) && pressureSince <= lastExpansionCheck), "storage planner");
+      Object.assign(run, { pressureSince, lastExpansionCheck });
+      for (const [index, pile] of extraPiles.entries()) {
+        validateSite(pile, run.map.sites.expansion, EXTRA_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "extra stockpile site");
+        valid(record(pile) && pile.id === `stockpile-${index + 2}` && project?.status === "commissioned"
+          && pile.proposedTick >= project.commissionedTick
+          && (index === 0 || extraPiles[index - 1].status === "commissioned"
+            && pile.proposedTick >= extraPiles[index - 1].commissionedTick), "extra stockpile order");
+        valid(pile.status === "commissioned" ? inventory(pile.inventory, FRONTIER_ITEMS)
+          && countSlots(pile.inventory) <= STOCKPILE_CAPACITY && !pile.inventory.Tools && !pile.inventory.Rations
+          && !pile.inventory.Berries && !pile.inventory.Seed : pile.inventory === null, "extra stockpile inventory");
+        const [x, y] = pile.tile;
+        const footprint = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
+        const ports = [project, bench, farm, ...run.extraPiles].filter(Boolean).map(site => site.entrance);
+        valid(footprint.every(tile => run.walkable(tile) && !frontierSameTile(tile, run.map.camp)
+          && !run.nodes.some(node => frontierSameTile(node.tile, tile))
+          && !ports.some(port => frontierSameTile(port, tile))), "extra stockpile footprint");
+        run.extraPiles.push(pile);
+        run.cache.clear();
+        valid(ports.every(port => run.route(port, pile.entrance) !== null), "extra stockpile entrance");
+      }
+    }
+    if (save.schemaVersion >= 5) {
+      const { industry } = save;
+      valid(record(industry) && Object.keys(industry).length === 2, "industry");
+      for (const [kind, recipe] of Object.entries(INDUSTRY)) {
+        const site = industry[kind];
+        if (site === null) continue;
+        valid(record(site) && site.kind === kind && run.map.sites[kind]
+          && project?.status === "commissioned" && bench?.status === "commissioned", "industry site");
+        validateSite(site, run.map.sites[kind], recipe.cost, 2, 2, recipe.label);
+        const [x, y] = site.tile;
+        const footprint = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
+        const ports = [project, bench, farm, ...run.extraPiles, ...Object.values(run.industry)].filter(Boolean).map(s => s.entrance);
+        valid(footprint.every(tile => run.walkable(tile) && !frontierSameTile(tile, run.map.camp)
+          && !ports.some(port => frontierSameTile(port, tile)) && !run.nodes.some(node => frontierSameTile(node.tile, tile))),
+        "industry footprint");
+        valid(whole(site.input) && site.input <= INDUSTRY_INPUT && whole(site.output) && site.output <= INDUSTRY_OUTPUT
+          && whole(site.fuel) && site.fuel <= (recipe.fuel ? FURNACE_FUEL : 0)
+          && whole(site.batches) && site.batches <= industryCap(Boolean(recipe.fuel), Boolean(save.workshop), save.fabrication?.spareRequested === true)
+          && (site.status === "commissioned" || !(site.input || site.output || site.fuel || site.batches))
+          && (kind !== "furnace" || run.industry.charcoal?.status === "commissioned"), "industry buffers");
+        run.industry[kind] = site;
+        run.cache.clear();
+        valid(ports.every(port => run.route(port, site.entrance) !== null), "industry entrance");
+      }
+    }
+    if (save.schemaVersion >= 6) {
+      const { workshop, fabrication } = save;
+      valid(record(fabrication) && inventory(fabrication.input, ["Alloy", "Boards"])
+        && inventory(fabrication.output, ["Fittings", "Tool kits"])
+        && inventory(fabrication.batches, Object.keys(FABRICATION)) && typeof fabrication.spareRequested === "boolean"
+        && fabrication.batches.fittings <= FITTINGS_BATCH_TARGET && fabrication.batches.drive <= 1
+        && fabrication.batches.replacement <= Number(fabrication.spareRequested)
+        && (!fabrication.spareRequested || run.map.sites.workshop)
+        && (workshop || !countSlots(fabrication.input) && !countSlots(fabrication.output) && !countSlots(fabrication.batches)),
+        "fabrication data");
+      run.fabrication = fabrication;
+      if (workshop !== null) {
+        valid(record(workshop) && run.map.sites.workshop && bench?.status === "commissioned"
+          && run.industry.furnace?.status === "commissioned" && workshop.proposedTick >= run.industry.furnace.commissionedTick,
+          "workshop site");
+        validateSite(workshop, run.map.sites.workshop, WORKSHOP_COST, 3, 2, "workshop");
+        const [x, y] = workshop.tile;
+        const footprint = Array.from({ length: 6 }, (_, index) => [x + index % 3, y + Math.floor(index / 3)]);
+        const ports = [project, bench, farm, ...run.extraPiles, ...Object.values(run.industry)].filter(Boolean).map(site => site.entrance);
+        valid(footprint.every(tile => run.walkable(tile) && !frontierSameTile(tile, run.map.camp)
+          && !ports.some(port => frontierSameTile(port, tile)) && !run.nodes.some(node => frontierSameTile(node.tile, tile))), "workshop footprint");
+        valid(inventory(workshop.input, ["Alloy", "Fittings"]) && inventory(workshop.output, ["Drive assemblies"])
+          && (workshop.status === "commissioned" || !countSlots(workshop.input) && !countSlots(workshop.output) && !fabrication.batches.drive),
+          "workshop buffers");
+        run.workshop = workshop;
+        run.cache.clear();
+        valid(ports.every(port => run.route(port, workshop.entrance) !== null), "workshop entrance");
+      }
+    }
+    run.cache.clear();
+    if (bench) valid(run.route(project.entrance, bench.entrance) !== null, "workbench entrance");
+    if (farm) valid(run.route(project.entrance, farm.entrance) !== null, "farm entrance");
+    if (save.schemaVersion >= 3) {
+      valid(Array.isArray(save.closedTiles), "closed tiles");
+      for (const key of save.closedTiles) {
+        const tile = typeof key === "string" ? key.split(",").map(Number) : null;
+        valid(pair(tile) && frontierKey(tile) === key && run.walkable(tile), "closed tile");
+        run.closedTiles.add(key);
+      }
+      run.cache.clear();
+    }
+    if (powerEra) {
+      const power = save.power;
+      valid(record(power) && Array.isArray(power.poles) && power.poles.length <= MAX_POLES
+        && whole(power.burnWt) && power.burnWt <= CHARCOAL_WT && whole(power.burned) && typeof power.skipped === "boolean", "power record");
+      const generator = power.generator;
+      if (generator === null) valid(!power.poles.length && !power.burnWt && !power.burned, "empty power");
+      else {
+        const bill = Object.entries(GENERATOR_COST);
+        valid(record(generator) && pair(generator.tile) && pair(generator.entrance)
+          && [0, 1, 2, 3].includes(generator.orientation)
+          && frontierSameTile(generator.entrance, frontierEntrance(generator.tile, 2, 2, generator.orientation))
+          && FRONTIER_CREW.some(([name]) => name === generator.sponsor) && typeof generator.reason === "string"
+          && whole(generator.proposedTick) && generator.proposedTick <= tick
+          && ["supplying", "building", "commissioned"].includes(generator.status)
+          && inventory(generator.staged, Object.keys(GENERATOR_COST))
+          && bill.every(([item, count]) => generator.staged[item] <= count)
+          && whole(generator.trips) && generator.trips <= countSlots(generator.staged)
+          && between(generator.work, 0, 180) && whole(generator.fuel) && generator.fuel <= GENERATOR_FUEL, "generator");
+        valid(generator.status === "supplying" || bill.every(([item, count]) => generator.staged[item] === count), "generator bill");
+        valid(generator.status === "commissioned" ? generator.work === 180 && whole(generator.commissionedTick)
+          && generator.commissionedTick >= generator.proposedTick && generator.commissionedTick <= tick
+          : generator.work < 180 && generator.fuel === 0 && generator.commissionedTick === null
+            && (generator.status !== "supplying" || generator.work === 0), "generator progress");
+        const [gx, gy] = generator.tile;
+        const footprint = [[gx, gy], [gx + 1, gy], [gx, gy + 1], [gx + 1, gy + 1]];
+        const taken = new Set();
+        valid(footprint.every(tile => run.walkable(tile) && !taken.has(frontierKey(tile)) && taken.add(frontierKey(tile))), "generator footprint");
+        valid(run.walkable(generator.entrance) && !taken.has(frontierKey(generator.entrance)), "generator entrance");
+        taken.add(frontierKey(generator.entrance));
+        power.poles.forEach((pole, index) => {
+          const cost = Object.entries(POLE_COST);
+          valid(record(pole) && pole.id === `pole-${index + 1}` && pole.tier === "short" && pair(pole.tile) && pair(pole.entrance)
+            && frontierSteps.some(([dx, dy]) => frontierSameTile(pole.entrance, [pole.tile[0] + dx, pole.tile[1] + dy]))
+            && whole(pole.proposedTick) && pole.proposedTick >= generator.proposedTick && pole.proposedTick <= tick
+            && FRONTIER_CREW.some(([name]) => name === pole.sponsor) && typeof pole.reason === "string"
+            && ["supplying", "building", "commissioned"].includes(pole.status)
+            && inventory(pole.staged, Object.keys(POLE_COST)) && cost.every(([item, count]) => pole.staged[item] <= count)
+            && whole(pole.trips) && pole.trips <= countSlots(pole.staged) && between(pole.work, 0, 180), "camp stake");
+          valid(pole.status === "supplying" || cost.every(([item, count]) => pole.staged[item] === count), "camp stake bill");
+          valid(pole.status === "commissioned" ? pole.work === 180 && whole(pole.commissionedTick)
+            && pole.commissionedTick >= pole.proposedTick && pole.commissionedTick <= tick
+            : pole.work < 180 && pole.commissionedTick === null && (pole.status !== "supplying" || pole.work === 0), "camp stake progress");
+          valid(run.walkable(pole.tile) && run.walkable(pole.entrance) && !taken.has(frontierKey(pole.tile)), "camp stake footprint");
+          taken.add(frontierKey(pole.tile));
+          valid(!taken.has(frontierKey(pole.entrance)), "camp stake entrance");
+        });
+        valid(!power.burnWt || generator.status === "commissioned" && power.burned >= 1, "burn remainder");
+        valid(generator.status === "commissioned" || !power.burned && !power.burnWt, "burn before commission");
+      }
+      run.power = { generator, poles: power.poles, burnWt: power.burnWt, burned: power.burned, skipped: power.skipped, reading: null };
+      run.cache.clear();
+      if (generator && !run.closedTiles.size) {
+        valid(project?.status === "commissioned" && run.route(project.entrance, generator.entrance) !== null, "generator route");
+        for (const pole of power.poles) valid(run.route(generator.entrance, pole.entrance) !== null, "camp stake route");
+      }
+      run.power.reading = run.previewPower();
+    }
+    if (record(save.logistics)) {
+      const logistics = save.logistics;
+      const leg = logistics.leg;
+      valid(typeof logistics.skipped === "boolean" && (leg === null || record(leg)), "fuel leg record");
+      if (leg === null) valid(!logistics.skipped || logistics.skipped === true, "fuel leg skip");
+      else {
+        const orthogonal = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+        const pit = run.industry.charcoal;
+        valid(pair(leg.tile) && pair(leg.entrance) && frontierSameTile(leg.tile, leg.entrance)
+          && FRONTIER_CREW.some(([name]) => name === leg.sponsor) && typeof leg.reason === "string"
+          && whole(leg.proposedTick) && leg.proposedTick <= tick
+          && ["supplying", "building", "commissioned"].includes(leg.status)
+          && inventory(leg.staged, ["Fittings"]) && leg.staged.Fittings <= LEG_COST.Fittings
+          && whole(leg.trips) && leg.trips <= leg.staged.Fittings
+          && between(leg.work, 0, 180) && pair(leg.pickup)
+          && Array.isArray(leg.tiles) && leg.tiles.length >= 1 && leg.tiles.length <= 8
+          && Array.isArray(leg.belt) && leg.belt.length === leg.tiles.length
+          && between(leg.beltWork, 0, LEG_BELT_TICKS) && leg.beltWork < LEG_BELT_TICKS
+          && record(leg.inserter) && ["idle", "picking", "carrying", "dropping", "blocked", "unpowered"].includes(leg.inserter.state)
+          && (leg.inserter.cargo === null || leg.inserter.cargo === "Charcoal")
+          && between(leg.inserter.work, 0, LEG_ARM_TICKS) && leg.inserter.work < LEG_ARM_TICKS, "fuel leg");
+        valid(pit?.status === "commissioned" && run.footprintTiles(pit.tile, 2, 2).some(tile => frontierSameTile(tile, leg.pickup))
+          && orthogonal(leg.tile, leg.pickup) && run.walkable(leg.tile), "fuel leg inserter");
+        valid(leg.tiles.every((tile, index) => pair(tile) && run.walkable(tile)
+          && (index === 0 || orthogonal(tile, leg.tiles[index - 1]))
+          && (leg.belt[index] === null || leg.belt[index] === "Charcoal")), "fuel leg belt");
+        valid(run.power.generator?.status === "commissioned"
+          && frontierSameTile(leg.tiles.at(-1), run.power.generator.entrance), "fuel leg end");
+        valid(leg.status === "supplying" || leg.staged.Fittings === LEG_COST.Fittings, "fuel leg bill");
+        valid(leg.status === "commissioned" ? leg.work === 180 && whole(leg.commissionedTick)
+          && leg.commissionedTick >= leg.proposedTick && leg.commissionedTick <= tick
+          : leg.work < 180 && leg.commissionedTick === null && !leg.belt.some(Boolean) && !leg.inserter.cargo
+            && leg.inserter.state === "idle" && leg.beltWork === 0 && leg.inserter.work === 0
+            && (leg.status !== "supplying" || leg.work === 0), "fuel leg progress");
+        if (!run.closedTiles.size) valid(run.route(project.entrance, leg.tile) !== null, "fuel leg route");
+      }
+      const splitter = logistics.splitter;
+      valid(splitter === null || record(splitter), "splitter record");
+      if (splitter) {
+        valid(pair(splitter.tile) && pair(splitter.tile) && FRONTIER_CREW.some(([name]) => name === splitter.sponsor)
+          && typeof splitter.reason === "string" && whole(splitter.proposedTick) && splitter.proposedTick <= tick
+          && ["supplying", "building", "commissioned"].includes(splitter.status)
+          && inventory(splitter.staged, Object.keys(SPLITTER_COST)) && Object.entries(SPLITTER_COST).every(([item, count]) => splitter.staged[item] <= count)
+          && whole(splitter.work) && splitter.work <= 180 && between(splitter.divertWork, 0, SPLITTER_DIVERT_TICKS)
+          && whole(splitter.diverted) && whole(splitter.tileIndex) && splitter.tileIndex >= 0
+          && splitter.tileIndex < (leg?.tiles?.length ?? 0), "splitter record");
+        valid(splitter.status === "supplying" || Object.entries(SPLITTER_COST).every(([item, count]) => splitter.staged[item] === count), "splitter bill");
+        valid(splitter.status === "commissioned" ? splitter.work === 180 && whole(splitter.commissionedTick)
+          && splitter.commissionedTick >= splitter.proposedTick && splitter.commissionedTick <= tick
+          : splitter.work < 180 && splitter.commissionedTick === null, "splitter progress");
+        if (!run.closedTiles.size) valid(run.route(project.entrance, splitter.tile) !== null, "splitter route");
+      }
+      run.logistics = logistics;
+      run.power.reading = run.previewPower();
+    }
+    const nodeCount = run.nodes.length - (save.schemaVersion < 3 ? 1 : 0);
+    valid(Array.isArray(nodes) && nodes.length === nodeCount, "resource nodes");
+    run.nodes.forEach((node, index) => {
+      if (index >= nodeCount) return;
+      const saved = nodes[index];
+      valid(record(saved) && saved.id === node.id && saved.item === node.item && pair(saved.tile)
+        && frontierSameTile(saved.tile, node.tile) && saved.capacity === node.capacity && saved.recovery === node.recovery
+        && whole(saved.remaining) && saved.remaining <= node.capacity && whole(saved.gathered), "resource node");
+      valid(node.recovery ? saved.gathered >= node.capacity - saved.remaining
+        && (saved.gathered - node.capacity + saved.remaining) % node.capacity === 0
+        && (saved.remaining ? saved.recoveryTick === null : whole(saved.recoveryTick)
+          && saved.recoveryTick > tick && saved.recoveryTick - tick <= node.recovery)
+        : saved.gathered === node.capacity - saved.remaining && saved.recoveryTick === null, "depletion or recovery");
+      Object.assign(node, { remaining: saved.remaining, recoveryTick: saved.recoveryTick, gathered: saved.gathered });
+    });
+    valid(Array.isArray(workers) && workers.length === run.workers.length, "crew");
+    run.workers.forEach((worker, index) => {
+      const saved = workers[index];
+      valid(record(saved) && saved.name === worker.name && saved.color === worker.color
+        && pair(saved.tile) && run.walkable(saved.tile) && between(saved.energy, 0, 100) && whole(saved.meals)
+        && inventory(saved.cargo, FRONTIER_ITEMS) && countSlots(saved.cargo) <= FRONTIER_CAPACITY
+        && saved.cargo.Tools === 1 && saved.cargo.Rations <= 4
+        && ["east", "south", "west", "north"].includes(saved.facing), "worker or carry capacity");
+      const { nextTile, job, tile, x, y } = saved;
+      valid(nextTile === null || (pair(nextTile) && run.walkable(nextTile)
+        && Math.abs(nextTile[0] - tile[0]) + Math.abs(nextTile[1] - tile[1]) === 1), "movement");
+      const end = nextTile || tile;
+      valid([x, y].every((value, axis) => between(value, Math.min(tile[axis], end[axis]) + 0.5,
+        Math.max(tile[axis], end[axis]) + 0.5)), "worker position");
+      if (job !== null) {
+        valid(record(job), "worker job");
+        const hasPile = INTO_PILE.includes(job.purpose) || (OUT_OF_PILE.includes(job.purpose) || job.purpose === "power-supply" || job.purpose === "logistics-supply") && !job.node;
+        const fabricationJob = ["fabricate", "workshop", "workshop-supply", "fabrication-input", "fabrication-store"].includes(job.purpose)
+          || job.node && ["bench-input", "farm-supply"].includes(job.purpose);
+        valid(fabricationJob ? ["bench", "workshop", "farm"].includes(job.station) && run[job.station]
+          : job.station === undefined, "fabrication job endpoint");
+        const industrial = typeof job.purpose === "string" && job.purpose.startsWith("industry");
+        valid(industrial ? Object.hasOwn(INDUSTRY, job.machine) && run.industry[job.machine] : job.machine === undefined,
+          "industry job endpoint");
+        valid((hasPile ? Boolean(run.pile(job.pileId)?.inventory) : job.pileId === undefined)
+          && (["pile", "pile-supply"].includes(job.purpose)
+            ? run.extraPiles.some(pile => pile.id === job.targetPile) : job.targetPile === undefined), "stockpile job endpoints");
+        if (job.stage === "build") {
+          valid((job.purpose === "project" && project?.status === "building")
+            || (job.purpose === "bench" && bench?.status === "building")
+            || (job.purpose === "farm" && farm?.status === "building")
+            || (job.purpose === "pile" && run.pile(job.targetPile).status === "building")
+            || (job.purpose === "industry" && run.industry[job.machine].status === "building")
+            || (job.purpose === "workshop" && job.station === "workshop" && run.workshop?.status === "building")
+            || (job.purpose === "power-build" && run.powerSite(job.powerSite)?.status === "building")
+            || (job.purpose === "logistics-build" && run.logistics.leg?.status === "building")
+            || (job.purpose === "splitter-build" && run.logistics.splitter?.status === "building"), "building job");
+        } else if (job.stage === "fabricate") {
+          const recipe = FABRICATION[job.recipe];
+          valid(job.purpose === "fabricate" && recipe?.station === job.station && run[job.station]?.status === "commissioned"
+            && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET : 1)
+            && (job.recipe !== "replacement" || run.fabrication.spareRequested)
+            && typeof job.started === "boolean" && between(job.work, 0, recipe.work) && job.work < recipe.work
+            && (job.started ? job.work > 0 && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
+            "fabrication batch");
+        } else if (fabricationJob) {
+          const site = run[job.station];
+          const buffers = job.station === "farm" ? null : run.fabricationBuffers(job.station);
+          const allowed = {
+            "workshop-supply": job.station === "workshop" && site.status === "supplying" && Object.hasOwn(WORKSHOP_COST, job.item),
+            "fabrication-input": site.status === "commissioned" && buffers && Object.hasOwn(buffers.input, job.item),
+            "fabrication-store": site.status === "commissioned" && buffers && Object.hasOwn(buffers.output, job.item),
+            "bench-input": job.station === "bench" && site.status === "commissioned" && job.item === "Wood",
+            "farm-supply": job.station === "farm" && site.status === "supplying" && job.item === "Wood",
+          };
+          valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= 3
+            && (job.node ? ["workshop-supply", "bench-input", "farm-supply"].includes(job.purpose)
+              && run.nodes.some(node => node.id === job.node && node.item === job.item)
+              && ["gather", "deliver"].includes(job.stage) : ["pickup", "deliver"].includes(job.stage))
+            && (job.stage === "gather" ? between(job.work, 0, 105) && job.work < 105 : job.work === 0)
+            && (job.stage === "deliver" ? saved.cargo[job.item] === job.count
+              : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY), "workshop haul");
+        } else if (job.stage === "process") {
+          const site = run.industry[job.machine];
+          const recipe = INDUSTRY[job.machine];
+          valid(job.purpose === "industry" && site?.status === "commissioned"
+            && site.batches < industryCap(Boolean(recipe.fuel), Boolean(run.workshop), run.fabrication.spareRequested) && typeof job.started === "boolean"
+            && between(job.work, 0, recipe.work) && job.work < recipe.work
+            && (job.started ? job.work > 0 && frontierSameTile(tile, site.entrance) && nextTile === null
+              : job.work === 0), "industry batch");
+        } else if (industrial) {
+          const site = run.industry[job.machine];
+          const recipe = INDUSTRY[job.machine];
+          const allowed = {
+            "industry-supply": site.status === "supplying" && Object.hasOwn(recipe.cost, job.item),
+            "industry-input": site.status === "commissioned" && job.item === recipe.input,
+            "industry-fuel": site.kind === "furnace" && site.status === "commissioned" && job.item === "Charcoal",
+            "industry-store": site.kind === "furnace" && site.status === "commissioned" && job.item === "Alloy",
+          };
+          const nodeJob = Boolean(job.node);
+          valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= 3
+            && (nodeJob ? ["industry-supply", "industry-input"].includes(job.purpose)
+              && run.nodes.some(node => node.id === job.node && node.item === job.item)
+              && ["gather", "deliver"].includes(job.stage) : ["pickup", "deliver"].includes(job.stage))
+            && (job.stage === "gather" ? between(job.work, 0, 105) && job.work < 105 : job.work === 0)
+            && (job.stage === "deliver" ? saved.cargo[job.item] === job.count
+              : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY), "industry haul");
+        } else if (FARM_JOBS.includes(job.stage)) {
+          valid(job.purpose === "farm" && farm?.status === "commissioned" && between(job.work, 0, 120) && job.work < 120
+            && (job.stage === "harvest" ? farm.crop === "ready" && !farm.food : farm.crop === "planting"
+              && (job.stage === "plant" ? farm.plantedTick === null && farm.seed === 1 : farm.plantedTick !== null)), "crop job");
+        } else if (job.stage === "survey") {
+          valid(job.purpose === "workshop" && run.nodes.some(node => node.id === job.node && WORKSHOP_SURVEYS.includes(node.item))
+            && between(job.work, 0, 60) && job.work < 60, "survey job");
+        } else if (job.stage === "craft") {
+          valid(job.purpose === "bench" && bench?.status === "commissioned"
+            && bench.batches < boardCap(run.fabrication.spareRequested) && typeof job.started === "boolean"
+            && between(job.work, 0, CRAFT_WORK) && job.work < CRAFT_WORK
+            && (job.started ? job.work > 0 && frontierSameTile(tile, bench.entrance) && nextTile === null
+              : job.work === 0), "board craft");
+        } else if (["bench-supply", "bench-input", "board-store", "farm-stock", "farm-supply", "farm-meal", "stock-meal", "pile-supply"].includes(job.purpose)) {
+          const allowed = {
+            "bench-supply": bench?.status === "supplying" && materials.includes(job.item),
+            "bench-input": bench?.status === "commissioned" && job.item === "Wood",
+            "board-store": bench?.status === "commissioned" && job.item === "Boards",
+            "farm-supply": farm?.status === "supplying" && job.item === "Wood",
+            "farm-stock": farm?.status === "commissioned" && job.item === "Crops",
+            "farm-meal": farm?.status === "commissioned" && job.item === "Crops" && job.stage === "pickup",
+            "stock-meal": job.item === "Crops" && job.stage === "pickup",
+            "pile-supply": materials.includes(job.item) && run.pile(job.targetPile)?.status === "supplying",
+          };
+          valid(["pickup", "deliver"].includes(job.stage) && whole(job.count) && job.count > 0 && job.count <= 3
+            && job.work === 0 && (job.stage === "pickup" ? countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY
+              : saved.cargo[job.item] >= job.count) && allowed[job.purpose], "haul claim");
+        } else if (job.purpose === "power-supply" || job.purpose === "power-fuel") {
+          const site = run.powerSite(job.powerSite);
+          const cost = job.powerSite === "generator" ? GENERATOR_COST : POLE_COST;
+          const nodeJob = Boolean(job.node);
+          valid(site && whole(job.count) && job.count > 0 && job.count <= 3
+            && (job.purpose === "power-fuel" ? job.powerSite === "generator" && site.status === "commissioned"
+              && job.item === "Charcoal" && !nodeJob && ["pickup", "deliver"].includes(job.stage) && job.work === 0
+              : site.status === "supplying" && Object.hasOwn(cost, job.item)
+                && (nodeJob ? run.nodes.some(node => node.id === job.node && node.item === job.item)
+                  && ["gather", "deliver"].includes(job.stage) && (job.stage === "gather" ? between(job.work, 0, 105) && job.work < 105 : job.work === 0)
+                  : ["pickup", "deliver"].includes(job.stage) && job.work === 0))
+            && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY),
+          "power haul");
+        } else if (job.purpose === "logistics-supply") {
+          const leg = run.logistics.leg;
+          valid(leg && leg.status === "supplying" && job.item === "Fittings" && !job.node
+            && ["pickup", "deliver"].includes(job.stage) && whole(job.count) && job.count > 0 && job.count <= 3 && job.work === 0
+            && (job.stage === "deliver" ? saved.cargo.Fittings === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY),
+          "fuel leg haul");
+        } else {
+          const node = run.nodes.find(source => source.id === job.node);
+          valid(node && node.item === job.item && ["gather", "deliver"].includes(job.stage)
+            && whole(job.count) && job.count > 0 && job.count <= 3
+            && between(job.work, 0, 105) && (job.stage === "gather" ? job.work < 105
+              && countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY : job.work === 0 && saved.cargo[job.item] === job.count)
+            && (job.purpose === "project" ? project?.status === "supplying" && materials.includes(job.item)
+              : job.purpose === "storage" ? project?.status === "commissioned" && ["Wood", "Stone", "Clay", "Ore"].includes(job.item)
+              : job.purpose === "farm-seed" ? Boolean(farm) && job.item === "Seed" && job.count === 1
+                : (job.purpose === "forage" && job.stage === "gather" && job.item === "Berries")
+                  || job.purpose === "wood-yield"), "gather or delivery claim");
+        }
+      }
+      valid(["Wood", "Stone", "Clay", "Ore", "Boards", "Seed", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies"].every(item =>
+        saved.cargo[item] === (job?.stage === "deliver" && job.item === item ? job.count : 0)), "unassigned material");
+      Object.assign(worker, { tile, x, y, energy: saved.energy, meals: saved.meals, job, nextTile, facing: saved.facing, cargo: saved.cargo });
+      if (job && !run.closedTiles.size) valid(run.route(nextTile || tile, run.jobTile(worker)) !== null, "unreachable job");
+    });
+    valid(run.nodes.every(node => run.nodeClaims(node) <= node.remaining), "resource overclaimed");
+    if (project) {
+      valid(materials.every(item => run.projectClaims(item) + project.staged[item] <= STOCKPILE_COST[item])
+        && run.workers.filter(worker => worker.job?.stage === "build" && worker.job.purpose === "project").length
+          === (project.status === "building" ? 1 : 0), "project overclaimed");
+    }
+    run.storage = storage;
+    for (const pile of run.piles()) {
+      if (pile.inventory) valid(run.stockpileFree(pile.id) >= 0
+        && FRONTIER_ITEMS.every(item => run.freeStock(item, pile.id) >= run.powerPickupClaims(pile.id, item)), "storage overclaimed");
+    }
+    if (run.logistics.leg) {
+      const leg = run.logistics.leg;
+      const claimed = run.logisticsClaims();
+      valid(leg.staged.Fittings + claimed <= LEG_COST.Fittings
+        && run.freeStock("Fittings") >= run.workers.reduce((sum, { job }) => sum + (job?.purpose === "logistics-supply" && job.stage === "pickup" ? job.count : 0), 0)
+        && run.workers.filter(({ job }) => job?.purpose === "logistics-build").length === (leg.status === "building" ? 1 : 0),
+      "fuel leg overclaimed");
+    }
+    for (const pile of run.extraPiles) {
+      valid(materials.every(item => run.stagingClaims(pile, item) + pile.staged[item] <= EXTRA_COST[item])
+        && run.workers.filter(({ job }) => job?.purpose === "pile" && job.targetPile === pile.id).length
+          === (pile.status === "building" ? 1 : 0), "extra stockpile construction overclaimed");
+    }
+    const operator = run.benchOperator();
+    const boardOperator = operator?.job.stage === "craft" ? operator : null;
+    if (bench) {
+      valid(materials.every(item => run.claimed("bench-supply", item) + bench.staged[item] <= BENCH_COST[item])
+        && run.workers.filter(worker => worker.job?.stage === "build" && worker.job.purpose === "bench").length
+          === (bench.status === "building" ? 1 : 0), "workbench construction overclaimed");
+      valid(run.workers.filter(({ job }) => job?.stage === "craft" || job?.stage === "fabricate" && job.station === "bench").length <= 1
+        && (!boardOperator || boardOperator.job.started || bench.input >= WOOD_PER_BATCH)
+        && bench.input + run.claimed("bench-input") + countSlots(run.fabrication.input)
+          + run.fabricationClaims("bench", "fabrication-input") <= BENCH_INPUT
+        && bench.output + (boardOperator ? BOARDS_PER_BATCH : 0) + countSlots(run.fabrication.output)
+          + (operator?.job.stage === "fabricate" ? FABRICATION[operator.job.recipe].count : 0) <= BENCH_OUTPUT
+        && bench.output >= run.claimed("board-store", "Boards", "pickup"), "workbench capacity overclaimed");
+    }
+    if (run.workshop) {
+      const site = run.workshop;
+      const active = run.fabricationOperator("workshop")?.job;
+      valid(Object.entries(WORKSHOP_COST).every(([item, count]) => site.staged[item]
+        + run.fabricationClaims("workshop", "workshop-supply", item) <= count)
+        && run.workers.filter(({ job }) => job?.stage === "build" && job.station === "workshop").length
+          === (site.status === "building" ? 1 : 0)
+        && run.workers.filter(({ job }) => job?.stage === "fabricate" && job.station === "workshop").length <= 1,
+      "workshop overclaimed");
+      valid(countSlots(site.input) + run.fabricationClaims("workshop", "fabrication-input") <= WORKSHOP_INPUT
+        && countSlots(site.output) + (active ? FABRICATION[active.recipe].count : 0) <= WORKSHOP_OUTPUT,
+      "workshop capacity");
+      for (const station of ["bench", "workshop"]) {
+        const buffers = run.fabricationBuffers(station);
+        const job = run.fabricationOperator(station)?.job;
+        valid(Object.entries(buffers.output).every(([item, count]) =>
+          run.fabricationClaims(station, "fabrication-store", item, "pickup") <= count)
+          && (job?.stage !== "fabricate" || job.started
+            || Object.entries(FABRICATION[job.recipe].inputs).every(([item, count]) => buffers.input[item] >= count)),
+        "fabrication materials overclaimed");
+      }
+    }
+    if (farm) {
+      const cropWorkers = run.workers.filter(worker => FARM_JOBS.includes(worker.job?.stage));
+      valid(run.claimed("farm-supply", "Wood") + farm.staged.Wood <= FARM_COST.Wood
+        && run.workers.filter(worker => worker.job?.stage === "build" && worker.job.purpose === "farm").length
+        === (farm.status === "building" ? 1 : 0)
+        && cropWorkers.length <= 1 && (farm.crop !== "planting" || farm.plantedTick !== null || cropWorkers.length === 1)
+        && run.farmFoodFree() >= 0 && run.claimed("farm-seed") <= 1, "farm overclaimed");
+    }
+    for (const [kind, site] of Object.entries(run.industry)) {
+      if (!site) continue;
+      const recipe = INDUSTRY[kind];
+      const operators = run.workers.filter(({ job }) => job?.machine === kind && job.stage === "process");
+      const active = operators[0]?.job;
+      valid(operators.length <= 1 && (!active || active.started || site.input >= 3 && site.fuel >= recipe.fuel)
+        && site.output + (active ? 2 : 0) <= INDUSTRY_OUTPUT
+        && site.input + run.industryClaims(kind, "industry-input", recipe.input) <= INDUSTRY_INPUT
+        && site.fuel + run.industryClaims(kind, "industry-fuel", "Charcoal") <= (recipe.fuel ? FURNACE_FUEL : 0)
+        && site.output >= (kind === "charcoal" ? run.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
+          + run.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0)
+          : run.industryClaims(kind, "industry-store", "Alloy", "pickup")), "industry overclaimed");
+      valid(Object.entries(recipe.cost).every(([item, cost]) => site.staged[item] + run.industryClaims(kind, "industry-supply", item) <= cost)
+        && run.workers.filter(({ job }) => job?.machine === kind && job.stage === "build").length
+          === (site.status === "building" ? 1 : 0), "industry construction overclaimed");
+    }
+    if (run.power.generator) {
+      const generator = run.power.generator;
+      valid(Object.entries(GENERATOR_COST).every(([item, count]) => generator.staged[item] + run.powerClaims("generator", item) <= count)
+        && run.workers.filter(({ job }) => job?.purpose === "power-build" && job.powerSite === "generator").length
+          === (generator.status === "building" ? 1 : 0)
+        && generator.fuel + run.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "deliver" ? job.count : 0), 0)
+          <= GENERATOR_FUEL, "generator overclaimed");
+      for (const pole of run.power.poles) {
+        valid(Object.entries(POLE_COST).every(([item, count]) => pole.staged[item] + run.powerClaims(pole.id, item) <= count)
+          && run.workers.filter(({ job }) => job?.purpose === "power-build" && job.powerSite === pole.id).length
+            === (pole.status === "building" ? 1 : 0), "camp stake overclaimed");
+      }
+    }
+    valid(record(surveys) && Object.entries(surveys).every(([id, observed]) => whole(observed) && observed <= tick
+      && run.nodes.some(node => node.id === id && WORKSHOP_SURVEYS.includes(node.item))), "workshop surveys");
+    const surveyTargets = run.workers.filter(worker => worker.job?.stage === "survey").map(worker => worker.job.node);
+    valid((!surveyTargets.length || farm) && new Set(surveyTargets).size === surveyTargets.length
+      && surveyTargets.every(id => !Object.hasOwn(surveys, id)), "survey claims");
+    valid(inventory(harvested, FRONTIER_ITEMS) && whole(rationMeals) && whole(berryMeals) && whole(cropMeals)
+      && run.workers.reduce((sum, worker) => sum + worker.meals, 0) === rationMeals + berryMeals + cropMeals
+      && run.workers.reduce((sum, worker) => sum + worker.cargo.Rations, 0) + rationMeals === 16, "meal accounting");
+    const { charcoal, furnace } = run.industry;
+    const batchesUsed = kind => (run.industry[kind]?.batches ?? 0)
+      + Number(run.industryOperator(kind)?.job.started ?? false)
+      + Number(kind === "charcoal" && run.industry.charcoal?.autoFed === true);
+    for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed"]) {
+      const physical = run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0)
+        + (project?.staged[item] || 0) + (bench?.staged[item] || 0) + (farm?.staged[item] || 0) + run.stored(item) + run.extraPiles.reduce((sum, pile) => sum + (pile.staged[item] || 0), 0)
+        + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
+        + (item === "Wood" ? (charcoal?.input ?? 0) + batchesUsed("charcoal") * 3 : 0)
+        + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
+        + (item === "Berries" ? berryMeals : 0)
+        + (item === "Seed" && farm ? farm.seed + Number(farm.plantedTick !== null) : 0)
+        + (item === "Wood" && bench ? bench.input + bench.batches * WOOD_PER_BATCH
+          + (boardOperator?.job.started ? WOOD_PER_BATCH : 0) : 0);
+      valid(harvested[item] === physical && harvested[item] === run.nodes.reduce((sum, node) =>
+        sum + (node.item === item ? node.gathered : 0), 0), "material accounting for " + item);
+    }
+    const inCargo = item => run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
+    valid(!harvested.Charcoal && !run.stored("Charcoal")
+      && (charcoal?.batches ?? 0) * 2 === (charcoal?.output ?? 0) + (furnace?.fuel ?? 0) + inCargo("Charcoal") + batchesUsed("furnace")
+        + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal(),
+      "charcoal accounting");
+    const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
+      const job = run.fabricationOperator(recipe.station)?.job;
+      return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + Number(job?.recipe === key && job.started));
+    }, 0);
+    const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"];
+    const driveStock = run.stored("Drive assemblies") + inCargo("Drive assemblies") + (run.workshop?.output["Drive assemblies"] ?? 0);
+    valid(!harvested.Alloy && (furnace?.batches ?? 0) * 2 === (furnace?.output ?? 0) + run.stored("Alloy") + inCargo("Alloy")
+      + run.fabrication.input.Alloy + (run.workshop?.input.Alloy ?? 0) + fabricatedInputs("Alloy") + run.powerStaged("Alloy"), "alloy accounting");
+    valid(!harvested.Fittings && run.fabrication.batches.fittings * FABRICATION.fittings.count === run.stored("Fittings")
+      + inCargo("Fittings") + run.fabrication.output.Fittings + (run.workshop?.staged.Fittings ?? 0)
+      + (run.workshop?.input.Fittings ?? 0) + fabricatedInputs("Fittings")
+      + (run.logistics.leg?.staged.Fittings ?? 0), "fittings accounting");
+    valid(!harvested["Tool kits"] && !harvested["Drive assemblies"]
+      && kitStock === run.fabrication.batches.replacement && driveStock === run.fabrication.batches.drive,
+      "fabricated goods accounting");
+    const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
+    valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0)
+      + fabricatedInputs("Boards") + run.powerStaged("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
+    const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals
+      + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);
+    valid(!harvested.Crops && crops === (farm?.harvests ?? 0) * FARM_YIELD, "crop accounting");
+    valid(!harvested.Tools && !harvested.Rations && Array.isArray(messages) && messages.length <= 35
+      && messages.every(entry => record(entry) && typeof entry.from === "string" && typeof entry.message === "string"), "radio");
+    valid(Array.isArray(events) && whole(sequence) && sequence > 0
+      && events.length === Math.min(64, sequence - 1) && events.every((event, index) => record(event)
+        && event.id === sequence - events.length + index && whole(event.tick)
+        && event.tick <= tick && event.tick >= (events[index - 1]?.tick ?? 0)
+        && ["proposed", "gathered", "depleted", "staged", "stored", "commissioned", "meal",
+          "bench-proposed", "bench-pickup", "bench-staged", "bench-fed", "bench-commissioned",
+          "boards-crafted", "boards-stored", "farm-proposed", "farm-pickup", "farm-staged", "seed-staged",
+          "farm-commissioned", "farm-planted", "farm-watered", "farm-harvested", "crops-stored", "surveyed", "pile-proposed", "pile-staged", "pile-haul-released",
+          "industry-proposed", "industry-pickup", "industry-delivered", "industry-commissioned", "industry-processed", "operator-released", "workshop-proposed", "workshop-commissioned", "fabricated", "fabrication-pickup", "fabrication-delivered", "stock-haul-rerouted",
+          "power-proposed", "power-delivered", "power-refueled", "power-commissioned",
+          "logistics-proposed", "logistics-delivered", "logistics-commissioned",
+          "splitter-commissioned", "splitter-diverted",
+          "wood-proposed", "wood-delivered", "wood-commissioned"].includes(event.type)
+        && (event.worker === null && event.type === "splitter-diverted"
+          || FRONTIER_CREW.some(([name]) => name === event.worker))), "event history");
+    if (save.schemaVersion >= 7) {
+      const state = save.continuity;
+      const clock = value => whole(value) && value <= tick;
+      const optionalTick = value => value === null || clock(value);
+      const snapshot = value => record(value) && ["carried", "reachableFood", "berries", "pending", "free", "blockedFor"]
+        .every(key => whole(value[key])) && Number.isSafeInteger(value.margin) && (value.harvestTick === null || whole(value.harvestTick));
+      const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
+        record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
+      const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
+        && ["food", "logistics", "workshop", "wood-yield", "ambition"].includes(value.kind) && clock(value.startedTick)
+        && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
+          pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
+        && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices));
+      valid(record(state) && optionalTick(state.startedTick) && optionalTick(state.lastCheck) && optionalTick(state.blockedSince)
+        && whole(state.foodCooldown) && state.foodCooldown <= tick + EXPANSION_WAIT
+        && whole(state.storageCooldown) && state.storageCooldown <= tick + CONTINUITY_COOLDOWN
+        && whole(state.nextId) && state.nextId > 0 && typeof state.threshold === "string"
+        && (state.dirty === null || typeof state.dirty === "string")
+        && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY, "continuous colony");
+      valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
+        && entry.finishedTick >= entry.startedTick && entry.id > (state.history[index - 1]?.id ?? 0)
+        && typeof entry.outcome === "string")
+        && (state.active === null || goal(state.active) && state.active.kind !== "workshop"
+          && state.active.id > (state.history.at(-1)?.id ?? 0)), "continuous goal history");
+      valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
+        : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
+          && record(state.decision) && state.decision.tick === state.lastCheck
+          && ["food", "clear", "expand", "wait", "wood-yield", "ambition"].includes(state.decision.chosen)
+          && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
+          && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
+      run.continuity = state;
+    }
+    Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
+    return run;
+  }
+});

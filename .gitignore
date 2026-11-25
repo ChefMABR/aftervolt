@@ -1,0 +1,30 @@
+# Backups and scratch
+_backup/
+*.bak
+*.tmp
+
+# Screenshots and captures
+screenshots/
+screenshot*
+Shot*
+shot*
+Screenshot*
+
+# Logs and test output
+*.log
+logs/
+test-output/
+test-results/
+coverage/
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+.vscode/
+.idea/

@@ -1,0 +1,451 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const Colony = require("../simulation");
+const { ColonyFrameClock } = Colony;
+
+function replay(frameSchedule) {
+  const colony = new Colony();
+  const clock = new ColonyFrameClock(colony);
+  assert.equal(clock.advance(1000 / 60, 1), false);
+  assert.equal(colony.tick, 1);
+  for (let second = 0; second < 8; second++) {
+    for (const duration of frameSchedule) assert.equal(clock.advance(duration, 1), false);
+  }
+  assert.equal(colony.tick, 481);
+  for (const duration of frameSchedule) assert.equal(clock.advance(duration, 4), false);
+  assert.equal(colony.tick, 721);
+  return colony.exportSave();
+}
+
+assert.equal(replay(Array(100).fill(10)), replay(Array(10).fill([17, 36, 11, 36]).flat()));
+
+const colony = new Colony();
+const clock = new ColonyFrameClock(colony);
+assert.equal(clock.advance(5000, 4), true);
+assert.equal(colony.tick, 30);
+clock.advance(0, 4);
+assert.equal(colony.tick, 30);
+assert.throws(() => new Colony({ scenario: "steady", terrain: "relay-nine", generatorVersion: 1, seed: 197 }), /Relay Nine/);
+console.log("M0.1 passed: frame schedule parity, catch-up cap, and Frontier-only launch.");
+
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const noop = () => {};
+const mapLabels = [];
+const canvasContext = new Proxy({
+  createRadialGradient: () => ({ addColorStop: noop }),
+  measureText: text => ({ width: text.length * 7.5 }),
+  fillText: text => mapLabels.push(text),
+}, { get: (target, key) => target[key] ?? noop });
+
+function element() {
+  return {
+    style: { setProperty: noop },
+    get valueAsNumber() { return this.value ? Number(this.value) : NaN; },
+    set valueAsNumber(value) { this.value = String(value); },
+    children: [],
+    handlers: {},
+    append(...children) { this.children.push(...children); },
+    get innerHTML() { return this.html; },
+    // The crew cell writes its job name and progress bar together as HTML. Keep the visible
+    // text too, the way a browser would, so a test can read what the player sees.
+    set innerHTML(html) {
+      this.html = html;
+      this.textContent = String(html).replace(/<[^>]*>/g, "");
+      // Each child keeps the text a browser would show inside it, so a test can read the
+      // crew cell's job name after the game writes the cell as HTML.
+      const parts = [...String(html).matchAll(/<span class="([^"]*)">([\s\S]*?)<\/span>/g)];
+      const text = part => String(part ?? "").replace(/<[^>]*>/g, "");
+      this.children = this.html.includes("class=\"dot\"")
+        ? [element(), element(), element(), element()]
+        : parts.length ? parts.map(([, , body]) => ({ textContent: text(body) })) : [{}, {}, {}, {}];
+    },
+    setAttribute: noop,
+    focus: noop,
+    getBoundingClientRect() { return { left: 0, top: 0, width: 1120, height: 740 }; },
+    setPointerCapture: noop,
+    replaceChildren(...children) { this.children = children; },
+    getContext: () => canvasContext,
+    addEventListener(type, handler) { this.handlers[type] = handler; },
+  };
+}
+
+const elements = new Map(["map", "pause", "speed", "simulation-lag"]
+  .map(id => [id, element()]));
+Object.assign(elements.get("map"), { width: 1120, height: 740, clientWidth: 1120 });
+elements.get("speed").value = "1";
+
+let nextFrame;
+let visibilityChanged;
+const document = {
+  hidden: false,
+  createElement: element,
+  getElementById(id) {
+    if (!elements.has(id)) elements.set(id, element());
+    return elements.get(id);
+  },
+  addEventListener(type, handler) {
+    assert.equal(type, "visibilitychange");
+    visibilityChanged = handler;
+  },
+};
+const sandbox = vm.createContext({
+  document,
+  Blob,
+  crypto: { getRandomValues(values) { values[0] = 9001; return values; } },
+  navigator: { clipboard: { async writeText(value) { sandbox.copiedSetup = value; } } },
+  URL: {
+    createObjectURL(blob) {
+      sandbox.savedBlob = blob;
+      return "blob:aftervolt-test";
+    },
+    revokeObjectURL: noop,
+  },
+  setTimeout: callback => callback(),
+  matchMedia: () => ({ matches: true }),
+  requestAnimationFrame: callback => { nextFrame = callback; },
+});
+const evaluate = source => vm.runInContext(source, sandbox);
+// The page loads the rules as frontier/*.js script tags; keep that order in step with frontier.js.
+const { FRONTIER_MODULES } = require("../frontier");
+const pageScripts = [...fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(pageScripts.filter(file => file.startsWith("frontier/")), [...FRONTIER_MODULES]);
+for (const file of ["simulation.js", ...FRONTIER_MODULES, "canvas-art.js", "frontier-art.js", "world.js"]) {
+  evaluate(fs.readFileSync(path.join(__dirname, "..", file), "utf8"));
+}
+const tick = () => evaluate("colony.tick");
+const pause = elements.get("pause");
+const speed = elements.get("speed");
+
+assert.equal(evaluate("colony.configuration.terrain"), "frontier-generated");
+assert.equal(evaluate("colony.configuration.generatorVersion"), 5);
+assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /food-pressure|Hydroponics|relay-power|setup-scenario/);
+nextFrame(0);
+nextFrame(250);
+assert.equal(tick(), 15);
+pause.onclick();
+assert.equal(pause.textContent, "Resume");
+nextFrame(1250);
+assert.equal(tick(), 15);
+
+speed.value = "4";
+speed.onchange();
+pause.onclick();
+nextFrame(1500);
+assert.equal(tick(), 15);
+nextFrame(1600);
+assert.equal(tick(), 39);
+nextFrame(1750);
+assert.equal(elements.get("simulation-lag").hidden, false);
+
+document.hidden = true;
+visibilityChanged();
+const hiddenAt = tick();
+nextFrame(5000);
+assert.equal(tick(), hiddenAt);
+document.hidden = false;
+visibilityChanged();
+nextFrame(10000);
+assert.equal(tick(), hiddenAt);
+nextFrame(10100);
+assert.equal(tick(), hiddenAt + 24);
+console.log("Browser-handler harness passed: pause, speed, lag, and hidden-tab resume.");
+
+async function checkSaveControls() {
+  pause.onclick();
+  const before = evaluate("colony.exportSave()");
+  let download;
+  document.createElement = tag => tag === "a"
+    ? { click() { download = this.download; } }
+    : element();
+  elements.get("export-save").onclick();
+  assert.equal(download, `aftervolt-tick-${tick()}.json`);
+  assert.equal(await sandbox.savedBlob.text(), before);
+
+  const file = elements.get("save-file");
+  let pickerOpened = false;
+  file.click = () => { pickerOpened = true; };
+  elements.get("import-save").onclick();
+  assert(pickerOpened);
+  file.files = [{ text: async () => "{" }];
+  await file.onchange();
+  assert.equal(evaluate("colony.exportSave()"), before);
+  assert.match(elements.get("save-status").textContent, /Could not import/);
+
+  const fresh = new Colony().exportSave();
+  file.files = [{ text: async () => fresh }];
+  await file.onchange();
+  assert.equal(evaluate("colony.exportSave()"), fresh);
+  assert(evaluate("frameClock.colony === colony"));
+  assert.match(elements.get("save-status").textContent, /Restored colony at tick 0/);
+  nextFrame(12000);
+  assert.equal(tick(), 0);
+  pause.onclick();
+  nextFrame(13000);
+  nextFrame(13100);
+  assert.equal(tick(), 24);
+  console.log("Save controls passed: export, failed import integrity, successful import, pause, and resumed ticks.");
+
+  const dialog = elements.get("colony-setup");
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; dialog.onclose(); };
+  const seed = elements.get("setup-seed");
+  const changeSession = () => elements.get("setup-form").onsubmit({ preventDefault: noop });
+  const progress = evaluate("colony.exportSave()");
+  for (const action of ["restart-colony", "new-colony"]) {
+    elements.get(action).onclick();
+    assert.equal(seed.value, "197");
+    nextFrame(30000);
+    elements.get("setup-export").onclick();
+    assert.equal(await sandbox.savedBlob.text(), progress);
+    elements.get("setup-cancel").onclick();
+    assert.equal(evaluate("colony.exportSave()"), progress);
+  }
+
+  elements.get("new-colony").onclick();
+  elements.get("reroll-seed").onclick();
+  assert.equal(seed.value, "9001");
+  seed.valueAsNumber = -1;
+  changeSession();
+  assert(dialog.open);
+  assert.equal(evaluate("colony.exportSave()"), progress);
+  seed.valueAsNumber = 42;
+  changeSession();
+  assert(!dialog.open);
+  assert.equal(tick(), 0);
+  assert.match(elements.get("active-setup").value, /seed 42/);
+  await elements.get("copy-setup").onclick();
+  assert.match(sandbox.copiedSetup, /Frontier.*seed 42.*version 6.*Wood 100% frequency/);
+  const initial = evaluate("colony.exportSave()");
+  nextFrame(31000);
+  nextFrame(31100);
+  assert.equal(tick(), 24);
+  const customProgress = evaluate("colony.exportSave()");
+  elements.get("restart-colony").onclick();
+  assert.equal(seed.value, "42");
+  assert(seed.readOnly);
+  changeSession();
+  assert.equal(evaluate("colony.exportSave()"), initial);
+
+  file.files = [{ text: async () => fresh }];
+  await file.onchange();
+  assert.match(elements.get("active-setup").value, /seed 197/);
+  file.files = [{ text: async () => customProgress }];
+  await file.onchange();
+  assert.match(elements.get("active-setup").value, /seed 42/);
+  assert.equal(evaluate("colony.exportSave()"), customProgress);
+  assert.throws(() => Colony.fromSave(JSON.stringify({ schemaVersion: 9, configuration: { terrain: "relay-nine", scenario: "steady" } })), /Relay Nine/);
+  const kept = evaluate("colony.exportSave()");
+  file.files = [{ text: async () => '{"schemaVersion":9,"configuration":{"terrain":"relay-nine"}}' }];
+  await file.onchange();
+  assert.match(elements.get("save-status").textContent, /Relay Nine/);
+  assert.equal(evaluate("colony.exportSave()"), kept);
+  console.log("Session controls passed: cancel, export before replacement, seed validation, restart parity, and rejected Relay Nine saves.");
+
+  file.files = [{ text: async () => evaluate('new Colony({ seed:197, scenario:"frontier", terrain:"frontier-fixed", generatorVersion:1 }).exportSave()') }];
+  await file.onchange();
+  assert.match(elements.get("session-map").textContent, /Frontier.*Fixed terrain/);
+  assert.equal(evaluate("colony.configuration.scenario"), "frontier");
+  assert.match(elements.get("detail").textContent, /5\/8 carry slots/);
+  assert.match(elements.get("frontier-project").textContent, /no shared storage/);
+  evaluate("while(colony.tick < 500) colony.step(); refresh(); render();");
+  assert.match(elements.get("frontier-project").textContent, /2 × 2 at \(9, 8\).*missing/);
+  assert(elements.get("frontier-resources").children.some(node => /Depleted.*finite/.test(node.textContent)));
+  let frontierCheckpoint = evaluate("colony.exportSave()");
+  file.files = [{ text: async () => frontierCheckpoint }];
+  await file.onchange();
+  assert.equal(evaluate("colony.exportSave()"), frontierCheckpoint);
+  evaluate("while(colony.tick < 1800) colony.step(); refresh(); render();");
+  assert.match(elements.get("frontier-project").textContent, /commissioned/);
+  assert.match(elements.get("frontier-stock").textContent, /Stockpile 1.*[1-9]\d*\/24/);
+  console.log("Frontier observer handlers passed: setup, carry slots, depletion, construction restore, and commissioned storage.");
+
+  assert.match(elements.get("frontier-bench").textContent, /future workshop needs 6 boards.*4\/4 Wood staged.*2\/2 Stone staged/);
+  assert.match(elements.get("frontier-board-goal").textContent, /0\/6 boards stored.*Commissioning/);
+  evaluate("while(!colony.benchOperator()?.job.started && colony.tick < 3000) colony.step(); refresh(); render();");
+  assert.match(elements.get("frontier-bench-buffers").textContent, /wood in work.*3 output slots held/);
+  assert.match(elements.get("frontier-board-goal").textContent, /holds the operator slot/);
+  evaluate("while(colony.storage.Boards < 6 && colony.tick < 4000) colony.step(); refresh(); render();");
+  assert.match(elements.get("frontier-board-goal").textContent, /6\/6 boards stored.*Board goal met/);
+  assert.match(elements.get("frontier-stock").textContent, /Boards 6/);
+  elements.get("locate-workbench").onclick();
+  assert.equal(evaluate("camera.x"), evaluate("iso(...colony.bench.entrance)[0]"));
+  console.log("Workbench observer handlers passed: motive, staging, capacity held, operator blocker, stored boards, and map focus.");
+
+  for (const phase of ["planting", "growing", "ready", "harvested"]) {
+    evaluate(`while(colony.farm?.crop !== "${phase}" && colony.tick < 45000) colony.step(); refresh(); render();`);
+    assert.match(elements.get("frontier-farm").textContent, new RegExp(`Farm.*${phase}.*Water bank`));
+    assert(mapLabels.some(label => label.startsWith("Farm") && label.includes(phase)));
+    if (phase === "growing") {
+      assert.match(elements.get("frontier-farm").textContent, /Harvest ready in \d+ seconds/);
+      assert(evaluate('rows.some(row => row.children[3].textContent.startsWith("Harvest ready"))'));
+    }
+    if (phase === "harvested") assert.match(elements.get("frontier-farm").textContent, /1 protected seed.*1 harvests/);
+  }
+  assert.match(elements.get("frontier-food").textContent, /reachable berries.*expected from the next harvest/);
+  elements.get("locate-farm").onclick();
+  assert.equal(evaluate("camera.x"), evaluate("iso(...colony.farm.entrance)[0]"));
+  console.log("Farm observer handlers passed: crop phases on the map, wait countdown, forecast, protected seed, and map focus.");
+
+  frontierCheckpoint = fs.readFileSync(path.join(__dirname, "fixtures", "frontier-m3a3-full.json"), "utf8");
+  file.files = [{ text: async () => frontierCheckpoint }];
+  await file.onchange();
+  evaluate("while(!colony.extraPiles.length && colony.tick < 54000) colony.step(); refresh();");
+  const map = elements.get("map");
+  function selectPileOnMap(id) {
+    const [clientX, clientY] = evaluate(`screenPoint(iso(...colony.pile("${id}").tile.map(axis => axis + 0.2)))`);
+    const event = { button: 0, pointerId: 1, clientX, clientY };
+    map.handlers.pointerdown(event);
+    map.handlers.pointerup(event);
+    map.handlers.lostpointercapture(event);
+  }
+  evaluate("home();");
+  selectPileOnMap("stockpile-2");
+  assert.match(elements.get("frontier-project").textContent, /Stockpile 2.*Supplies have waited.*committed.*missing/);
+  assert.match(elements.get("frontier-stock").textContent, /after commissioning/);
+  evaluate("while(!colony.extraPiles[0].inventory?.Ore && colony.tick < 55000) colony.step(); refresh(); render();");
+  assert.match(elements.get("frontier-stock").textContent, /Stockpile 2.*incoming.*free after reservations.*Ore [1-9]/);
+  assert(mapLabels.includes("Stockpile 2"));
+  selectPileOnMap("stockpile-1");
+  assert.match(elements.get("frontier-stock").textContent, /Stockpile 1.*Boards 6/);
+  const picker = elements.get("frontier-pile");
+  picker.value = "stockpile-2";
+  picker.onchange();
+  elements.get("locate-stockpile").onclick();
+  assert.equal(evaluate("camera.x"), evaluate("iso(...colony.pile(selectedPile).entrance)[0]"));
+  console.log("Stockpile observer handlers passed: map selection, project rationale and reservations, separate inventories, picker, and camera focus.");
+
+  const startingProgress = evaluate("colony.exportSave()");
+  for (const priorPaused of [true, false]) {
+    evaluate(`paused = ${priorPaused};`);
+    elements.get("new-colony").onclick();
+    assert.match(elements.get("setup-totals").textContent, /64.*44 playable tiles/);
+    assert.equal(elements.get("setup-preview").hidden, false);
+    dialog.oncancel({ preventDefault: noop });
+    assert.equal(dialog.open, false);
+    assert.equal(evaluate("paused"), priorPaused);
+    assert.equal(evaluate("colony.exportSave()"), startingProgress);
+  }
+
+  elements.get("new-colony").onclick();
+  elements.get("setup-size").value = "expansive";
+  elements.get("setup-size").onchange();
+  const setupFrequency = elements.get("setup-patch-frequency");
+  const setupResource = elements.get("setup-resource");
+  const setupRichness = elements.get("setup-patch-richness");
+  const originalWoodSites = evaluate("previewColony.map.patchStats.Wood.sites");
+  setupFrequency.value = "600";
+  setupFrequency.oninput();
+  assert(evaluate("previewColony.map.patchStats.Wood.sites") > originalWoodSites);
+  setupResource.value = "Stone";
+  setupResource.onchange();
+  assert.equal(setupFrequency.value, "100");
+  setupRichness.value = "450";
+  setupRichness.oninput();
+  setupResource.value = "Wood";
+  setupResource.onchange();
+  assert.equal(setupFrequency.value, "600");
+  const previousCampAndDeposits = evaluate("JSON.stringify([previewColony.map.camp, previewColony.nodes])");
+  elements.get("reroll-seed").onclick();
+  assert.notEqual(evaluate("JSON.stringify([previewColony.map.camp, previewColony.nodes])"), previousCampAndDeposits);
+  assert.match(elements.get("setup-totals").textContent, /88.*60 playable tiles/);
+  assert.equal(elements.get("setup-yields").children.length, 5);
+  assert.match(elements.get("setup-yields").children[0].textContent, /Wood.*patches.*sites.*units/);
+  assert.match(elements.get("setup-patch-limits").textContent, /limited placement/);
+  const expectedPreview = evaluate("previewColony");
+  changeSession();
+  assert.equal(evaluate("colony"), expectedPreview);
+  const generatedStart = evaluate("colony.exportSave()");
+  evaluate("for(let i=0;i<500;i++) colony.step();");
+  const generatedProgress = evaluate("colony.exportSave()");
+  elements.get("restart-colony").onclick();
+  assert.equal(elements.get("setup-fields").hidden, true);
+  assert.match(elements.get("setup-map").textContent, /generated.*88.*60.*seed 9001.*Wood 600% frequency.*Stone 100% frequency, 100% size, 450% richness/);
+  changeSession();
+  assert.equal(evaluate("colony.exportSave()"), generatedStart);
+  file.files = [{ text: async () => generatedProgress }];
+  await file.onchange();
+  assert.equal(evaluate("colony.exportSave()"), generatedProgress);
+  console.log("Generated Frontier handlers passed: draft and Escape isolation, independent patch controls, limit display, reroll, exact preview launch, restart, and load.");
+
+  evaluate(`replaceColony(new Colony({ ...FRONTIER_MAP_DEFAULTS, terrain:"frontier-generated", scenario:"frontier",
+    generatorVersion:4, seed:9001, forageAbundance:100 }));
+    while (!colony.industryOperator("furnace")?.job.started && colony.tick<10000) colony.step();
+    refresh(); render();`);
+  assert.match(elements.get("frontier-charcoal").textContent, /3 Wood.*2 Charcoal.*reserved/);
+  assert.match(elements.get("frontier-furnace").textContent, /3 Ore.*1 Charcoal.*2 Alloy.*fuel.*output slots held/);
+  assert.match(elements.get("frontier-furnace").textContent, /holds the operator slot/);
+  elements.get("locate-furnace").onclick();
+  assert.equal(evaluate("camera.x"), evaluate("iso(...colony.industry.furnace.entrance)[0]"));
+  evaluate('while (colony.stored("Alloy")<4 && colony.tick<10000) colony.step(); refresh(); render();');
+  assert.match(elements.get("frontier-alloy").textContent, /4 alloy in storage/);
+  evaluate("while (!colony.goalComplete() && colony.tick < 20000) colony.step(); refresh(); render();");
+  assert.match(elements.get("frontier-workshop-goal").textContent, /1\/1 drive assembly stored.*First workshop project complete/);
+  assert.match(elements.get("frontier-workshop").textContent, /Boards 6\/6 staged.*Fittings 4\/4 staged/);
+  assert(evaluate('document.getElementById("frontier-goal-choices").children.some(child => child.textContent.includes("Set a growth target"))'));
+  assert(mapLabels.includes("Workshop"));
+  // A growth goal only opens when it has work to stand behind. Once the line is satisfied the
+  // crew honestly reports upkeep instead of holding a goal that does nothing.
+  assert.match(elements.get("frontier-goal-current").textContent, /Raise food output|Routine upkeep/);
+  assert.match(elements.get("frontier-goal-evidence").textContent, /meals carried.*reachable storage slots/);
+  assert.equal(elements.get("frontier-goal-choices").children.length, 6);
+  assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
+  elements.get("request-tool-kit").onclick();
+  assert.match(elements.get("frontier-fabrication").textContent, /Spare kit requested/);
+  evaluate('while (!colony.stored("Tool kits") && colony.tick < 24000) colony.step(); refresh();');
+  assert.match(elements.get("frontier-fabrication").textContent, /Spare hand-tool kit stored/);
+  assert(mapLabels.includes("Stone furnace"));
+  console.log("Industrial observer handlers passed: station recipes, fuel, reservations, active operator, map focus and alloy storage.");
+
+
+
+  sandbox.fillPrimary = require("./fixtures/frontier-capacity");
+  evaluate(`replaceColony(new Colony({ terrain:"frontier-generated", scenario:"frontier", generatorVersion:5,
+    size:"standard", seed:197, patchSettings:FRONTIER_PATCH_DEFAULTS }));
+    while(colony.continuity.startedTick === null && colony.tick < 16000) colony.step();
+    fillPrimary(colony);
+    while(colony.continuity.active?.kind !== "logistics" && colony.tick < 22000) colony.step();
+    refresh();`);
+  const jammed = evaluate("colony.exportSave()");
+  assert.match(elements.get("hud-blocker-value").textContent, /Crop output backed up/);
+  elements.get("hud-blocker").onclick();
+  assert.equal(evaluate("dockView"), "site");
+  assert.equal(evaluate("frontierSite"), "farm");
+  assert.equal(evaluate("camera.x"), evaluate("iso(colony.farm.entrance[0]+.5,colony.farm.entrance[1]+.5)[0]"));
+  assert.match(elements.get("frontier-farm-counts").innerHTML, /Crops<\/th><td>6<\/td><td>0<\/td><td>6<\/td>/);
+  const farmLinks = () => elements.get("frontier-farm-links").children;
+  farmLinks().find(button => /Stockpile 1.*0 free slots/.test(button.textContent)).onclick();
+  assert.equal(evaluate("frontierSite"), "stockpile-1");
+  assert.match(elements.get("frontier-stock-status").textContent, /24\/24 occupied.*0 free/);
+  assert.match(elements.get("frontier-stock-counts").innerHTML, /Held.*Free.*Due/s);
+  elements.get("hud-blocker").onclick();
+  farmLinks().find(button => button.textContent === "Open colony goal").onclick();
+  assert.equal(evaluate("dockView"), "goals");
+  assert.match(elements.get("frontier-goal-current").textContent, /Clear delivery backlog/);  assert.match(elements.get("frontier-goal-evidence").textContent, /6 items awaiting a pickup, 0 reachable storage slots/);
+  assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
+  assert.equal(evaluate("colony.exportSave()"), jammed);
+  evaluate(`while(!colony.workers.some(worker => worker.job?.purpose === "farm-stock" && worker.job.stage === "deliver")
+    && colony.tick < 26000) colony.step(); refresh();`);
+  elements.get("hud-food").onclick();
+  const carrierButton = farmLinks().find(button => /carrying.*crops to Stockpile/.test(button.textContent));
+  assert(carrierButton);
+  const transit = evaluate("colony.exportSave()");
+  carrierButton.onclick();
+  assert.equal(evaluate("dockView"), "crew");
+  assert.match(elements.get("detail").textContent, /Crops/);
+  elements.get("map-plan").onclick();
+  assert.match(elements.get("plan-diagram").textContent, /Carrying/);
+  elements.get("inspect-destination").onclick();
+  assert.equal(evaluate("dockView"), "site");
+  assert.match(elements.get("frontier-stock-counts").innerHTML, /Crops/);
+  assert(elements.get("frontier-stock-carriers").children.some(button => /Crops incoming/.test(button.textContent)));
+  assert.equal(evaluate("colony.exportSave()"), transit);
+  console.log("HUD drill-down passed: live crop blocker, farm buffer, full pile, goal, carrier Plan, receiving reservation, and read-only navigation.");
+}
+
+checkSaveControls().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

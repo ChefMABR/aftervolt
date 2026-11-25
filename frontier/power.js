@@ -1,0 +1,359 @@
+"use strict";
+
+// Power: generator, poles, coverage and power settlement.
+frontierMixin(FrontierColony, class {
+  kingDistance(a, b) {
+    return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  }
+
+  footprintTiles(tile, width, depth, orientation = 0) {
+    return frontierFootprint(tile, width, depth, orientation);
+  }
+
+  powerSite(id) {
+    return id === "generator" ? this.power.generator : this.power.poles.find(pole => pole.id === id) ?? null;
+  }
+
+  powerEntrance(id) {
+    return this.powerSite(id)?.entrance ?? null;
+  }
+
+  poleCovers(pole, tile) {
+    return this.kingDistance(pole.tile, tile) <= POLE_SUPPLY;
+  }
+
+  generatorTiles() {
+    const site = this.power.generator;
+    return site?.status === "commissioned" ? this.footprintTiles(site.tile, 2, 2) : [];
+  }
+
+  workshopTiles() {
+    const site = this.workshop;
+    return site?.status === "commissioned" ? this.footprintTiles(site.tile, 3, 2) : [];
+  }
+
+  livePoles() {
+    const covered = this.generatorTiles();
+    if (!covered.length) return [];
+    const poles = this.power.poles.filter(pole => pole.status === "commissioned" && pole.tier === "short");
+    const live = poles.filter(pole => covered.some(tile => this.poleCovers(pole, tile)));
+    const seen = new Set(live.map(pole => pole.id));
+    for (let index = 0; index < live.length; index++) {
+      for (const other of poles) {
+        if (seen.has(other.id) || this.kingDistance(live[index].tile, other.tile) > POLE_REACH) continue;
+        seen.add(other.id);
+        live.push(other);
+      }
+    }
+    return live;
+  }
+
+  workshopElectrified() {
+    const tiles = this.workshopTiles();
+    return tiles.length > 0 && this.livePoles().some(pole => tiles.some(tile => this.poleCovers(pole, tile)));
+  }
+
+  workshopBatchRunning() {
+    const entrance = this.workshop?.entrance;
+    if (!entrance || this.workshop.status !== "commissioned") return false;
+    return this.workers.some(worker => worker.job?.stage === "fabricate" && worker.job.station === "workshop"
+      && !worker.nextTile && frontierSameTile(worker.tile, entrance));
+  }
+
+  workshopEffortScale() {
+    if (!this.workshopElectrified()) return 1;
+    const allocated = this.power.reading?.allocatedW ?? 0;
+    return allocated < WORKSHOP_MIN_WATTS ? 0 : allocated / WORKSHOP_WATTS;
+  }
+
+  describePower(apply) {
+    const generator = this.power.generator;
+    const commissioned = generator?.status === "commissioned";
+    const electrified = commissioned && this.workshopElectrified();
+    const workshopDemand = electrified && this.workshopBatchRunning() ? WORKSHOP_WATTS : 0;
+    const legDemand = this.legPowerDemand();
+    const pitDemand = this.pitPowerDemand();
+    const splitterDemand = this.splitterPowerDemand();
+    const demand = workshopDemand + legDemand + pitDemand + splitterDemand;
+    let burnWt = this.power.burnWt;
+    let fuel = generator?.fuel ?? 0;
+    let burned = this.power.burned;
+    const loadFloor = workshopDemand ? WORKSHOP_MIN_WATTS : legDemand ? LEG_MIN_WATTS : pitDemand ? PIT_MIN_WATTS : SPLITTER_MIN_WATTS;
+    if (apply && demand > 0 && burnWt < loadFloor && fuel > 0) {
+      fuel--;
+      burned++;
+      burnWt += CHARCOAL_WT;
+    }
+    const supplyW = Math.min(GENERATOR_WATTS, burnWt);
+    const allocatedW = Math.min(workshopDemand, supplyW);
+    const legAllocatedW = Math.min(legDemand, supplyW - allocatedW);
+    const pitAllocatedW = Math.min(pitDemand, supplyW - allocatedW - legAllocatedW);
+    const splitterAllocatedW = Math.min(splitterDemand, supplyW - allocatedW - legAllocatedW - pitAllocatedW);
+    if (apply && allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW > 0) burnWt -= allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW;
+    if (apply) {
+      this.power.burnWt = burnWt;
+      this.power.burned = burned;
+      if (generator) generator.fuel = fuel;
+    }
+    const energyWt = burnWt + fuel * CHARCOAL_WT;
+    const linked = electrified || Boolean(legDemand) || Boolean(pitDemand) || Boolean(splitterDemand);
+    const delivered = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW;
+    const connection = !linked ? "disconnected"
+      : demand === 0 ? "idle"
+        : delivered === 0 ? "fuel-starved"
+          : delivered < demand ? "underpowered" : "burning";
+    return {
+      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
+      fuel, fuelBuffer: GENERATOR_FUEL, burnWt, burned, joules: energyWt / 60,
+      runwaySeconds: energyWt / WORKSHOP_WATTS / 60,
+      warn: Boolean(commissioned && energyWt < POWER_WARN_JOULES * 60), electrified,
+    };
+  }
+
+  settlePower() {
+    this.power.reading = this.describePower(true);
+  }
+
+  previewPower() {
+    return this.describePower(false);
+  }
+
+  furnaceCharcoalReserve() {
+    const furnace = this.industry.furnace;
+    if (furnace?.status !== "commissioned") return 0;
+    if (!(furnace.input > 0 || this.industryOperator("furnace"))) return 0;
+    return Math.max(0, FURNACE_CHARCOAL_RESERVE - furnace.fuel - this.industryClaims("furnace", "industry-fuel", "Charcoal"));
+  }
+
+  powerClaims(id, item) {
+    return this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-supply" && job.powerSite === id && job.item === item ? job.count : 0), 0);
+  }
+
+  powerPickupClaims(pileId, item) {
+    return this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-supply" && job.stage === "pickup"
+      && job.item === item && (job.pileId ?? PRIMARY_PILE) === pileId ? job.count : 0), 0);
+  }
+
+  powerStaged(item) {
+    return (this.power.generator?.staged?.[item] ?? 0)
+      + this.power.poles.reduce((sum, pole) => sum + (pole.staged?.[item] ?? 0), 0);
+  }
+
+  assignPowerHaul(worker, id, item, count) {
+    count = Math.min(count, 3, FRONTIER_CAPACITY - countSlots(worker.cargo));
+    const site = this.powerSite(id);
+    if (count <= 0 || !site) return false;
+    const options = this.piles().flatMap(pile => {
+      if (!pile.inventory) return [];
+      const quantity = Math.min(count, this.freeStock(item, pile.id) - this.powerPickupClaims(pile.id, item));
+      if (quantity <= 0) return [];
+      const approach = this.route(worker.tile, pile.entrance);
+      const delivery = this.route(pile.entrance, site.entrance);
+      return approach && delivery ? [{ pile, quantity, distance: approach.length + delivery.length }] : [];
+    }).sort((a, b) => a.distance - b.distance);
+    if (!options.length) return false;
+    const { pile, quantity } = options[0];
+    worker.job = { stage: "pickup", purpose: "power-supply", item, count: quantity, work: 0, powerSite: id, ...this.pileRef(pile) };
+    return true;
+  }
+
+  advancePowerBuild(worker, site, id) {
+    if (!site || this.route(worker.tile, site.entrance) === null) return false;
+    const cost = id === "generator" ? GENERATOR_COST : POLE_COST;
+    if (site.status === "building") {
+      if (this.workers.some(({ job }) => job?.purpose === "power-build" && job.powerSite === id)) return false;
+      worker.job = { stage: "build", purpose: "power-build", powerSite: id, work: 0 };
+      return true;
+    }
+    if (site.status !== "supplying") return false;
+    for (const [item, count] of Object.entries(cost)) {
+      const missing = count - site.staged[item] - this.powerClaims(id, item);
+      if (missing <= 0) continue;
+      if (this.assignPowerHaul(worker, id, item, missing)) return true;
+      if ((item === "Wood" || item === "Stone") && this.chooseGather(worker, item, missing, "power-supply")) {
+        worker.job.powerSite = id;
+        return true;
+      }
+      // Boards are crafted, not gathered. The post-workshop loop no longer stocks the bench, so power feeds it.
+      if (item === "Boards" && this.bench?.status === "commissioned" && this.bench.batches < this.boardBatchTarget()) {
+        const needed = Math.min(3, this.benchFeedDemand());
+        if (needed > 0 && (this.assignHaul(worker, "bench-input", "Wood", needed)
+          || this.chooseGather(worker, "Wood", needed, "bench-input", null, { ...this.bench, stationKey: "bench" }))) return true;
+      }
+    }
+    if (!Object.entries(cost).every(([item, count]) => site.staged[item] === count)) return false;
+    site.status = "building";
+    worker.job = { stage: "build", purpose: "power-build", powerSite: id, work: 0 };
+    return true;
+  }
+
+  choosePowerFuel(worker) {
+    const generator = this.power.generator;
+    const pit = this.industry.charcoal;
+    if (generator?.status !== "commissioned" || pit?.status !== "commissioned") return false;
+    const held = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" ? job.count : 0), 0);
+    const pickupHeld = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0);
+    const room = GENERATOR_FUEL - generator.fuel - held - this.legCharcoal();
+    const available = pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup") - pickupHeld - this.furnaceCharcoalReserve();
+    const count = Math.min(3, room, available, FRONTIER_CAPACITY - countSlots(worker.cargo));
+    if (count <= 0 || !this.route(worker.tile, pit.entrance) || !this.route(pit.entrance, generator.entrance)) return false;
+    worker.job = { stage: "pickup", purpose: "power-fuel", item: "Charcoal", count, work: 0, powerSite: "generator" };
+    return true;
+  }
+
+  powerDoor(tile) {
+    const sites = [this.project, this.bench, this.farm, this.workshop, this.power.generator, ...this.power.poles,
+      this.logistics.leg, this.logistics.wood, ...this.extraPiles, ...Object.values(this.industry)].filter(Boolean);
+    return sites.some(site => frontierSameTile(site.entrance, tile));
+  }
+
+  poleSpot(tile, live) {
+    const [x, y] = tile;
+    if (!this.walkable(tile) || frontierSameTile(tile, this.map.camp) || this.powerDoor(tile)) return null;
+    if (this.nodes.some(node => frontierSameTile(node.tile, tile))) return null;
+    if (this.power.poles.some(pole => frontierSameTile(pole.tile, tile))) return null;
+    if (live.length && !live.some(pole => this.kingDistance(tile, pole.tile) <= POLE_REACH)) return null;
+    const entrance = frontierSteps.map(([dx, dy]) => [x + dx, y + dy]).find(step => this.walkable(step)
+      && !this.powerDoor(step) && !this.nodes.some(node => frontierSameTile(node.tile, step)));
+    if (!entrance) return null;
+    const draft = { id: "draft", tier: "short", status: "commissioned", tile, entrance };
+    this.power.poles.push(draft);
+    this.cache.clear();
+    const open = this.workers.every(worker => this.walkable(worker.tile) && (!worker.nextTile || this.walkable(worker.nextTile)))
+      && this.route(entrance, this.workshop.entrance) && this.route(entrance, this.power.generator.entrance)
+      && this.route(this.project.entrance, entrance);
+    this.power.poles.pop();
+    this.cache.clear();
+    return open ? { tile, entrance } : null;
+  }
+
+  choosePoleSite() {
+    const generatorTiles = this.generatorTiles();
+    const workshopTiles = this.workshopTiles();
+    if (!generatorTiles.length || !workshopTiles.length || !this.project) return null;
+    const live = this.livePoles();
+    const anchors = live.length ? workshopTiles : generatorTiles;
+    const seen = new Set();
+    let best = null;
+    for (const [ax, ay] of anchors) {
+      for (let y = ay - POLE_SUPPLY; y <= ay + POLE_SUPPLY; y++) {
+        for (let x = ax - POLE_SUPPLY; x <= ax + POLE_SUPPLY; x++) {
+          const key = frontierKey([x, y]);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const spot = this.poleSpot([x, y], live);
+          if (!spot) continue;
+          const coversBoth = generatorTiles.some(target => this.kingDistance(spot.tile, target) <= POLE_SUPPLY)
+            && workshopTiles.some(target => this.kingDistance(spot.tile, target) <= POLE_SUPPLY);
+          const score = (coversBoth ? 0 : 100) + this.kingDistance(spot.tile, workshopTiles[0]) + this.kingDistance(spot.tile, generatorTiles[0]);
+          if (!best || score < best.score) best = { ...spot, score };
+        }
+      }
+    }
+    if (best || !live.length) return best;
+    for (const pole of live) {
+      for (let y = pole.tile[1] - POLE_REACH; y <= pole.tile[1] + POLE_REACH; y++) {
+        for (let x = pole.tile[0] - POLE_REACH; x <= pole.tile[0] + POLE_REACH; x++) {
+          const tile = [x, y];
+          if (this.kingDistance(tile, pole.tile) > POLE_REACH) continue;
+          if (this.kingDistance(tile, workshopTiles[0]) >= this.kingDistance(pole.tile, workshopTiles[0])) continue;
+          const spot = this.poleSpot(tile, live);
+          if (!spot) continue;
+          const score = 200 + this.kingDistance(tile, workshopTiles[0]);
+          if (!best || score < best.score) best = { ...spot, score };
+        }
+      }
+    }
+    return best;
+  }
+
+  choosePowerFootprint() {
+    const workshop = this.workshop;
+    if (!workshop) return null;
+    const [wx, wy] = workshop.tile;
+    const spots = [];
+    for (let y = wy - 10; y <= wy + 10; y++) {
+      for (let x = wx - 10; x <= wx + 10; x++) {
+        if (this.walkable([x, y]) && this.walkable([x + 1, y]) && this.walkable([x, y + 1]) && this.walkable([x + 1, y + 1])) spots.push([x, y]);
+      }
+    }
+    return this.chooseFootprint("generator", [workshop.entrance], spots);
+  }
+
+  openPowerProject(worker) {
+    const site = this.choosePowerFootprint();
+    if (!site) {
+      this.power.skipped = true;
+      return false;
+    }
+    this.power.generator = {
+      tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name, status: "supplying", proposedTick: this.tick,
+      reason: "A charcoal generator can power the workshop while a batch is running.",
+      staged: { Alloy: 0, Boards: 0, Stone: 0 }, work: 0, trips: 0, fuel: 0, commissionedTick: null,
+    };
+    this.cache.clear();
+    this.navigationRevision++;
+    this.note("power-proposed", worker, { site: "generator" });
+    this.say(worker.name, "I marked a generator beside the workshop. It burns charcoal only while a batch draws power.");
+    return true;
+  }
+
+  makePole(worker, tile, entrance) {
+    const pole = {
+      id: `pole-${this.power.poles.length + 1}`, tier: "short", tile, entrance, orientation: 0, sponsor: worker.name, status: "supplying",
+      proposedTick: this.tick, reason: "A camp stake powers a 5 by 5 square and links seven king steps.",
+      staged: { Wood: 0, Boards: 0 }, work: 0, trips: 0, commissionedTick: null,
+    };
+    this.power.poles.push(pole);
+    this.cache.clear();
+    this.navigationRevision++;
+    this.note("power-proposed", worker, { site: pole.id });
+    this.say(worker.name, "I marked a camp stake. Its square is five by five, and the wire reaches seven tiles.");
+    return pole;
+  }
+
+  powerReady() {
+    return Boolean(this.workshop?.status === "commissioned" && !this.fabrication.batches.drive && !this.stored("Drive assemblies")
+      && !this.workers.some(({ job }) => job?.recipe === "drive") && this.industry.charcoal?.status === "commissioned" && !this.power.skipped);
+  }
+
+  blocksDriveForPower() {
+    if (this.power.skipped || this.stored("Drive assemblies") || this.fabrication.batches.drive) return false;
+    if (this.workshop?.status !== "commissioned" || this.workshopElectrified()) return false;
+    return Boolean(this.power.generator || this.powerReady());
+  }
+
+  choosePowerWork(worker) {
+    if (this.power.skipped) return false;
+    if (!this.power.generator) return this.powerReady() ? this.openPowerProject(worker) : false;
+    if (this.power.generator.status !== "commissioned") return this.advancePowerBuild(worker, this.power.generator, "generator");
+    if (!this.workshopElectrified()) {
+      if (this.power.poles.length >= MAX_POLES) {
+        this.power.skipped = true;
+        return false;
+      }
+      const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
+      if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
+      const spot = this.choosePoleSite();
+      if (!spot) {
+        this.power.skipped = true;
+        return false;
+      }
+      const pole = this.makePole(worker, spot.tile, spot.entrance);
+      return this.advancePowerBuild(worker, pole, pole.id);
+    }
+    if (this.choosePitFeed(worker)) return true;
+    if (this.chooseLogisticsWork(worker)) return true;
+    const legLive = this.logistics.leg?.status === "commissioned" && this.legInsideSupply()
+      && (this.power.generator.fuel > 0 || this.power.burnWt >= LEG_MIN_WATTS);
+    if (legLive) return false;
+    return this.choosePowerFuel(worker);
+  }
+
+  driveFittingsReserve() {
+    if (this.stored("Drive assemblies") || this.fabrication.batches.drive) return 0;
+    if (this.workshop?.status !== "commissioned") return FABRICATION.drive.inputs.Fittings;
+    const incoming = this.fabricationClaims("workshop", "fabrication-input", "Fittings");
+    return Math.max(0, FABRICATION.drive.inputs.Fittings - (this.workshop.input.Fittings || 0) - incoming);
+  }
+});

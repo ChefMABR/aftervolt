@@ -1,0 +1,177 @@
+"use strict";
+
+// Industry: charcoal pit and stone furnace jobs, batch targets and fuel hauls.
+frontierMixin(FrontierColony, class {
+  industryClaims(kind, purpose, item, stage) {
+    return this.workers.reduce((sum, { job }) => sum + (job?.machine === kind && job.purpose === purpose
+      && (!item || item === job.item) && (!stage || stage === job.stage) ? job.count : 0), 0);
+  }
+
+  industryOperator(kind) {
+    return this.workers.find(({ job }) => job?.machine === kind && job.stage === "process");
+  }
+
+  proposeIndustry(worker, kind) {
+    const site = this.chooseFootprint(kind);
+    if (!site) return;
+    const recipe = INDUSTRY[kind];
+    this.industry[kind] = { kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name,
+      reason: kind === "charcoal" ? "The future workshop needs alloy. Charcoal will fuel the furnace."
+        : "The future workshop needs alloy for its metal fittings.",
+      status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
+      work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}) };
+    this.cache.clear();
+    this.navigationRevision++;
+    this.note("industry-proposed", worker, { machine: kind });
+  }
+
+  industryFoodReady(food) {
+    const forageReserve = this.configuration.generatorVersion >= 5 ? this.workers.length * 2 : 10;
+    return Boolean(this.farm?.harvests || !this.farm && food.ready && food.berries >= forageReserve);
+  }
+
+  spareProductionNeeded() {
+    return this.fabrication.spareRequested && this.stored("Drive assemblies") > 0;
+  }
+
+  requestSpareTool() {
+    if (!this.map.sites.workshop || this.fabrication.spareRequested || this.stored("Tool kits")) return false;
+    this.fabrication.spareRequested = true;
+    return true;
+  }
+
+  powerBoardsNeeded() {
+    if (!this.power.generator || this.power.skipped) return 0;
+    // Staged boards stay in the bench target after the grid is live, or the spare kit's board is counted as already made.
+    const missing = this.power.poles.reduce((sum, pole) => pole.status === "commissioned" ? sum
+      : sum + Math.max(0, POLE_COST.Boards - pole.staged.Boards - this.powerClaims(pole.id, "Boards")), 0);
+    if (this.power.generator.status === "commissioned" && this.workshopElectrified()) return this.powerStaged("Boards") + missing;
+    return GENERATOR_COST.Boards + POLE_COST.Boards * Math.max(this.power.poles.length, 1);
+  }
+
+  boardBatchTarget() {
+    return BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
+      + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH);
+  }
+
+  // An open growth goal buys extra alloy batches, so "Raise alloy output" is a target the
+  // crew actually works toward rather than a label with no work behind it.
+  // True when there is production or upkeep a growth goal could stand behind: a station still
+  // short of its target, or a ready crop to bring in.
+  growthWorkAvailable() {
+    return Object.values(this.industry).some(site => site && site.status === "commissioned"
+      && site.batches < this.industryBatchTarget(site.kind)) || this.farm?.crop === "ready";
+  }
+
+  industryBatchTarget(kind) {
+    const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
+    let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
+    // The generator's alloy stays in the furnace target after it is staged, or the drive's pair gets used and never replaced.
+    if (this.power.generator && !this.power.skipped) alloyNeed += GENERATOR_COST.Alloy;
+    const alloyBatches = Math.ceil(alloyNeed / 2);
+    if (kind !== "charcoal") return alloyBatches;
+    let batches = Math.ceil(alloyBatches / 2);
+    // One extra pit batch is the generator's charcoal. It stays in the target after the first burn, or a later alloy batch has no fuel.
+    if (this.power.generator && !this.power.skipped) batches += 1;
+    // A commissioned splitter keeps the belt fed, so the pit needs charcoal to divert.
+    if (this.logistics.splitter?.status === "commissioned") batches += 4;
+    return batches;
+  }
+
+  chooseAlloyStorage(worker) {
+    const furnace = this.industry.furnace;
+    return furnace?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Alloy",
+      furnace.output - this.industryClaims("furnace", "industry-store", "Alloy", "pickup"), furnace);
+  }
+
+  chooseIndustryWork(worker, food) {
+    if (!this.map.sites.furnace || !this.workshop && this.stored("Boards") < BOARD_GOAL) return false;
+    if (!this.industry.charcoal && !this.industryFoodReady(food)) return false;
+    if (!this.industry.charcoal) this.proposeIndustry(worker, "charcoal");
+    if (this.industry.charcoal?.status === "commissioned" && !this.industry.furnace) this.proposeIndustry(worker, "furnace");
+    for (const [kind, site] of Object.entries(this.industry)) {
+      if (!site || this.route(worker.tile, site.entrance) === null) continue;
+      const recipe = INDUSTRY[kind];
+      if (site.status === "supplying") {
+        for (const [item, required] of Object.entries(recipe.cost)) {
+          const missing = required - site.staged[item] - this.industryClaims(kind, "industry-supply", item);
+          if (missing > 0 && (this.assignHaul(worker, "industry-supply", item, missing, site)
+            || this.chooseGather(worker, item, missing, "industry-supply", null, site))) return true;
+        }
+        if (Object.entries(recipe.cost).every(([item, count]) => site.staged[item] === count)) {
+          site.status = "building";
+          worker.job = { stage: "build", purpose: "industry", machine: kind };
+          return true;
+        }
+      }
+      const batches = this.industryBatchTarget(kind);
+      if (site.status !== "commissioned" || site.batches >= batches) continue;
+      const operator = this.industryOperator(kind);
+      const pitPaused = kind === "charcoal" && (site.autoFed || this.pitUnattendedReady());
+      if (!operator && !pitPaused && site.input >= 3 && site.fuel >= recipe.fuel && site.output + 2 <= INDUSTRY_OUTPUT && worker.cargo.Tools) {
+        worker.job = { stage: "process", purpose: "industry", machine: kind, started: false, work: 0 };
+        return true;
+      }
+      const incoming = this.industryClaims(kind, "industry-input", recipe.input);
+      const missing = Math.min(INDUSTRY_INPUT, (batches - site.batches - Number(operator?.job.started ?? false)) * 3)
+        - site.input - incoming;
+      if (missing > 0 && (this.assignHaul(worker, "industry-input", recipe.input, missing, site)
+        || this.chooseGather(worker, recipe.input, missing, "industry-input", null, site))) return true;
+      if (kind === "furnace" && this.chooseFuelHaul(worker, site, operator)) return true;
+    }
+    return false;
+  }
+
+  chooseFuelHaul(worker, furnace, operator) {
+    const pit = this.industry.charcoal;
+    if (pit?.status !== "commissioned") return false;
+    const powerHeld = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0);
+    const count = Math.min(pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup") - powerHeld,
+      Math.min(FURNACE_FUEL, this.industryBatchTarget("furnace") - furnace.batches - Number(operator?.job.started ?? false))
+        - furnace.fuel - this.industryClaims("furnace", "industry-fuel"),
+      FRONTIER_CAPACITY - countSlots(worker.cargo));
+    if (count <= 0 || !this.route(worker.tile, pit.entrance) || !this.route(pit.entrance, furnace.entrance)) return false;
+    worker.job = { stage: "pickup", purpose: "industry-fuel", machine: "furnace", item: "Charcoal", count, work: 0 };
+    return true;
+  }
+
+  industryView(kind) {
+    const site = this.industry[kind];
+    const recipe = INDUSTRY[kind];
+    const operator = this.industryOperator(kind);
+    const food = this.foodReserve();
+    const reach = target => this.workers.some(worker => this.route(worker.nextTile || worker.tile, target) !== null);
+    const storageAvailable = () => this.piles().some(pile => pile.inventory && this.stockpileFree(pile.id) > 0
+      && this.route(site.entrance, pile.entrance) !== null);
+    let waiting;
+    if (!site) waiting = !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
+      : this.stored("Boards") < BOARD_GOAL ? "Store six boards for the future workshop first."
+        : !food.ready || !this.industryFoodReady(food) ? "Build a reliable food reserve first."
+          : kind === "furnace" && this.industry.charcoal?.status !== "commissioned" ? "Commission the charcoal pit first."
+            : "Waiting for a reachable build site and an available worker.";
+    else if (!reach(site.entrance)) waiting = "Loading route blocked.";
+    else if (site.status !== "commissioned") waiting = site.status === "building" ? "Commissioning." : "Deliver the construction bill.";
+    else if (operator) waiting = `${operator.name} holds the operator slot.`;
+    else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS
+      ? "Running with nobody on it." : "Power is under the pit floor. The batch is paused.";
+    else if (site.output === INDUSTRY_OUTPUT) waiting = "Output buffer full. Clear it through hauling.";
+    else if (kind === "furnace" && site.output && !storageAvailable()) waiting = "No reachable stockpile has free slots for alloy.";
+    else if (kind === "furnace" && site.batches >= this.industryBatchTarget(kind) && site.output) waiting = "Haul alloy to storage.";
+    else if (site.batches >= this.industryBatchTarget(kind)) waiting = kind === "charcoal" && site.output
+      ? "Charcoal ready for the furnace." : "Workshop supply target produced.";
+    else if (site.fuel < recipe.fuel) {
+      const pit = this.industry.charcoal;
+      waiting = !this.route(pit.entrance, site.entrance) ? "Waiting for charcoal fuel. Delivery route blocked."
+        : this.industryClaims(kind, "industry-fuel") ? "Waiting for a reserved charcoal delivery." : "Waiting for charcoal fuel.";
+    }
+    else if (site.input < 3) {
+      const incoming = this.industryClaims(kind, "industry-input", recipe.input);
+      const reachable = this.nodes.some(node => node.item === recipe.input && node.remaining > 0 && this.route(site.entrance, node.tile));
+      waiting = !incoming && !reachable && !this.freeStock(recipe.input)
+        ? `No reachable ${recipe.input.toLowerCase()} remains for the next batch.`
+        : `Waiting for ${recipe.input.toLowerCase()} input.`;
+    }
+    else waiting = food.ready ? "Waiting for an available operator." : "Crew is prioritizing food.";
+    return { site, recipe, operator, waiting };
+  }
+});

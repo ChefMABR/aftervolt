@@ -1,0 +1,1340 @@
+﻿"use strict";
+
+const FRONTIER_GENERATOR_VERSION = 5;
+let colony = new FrontierColony({
+  scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
+  seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
+});
+const frameClock = new ColonyFrameClock(colony);
+const byId = id => document.getElementById(id);
+const canvas = byId("map");
+const ctx = canvas.getContext("2d");
+let pen = ctx;
+const iso = (x, y, z = 0) => [500 + (x - y) * 31, 145 + (x + y) * 16 - z];
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let selected = 0;
+let paused = false;
+let dockView = "crew";
+let frontierSite = "farm";
+let frontierSiteSignature = "";
+const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", radio: "District radio" };
+const frontierPanels = {
+  farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
+  furnace: "frontier-furnace-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  generator: "frontier-power-panel",
+};
+
+function showInspector(view, focus = true) {
+  dockView = view;
+  for (const name of Object.keys(dockViews)) {
+    byId(`dock-${name}-panel`).hidden = name !== view;
+    byId(`dock-${name}`).setAttribute("aria-pressed", String(name === view));
+  }
+  refreshInspectorHeading();
+  if (focus) byId("inspector-heading").focus();
+}
+for (const view of Object.keys(dockViews)) byId(`dock-${view}`).onclick = () => {
+  showInspector(view);
+  if (view === "site" && colony.frontier) refreshFrontierBuffers();
+};
+
+function refreshInspectorHeading() {
+  byId("inspector-heading").textContent = dockViews[dockView];
+  byId("inspector-context").textContent = dockView === "crew" ? colony.workers[selected].name
+    : dockView === "site" ? frontierLocations().find(([key]) => key === frontierSite)?.[1] ?? "Frontier" : "";
+}
+
+function frontierLocations() {
+  return [
+    ["farm", "Farm"], ...colony.piles().map(pile => [pile.id, pileLabel(pile.id)]),
+    ...(colony.bench ? [["bench", "Workbench"]] : []),
+    ...Object.values(colony.industry).filter(Boolean).map(site => [site.kind, INDUSTRY[site.kind].label]),
+    ...(colony.workshop ? [["workshop", "Workshop"]] : []),
+    ...(colony.power?.generator ? [["generator", "Generator"]] : []),
+    ...(colony.power?.poles ?? []).map((pole, index) => [pole.id, `Camp stake ${index + 1}`]),
+    ["resources", "Resource nodes"],
+  ];
+}
+
+function inspectFrontierSite(key, locate = false) {
+  frontierSite = key;
+  if (key.startsWith("stockpile-")) selectedPile = key;
+  showInspector("site");
+  refreshFrontier();
+  if (locate) {
+    // The generator and camp stakes live under colony.power, not colony.industry, so looking
+    // them up as industry sites found nothing and the Locate button left the camera still.
+    const site = key.startsWith("stockpile-") ? colony.pile(key)
+      : key === "generator" ? colony.power?.generator
+        : key.startsWith("pole-") ? colony.power?.poles.find(pole => pole.id === key)
+          : colony.industry[key] ?? colony[key];
+    // A camp stake sits on a tile rather than having a footprint entrance.
+    const point = site?.entrance ?? site?.tile;
+    if (point) moveCamera(...iso(point[0] + 0.5, point[1] + 0.5));
+  }
+}
+
+function selectCrew(index, locate = false) {
+  selected = index;
+  showInspector("crew");
+  refresh();
+  if (locate) moveCamera(...iso(colony.workers[index].x, colony.workers[index].y));
+  else render();
+}
+
+const camera = { x: 560, y: 370, zoom: 1 };
+const terrainLayer = document.createElement("canvas");
+terrainLayer.width = canvas.width;
+terrainLayer.height = canvas.height;
+const terrainCtx = terrainLayer.getContext("2d");
+let terrainView;
+let structureSprites;
+const minZoom = 0.18;
+const maxZoom = 3;
+
+function unproject(sx, sy) {
+  const horizontal = (sx - 500) / 31;
+  const vertical = (sy - 145) / 16;
+  return [(vertical + horizontal) / 2, (vertical - horizontal) / 2];
+}
+
+function moveCamera(x, y) {
+  hoveredSite = undefined;
+  const [cx, cy] = unproject(x, y);
+  [camera.x, camera.y] = iso(Math.max(0, Math.min(colony.map.width, cx)), Math.max(0, Math.min(colony.map.height, cy)));
+  render();
+}
+
+function zoomAt(factor, x = canvas.width / 2, y = canvas.height / 2) {
+  const previous = camera.zoom;
+  camera.zoom = Math.min(maxZoom, Math.max(minZoom, previous * factor));
+  const shift = 1 / previous - 1 / camera.zoom;
+  moveCamera(camera.x + (x - canvas.width / 2) * shift, camera.y + (y - canvas.height / 2) * shift);
+}
+
+function home() {
+  camera.zoom = 1;
+  moveCamera(...iso(colony.map.camp[0] + 1, colony.map.camp[1]));
+}
+
+function pointerPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+  return [(event.clientX - rect.left) * canvas.width / rect.width,
+    (event.clientY - rect.top) * canvas.height / rect.height];
+}
+
+function mapPoint([x, y]) {
+  return [camera.x + (x - canvas.width / 2) / camera.zoom, camera.y + (y - canvas.height / 2) / camera.zoom];
+}
+
+function screenPoint([x, y]) {
+  return [canvas.width / 2 + (x - camera.x) * camera.zoom, canvas.height / 2 + (y - camera.y) * camera.zoom];
+}
+
+// The map is drawn at a fixed 1120 x 740 backing size and scaled by CSS. On a narrow window
+// the canvas is shown much smaller than that, so dividing by the display width inflated every
+// label by the same ratio (2.4x at 465 px) and the labels crowded each other and the title.
+// Labels only need to grow when the map is zoomed in, and only a little, so keep them at the
+// backing size and cap the growth.
+function mapLabelScale() {
+  return Math.min(1.6, Math.max(1, camera.zoom));
+}
+
+function siteAt() {
+  return undefined;
+}
+
+let drag;
+let hoveredSite;
+
+function setHoveredSite(site) {
+  if (site === hoveredSite) return;
+  hoveredSite = site;
+  render();
+}
+canvas.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || drag) return;
+  canvas.setPointerCapture(event.pointerId);
+  const point = pointerPosition(event);
+  drag = { id: event.pointerId, point, start: point, moved: false };
+  setHoveredSite(undefined);
+});
+canvas.addEventListener("pointermove", event => {
+  const point = pointerPosition(event);
+  if (!drag) {
+    setHoveredSite(siteAt(...mapPoint(point)));
+    return;
+  }
+  if (drag.id !== event.pointerId) return;
+  drag.moved ||= Math.hypot(point[0] - drag.start[0], point[1] - drag.start[1]) > 5;
+  if (!drag.moved) return;
+  moveCamera(camera.x + (drag.point[0] - point[0]) / camera.zoom,
+    camera.y + (drag.point[1] - point[1]) / camera.zoom);
+  drag.point = point;
+});
+canvas.addEventListener("pointerup", event => {
+  if (drag?.id !== event.pointerId || drag.moved) return;
+  const [x, y] = mapPoint(pointerPosition(event));
+  const hit = colony.workers.map((candidate, index) => {
+    const [sx, sy] = iso(candidate.x, candidate.y, 13);
+    return { index, distance: Math.hypot(x - sx, y - sy) };
+  }).sort((a, b) => a.distance - b.distance)[0];
+  if (hit.distance < 17) {
+    rows[hit.index].onclick();
+  } else if (colony.frontier) {
+    const [tx, ty] = unproject(x, y).map(Math.floor);
+    const pile = colony.piles().find(({ tile: [px, py], entrance }) =>
+      (tx >= px && tx < px + STOCKPILE_SIZE && ty >= py && ty < py + STOCKPILE_SIZE) || frontierSameTile(entrance, [tx, ty]));
+    if (pile) {
+      inspectFrontierSite(pile.id);
+      return;
+    }
+    const site = [["farm", colony.farm, 2, 2], ["bench", colony.bench, 2, 1], ["workshop", colony.workshop, 3, 2],
+      ["generator", colony.power?.generator, 2, 2],
+      ...(colony.power?.poles ?? []).map(pole => [pole.id, pole, 1, 1]),
+      ...Object.entries(colony.industry).map(([key, machine]) => [key, machine, 2, 2])]
+      .find(([, structure, width, depth]) => structure && (frontierSameTile(structure.entrance, [tx, ty])
+        || tx >= structure.tile[0] && tx < structure.tile[0] + width && ty >= structure.tile[1] && ty < structure.tile[1] + depth));
+    if (site) {
+      inspectFrontierSite(site[0]);
+      return;
+    }
+    const node = colony.nodes.find(entry => frontierSameTile(entry.tile, [tx, ty]));
+    if (node) {
+      inspectFrontierSite("resources");
+      byId("frontier-resources").children[colony.nodes.indexOf(node)]?.focus();
+    }
+  }
+});
+canvas.addEventListener("lostpointercapture", event => {
+  if (drag?.id === event.pointerId) drag = undefined;
+});
+canvas.addEventListener("pointerleave", () => setHoveredSite(undefined));
+canvas.addEventListener("wheel", event => {
+  event.preventDefault();
+  const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 350 : 1;
+  zoomAt(Math.exp(-event.deltaY * scale * 0.0015), ...pointerPosition(event));
+}, { passive: false });
+canvas.addEventListener("keydown", event => {
+  const offset = 55 / camera.zoom;
+  switch (event.key) {
+    case "ArrowLeft": moveCamera(camera.x - offset, camera.y); break;
+    case "ArrowRight": moveCamera(camera.x + offset, camera.y); break;
+    case "ArrowUp": moveCamera(camera.x, camera.y - offset); break;
+    case "ArrowDown": moveCamera(camera.x, camera.y + offset); break;
+    case "+": case "=": zoomAt(1.25); break;
+    case "-": zoomAt(0.8); break;
+    case "Home": home(); break;
+    default: return;
+  }
+  event.preventDefault();
+});
+byId("zoom-out").onclick = () => zoomAt(0.8);
+byId("zoom-in").onclick = () => zoomAt(1.25);
+byId("home").onclick = home;
+
+function applyCamera(context) {
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.scale(camera.zoom, camera.zoom);
+  context.translate(-camera.x, -camera.y);
+}
+
+function refreshTerrain() {
+  if (terrainView?.x === camera.x && terrainView.y === camera.y && terrainView.zoom === camera.zoom) return;
+  terrainCtx.clearRect(0, 0, canvas.width, canvas.height);
+  terrainCtx.save();
+  applyCamera(terrainCtx);
+  pen = terrainCtx;
+  drawFrontierGround();
+  terrainCtx.restore();
+  terrainView = { ...camera };
+}
+
+function render() {
+  refreshTerrain();
+  pen = ctx;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(terrainLayer, 0, 0);
+  ctx.save();
+  applyCamera(ctx);
+  const worker = colony.workers[selected];
+  const path = colony.workerRoute(worker);
+  for (const key of colony.closedTiles) {
+    const [x, y] = key.split(",").map(Number);
+    floor(x + 0.08, y + 0.08, 0.84, 0.84, 2, "#c35e4870", "#f29d72");
+  }
+  if (path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
+  drawFrontierObjects(worker);
+  ctx.restore();
+  drawFrontierLabels();
+}
+
+function createMapBadges() {
+  const occupied = [];
+  const scale = mapLabelScale();
+  const height = 22 * scale;
+  ctx.font = `600 ${15 * scale}px Segoe UI`;
+  return (value, anchor, ink, accent) => {
+    const [ax, ay] = screenPoint(anchor);
+    if (ax < 0 || ax > canvas.width || ay < 12 || ay > canvas.height - 6) return;
+    const width = ctx.measureText(value).width + 18 * scale;
+    if (width > canvas.width - 8) return;
+    const left = Math.max(4, Math.min(canvas.width - width - 4, ax - width / 2));
+    let top = ay - 15 * scale;
+    while (occupied.some(box => left < box.left + box.width + 4 && left + width + 4 > box.left
+      && top < box.top + height + 2 && top + height + 2 > box.top)) top -= height + 3;
+    if (top < 3) return;
+    occupied.push({ left, top, width });
+    ctx.fillStyle = "#111a23f4";
+    ctx.fillRect(left, top, width, height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(left, top, 2 * scale, height);
+    ctx.textAlign = "center";
+    ctx.fillStyle = ink;
+    ctx.fillText(value, left + width / 2, top + 16 * scale);
+  };
+}
+
+const rows = colony.workers.map((worker, index) => {
+  const button = document.createElement("button");
+  button.className = "worker";
+  button.style.setProperty("--worker", worker.color);
+  button.innerHTML = '<span class="dot"></span><b></b><span class="energy"></span><span class="task"></span>';
+  button.children[1].textContent = worker.name;
+  button.onclick = () => selectCrew(index);
+  byId("crew").append(button);
+  return button;
+});
+
+let lastMessage;
+
+function showInventory() {
+  inspectFrontierSite(colony.pile(selectedPile) ? selectedPile : "farm");
+}
+
+byId("map-inventory").onclick = () => showInventory();
+byId("map-plan").onclick = () => {
+  showInspector("crew");
+  setPlanTab(true);
+  byId("plan-diagram").focus();
+};
+byId("inspect-destination").onclick = () => {
+  const worker = colony.workers[selected];
+  if (!worker.job) return;
+  const job = worker.job;
+  if (INTO_PILE.includes(job.purpose)) inspectFrontierSite(job.pileId ?? PRIMARY_PILE, true);
+  else if (job.targetPile) inspectFrontierSite(job.targetPile, true);
+  else if (job.station || job.machine) inspectFrontierSite(job.station ?? job.machine, true);
+  else if (job.purpose.startsWith("farm")) inspectFrontierSite("farm", true);
+  else if (job.purpose.startsWith("bench")) inspectFrontierSite("bench", true);
+  else if (job.purpose === "project") inspectFrontierSite(PRIMARY_PILE, true);
+};
+
+// One clock for every player-facing time. dayTicks() is in sim seconds and follows the
+// day-length pace, so the hour and the day roll over together at any pace.
+function dayClock(tick = colony.tick) {
+  const seconds = tick / 60;
+  const length = colony.dayTicks();
+  const day = Math.floor(seconds / length) + 1;
+  const hour = (6 + Math.floor((seconds % length) / length * 24)) % 24;
+  return { day, hour, label: `Day ${day} ${String(hour).padStart(2, "0")}:00` };
+}
+
+function refresh() {
+  const { day, hour } = dayClock();
+  byId("clock").textContent = `Day ${day} / ${String(hour).padStart(2, "0")}:00`;
+  byId("district-title").textContent = "Frontier";
+  byId("frontier-inspector").hidden = false;
+  byId("worker-activity").hidden = true;
+  byId("relay-plan-controls").hidden = true;
+  byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
+  refreshHud();
+  refreshFrontier();
+  refreshInspectorHeading();
+  refreshRadio();
+}
+
+function refreshRadio() {
+  // A repeated line updates the top entry in place, so compare the count too or the feed would
+  // never show "x2, x3…" while the same message keeps arriving.
+  const top = colony.messages[0];
+  const stamp = top ? `${top.tick}|${top.count ?? 1}` : null;
+  if (lastMessage !== stamp) {
+    lastMessage = stamp;
+    byId("feed").replaceChildren(...colony.messages.map(({ from, message, tick, count }) => {
+      const li = document.createElement("li");
+      const author = document.createElement("b");
+      author.textContent = from + " ";
+      const day = tick === undefined ? "" : ` [${dayClock(tick).label.toLowerCase()}]`;
+      li.append(author, message + (count > 1 ? ` (×${count})` : "") + day);
+      return li;
+    }));
+  }
+}
+
+function pileLabel(id = PRIMARY_PILE) {
+  return `Stockpile ${id.split("-").at(-1)}`;
+}
+
+function frontierDeliveryDestination(job) {
+  if (job.purpose === "power-fuel") return "the generator";
+  if (job.purpose === "logistics-supply") return "the fuel belt";
+  if (job.purpose === "power-supply") return job.powerSite === "generator" ? "generator staging" : "camp stake staging";
+  if (job.purpose === "workshop-supply") return "workshop staging";
+  if (job.purpose === "fabrication-input") return job.station === "bench" ? "workbench input" : "workshop input";
+  if (job.purpose === "industry-supply") return INDUSTRY[job.machine].label + " staging";
+  if (job.purpose === "industry-input") return INDUSTRY[job.machine].label + " input";
+  if (job.purpose === "industry-fuel") return "furnace fuel buffer";
+  if (job.purpose === "pile-supply") return `${pileLabel(job.targetPile)} staging`;
+  if (job.purpose === "farm-supply") return "farm staging";
+  if (job.purpose === "farm-seed") return "farm seed reserve";
+  if (job.purpose === "bench-supply") return "workbench staging";
+  if (job.purpose === "bench-input") return "workbench input";
+  return job.purpose === "project" ? `${pileLabel()} staging` : pileLabel(job.pileId);
+}
+
+function progressBar(work, target) {
+  const pct = target > 0 ? Math.min(100, Math.floor(100 * work / target)) : 0;
+  const active = work > 0 && work < target;
+  return `<span class="progress${active ? " active" : ""}" title="${pct}%"><span class="progress-track"><span class="progress-fill" style="width:${pct}%"></span></span></span><span class="progress-label">${pct}%</span>`;
+}
+
+function jobProgressBar(worker) {
+  const job = worker.job;
+  if (!job) return "";
+  if (job.stage === "fabricate") {
+    const recipe = FABRICATION[job.recipe];
+    const scale = job.station === "workshop" ? colony.workshopEffortScale() : 1;
+    return ` ${progressBar(job.work * scale, colony.workTicks(recipe.work))}`;
+  }
+  if (job.stage === "process") {
+    const recipe = INDUSTRY[job.machine];
+    return ` ${progressBar(job.work, colony.workTicks(recipe.work))}`;
+  }
+  if (job.stage === "craft") return ` ${progressBar(job.work, colony.workTicks(CRAFT_WORK))}`;
+  if (job.stage === "gather") return ` ${progressBar(job.work, colony.workTicks(105))}`;
+  if (job.stage === "survey") return ` ${progressBar(job.work, colony.workTicks(60))}`;
+  if (["plant", "water", "harvest"].includes(job.stage)) return ` ${progressBar(job.work, colony.workTicks(120))}`;
+  if (job.stage === "build") {
+    let site;
+    if (job.purpose === "power-build") site = colony.powerSite(job.powerSite);
+    else if (job.purpose === "logistics-build") site = colony.logistics.leg;
+    else if (job.purpose === "wood-build") site = colony.logistics.wood;
+    else if (job.station === "workshop") site = colony.workshop;
+    else if (job.machine) site = colony.industry[job.machine];
+    else if (job.purpose === "farm") site = colony.farm;
+    else if (job.purpose === "bench") site = colony.bench;
+    else if (job.purpose === "pile") site = colony.pile(job.targetPile);
+    else site = colony.project;
+    if (site) return ` ${progressBar(site.work, colony.workTicks(180))}`;
+  }
+  return "";
+}
+
+function frontierJobLabel(worker) {
+  const job = worker.job;
+  const waiting = colony.farmWait(worker);
+  if (waiting && job?.stage === "deliver" && (job.machine || job.station || INTO_PILE.includes(job.purpose) || job.purpose === "pile-supply"))
+    return `${waiting}. Holding ${job.count} ${job.item} for ${frontierDeliveryDestination(job)}`;
+  if (waiting) return waiting;
+  if (job.purpose === "power-build") return job.powerSite === "generator" ? "Commissioning the generator" : "Commissioning a camp stake";
+  if (job.purpose === "logistics-build") return "Commissioning the fuel belt";
+  if (job.purpose === "logistics-supply" && job.stage === "pickup") return `Collecting ${job.count} fittings for the fuel belt`;
+  if (job.purpose === "logistics-supply") return `Carrying ${job.count} fittings to the fuel belt`;
+  if (job.purpose === "power-fuel" && job.stage === "pickup") return `Collecting ${job.count} charcoal from the pit`;
+  if (job.purpose === "power-fuel") return `Carrying ${job.count} charcoal to the generator`;
+  if (job.purpose === "power-supply" && job.stage !== "gather") {
+    const place = job.powerSite === "generator" ? "the generator" : "a camp stake";
+    return job.stage === "pickup" ? `Collecting ${job.count} ${job.item.toLowerCase()} for ${place}` : `Carrying ${job.count} ${job.item.toLowerCase()} to ${place}`;
+  }
+  if (job.stage === "fabricate") return job.started ? `Making ${FABRICATION[job.recipe].output.toLowerCase()}`
+    : `Taking the ${job.station === "bench" ? "workbench" : "workshop"} operator slot`;
+  if (job.stage === "build" && job.station === "workshop") return "Commissioning workshop";
+  if (job.stage === "pickup" && job.purpose === "fabrication-store")
+    return `Collecting ${job.count} ${job.item.toLowerCase()} from ${job.station === "bench" ? "the workbench" : "the workshop"}`;
+  if (job.stage === "process") return job.started ? `Making ${INDUSTRY[job.machine].output.toLowerCase()}`
+    : `Taking the ${INDUSTRY[job.machine].label.toLowerCase()} operator slot`;
+  if (job.stage === "build" && job.machine) return `Commissioning ${INDUSTRY[job.machine].label.toLowerCase()}`;
+  if (job.stage === "pickup" && job.purpose === "industry-fuel") return `Collecting ${job.count} charcoal from the pit`;
+  if (job.stage === "pickup" && job.purpose === "industry-store") return `Collecting ${job.count} alloy from the furnace`;
+  if (job.stage === "build") return `Commissioning ${{ bench: "workbench", farm: "farm", project: pileLabel(), pile: pileLabel(job.targetPile) }[job.purpose]}`;
+  if (job.stage === "plant") return "Planting the protected seed";
+  if (job.stage === "water") return "Watering from the bank";
+  if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
+  if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";
+  if (job.stage === "pickup") return `Collecting ${job.count} ${job.item} from ${job.purpose === "board-store"
+    ? "workbench output" : ["farm-stock", "farm-meal"].includes(job.purpose) ? "farm output" : pileLabel(job.pileId)}`;
+  if (job.stage === "deliver") return `Carrying ${job.count} ${job.item} to ${frontierDeliveryDestination(job)}`;
+  const node = colony.nodes.find(source => source.id === job.node);
+  if (job.stage === "survey") return `Surveying ${node.item} for the workshop`;
+  return `Gathering ${job.count} ${job.item} at (${node.tile.join(", ")})`;
+}
+
+let frontierNodeButtons = [];
+let selectedPile = PRIMARY_PILE;
+let listedPiles = "";
+const pilePicker = byId("frontier-pile");
+pilePicker.onchange = () => {
+  inspectFrontierSite(pilePicker.value);
+};
+
+function refreshFrontier() {
+  rows.forEach((row, index) => {
+    const worker = colony.workers[index];
+    row.setAttribute("aria-pressed", String(index === selected));
+    row.children[2].textContent = `${Math.round(worker.energy)}% energy`;
+    // The job line gets its own block and the bar a line under it, so a long job name cannot
+    // push the bar sideways over the neighbouring worker.
+    // The bar goes in its own block after the job name, so the flex column puts it on a
+    // second line. The name stays plain text, which keeps the cell readable to tests and
+    // screen readers alike.
+    // The bar sits in a block of its own, so in the narrow crew row it takes a second line
+    // under the job name instead of wrapping sideways over the next worker.
+    const label = frontierJobLabel(worker).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    row.children[3].innerHTML = `${label}<span class="bar">${jobProgressBar(worker)}</span>`;
+  });
+  const worker = colony.workers[selected];
+  const goods = Object.entries(worker.cargo).filter(([, count]) => count)
+    .map(([item, count]) => `${count} ${item === "Tools" ? "hand-tool kit" : item}`).join(", ");
+  byId("detail").textContent = `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}`;
+  byId("access-status").textContent = "";
+  byId("last-cargo-event").textContent = "";
+  const job = worker.job;
+  byId("inspect-destination").hidden = !job || !(INTO_PILE.includes(job.purpose) || job.targetPile || job.station || job.machine
+    || job.purpose.startsWith("farm") || job.purpose.startsWith("bench") || job.purpose === "project");
+  const { bench, farm } = colony;
+  const piles = colony.piles();
+  const pile = colony.pile(selectedPile);
+  const storage = pile?.inventory;
+  const signature = piles.map(site => site.id).join(",");
+  if (signature !== listedPiles) {
+    listedPiles = signature;
+    pilePicker.replaceChildren(...piles.map(site => {
+      const option = document.createElement("option");
+      option.value = site.id;
+      option.textContent = `${pileLabel(site.id)} (${site.tile.join(", ")})`;
+      return option;
+    }));
+  }
+  pilePicker.value = selectedPile;
+  byId("stockpile-picker").hidden = !piles.length;
+  byId("locate-stockpile").hidden = !pile;
+  byId("frontier-project").textContent = pile
+    ? `${pileLabel(pile.id)} · ${pile.status} · 2 × 2 at (${pile.tile.join(", ")}), entrance (${pile.entrance.join(", ")}). ${pile.sponsor}: ${pile.reason} ${Object.entries(pile.id === PRIMARY_PILE ? STOCKPILE_COST : EXTRA_COST).map(([item, required]) => {
+      const committed = pile.id === PRIMARY_PILE ? colony.projectClaims(item) : colony.stagingClaims(pile, item);
+      return `${pile.staged[item]}/${required} ${item} delivered, ${committed} committed, ${required - pile.staged[item] - committed} missing`;
+    }).join("; ")}. ${pile.trips} material trips.`
+    : "Camp marker only. The crew has no shared storage.";
+  const incoming = storage ? colony.pileClaims(pile.id, INTO_PILE) : 0;
+  byId("frontier-stock").textContent = storage
+    ? `${pileLabel(pile.id)} · ${countSlots(storage)}/${STOCKPILE_CAPACITY} occupied · ${incoming} incoming · ${colony.stockpileFree(pile.id)} free after reservations. ${["Wood", "Stone", "Clay", "Ore", "Boards", "Crops", "Alloy", "Fittings", "Tool kits", "Drive assemblies"].map(item =>
+      `${item} ${storage[item]} on hand, ${colony.pileClaims(pile.id, OUT_OF_PILE, item, "pickup")} reserved, ${colony.pileClaims(pile.id, INTO_PILE, item)} incoming`).join(" / ")}.`
+    : "Inventory opens after commissioning.";
+  const commissioned = piles.filter(site => site.inventory);
+  byId("stock").textContent = commissioned.length
+    ? `${commissioned.length} ${commissioned.length === 1 ? "stockpile" : "stockpiles"} · ${commissioned.reduce((sum, site) => sum + countSlots(site.inventory), 0)}/${commissioned.length * STOCKPILE_CAPACITY} occupied`
+    : "Campsite · no shared inventory";
+  const goal = colony.boardGoalView();
+  byId("frontier-board-goal").textContent = `${goal.stored}/${BOARD_GOAL} boards stored · ${goal.food.portions} carried food portions. ${goal.blocker}`;
+  byId("locate-workbench").hidden = !bench;
+  byId("frontier-bench").textContent = bench ? `Workbench · ${bench.status} · 2 × 1 at (${bench.tile.join(", ")}). ${bench.sponsor}: ${bench.reason} ${Object.entries(BENCH_COST).map(([item, cost]) => {
+    const committed = colony.claimed("bench-supply", item);
+    return `${bench.staged[item]}/${cost} ${item} staged, ${committed} committed, ${cost - bench.staged[item] - committed} missing`;
+  }).join("; ")}.` : "";
+  const benchOwner = colony.benchOperator();
+  const operator = benchOwner?.job.stage === "craft" ? benchOwner : null;
+  byId("frontier-bench-buffers").textContent = bench?.status === "commissioned"
+    ? `Input ${bench.input}/${BENCH_INPUT} wood · ${colony.claimed("bench-input")} due. Output ${bench.output}/${BENCH_OUTPUT} boards · ${colony.claimed("board-store")} reserved for storage.${operator
+      ? ` ${operator.name} · ${operator.job.started ? `${Math.floor(100 * operator.job.work / CRAFT_WORK)}% crafted, 2 wood in work` : "en route, 2 wood reserved"}. ${BOARDS_PER_BATCH} output slots held.` : ""}`
+    : "";
+  refreshIndustry();
+  refreshWorkshop();
+  refreshColonyGoals();
+  const { forecast, need } = colony.farmView();
+  byId("frontier-food").textContent = `Next 150 sim s: about ${forecast.demand} meals needed. ${forecast.portions} carried, ${forecast.berries} reachable berries, ${forecast.stock} in storage, ${forecast.farmFood} at the farm, ${forecast.expected} expected from the next harvest. Margin ${forecast.margin}.`;
+  byId("frontier-farm").textContent = farm
+    ? `Farm · ${farm.status === "commissioned" ? farm.crop : farm.status} · 2 × 2 at (${farm.tile.join(", ")}). ${farm.sponsor}: ${farm.reason} ${farm.staged.Wood}/${FARM_COST.Wood} wood staged, ${colony.claimed("farm-supply")} committed. Water bank at (${farm.entrance.join(", ")}). ${farm.food}/${FARM_YIELD} crop portions in output, ${farm.seed} protected seed${farm.plantedTick !== null ? " plus one planted" : ""}. ${farm.harvests} harvests. ${need}`
+    : need;
+  byId("locate-farm").hidden = !farm;
+  if (!frontierNodeButtons.length) {
+    frontierNodeButtons = colony.nodes.map((node, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.onclick = () => moveCamera(...iso(...colony.nodes[index].tile));
+      return button;
+    });
+    byId("frontier-resources").replaceChildren(...frontierNodeButtons);
+  }
+  colony.nodes.forEach((node, index) => {
+    const status = node.remaining ? `${node.remaining}/${node.capacity} remaining`
+      : node.recoveryTick === null ? "Depleted · finite" : `Depleted · recovers in ${Math.ceil((node.recoveryTick - colony.tick) / 60)} sim s`;
+    const reserved = colony.nodeClaims(node);
+    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}`;
+    if (frontierNodeButtons[index].textContent !== label) frontierNodeButtons[index].textContent = label;
+  });
+  refreshFrontierLocations();
+  refreshPower();
+  if (dockView === "site") refreshFrontierBuffers();
+  refreshPlanDiagram(worker);
+}
+
+function refreshFrontierLocations() {
+  const locations = frontierLocations();
+  const picker = byId("frontier-site");
+  const signature = locations.map(([key]) => key).join(",");
+  if (signature !== frontierSiteSignature) {
+    frontierSiteSignature = signature;
+    picker.replaceChildren(...locations.map(([key, label]) => {
+      const option = document.createElement("option");
+      option.value = key;
+      option.textContent = label;
+      return option;
+    }));
+  }
+  if (!locations.some(([key]) => key === frontierSite)) frontierSite = "farm";
+  picker.value = frontierSite;
+  byId("frontier-pile-panel").hidden = !frontierSite.startsWith("stockpile-");
+  for (const [key, panel] of Object.entries(frontierPanels)) byId(panel).hidden = frontierSite !== key;
+  if (String(frontierSite).startsWith("pole-")) byId("frontier-power-panel").hidden = false;
+  byId("frontier-industry").hidden = !["furnace", "charcoal"].includes(frontierSite);
+}
+byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site").value, true);
+
+function observerCountTable(id, label, columns, rows) {
+  byId(id).innerHTML = `<table aria-label="${label}"><thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([name, ...counts]) => `<tr><th scope="row">${name}</th>${counts.map(count => `<td>${count}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+const entityLinkSignatures = new Map();
+function showEntityLinks(id, links) {
+  const signature = JSON.stringify(links);
+  if (entityLinkSignatures.get(id) === signature) return;
+  entityLinkSignatures.set(id, signature);
+  byId(id).replaceChildren(...links.map(({ label, site, worker, goal }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.onclick = () => {
+      if (worker !== undefined) selectCrew(worker, true);
+      else if (goal) showInspector("goals");
+      else inspectFrontierSite(site, true);
+    };
+    return button;
+  }));
+}
+
+function farmStorage() {
+  return colony.piles().filter(pile => pile.inventory).map(pile => ({
+    id: pile.id, free: colony.stockpileFree(pile.id),
+    distance: colony.farm ? colony.route(colony.farm.entrance, pile.entrance)?.length ?? Infinity : Infinity,
+  })).sort((a, b) => a.distance - b.distance);
+}
+
+function refreshFrontierBuffers() {
+  if (frontierSite === "farm") {
+    const farm = colony.farm;
+    const pickups = colony.claimed("farm-stock", "Crops", "pickup") + colony.claimed("farm-meal", "Crops", "pickup");
+    const transit = colony.claimed("farm-stock", "Crops", "deliver");
+    observerCountTable("frontier-farm-counts", "Farm output and seed", ["Item", "Stock", "Held", "Free", "In transit"],
+      [["Crops", farm?.food ?? 0, pickups, (farm?.food ?? 0) - pickups, transit],
+        ["Seed", farm?.seed ?? 0, farm?.seed ?? 0, 0, colony.claimed("farm-seed", "Seed", "deliver")]]);
+    const links = [];
+    const destinations = new Set();
+    colony.workers.forEach(({ name, job }, worker) => {
+      if (job?.purpose !== "farm-stock") return;
+      const destination = job.pileId ?? PRIMARY_PILE;
+      destinations.add(destination);
+      links.push({ label: `${name} · ${job.stage === "deliver" ? "carrying" : "collecting"} ${job.count} crops to ${pileLabel(destination)}`, worker });
+    });
+    if (colony.continuity.active?.targetPile) destinations.add(colony.continuity.active.targetPile);
+    const storage = farmStorage();
+    if (!destinations.size && storage.length) destinations.add(storage[0].id);
+    for (const site of destinations) {
+      const option = storage.find(entry => entry.id === site);
+      links.push({ label: `${pileLabel(site)} · ${!option ? "under construction" : !Number.isFinite(option.distance)
+        ? "route blocked" : `${option.free} free slots`}`, site });
+    }
+    if (colony.continuity.decision) links.push({ label: "Open colony goal", goal: true });
+    showEntityLinks("frontier-farm-links", links);
+  } else if (frontierSite.startsWith("stockpile-")) {
+    const pile = colony.pile(selectedPile);
+    const inventory = pile?.inventory;
+    byId("frontier-stock-status").textContent = inventory
+      ? `${countSlots(inventory)}/${STOCKPILE_CAPACITY} occupied · ${colony.stockpileFree(pile.id)} free after reservations` : "Inventory opens after commissioning.";
+    if (inventory) observerCountTable("frontier-stock-counts", pileLabel(pile.id), ["Item", "Stock", "Held", "Free", "Due"],
+      Object.keys(inventory).filter(item => !["Tools", "Rations", "Berries", "Seed", "Charcoal"].includes(item)).map(item => {
+        const held = colony.pileClaims(pile.id, OUT_OF_PILE, item, "pickup");
+        return [item, inventory[item], held, inventory[item] - held, colony.pileClaims(pile.id, INTO_PILE, item)];
+      }));
+    else byId("frontier-stock-counts").innerHTML = "";
+    const links = colony.workers.flatMap(({ name, job }, worker) => {
+      if (!job || (job.pileId ?? PRIMARY_PILE) !== pile?.id) return [];
+      if (INTO_PILE.includes(job.purpose)) return [{ label: `${name} · ${job.count} ${job.item} incoming`, worker }];
+      if (job.stage === "pickup" && OUT_OF_PILE.includes(job.purpose)) return [{ label: `${name} · ${job.count} ${job.item} reserved`, worker }];
+      return [];
+    });
+    if (colony.continuity.active?.targetPile === pile?.id) links.push({ label: "Open colony goal", goal: true });
+    showEntityLinks("frontier-stock-carriers", links);
+  }
+}
+
+function refreshHud() {
+  const forecast = colony.foodReserve();
+  const goal = colony.continuity?.decision;
+  const work = colony.workers.filter(worker => worker.job);
+  const routeBlocker = colony.workers.findIndex(worker =>
+    worker.job && !colony.route(worker.nextTile || worker.tile, colony.jobTile(worker)));
+  const backedUp = colony.farm?.food > 0 && !farmStorage().some(pile =>
+    Number.isFinite(pile.distance) && pile.free > 0);
+  const shortage = forecast.margin < 0;
+  const blocker = shortage ? "Food at risk" : backedUp ? "Crop output backed up" : routeBlocker >= 0
+    ? `${colony.workers[routeBlocker].name} · route blocked` : "No urgent blockers";
+  const supply = forecast.portions + forecast.stock + forecast.farmFood + forecast.berries;
+  const horizon = forecast.demand ? Math.floor(150 * supply / forecast.demand) : 150;
+  const runway = horizon >= 150 ? "150+ sim s" : `≈${horizon} sim s`;
+  byId("hud-food-value").textContent = runway;
+  byId("hud-goal-value").textContent = ({ food: "Replenish food", clear: "Clear deliveries", expand: "Add storage", wait: "Routine upkeep" }[goal?.chosen]
+    ?? (colony.workshop ? "Build the drive assembly" : "Prepare the workshop"));
+  // Workers with no haul or craft job are not idle when a goal is holding them, but with no
+  // goal open they rest on routine upkeep. Say which, so the header never contradicts the crew
+  // rows (it used to claim "waiting on the colony goal" while every row read "Routine upkeep").
+  // The decision is always set (it falls back to "wait"), so an open goal means an active
+  // follow-on goal, not just any recorded decision.
+  const resting = colony.workers.filter(worker => !worker.job).length;
+  const goalHeld = resting && !work.length && Boolean(colony.continuity?.active);
+  byId("hud-work-value").textContent = work.length
+    ? `${work.length}/${colony.workers.length} workers on a job`
+    : goalHeld ? `${resting}/${colony.workers.length} waiting on the colony goal`
+      : `${resting}/${colony.workers.length} on routine upkeep`;
+  byId("hud-blocker-value").textContent = blocker;
+  byId("hud-blocker").setAttribute("data-urgent", String(blocker !== "No urgent blockers"));
+  byId("hud-food").onclick = () => inspectFrontierSite("farm", true);
+  byId("hud-goal").onclick = () => {
+    if (!goal && colony.workshop) inspectFrontierSite("workshop", true);
+    else if (!goal) inspectFrontierSite(colony.bench ? "bench" : "farm");
+    else showInspector("goals");
+  };
+  // The operator's only input, Request spare hand-tool kit, sits inside the Workshop site view.
+  // Show it on the work indicator once the crew can accept it, so it is findable without
+  // hunting through locations.
+  const canRequestKit = Boolean(colony.workshop) && !colony.fabrication.spareRequested && !colony.stored("Tool kits");
+  if (canRequestKit) byId("hud-work-value").textContent += " · Request a spare kit";
+  byId("hud-work").onclick = () => {
+    if (canRequestKit) inspectFrontierSite("workshop", true);
+    else showInspector("crew");
+  };
+  byId("hud-blocker").onclick = () => {
+    if (shortage) byId("hud-food").onclick();
+    else if (backedUp) inspectFrontierSite("farm", true);
+    else if (routeBlocker >= 0) selectCrew(routeBlocker, true);
+    else showInspector("goals");
+  };
+  const power = colony.previewPower();
+  const link = { disconnected: "Disconnected", idle: "Idle", "fuel-starved": "Fuel starved", underpowered: "Underpowered", burning: "Burning" }[power.connection];
+  // Supplied first, then demanded, matching the generator panel's wording. An idle generator
+  // with no load reads "100 W of 0 W needed", not the backwards "100/0 W".
+  byId("hud-power-value").textContent = colony.power.generator
+    ? `${power.fuel} charcoal · ${power.supplyW} W of ${power.demandW} W needed · ${link} · ${Math.floor(power.runwaySeconds)} sim s`
+    : "No generator yet · all work by hand";
+  byId("hud-power").onclick = () => {
+    if (colony.power.generator) inspectFrontierSite("generator", true);
+    else if (colony.workshop) inspectFrontierSite("workshop", true);
+    else inspectFrontierSite("farm");
+  };
+}
+
+function refreshColonyGoals() {
+  const { active, decision, history } = colony.continuity;
+  byId("frontier-continuity").hidden = !decision;
+  if (!decision) return;
+  const label = decision.chosen === "food" ? "Replenish food" : decision.chosen === "expand" ? "Add storage"
+    : decision.chosen === "clear" ? "Clear delivery backlog" : decision.chosen === "ambition" ? "Set a growth target"
+    : decision.chosen === "wood-yield" ? "Move to the next wood stand" : "Routine upkeep";
+  byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
+  const facts = decision.evidence;
+  byId("frontier-goal-evidence").textContent = `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;
+  byId("frontier-goal-start").textContent = active ? `Opened ${dayClock(active.startedTick).label.toLowerCase()} with ${active.evidence.carried} meals carried,
+    ${active.evidence.pending} items waiting and ${active.evidence.free} reachable storage slots.` : "";
+  const rows = lines => lines.map(line => {
+    const row = document.createElement("li");
+    row.textContent = line;
+    return row;
+  });
+  byId("frontier-goal-choices").replaceChildren(...rows(decision.choices.map(choice =>
+    `${choice.action} · ${choice.feasible ? "Available" : "Blocked"}. ${choice.reason}`)));
+  byId("frontier-goal-history").replaceChildren(...rows(history.slice().reverse().map(goal =>
+    `${dayClock(goal.finishedTick).label} · ${goal.outcome}`)));
+}
+
+function refreshWorkshop() {
+  const visible = Boolean(colony.map.sites.workshop);
+  byId("frontier-workshop-section").hidden = !visible;
+  if (!visible) return;
+  const { site, bills, operator, waiting } = colony.workshopView();
+  const drives = colony.stored("Drive assemblies");
+  const forecast = site && !drives ? ` Production plan: ${colony.industryBatchTarget("furnace") * 2} alloy and ${FITTINGS_BATCH_TARGET * FABRICATION.fittings.count} fittings across the build and first drive.` : "";
+  const kits = colony.stored("Tool kits");
+  byId("frontier-workshop-goal").textContent = `${drives}/1 drive assembly stored. The workshop makes drive assemblies for future machinery.${forecast} ${waiting}`;
+  byId("locate-workshop").hidden = !site;
+  const materials = bills.map(({ item, needed, staged, committed, stock }) =>
+    `${item} ${staged}/${needed} staged, ${committed} committed, ${stock} available in storage`).join(" · ");
+  const workshopProgress = operator ? ` ${operator.name} · ${Math.floor(operator.job.work / FABRICATION.drive.work * 100)}% · 1 output slot held.` : "";
+  const buffers = site?.status === "commissioned"
+    ? ` Drive recipe 2 alloy + 2 fittings. ${Object.entries(site.input).map(([item, amount]) =>
+      `${item} ${amount}, ${colony.fabricationClaims("workshop", "fabrication-input", item)} incoming`).join(" · ")}.
+      Output ${site.output["Drive assemblies"]}/${WORKSHOP_OUTPUT}, ${colony.fabricationClaims("workshop", "fabrication-store", "Drive assemblies", "pickup")} reserved.${workshopProgress}` : "";
+  byId("frontier-workshop").textContent = `${site ? `3 × 2 at (${site.tile.join(", ")}) · ${site.status}. Proposed by ${site.sponsor}. ${site.reason} ` : ""}${materials}.${buffers}`;
+  const benchOperator = colony.benchOperator();
+  const job = benchOperator?.job;
+  const advanced = job?.stage === "fabricate" ? FABRICATION[job.recipe] : null;
+  const benchProgress = advanced
+    ? ` ${benchOperator.name} · ${Math.floor(job.work / advanced.work * 100)}% · ${advanced.count} output slots held.`
+    : benchOperator ? ` ${benchOperator.name} holds the workbench slot for boards.` : "";
+  const benchInput = Object.entries(colony.fabrication.input).map(([item, amount]) =>
+    `${item} ${amount}, ${colony.fabricationClaims("bench", "fabrication-input", item)} incoming`).join(" · ");
+  const benchOutput = Object.entries(colony.fabrication.output).map(([item, amount]) =>
+    `${item} ${amount}, ${colony.fabricationClaims("bench", "fabrication-store", item, "pickup")} reserved`).join(" · ");
+  byId("frontier-fabrication").textContent = `Workbench recipes use 2 alloy → 4 fittings · 1 alloy + 1 board → 1 hand-tool kit.
+    Input ${benchInput}. Output ${benchOutput}.${benchProgress} ${kits ? "Spare hand-tool kit stored."
+      : colony.fabrication.spareRequested ? "Spare kit requested." : "No spare kit requested."}`;
+  byId("request-tool-kit").disabled = colony.fabrication.spareRequested || kits > 0;
+}
+
+byId("request-tool-kit").onclick = () => {
+  if (colony.frontier && colony.requestSpareTool()) refresh();
+};
+byId("locate-workshop").onclick = () => {
+  if (colony.frontier && colony.workshop) moveCamera(...iso(...colony.workshop.entrance));
+};
+byId("locate-generator").onclick = () => {
+  const site = colony.power?.generator;
+  if (site) {
+    inspectFrontierSite("generator", true);
+  }
+};
+byId("locate-pole").onclick = () => {
+  const pole = colony.power?.poles.find(site => site.id === frontierSite) ?? colony.power?.poles[0];
+  if (pole) inspectFrontierSite(pole.id, true);
+};
+
+function frontierLegText() {
+  const leg = colony.logistics?.leg;
+  if (!leg) return colony.logistics?.skipped ? " No fuel-belt path inside the stake square." : "";
+  if (leg.status !== "commissioned") return ` Fuel belt ${leg.status}, fittings ${leg.staged.Fittings}/2.`;
+  const cargo = leg.belt.filter(Boolean).length + (leg.inserter.cargo ? 1 : 0);
+  const word = { idle: "idle", picking: "picking", carrying: "carrying", dropping: "dropping", blocked: "blocked", unpowered: "unpowered" }[leg.inserter.state];
+  return ` Fuel belt ${word}, ${cargo} charcoal held. ${LEG_WATTS} W while it moves.`;
+}
+
+function refreshPower() {
+  const reading = colony.previewPower();
+  const generator = colony.power.generator;
+  const link = { disconnected: "Disconnected", idle: "Idle", "fuel-starved": "Fuel starved", underpowered: "Underpowered", burning: "Burning" }[reading.connection];
+  const poles = colony.power.poles.length;
+  byId("frontier-power").textContent = generator
+    ? `Generator at (${generator.tile.join(", ")}) · ${generator.status}. Fuel ${reading.fuel}/${reading.fuelBuffer}. Burn remainder ${reading.burnWt} watt-ticks. ${reading.supplyW} W supplied, ${reading.demandW} W demanded, ${reading.spareW} W spare when the workshop draws. ${link}. Runway ${Math.floor(reading.runwaySeconds)} sim s at 60 W.${reading.warn ? " Low fuel, under 6000 J." : ""} ${poles} camp stake${poles === 1 ? "" : "s"}.${frontierLegText()}`
+    : "No generator yet. The workshop stays on hand work until a camp stake covers it.";
+  byId("locate-generator").hidden = !generator;
+  byId("locate-pole").hidden = !poles;
+}
+
+function refreshIndustry() {
+  const visible = Boolean(colony.map.sites.furnace);
+  byId("frontier-industry").hidden = !visible;
+  if (!visible) return;
+  byId("frontier-alloy").textContent = `${colony.stored("Alloy")} alloy in storage · ${colony.industry.furnace?.batches ?? 0}/${colony.industryBatchTarget("furnace")} smelting batches for current demand.`;
+  for (const kind of Object.keys(INDUSTRY)) {
+    const { site, recipe, operator, waiting } = colony.industryView(kind);
+    byId(`locate-${kind}`).hidden = !site;
+    const panel = byId(`frontier-${kind}`);
+    if (!site) {
+      panel.textContent = waiting;
+      continue;
+    }
+    const location = `2 × 2 at (${site.tile.join(", ")}) · Loading (${site.entrance.join(", ")})`;
+    if (site.status !== "commissioned") {
+      const materials = Object.entries(recipe.cost).map(([item, cost]) => {
+        const claimed = colony.industryClaims(kind, "industry-supply", item);
+        return `${site.staged[item]}/${cost} ${item} staged, ${claimed} committed, ${cost - site.staged[item] - claimed} missing`;
+      }).join(" · ");
+      panel.textContent = `${location}. ${site.sponsor}: ${site.reason} ${materials}. ${waiting}`;
+      continue;
+    }
+    const incoming = colony.industryClaims(kind, "industry-input", recipe.input);
+    const fuelDue = colony.industryClaims("furnace", "industry-fuel", "Charcoal");
+    const outgoing = kind === "charcoal" ? colony.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
+      : colony.industryClaims(kind, "industry-store", "Alloy", "pickup");
+    const fuel = recipe.fuel ? ` · Charcoal fuel ${site.fuel}/${FURNACE_FUEL}, ${fuelDue} incoming` : "";
+    const pct = operator ? Math.floor(100 * operator.job.work / recipe.work) : 0;
+    const progressText = operator ? `${operator.name} · ${pct}% · 2 output slots held` : "No operator";
+    const progressHTML = operator ? `${operator.name}${jobProgressBar(operator)} · 2 output slots held` : "No operator";
+    const baseText = `${location}. 3 ${recipe.input}${recipe.fuel ? " + 1 Charcoal" : ""} → 2 ${recipe.output}. Input ${site.input}/${INDUSTRY_INPUT}, ${incoming} incoming${fuel}. Output ${site.output}/${INDUSTRY_OUTPUT}, ${outgoing} reserved.`;
+    panel.textContent = `${baseText} ${progressText}. ${waiting}`;
+    panel.innerHTML = `${baseText} ${progressHTML}. ${waiting}`;
+  }
+}
+
+for (const kind of Object.keys(INDUSTRY)) byId(`locate-${kind}`).onclick = () => {
+  const site = colony.frontier && colony.industry[kind];
+  if (site) moveCamera(...iso(...site.entrance));
+};
+
+byId("locate-stockpile").onclick = () => {
+  const pile = colony.frontier && colony.pile(selectedPile);
+  if (pile) moveCamera(...iso(...pile.entrance));
+};
+byId("locate-workbench").onclick = () => {
+  if (colony.frontier && colony.bench) moveCamera(...iso(...colony.bench.entrance));
+};
+byId("locate-farm").onclick = () => {
+  if (colony.frontier && colony.farm) moveCamera(...iso(...colony.farm.entrance));
+};
+
+const planHistory = byId("plan-history");
+const planPanel = byId("worker-plan");
+const pinnedPlans = new Map();
+let planTabOpen = false;
+let planTextMode = false;
+let diagramSignature = "";
+let historySignature = "";
+
+function setPlanTab(open) {
+  planTabOpen = open;
+  planPanel.hidden = !open;
+  byId("worker-activity").hidden = Boolean(open || colony.frontier);
+  byId("worker-plan-tab").setAttribute("aria-pressed", String(open));
+  byId("worker-activity-tab").setAttribute("aria-pressed", String(!open));
+  refreshPlanDiagram(colony.workers[selected]);
+}
+
+byId("worker-plan-tab").onclick = () => setPlanTab(true);
+byId("worker-activity-tab").onclick = () => setPlanTab(false);
+byId("plan-text-view").onclick = () => {
+  planTextMode = !planTextMode;
+  byId("plan-text-view").setAttribute("aria-pressed", String(planTextMode));
+  refreshPlanDiagram(colony.workers[selected]);
+};
+planHistory.onchange = () => {
+  const worker = colony.workers[selected];
+  pinnedPlans.set(worker.name, planHistory.value);
+  refreshPlanDiagram(worker);
+};
+
+function refreshPlanDiagram(worker) {
+  if (!planTabOpen) return;
+  if (colony.frontier) {
+    diagramSignature = "";
+    const wait = colony.waitStatus(worker);
+    if (!worker.job && ["routine-upkeep", "follow-on-goal"].includes(wait?.reason)) {
+      byId("plan-diagram").textContent = colony.continuity.decision?.why ?? wait.label;
+      return;
+    }
+    const farmWork = worker.job?.purpose.startsWith("farm") || (!worker.job && colony.farm);
+    if (worker.job?.station && ["bench", "workshop"].includes(worker.job.station)) {
+      byId("plan-diagram").textContent = `${frontierJobLabel(worker)}. ${colony.workshopView().waiting}`;
+      return;
+    }
+    if (worker.job?.machine) {
+      const { site, waiting } = colony.industryView(worker.job.machine);
+      byId("plan-diagram").textContent = `${frontierJobLabel(worker)}. ${site.reason} ${waiting}`;
+      return;
+    }
+    const targetPile = worker.job?.targetPile && colony.pile(worker.job.targetPile);
+    if (targetPile) {
+      byId("plan-diagram").textContent = `${frontierJobLabel(worker)}. ${targetPile.reason}`;
+      return;
+    }
+    const reason = (farmWork ? colony.farm?.reason : colony.bench?.reason) ?? colony.project?.reason ?? "Assess supplies near the camp.";
+    byId("plan-diagram").textContent = `${frontierJobLabel(worker)}. ${reason} ${farmWork ? colony.farmView().need : colony.boardGoalView().blocker}`;
+    return;
+  }
+}
+
+const speedControl = byId("speed");
+const paceDayControl = byId("pace-day");
+const paceBatchControl = byId("pace-batch");
+const paceUrgencyControl = byId("pace-urgency");
+const lagStatus = byId("simulation-lag");
+let lastFrame;
+let lagUntil = 0;
+let nextRefresh = 0;
+let speed = Number(speedControl.value);
+
+byId("pause").onclick = () => {
+  paused = !paused;
+  lastFrame = undefined;
+  byId("pause").textContent = paused ? "Resume" : "Pause";
+  if (paused) lagStatus.hidden = true;
+};
+
+speedControl.onchange = () => {
+  speed = Number(speedControl.value);
+  lastFrame = undefined;
+};
+// Keep the controls and the colony in step. A reload or a load restores the run's own pace.
+function showPace() {
+  const { dayLength, batchDuration, urgency } = colony.pace;
+  paceDayControl.value = String(dayLength);
+  paceBatchControl.value = String(batchDuration);
+  paceUrgencyControl.value = String(urgency);
+}
+paceDayControl.onchange = () => {
+  colony.setPace({ dayLength: Number(paceDayControl.value) });
+  showConfiguration();
+};
+paceBatchControl.onchange = () => {
+  colony.setPace({ batchDuration: Number(paceBatchControl.value) });
+  showConfiguration();
+};
+paceUrgencyControl.onchange = () => {
+  colony.setPace({ urgency: Number(paceUrgencyControl.value) });
+  showConfiguration();
+};
+
+function resetFrameTiming() {
+  lastFrame = undefined;
+  frameClock.reset();
+  lagUntil = 0;
+  lagStatus.hidden = true;
+}
+
+document.addEventListener("visibilitychange", resetFrameTiming);
+
+const saveStatus = byId("save-status");
+const importButton = byId("import-save");
+const importFile = byId("save-file");
+const setupDialog = byId("colony-setup");
+const setupSeed = byId("setup-seed");
+const setupStatus = byId("setup-status");
+const activeSetup = byId("active-setup");
+let setupAction;
+let previewColony;
+let previewKey;
+let lastFrontierSize = "standard";
+let lastPatchSettings = FRONTIER_PATCH_DEFAULTS;
+let draftPatches;
+const setupSize = byId("setup-size");
+const setupResource = byId("setup-resource");
+const patchInputs = Object.fromEntries(Object.keys(FRONTIER_PATCH_AXES).map(axis => [axis, byId(`setup-patch-${axis}`)]));
+
+function syncPatchControls() {
+  for (const [axis, input] of Object.entries(patchInputs)) {
+    input.value = String(draftPatches[setupResource.value][axis]);
+    byId(`setup-patch-${axis}-value`).textContent = `${input.value}%`;
+  }
+}
+
+function exportCurrentSave() {
+  const blob = new Blob([colony.exportSave()], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `aftervolt-tick-${colony.tick}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveStatus.textContent = `Exported colony at tick ${colony.tick}.`;
+  return saveStatus.textContent;
+}
+byId("export-save").onclick = exportCurrentSave;
+byId("setup-export").onclick = () => { setupStatus.textContent = exportCurrentSave(); };
+
+function showConfiguration() {
+  const { seed, generatorVersion, scenario } = colony.configuration;
+  const generated = colony.configuration.terrain === "frontier-generated";
+  const terrainLabel = generated ? `generated ${colony.map.width} × ${colony.map.height} tiles` : "fixed terrain";
+  byId("session-map").textContent = `Frontier · ${generated ? terrainLabel : "Fixed terrain"}`;
+  byId("map-help").textContent = "Drag to pan, scroll to zoom. Select a worker, stockpile, or resource node.";
+  const abundance = colony.configuration.patchSettings ? Object.entries(colony.configuration.patchSettings)
+    .map(([item, { frequency, size, richness }]) => ` / ${item} ${frequency}% frequency, ${size}% size, ${richness}% richness`).join("")
+    : generated ? Object.entries(FRONTIER_SLIDERS)
+    .filter(([key]) => Object.hasOwn(colony.configuration, key))
+    .map(([key, [item]]) => ` / ${item.toLowerCase()} ${colony.configuration[key]}`).join("") : "";
+  const { dayLength, batchDuration, urgency } = colony.pace;
+  const paceLabel = [`day ${dayLength}`, `batch ${batchDuration}`, `urgency ${urgency}`].join(", ");
+  activeSetup.value = `Frontier / ${terrainLabel} / seed ${seed} / version ${generatorVersion} / ${SCENARIO_NAMES[scenario]}${abundance} / pace ${paceLabel}`;
+}
+
+function replaceColony(replacement) {
+  colony = replacement;
+  if (colony.configuration.terrain === "frontier-generated") {
+    lastFrontierSize = colony.configuration.size;
+    if (colony.configuration.patchSettings) lastPatchSettings = colony.configuration.patchSettings;
+  }
+  frameClock.colony = colony;
+  terrainView = undefined;
+  structureSprites = undefined;
+  hoveredSite = undefined;
+  frontierNodeButtons = [];
+  selectedPile = PRIMARY_PILE;
+  listedPiles = "";
+  frontierSiteSignature = "";
+  frontierSite = "farm";
+  showInspector("crew", false);
+  home();
+  pinnedPlans.clear();
+  resetFrameTiming();
+  // The pace and crew panels do not exist yet while the page is still loading, when a saved
+  // run is resumed. The first refresh() after load paints them.
+  if (typeof showPace === "function" && byId("pace-batch")) showPace();
+  if (typeof showConfiguration === "function") showConfiguration();
+  if (typeof refresh === "function") refresh();
+  if (typeof render === "function") render();
+}
+
+function openSetup(action) {
+  setupAction = action;
+  byId("session-menu").open = false;
+  setupSeed.value = String(colony.configuration.seed);
+  setupSize.value = lastFrontierSize;
+  setupResource.value = "Wood";
+  draftPatches = Object.fromEntries(Object.entries(lastPatchSettings).map(([item, settings]) => [item, { ...settings }]));
+  syncPatchControls();
+  const restart = action === "restart";
+  byId("setup-fields").hidden = action !== "new";
+  byId("setup-seed-help").hidden = action !== "new";
+  setupSeed.readOnly = restart;
+  const title = restart ? "Restart colony" : "New Colony";
+  byId("setup-title").textContent = title;
+  byId("setup-confirm").textContent = restart ? title : "Start colony";
+  setupStatus.textContent = "";
+  refreshSetup();
+  setupDialog.showModal();
+  resetFrameTiming();
+}
+
+function draftConfiguration() {
+  return {
+    scenario: "frontier", terrain: "frontier-generated", generatorVersion: 6,
+    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches,
+  };
+}
+
+function drawSetupPreview(map) {
+  const view = byId("setup-preview-map");
+  view.height = Math.ceil(view.width * map.height / map.width);
+  paintFrontierPreview(view.getContext("2d"), map, view.width);
+  const [x, y] = map.camp;
+  const summary = `${map.width} × ${map.height} playable tiles`;
+  byId("setup-totals").textContent = map.biomeLegend ? `${summary}. ${map.biomeLegend.join(", ")}.` : summary;
+  const limits = [];
+  byId("setup-yields").replaceChildren(...Object.entries(map.patchStats).map(([item, result]) => {
+    const label = document.createElement("li");
+    label.textContent = `${item} · ${result.patches} patches · ${result.sites} sites · ${result.yield} ${item === "Forage" ? "portions" : "units"}`;
+    if (result.limitedPatches) limits.push(`${item} placed ${result.patches} of ${result.requestedPatches} patches`);
+    if (result.clippedFootprints) limits.push(`${item} has ${result.clippedFootprints} smaller patches`);
+    return label;
+  }));
+  byId("setup-patch-limits").textContent = limits.length
+    ? `Reachable land, patch spacing, and reserved build space limited placement. ${limits.join("; ")}.` : "";
+  view.setAttribute("aria-label", `Frontier map preview. ${summary}. Camp at ${x}, ${y}.`);
+}
+
+function refreshSetup() {
+  const restart = setupAction === "restart";
+  const confirm = byId("setup-confirm");
+  byId("setup-preview").hidden = true;
+  confirm.disabled = false;
+  if (restart) {
+    byId("setup-map").textContent = activeSetup.value;
+    return;
+  }
+  byId("setup-map").textContent = "Frontier";
+  byId("setup-seed-help").textContent = "Reroll changes the camp, shoreline, and deposits at the selected size.";
+  const config = draftConfiguration();
+  const key = JSON.stringify(config);
+  if (key !== previewKey) {
+    previewKey = key;
+    previewColony = null;
+    try {
+      if (!Number.isInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
+        throw new Error("Enter a seed from 0 to 4294967295.");
+      const map = frontierMap(config);
+      drawSetupPreview(map);
+      setupStatus.textContent = map.error;
+      if (!map.error) previewColony = new FrontierColony(config, map);
+    } catch (error) {
+      setupStatus.textContent = error.message;
+      byId("setup-totals").textContent = "";
+    }
+  }
+  byId("setup-preview").hidden = !byId("setup-totals").textContent;
+  confirm.disabled = !previewColony;
+}
+
+byId("restart-colony").onclick = () => openSetup("restart");
+byId("new-colony").onclick = () => openSetup("new");
+byId("setup-cancel").onclick = () => setupDialog.close();
+setupDialog.oncancel = event => {
+  event.preventDefault();
+  setupDialog.close();
+};
+setupDialog.onclose = () => {
+  previewColony = undefined;
+  previewKey = undefined;
+  resetFrameTiming();
+};
+const updateSetup = () => {
+  if (setupAction !== "restart") setupStatus.textContent = "";
+  previewKey = undefined;
+  refreshSetup();
+};
+setupSeed.oninput = updateSetup;
+setupSize.onchange = updateSetup;
+setupResource.onchange = syncPatchControls;
+for (const [axis, input] of Object.entries(patchInputs)) input.oninput = () => {
+  draftPatches[setupResource.value][axis] = input.valueAsNumber;
+  byId(`setup-patch-${axis}-value`).textContent = `${input.value}%`;
+  updateSetup();
+};
+byId("reroll-seed").onclick = () => {
+  const next = crypto.getRandomValues(new Uint32Array(1))[0];
+  setupSeed.value = String(next === setupSeed.valueAsNumber ? (next + 1) >>> 0 : next);
+  updateSetup();
+};
+byId("copy-setup").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(activeSetup.value);
+    saveStatus.textContent = "Copied active settings.";
+  } catch {
+    activeSetup.focus();
+    activeSetup.select();
+    saveStatus.textContent = "Settings selected. Press Ctrl+C to copy.";
+  }
+};
+
+byId("setup-form").onsubmit = event => {
+  event.preventDefault();
+  let replacement;
+  try {
+    if (setupAction === "new") {
+      refreshSetup();
+      if (!previewColony) return;
+      replacement = previewColony;
+    } else {
+      replacement = new Colony(colony.configuration);
+    }
+  } catch (error) {
+    setupStatus.textContent = error.message;
+    return;
+  }
+  replaceColony(replacement);
+  home();
+  setupDialog.close();
+  saveStatus.textContent = setupAction === "restart" ? "Colony restarted." : "New colony started.";
+};
+
+// A run used to live only in the tab: closing or reloading the page threw it away and started a
+// fresh seed 197 colony. Keep the latest run in this browser and offer it back on the next load.
+const AUTOSAVE_KEY = "aftervolt:autosave";
+let autosaveAt = 0;
+let autosaveOffer = null;
+const storage = (() => {
+  try {
+    const probe = "aftervolt:probe";
+    localStorage.setItem(probe, "1");
+    localStorage.removeItem(probe);
+    return localStorage;
+  } catch { return null; }
+})();
+
+let gameReady = false;
+
+function writeAutosave() {
+  if (!storage || !gameReady) return;
+  try {
+    storage.setItem(AUTOSAVE_KEY, colony.exportSave());
+    autosaveAt = Date.now();
+    autosaveOffer = null;
+  } catch { /* A full or blocked store just means no autosave; the game keeps running. */ }
+}
+
+function readAutosave() {
+  if (!storage) return null;
+  try {
+    // Colony.fromSave parses the saved JSON text itself, and throws if it is not valid.
+    const text = storage.getItem(AUTOSAVE_KEY);
+    return text ? Colony.fromSave(text) : null;
+  } catch { return null; }
+}
+
+function offerAutosave() {
+  const restored = readAutosave();
+  if (!restored) {
+    saveStatus.textContent = "No saved colony in this browser yet.";
+    return;
+  }
+  replaceColony(restored);
+  saveStatus.textContent = `Resumed the saved colony at tick ${restored.tick}.`;
+}
+
+// Offer the saved run once, before the crew does anything in the fresh default colony.
+// replaceColony paints through refresh() and render(), which need the crew rows: when they
+// are not ready yet, the resumed colony is swapped in and the load-time refresh paints it.
+const resumed = readAutosave();
+let resumedTick = null;
+if (resumed) {
+  resumedTick = resumed.tick;
+  replaceColony(resumed);
+  saveStatus.textContent = `Resumed the saved colony at tick ${resumed.tick}.`;
+}
+byId("load-autosave").onclick = offerAutosave;
+byId("clear-autosave").onclick = () => {
+  if (storage) storage.removeItem(AUTOSAVE_KEY);
+  saveStatus.textContent = "Saved colony cleared from this browser.";
+};
+
+// A test harness has no window; the run simply is not autosaved there.
+const pageWindow = typeof window === "undefined" ? null : window;
+pageWindow?.addEventListener("pagehide", writeAutosave);
+pageWindow?.addEventListener("beforeunload", writeAutosave);
+
+importButton.onclick = () => importFile.click();
+importFile.onchange = async () => {
+  const file = importFile.files[0];
+  importFile.value = "";
+  if (!file) return;
+  importButton.disabled = true;
+  byId("restart-colony").disabled = true;
+  byId("new-colony").disabled = true;
+  try {
+    const restored = Colony.fromSave(await file.text());
+    replaceColony(restored);
+    saveStatus.textContent = `Restored colony at tick ${restored.tick}.`;
+  } catch (error) {
+    saveStatus.textContent = `Could not import save. ${error.message}`;
+  } finally {
+    importButton.disabled = false;
+    byId("restart-colony").disabled = false;
+    byId("new-colony").disabled = false;
+  }
+};
+
+function frame(now) {
+  // frame's clock counts from page load, autosaveAt is a wall-clock time, so compare wall clock.
+  if (Date.now() - autosaveAt > 5000) writeAutosave();
+  if (!paused && !document.hidden && !setupDialog.open) {
+    if (lastFrame !== undefined && frameClock.advance(now - lastFrame, speed)) {
+      lagUntil = now + 1500;
+    }
+    lastFrame = now;
+    lagStatus.hidden = now >= lagUntil;
+    render();
+  }
+  if (now >= nextRefresh) {
+    refresh();
+    nextRefresh = now + 220;
+  }
+  requestAnimationFrame(frame);
+}
+showConfiguration();
+// Every run starts framed on its camp, fresh or resumed.
+home();
+refresh();
+render();
+gameReady = true;
+if (resumedTick !== null) saveStatus.textContent = `Resumed the saved colony at tick ${resumedTick}.`;
+requestAnimationFrame(frame);
+
+
+

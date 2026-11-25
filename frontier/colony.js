@@ -1,0 +1,246 @@
+"use strict";
+
+// FrontierColony core: state fields, constructor, pace, terrain, routing, footprints and radio.
+class FrontierColony {
+  frontier = true;
+  tick = 0;
+  project = null;
+  bench = null;
+  farm = null;
+  industry = { charcoal: null, furnace: null };
+  workshop = null;
+  continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
+    foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
+  fabrication = { input: { Alloy: 0, Boards: 0 }, output: { Fittings: 0, "Tool kits": 0 },
+    batches: { fittings: 0, replacement: 0, drive: 0 }, spareRequested: false };
+  closedTiles = new Set();
+  power = { generator: null, poles: [], burnWt: 0, burned: 0, skipped: false, reading: null };
+  logistics = { skipped: false, leg: null, wood: null, splitter: null };
+  surveys = {};
+  storage = null;
+  extraPiles = [];
+  pressureSince = null;
+  lastExpansionCheck = -60;
+  events = [];
+  sequence = 1;
+  messages = [];
+  rationMeals = 0;
+  berryMeals = 0;
+  cropMeals = 0;
+  harvested = frontierCounts();
+  cache = new Map();
+  navigationRevision = 0;
+  constructor(configuration, map) {
+    if (configuration?.scenario !== "frontier" || !Number.isInteger(configuration.seed)
+      || configuration.seed < 0 || configuration.seed > 0xffffffff) throw new Error("Enter a seed from 0 to 4294967295.");
+    const { terrain, generatorVersion, seed, scenario } = configuration;
+    this.configuration = Object.freeze({ terrain, generatorVersion, seed, scenario,
+      ...([5, 6].includes(generatorVersion) ? { size: configuration.size, patchSettings: normalizePatchSettings(configuration.patchSettings) }
+        : terrain === "frontier-generated" ? {
+        size: configuration.size, woodAbundance: configuration.woodAbundance, stoneAbundance: configuration.stoneAbundance,
+        ...([3, 4].includes(generatorVersion) ? {
+          clayAbundance: configuration.clayAbundance, oreAbundance: configuration.oreAbundance, forageAbundance: configuration.forageAbundance,
+        } : {}),
+      } : {}),
+      ...(configuration.pace ? { pace: Object.freeze({ ...FRONTIER_PACE, ...configuration.pace }) } : { pace: FRONTIER_PACE }),
+    });
+    this.map = map ?? frontierMap(this.configuration);
+    if (this.map.error) throw new Error(this.map.error);
+    const [cx, cy] = this.map.camp;
+    this.workers = FRONTIER_CREW.map(([name, color, fx, fy]) => {
+      const x = cx + fx - FRONTIER_CAMP[0];
+      const y = cy + fy - FRONTIER_CAMP[1];
+      return { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5,
+        energy: 78, meals: 0, job: null, nextTile: null, facing: "south", cargo: { ...frontierCounts(), Tools: 1, Rations: 4 } };
+    });
+    this.nodes = this.map.nodes.map(([id, item, x, y, capacity, recovery = 0]) => ({
+      id, item, tile: [x, y], capacity, remaining: capacity, recovery, recoveryTick: null, gathered: 0,
+    }));
+    if (terrain === "frontier-fixed" && (!this.nodes.every(node => this.workers.every(worker => this.route(worker.tile, node.tile) !== null))
+      || !this.chooseFootprint())) throw new Error("Frontier starter resources or stockpile site are unreachable.");
+    this.say("Camp", "Four workers arrived with hand tools and four rations each.");
+    this.power.reading = this.previewPower();
+  }
+
+  get time() { return this.tick / 60; }
+
+  get pace() {
+    const base = this.configuration.pace;
+    return Object.freeze({
+      dayLength: this._paceDayLength ?? base.dayLength,
+      batchDuration: this._paceBatchDuration ?? base.batchDuration,
+      urgency: this._paceUrgency ?? base.urgency,
+    });
+  }
+
+  // The pacing controls belong to the run, not to the tab: a reload, the active-settings
+  // string and an exported save all keep the day length, batch duration and urgency picked.
+  setPace({ dayLength, batchDuration, urgency } = {}) {
+    const clamp = value => (Number.isFinite(value) ? Math.min(3, Math.max(0.25, value)) : undefined);
+    if (clamp(dayLength) !== undefined) this._paceDayLength = clamp(dayLength);
+    if (clamp(batchDuration) !== undefined) this._paceBatchDuration = clamp(batchDuration);
+    if (clamp(urgency) !== undefined) this._paceUrgency = clamp(urgency);
+    this.configuration = Object.freeze({ ...this.configuration, pace: this.pace });
+    return this.pace;
+  }
+
+  dayTicks() { return 151 * this.pace.dayLength; }
+
+  workTicks(baseWork) { return baseWork * this.pace.batchDuration; }
+
+  urgencyTicks(baseTicks) { return baseTicks * this.pace.urgency; }
+
+  surface(x, y) { return this.map.water(x, y) ? "water" : "land"; }
+
+  farmWaterAccess([x, y]) {
+    return this.configuration.generatorVersion >= 3
+      ? frontierSteps.some(([dx, dy]) => this.surface(x + dx, y + dy) === "water")
+      : this.surface(x + 1, y) === "water";
+  }
+
+  // Every placed structure's footprint, turned to its own orientation.
+  structureFootprints() {
+    const boxes = [
+      [this.project, STOCKPILE_SIZE, STOCKPILE_SIZE], [this.bench, BENCH_WIDTH, 1],
+      [this.farm, FARM_SIZE, FARM_SIZE], [this.workshop, 3, 2],
+      [this.power?.generator, 2, 2],
+      ...Object.values(this.industry).map(site => [site, 2, 2]),
+      ...(this.power?.poles ?? []).map(pole => [pole, 1, 1]),
+      ...this.extraPiles.map(pile => [pile, STOCKPILE_SIZE, STOCKPILE_SIZE]),
+    ];
+    return boxes.filter(([site]) => site?.tile).map(([site, width, depth]) =>
+      ({ tile: site.tile, width, depth, orientation: frontierOrientation(site) }));
+  }
+
+  walkable(tile, extra) {
+    const [x, y] = tile;
+    const boxes = [...this.structureFootprints(), ...(extra ? [{ tile: extra[0], width: extra[1], depth: extra[2], orientation: extra[3] ?? 0 }] : [])];
+    return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.map.width && y < this.map.height
+      && this.surface(x, y) !== "water"
+      && !this.closedTiles.has(frontierKey(tile))
+      && !boxes.some(box => frontierFootprint(box.tile, box.width, box.depth, box.orientation)
+        .some(point => frontierSameTile(point, tile)));
+  }
+
+  setTileClosed(x, y, closed) {
+    const tile = [x, y];
+    const key = frontierKey(tile);
+    if (closed === this.closedTiles.has(key)) return;
+    if (closed && (!this.walkable(tile) || this.workers.some(worker => frontierSameTile(worker.tile, tile)
+      || (worker.nextTile && frontierSameTile(worker.nextTile, tile))))) throw new Error("That tile is occupied or impassable.");
+    if (closed) this.closedTiles.add(key);
+    else this.closedTiles.delete(key);
+    this.cache.clear();
+    this.navigationRevision++;
+    if (this.continuity.startedTick !== null) this.continuity.dirty = "access changed";
+  }
+
+  route(from, to, footprint, cached = true) {
+    const key = frontierKey(from) + "|" + frontierKey(to);
+    if (cached && this.cache.has(key)) return this.cache.get(key);
+    if (!this.walkable(from, footprint) || !this.walkable(to, footprint)) return null;
+    const queue = [from];
+    const parents = new Map([[frontierKey(from), null]]);
+    let result = null;
+    for (let i = 0; i < queue.length; i++) {
+      const point = queue[i];
+      if (frontierSameTile(point, to)) {
+        result = [];
+        for (let at = point; parents.get(frontierKey(at)); at = parents.get(frontierKey(at))) result.unshift(at);
+        break;
+      }
+      for (const [dx, dy] of frontierSteps) {
+        const next = [point[0] + dx, point[1] + dy];
+        const id = frontierKey(next);
+        if (!parents.has(id) && this.walkable(next, footprint)) {
+          parents.set(id, point);
+          queue.push(next);
+        }
+      }
+    }
+    if (cached) this.cache.set(key, result);
+    return result;
+  }
+
+  chooseFootprint(kind = "stockpile", demand = [], siteList = null) {
+    const size = kind === "farm" ? FARM_SIZE : STOCKPILE_SIZE;
+    const width = kind === "bench" ? BENCH_WIDTH : kind === "workshop" ? 3 : kind === "pole" ? 1 : size;
+    const depth = kind === "bench" || kind === "pole" ? 1 : size;
+    const locations = siteList || this.map.sites[kind];
+    if (!locations?.length) return null;
+    const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
+      ...this.extraPiles, ...Object.values(this.industry)].filter(Boolean);
+    const score = (tile, orientation) => {
+      const entrance = frontierEntrance(tile, width, depth, orientation);
+      const footprint = frontierFootprint(tile, width, depth, orientation);
+      const draft = [tile, width, depth, orientation];
+      if (!footprint.every(point => this.walkable(point))
+        || footprint.some(point => frontierSameTile(point, this.map.camp)
+          || sites.some(site => frontierSameTile(point, site.entrance))
+          || this.nodes.some(node => frontierSameTile(node.tile, point)))) return null;
+      const approach = this.workers.map(worker => this.route(worker.nextTile || worker.tile, entrance, draft, false));
+      const delivery = kind !== "stockpile" ? this.route(this.project.entrance, entrance, draft, false) : [];
+      if (kind === "farm" && !this.farmWaterAccess(entrance)) return null;
+      if (sites.some(site => this.route(entrance, site.entrance, draft, false) === null)) return null;
+      if (approach.some(path => path === null) || this.workers.some(worker => !this.walkable(worker.tile, draft))
+        || delivery === null || (this.configuration.generatorVersion < 5 || this.closedTiles.size)
+          && !this.nodes.every(node => this.route(entrance, node.tile, draft, false) !== null)) return null;
+      const haul = demand.reduce((sum, stop) => sum + this.route(entrance, stop, draft, false).length, 0);
+      return { tile, entrance, orientation, haul, distance: approach.reduce((sum, path) => sum + path.length, 0) + delivery.length * 2 + haul * 4 };
+    };
+    const best = candidates => candidates.filter(Boolean).sort((a, b) => a.distance - b.distance || a.orientation - b.orientation)[0] || null;
+    // South stays the default so existing layouts do not move. A turned site is used only
+    // when no south-facing site works, so rotation fills gaps without reshuffling the colony.
+    const south = best(locations.map(tile => score(tile, 0)));
+    if (south) return south;
+    return best(locations.flatMap(tile => [1, 2, 3].map(orientation => score(tile, orientation))));
+  }
+
+  say(from, message) {
+    // The same line was pushed on every crop cycle, so the radio filled with 35 copies of
+    // "The Frontier crop is ready to harvest" and nothing else. Repeat a line only when it says
+    // something new; each entry also records the tick it was said.
+    if (this.messages[0]?.from === from && this.messages[0]?.message === message) {
+      this.messages[0].count = (this.messages[0].count ?? 1) + 1;
+      this.messages[0].tick = this.tick;
+      return;
+    }
+    this.messages.unshift({ from, message, tick: this.tick });
+    this.messages.length = Math.min(35, this.messages.length);
+  }
+
+  note(type, worker, details) {
+    this.events.push({ id: this.sequence++, tick: this.tick, type, worker: worker?.name ?? null, ...details });
+    if (this.events.length > 64) this.events.shift();
+  }
+
+  propose(worker) {
+    const free = this.workers.reduce((sum, member) => sum + FRONTIER_CAPACITY - countSlots(member.cargo), 0);
+    if (this.project || free >= 16) return;
+    const site = this.chooseFootprint();
+    if (!site) return;
+    this.project = {
+      tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name, status: "supplying", proposedTick: this.tick,
+      reason: `The crew has only ${free} free carry slots in total and nowhere to unload gathered supplies.`,
+      staged: { Wood: 0, Stone: 0 }, work: 0, trips: 0,
+    };
+    this.cache.clear();
+    this.navigationRevision++;
+    this.note("proposed", worker, { tile: [...site.tile] });
+    this.say(worker.name, "We need somewhere to unload materials. I marked a reachable stockpile site.");
+  }
+}
+
+// Each system file adds its methods with frontierMixin(FrontierColony, class { ... }).
+// Methods keep class semantics (non-enumerable); a duplicate name is an error.
+function frontierMixin(target, source) {
+  const copy = (to, from, skip) => {
+    for (const key of Object.getOwnPropertyNames(from)) {
+      if (skip.includes(key)) continue;
+      if (Object.prototype.hasOwnProperty.call(to, key)) throw new Error("FrontierColony already has " + key);
+      Object.defineProperty(to, key, Object.getOwnPropertyDescriptor(from, key));
+    }
+  };
+  copy(target.prototype, source.prototype, ["constructor"]);
+  copy(target, source, ["length", "name", "prototype"]);
+}

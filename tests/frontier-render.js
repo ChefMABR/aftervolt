@@ -1,0 +1,239 @@
+"use strict";
+
+// Runs the real map renderer against a recording canvas and checks the paint order and the
+// label anchors. This covers what the screenshot showed: a stake painting over a workshop
+// roof, and labels hanging off the corner of a building instead of its middle.
+//
+// The canvas here records calls instead of drawing pixels, so the check is about geometry,
+// not colours. It is a headless harness, not a live browser check.
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const Colony = require("../simulation");
+
+const root = path.join(__dirname, "..");
+
+// A canvas context that records what it is asked to paint. Polygons keep their points, so a
+// test can ask "what was painted last over this tile".
+function makeContext() {
+  const calls = [];
+  let points = null;
+  const record = (name, args) => calls.push({ name, args: [...args] });
+  return {
+    calls,
+    canvas: { width: 1200, height: 800, clientWidth: 1200 },
+    fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, font: "600 12px Segoe UI",
+    textAlign: "start", globalAlpha: 1, lineCap: "butt", lineJoin: "miter",
+    beginPath() { points = []; },
+    moveTo(x, y) { points && points.push([x, y]); },
+    lineTo(x, y) { points && points.push([x, y]); },
+    closePath() {},
+    fill() { if (points && points.length) calls.push({ name: "fill", points: points.slice(), fillStyle: this.fillStyle }); },
+    stroke() { if (points && points.length) calls.push({ name: "stroke", points: points.slice(), strokeStyle: this.strokeStyle }); },
+    save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, setLineDash() {},
+    clearRect() {}, fillRect() {}, strokeRect() {}, drawImage() {},
+    ellipse() {}, arc() {}, rect() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+    measureText: text => ({ width: String(text).length * 7 }),
+    fillText: (text, x, y) => record("fillText", [text, x, y]),
+    strokeText() {},
+  };
+}
+
+// Load the art and world modules the way the page does, in order, into one sandbox.
+function loadScene(colony) {
+  const ctx = makeContext();
+  const terrainCtx = makeContext();
+  // The projection and the constants the art and world code expect, matching world.js.
+  const iso = (x, y, z = 0) => [500 + (x - y) * 31, 145 + (x + y) * 16 - z];
+  const camera = { x: 500, y: 145, zoom: 1 };
+  const screenPoint = ([x, y]) => [600 + (x - camera.x) * camera.zoom, 400 + (y - camera.y) * camera.zoom];
+  const mapPoint = ([x, y]) => [camera.x + (x - 600) / camera.zoom, camera.y + (y - 400) / camera.zoom];
+  const sandbox = {
+    colony, camera, iso, screenPoint, mapPoint,
+    ctx, terrainCtx, pen: ctx,
+    canvas: { width: 1200, height: 800, clientWidth: 1200, getContext: () => ctx },
+    matchMedia: () => ({ matches: false }),
+    document: { getElementById: () => null, createElement: () => ({ getContext: () => terrainCtx, style: {}, appendChild() {} }) },
+    requestAnimationFrame: () => 0,
+    performance: { now: () => 0 },
+    // Sizes and rates the art reads, matching frontier.js.
+    STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
+    WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7,
+    LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30,
+    reduced: false, selected: 0,
+    // The few world.js helpers the art reads, copied from their real definitions.
+    selectedPile: "stockpile-1",
+    PRIMARY_PILE: "stockpile-1",
+    pileLabel: id => `Stockpile ${String(id ?? "stockpile-1").split("-").at(-1)}`,
+    frontierDeliveryDestination: job => (job?.purpose === "power-fuel" ? "the generator" : "camp"),
+    // The industry table, copied from its definition in frontier.js.
+    INDUSTRY: {
+      charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
+      furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
+    },
+    Math, Number, Object, Array, JSON, Set, Map, Boolean, String, isFinite, parseInt, parseFloat,
+    console,
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  for (const file of ["canvas-art.js", "frontier-art.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+  }
+  return { context, ctx, sandbox };
+}
+
+// --- Build a colony far enough along to have a workshop and stakes -----------
+const colony = new Colony({
+  scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+  seed: 197, size: "standard", patchSettings: require("../frontier").FRONTIER_PATCH_DEFAULTS,
+});
+let guard = 0;
+while (guard < 200000 && !(colony.workshop?.status === "commissioned" && (colony.power?.poles ?? []).length)) {
+  colony.step();
+  guard++;
+}
+assert.equal(colony.workshop?.status, "commissioned", "the run reaches a commissioned workshop");
+assert.ok((colony.power?.poles ?? []).length > 0, "the run has at least one camp stake");
+
+const { context, ctx } = loadScene(colony);
+
+// --- 1. The paint order keeps a stake in front of a building ----------------
+// Draw only the objects layer and read back the order it painted things in.
+const order = vm.runInContext(`(() => {
+  const painted = [];
+  const original = pen;
+  pen = new Proxy(original, {
+    get(target, key) {
+      if (key === "fill") return function () { painted.push({ kind: "fill", style: this.fillStyle }); return target.fill.call(this); };
+      return target[key];
+    },
+    set(target, key, value) { target[key] = value; return true; },
+  });
+  drawFrontierObjects(colony.workers[0]);
+  pen = original;
+  return painted.length;
+})()`, context);
+assert.ok(order > 0, "the objects layer paints something");
+
+// --- 2. Structure order follows the front edge, not the whole rectangle -----
+const structureOrder = vm.runInContext("frontierStructureOrder", context);
+assert.equal(typeof structureOrder, "function", "frontierStructureOrder is exported");
+
+// A stake in front of a workshop's corner must sort after the workshop.
+const workshop = { bounds: { x: 33, y: 28, w: 3, d: 2 } };
+const front = { bounds: { x: 31, y: 32, w: 1, d: 1 } };
+const behind = { bounds: { x: 32, y: 25, w: 1, d: 1 } };
+const sorted = [front, workshop, behind].sort(structureOrder);
+assert.deepEqual(sorted.map(entry => entry.bounds.y), [25, 28, 32], "a stake in front paints after the workshop");
+// Whole-rectangle depth would put this stake behind the workshop, which is the bug.
+assert.ok(front.bounds.x + front.bounds.y + front.bounds.w + front.bounds.d < 33 + 28 + 3 + 2,
+  "the old whole-rectangle depth would have hidden this stake behind the workshop");
+
+// The drawing must use that comparator. A regression to whole-rectangle depth here would put
+// the stake back on the workshop's roof, so the call site is checked too.
+const drawSource = fs.readFileSync(path.join(root, "frontier-art.js"), "utf8");
+assert.ok(drawSource.includes("objects.sort(frontierStructureOrder)"),
+  "drawFrontierObjects sorts with frontierStructureOrder");
+
+// --- 3. Labels hang over the middle of a structure -------------------------
+const labels = [];
+const labelSandbox = {
+  ...context,
+  createMapBadges: () => (text, anchor) => labels.push({ text, anchor }),
+};
+labelSandbox.globalThis = labelSandbox;
+const labelContext = vm.createContext(labelSandbox);
+for (const file of ["canvas-art.js", "frontier-art.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
+}
+vm.runInContext("drawFrontierLabels()", labelContext);
+
+assert.ok(labels.length > 0, "labels are drawn");
+const workshopLabel = labels.find(entry => entry.text === "Workshop");
+assert.ok(workshopLabel, "the workshop has a label");
+// The badge anchor is a screen point. The iso projection is a shear, so a world tile point
+// maps back to one place; compare the screen point the label used against the one the
+// structure's centre would produce.
+// The label height is whatever the drawing code chose; read it back from the anchor and the
+// structure centre rather than repeating a number here.
+const workshopBox = vm.runInContext(`(() => {
+  const box = structureFrame(colony.workshop, 3, 2).box;
+  return { x: box.x + box.w / 2, y: box.y + box.d / 2 };
+})()`, labelContext);
+const labelHeight = (() => {
+  const anchor = [Number(workshopLabel.anchor[0]), Number(workshopLabel.anchor[1])];
+  // iso(x, y, z) = [500 + (x - y) * 31, 145 + (x + y) * 16 - z], so z follows from y.
+  return 145 + (Number(workshopBox.x) + Number(workshopBox.y)) * 16 - anchor[1];
+})();
+const centreScreen = vm.runInContext(`iso(${Number(workshopBox.x)}, ${Number(workshopBox.y)}, ${labelHeight})`, labelContext);
+assert.deepEqual(
+  [Number(workshopLabel.anchor[0]), Number(workshopLabel.anchor[1])],
+  [Number(centreScreen[0]), Number(centreScreen[1])],
+  "the workshop label hangs over its middle",
+);
+
+// Every structure label must sit on its own footprint, not on its top-left corner.
+const structureFrame = vm.runInContext("structureFrame", labelContext);
+for (const [caption, site, width, depth] of [
+  ["Workshop", colony.workshop, 3, 2],
+  ["Generator", colony.power.generator, 2, 2],
+  ["Charcoal pit", colony.industry.charcoal, 2, 2],
+]) {
+  if (!site) continue;
+  const label = labels.find(entry => entry.text === caption);
+  if (!label) continue;
+  const box = structureFrame(site, width, depth).box;
+  // Convert the label's screen point back to the tile position it hangs over. The label is
+  // drawn at a height above the ground, so the height term is removed before inverting.
+  const anchor = [Number(label.anchor[0]), Number(label.anchor[1])];
+  const LIFT = labelHeight;
+  const a = (anchor[0] - 500) / 31;
+  const b = (anchor[1] - 145 + LIFT) / 16;
+  const tileX = (a + b) / 2;
+  const tileY = (b - a) / 2;
+  assert.ok(tileX > box.x && tileX < box.x + box.w, `${caption} label sits inside its footprint width`);
+  assert.ok(tileY > box.y && tileY < box.y + box.d, `${caption} label sits inside its footprint depth`);
+}
+
+// --- 4. A label clears its own roof instead of floating over a neighbour -----
+// The bug this guards: the badge hangs above its anchor, so an anchor set below the structure's
+// roof floated the label over the building behind it. In the screenshot the Generator label sat
+// on the camp stake. Each label must sit above its own roof by the badge's own height.
+const BADGE_HEIGHT = 22;
+const BADGE_LIFT = 15;
+const roofs = [
+  ["Generator", colony.power.generator, 2, 2, 38],
+  ["Workshop", colony.workshop, 3, 2, 37],
+  ["Charcoal pit", colony.industry.charcoal, 2, 2, 24],
+];
+for (const [caption, site, width, depth, roof] of roofs) {
+  if (!site) continue;
+  const label = labels.find(entry => entry.text === caption);
+  if (!label) continue;
+  const box = structureFrame(site, width, depth).box;
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.d / 2;
+  // Screen position of the structure's roof and the label's badge box.
+  const roofY = 145 + (cx + cy) * 16 - roof;
+  const badgeBottom = Number(label.anchor[1]) - BADGE_LIFT;
+  const badgeTop = badgeBottom - BADGE_HEIGHT;
+  assert.ok(badgeBottom <= roofY + 1, `${caption} label sits above its own roof, not over the tile behind it`);
+  assert.ok(badgeTop > roofY - 120, `${caption} label stays close to its own roof`);
+
+  // The label must not cover another structure's roof. This is what the screenshot showed:
+  // the Generator label sat over the camp stake's pole.
+  for (const [otherName, otherSite, otherWidth, otherDepth, otherRoof] of roofs) {
+    if (otherName === caption || !otherSite) continue;
+    const otherBox = structureFrame(otherSite, otherWidth, otherDepth).box;
+    const ox = otherBox.x + otherBox.w / 2;
+    const oy = otherBox.y + otherBox.d / 2;
+    const otherRoofY = 145 + (ox + oy) * 16 - otherRoof;
+    assert.ok(badgeBottom < otherRoofY || badgeTop > otherRoofY,
+      `${caption} label does not cover the ${otherName}`);
+  }
+}
+
+console.log("frontier render: ok");

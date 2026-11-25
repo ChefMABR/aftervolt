@@ -1,0 +1,156 @@
+"use strict";
+
+function polygon(points, color, stroke) {
+  pen.beginPath();
+  points.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y));
+  pen.closePath();
+  pen.fillStyle = color;
+  pen.fill();
+  if (stroke) {
+    pen.strokeStyle = stroke;
+    pen.stroke();
+  }
+}
+
+function floor(x, y, w, d, z, color, stroke) {
+  polygon([iso(x, y, z), iso(x + w, y, z), iso(x + w, y + d, z), iso(x, y + d, z)], color, stroke);
+}
+
+function block(x, y, w, d, z, h, [top, near, side]) {
+  polygon([iso(x, y + d, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x, y + d, z + h)], near);
+  polygon([iso(x + w, y, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x + w, y, z + h)], side);
+  floor(x, y, w, d, z + h, top, "#ffffff16");
+}
+
+const steel = ["#647075", "#424b50", "#282f38"];
+const cargoColors = {
+  Ore: ["#ccac92", "#856455", "#493b39"],
+  Alloy: ["#d6dde0", "#85949e", "#4e5c6b"],
+  Circuits: ["#8fedcd", "#328f7c", "#24504d"],
+  Rations: ["#ffe0a0", "#ba854d", "#765235"],
+};
+
+function line(points, color, width = 1) {
+  pen.beginPath();
+  points.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y));
+  pen.strokeStyle = color;
+  pen.lineWidth = width;
+  pen.stroke();
+  pen.lineWidth = 1;
+}
+
+function frontPanel(x, y, width, base, height, color, edge) {
+  polygon([iso(x, y, base), iso(x + width, y, base), iso(x + width, y, base + height),
+    iso(x, y, base + height)], color, edge);
+}
+
+const powerCargoColor = ["#c4b0db", "#817198", "#534a6b"];
+const workerDirection = (dx, dy) => dx > 0 ? "east" : dx < 0 ? "west" : dy < 0 ? "north" : "south";
+
+function frontDepth({ x, y, w, d }) {
+  return x + y + w + d;
+}
+
+// Compare two structures along a screen column. A footprint's front edge is the far corner
+// of the tile it shares with that column, so a small object standing in front of a large
+// building's corner must draw after it. Whole-rectangle depth alone puts that object on the
+// roof, which is why a camp stake could paint over a workshop.
+function structureDepth({ x, y, w, d }, column) {
+  const min = x - (y + d);
+  const max = x + w - y;
+  const ray = Math.min(max, Math.max(min, column));
+  return Math.min(2 * (x + w) - ray, 2 * (y + d) + ray);
+}
+
+// Along a projected screen column, compare the feet to the actual front edge
+// of the footprint. A single depth value for the entire roof hides workers
+// who are already in front of its left-hand edge.
+function groundDrawOrder(structures, workers) {
+  const slots = Array.from({ length: structures.length + 1 }, () => []);
+  for (const worker of [...workers].sort((a, b) => a.x + a.y - b.x - b.y)) {
+    const depth = worker.x + worker.y;
+    const column = worker.x - worker.y;
+    const defaultSlot = structures.findIndex(entry => depth < frontDepth(entry.bounds));
+    let before = structures.length;
+    let after = 0;
+    structures.forEach(({ bounds: { x, y, w, d } }, index) => {
+      const min = x - (y + d);
+      const max = x + w - y;
+      if (column < min - 0.33 || column > max + 0.33) return;
+      const ray = Math.min(max, Math.max(min, column));
+      const edge = Math.min(2 * (x + w) - ray, 2 * (y + d) + ray);
+      if (depth < edge) before = Math.min(before, index);
+      else after = Math.max(after, index + 1);
+    });
+    const slot = Math.max(after, Math.min(before, defaultSlot < 0 ? structures.length : defaultSlot));
+    slots[slot].push({ worker });
+  }
+  return structures.flatMap((structure, index) => [...slots[index], { structure }]).concat(slots.at(-1));
+}
+
+const workerFacingVectors = {
+  east: [1, 0], south: [0, 1], west: [-1, 0], north: [0, -1],
+};
+
+function workerPose(worker) {
+  const facing = worker.nextTile ? workerDirection(worker.nextTile[0] - worker.tile[0], worker.nextTile[1] - worker.tile[1])
+    : worker.facing;
+  const [dx, dy] = workerFacingVectors[facing];
+  return { facing, dx, dy, facesViewer: dx > 0 || dy > 0 };
+}
+
+function sidePanel(x, y, width, base, height, color) {
+  polygon([iso(x, y, base), iso(x, y + width, base), iso(x, y + width, base + height),
+    iso(x, y, base + height)], color);
+}
+
+function drawWorker(worker, active) {
+  const { x, y } = worker;
+  const { facing, dx, dy, facesViewer } = workerPose(worker);
+  const [sx, sy] = iso(x, y);
+  const stride = worker.nextTile && !reduced ? Math.sin(colony.time * 18) * 0.08 : 0;
+  const lift = Math.abs(stride) * 12;
+  pen.beginPath();
+  pen.ellipse(sx, sy + 2, active ? 15 : 11, active ? 7 : 5, 0, 0, Math.PI * 2);
+  pen.fillStyle = "#090f18b0";
+  pen.fill();
+  if (active) {
+    pen.strokeStyle = worker.color;
+    pen.lineWidth = 1.5;
+    pen.stroke();
+    pen.lineWidth = 1;
+  }
+  const cargo = worker.haul?.pickedUp ? worker.haul.item : worker.job?.stage === "deliver" ? worker.job.item : null;
+  const drawCargo = () => {
+    if (!cargo) return;
+    const colors = cargoColors[cargo] || frontierItemColor[cargo] || powerCargoColor;
+    const cx = x + dx * 0.27;
+    const cy = y + dy * 0.27;
+    block(cx - 0.19, cy - 0.16, 0.38, 0.32, 8 + lift, 11, colors);
+    const strap = dx ? [0.29, 0.07] : [0.07, 0.28];
+    floor(cx - strap[0] / 2, cy - strap[1] / 2, ...strap, 20 + lift, "#f9f4de");
+  };
+  if (!facesViewer) drawCargo();
+  const suit = ["#596671", "#394653", "#293543"];
+  block(x - 0.08 - dy * 0.11 + dx * stride, y - 0.08 + dx * 0.11 + dy * stride, 0.14, 0.17, 0, 6, steel);
+  block(x - 0.08 + dy * 0.11 - dx * stride, y - 0.08 - dx * 0.11 - dy * stride, 0.14, 0.17, 0, 6, steel);
+  block(x - 0.19, y - 0.16, 0.38, 0.30, 6 + lift, 13, suit);
+  for (const shoulder of [-0.22, 0.22]) {
+    const ax = x - dy * shoulder + dx * 0.07;
+    const ay = y + dx * shoulder + dy * 0.07;
+    block(ax - 0.07, ay - 0.08, 0.14, 0.16, 8 + lift, 9, steel);
+  }
+  block(x - 0.14, y - 0.145, 0.29, 0.27, 19 + lift, 9, [worker.color, "#5e727a", "#303f4f"]);
+  if (facing === "south") {
+    frontPanel(x - 0.11, y + 0.13, 0.23, 21 + lift, 3, "#dcfff6");
+  } else if (facing === "east") {
+    sidePanel(x + 0.154, y - 0.11, 0.21, 21 + lift, 3, "#dcfff6");
+  } else if (facing === "north") {
+    frontPanel(x - 0.10, y + 0.13, 0.2, 20 + lift, 3, "#81949b");
+  } else {
+    sidePanel(x + 0.154, y - 0.10, 0.19, 20 + lift, 3, "#81949b");
+  }
+  floor(x + dx * 0.105 - 0.045, y + dy * 0.105 - 0.045, 0.09, 0.09, 29 + lift,
+    facesViewer ? "#ecfff9" : "#233741");
+  if (facesViewer) drawCargo();
+}

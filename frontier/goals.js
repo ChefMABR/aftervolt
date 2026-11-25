@@ -1,0 +1,267 @@
+"use strict";
+
+// Goals: colony reassessment, goal completion, workshop surveys and wait status.
+frontierMixin(FrontierColony, class {
+  reassessColony() {
+    const state = this.continuity;
+    if (state.startedTick === null && !this.stored("Drive assemblies")) return;
+    if (state.startedTick === null) {
+      state.startedTick = this.tick;
+      const delivery = this.events.findLast(event => event.type === "fabrication-delivered" && event.item === "Drive assemblies");
+      state.history.push({ id: state.nextId++, kind: "workshop", startedTick: this.workshop.proposedTick,
+        finishedTick: delivery?.tick ?? this.tick, targetPile: null,
+        outcome: delivery ? "Built the first workshop and stored its drive assembly."
+          : "The first workshop and drive assembly were already complete when planning began." });
+      state.dirty = "workshop project completed";
+    }
+    const outputs = this.followOnOutputs();
+    const piles = this.piles().filter(pile => pile.inventory);
+    const slots = piles.reduce((sum, pile) => sum + this.stockpileFree(pile.id), 0);
+    const carried = this.workers.reduce((sum, worker) => {
+      const delivery = worker.job?.stage === "deliver" && FOOD_ITEMS.includes(worker.job.item) ? worker.job.count : 0;
+      return sum + frontierFood(worker) - delivery;
+    }, 0);
+    const hungry = this.workers.some(worker => worker.energy < 48 && !frontierFood(worker));
+    const threshold = [carried < 4, hungry, slots === 0, this.stored("Crops") > 0,
+      this.farm?.crop ?? "", outputs.map(({ item, waiting }) => item + waiting).join(",")].join("|");
+    const trigger = state.dirty ?? (threshold !== state.threshold ? "stock or harvest threshold changed" : "periodic check");
+    if (trigger === "periodic check" && state.lastCheck !== null && this.tick - state.lastCheck < this.urgencyTicks(CONTINUITY_RECHECK)
+      && (state.blockedSince === null || this.tick !== state.blockedSince + this.urgencyTicks(EXPANSION_WAIT))) return;
+    state.dirty = null;
+    state.threshold = threshold;
+    state.lastCheck = this.tick;
+
+    const food = this.foodReserve();
+    const urgent = hungry || carried < 4 && food.margin < 5 * this.pace.urgency;
+    const reach = port => this.workers.some(worker => this.route(worker.nextTile || worker.tile, port));
+    const pending = outputs.reduce((sum, entry) => sum + entry.waiting, 0);
+    const inFlight = this.workers.filter(worker => INTO_PILE.includes(worker.job?.purpose) && worker.job.purpose !== "storage");
+    const stranded = inFlight.filter(worker => worker.job.stage === "deliver"
+      && !this.route(worker.nextTile || worker.tile, this.jobTile(worker)));
+    const waitingCarrier = stranded.length > 0;
+    const alternate = stranded.some(worker => piles.some(pile => pile.id !== this.pile(worker.job.pileId).id
+      && this.stockpileFree(pile.id) >= worker.job.count && this.route(worker.nextTile || worker.tile, pile.entrance)));
+    const reachableOutputs = outputs.filter(output => reach(output.entrance));
+    const reachablePiles = piles.filter(pile => reach(pile.entrance));
+    const pairedPiles = reachablePiles.filter(pile => !pending
+      || reachableOutputs.some(output => this.route(output.entrance, pile.entrance)));
+    const free = pairedPiles.reduce((sum, pile) => sum + this.stockpileFree(pile.id), 0);
+    const jam = Boolean(reachableOutputs.length && free === 0 && pairedPiles.length);
+    const blocked = jam || waitingCarrier || pending > 0 && (reachableOutputs.length < outputs.length || !pairedPiles.length);
+    state.blockedSince = jam ? state.blockedSince ?? this.tick : null;
+    const sustained = state.blockedSince !== null && this.tick - state.blockedSince >= this.urgencyTicks(EXPANSION_WAIT);
+    const plannedWithdrawal = this.workers.some(({ job }) => job?.stage === "pickup" && OUT_OF_PILE.includes(job.purpose));
+    const budget = Object.entries(EXTRA_COST).every(([item, count]) =>
+      reachablePiles.reduce((sum, pile) => sum + this.freeStock(item, pile.id), 0) >= count);
+    const buildAllowed = sustained && !plannedWithdrawal && budget && !this.extraPiles.some(pile => !pile.inventory)
+      && this.tick >= state.storageCooldown;
+    const camp = FRONTIER_CAMP;
+    const manhattan = tile => Math.abs(tile[0] - camp[0]) + Math.abs(tile[1] - camp[1]);
+    // Wood yield: a worker cutting a stand with fewer than 3 left triggers a move to the next stand.
+    const cuttingWood = this.workers.find(worker => worker.job?.stage === "gather"
+      && worker.job.item === "Wood" && worker.job.node);
+    let shortWood = null;
+    if (cuttingWood) {
+      const node = this.nodes.find(n => n.id === cuttingWood.job.node);
+      if (node && node.remaining < 3) shortWood = node;
+    }
+    let yieldTarget = null;
+    let yieldWait = false;
+    if (shortWood) {
+      const nextWood = this.nodes.filter(n => n.item === "Wood" && n.remaining >= 3
+        && n.id !== shortWood.id)
+        .sort((a, b) => manhattan(a.tile) - manhattan(b.tile)
+          || this.kingDistance(a.tile, shortWood.tile) - this.kingDistance(b.tile, shortWood.tile))[0];
+      if (nextWood && manhattan(nextWood.tile) <= 18) yieldTarget = nextWood;
+      else if (this.nodes.some(n => n.item === "Wood" && n.remaining >= 3 && n.id !== shortWood.id && manhattan(n.tile) > 18)) yieldWait = true;
+    }
+    const choices = [
+      { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
+        reason: "Use reachable food and keep tending the current crop." },
+      { action: "Clear or reroute output", feasible: free > 0 && reachableOutputs.length > 0 || alternate,
+        reason: alternate || free > 0 && reachableOutputs.length > 0 ? "Use reachable space in an existing pile."
+          : waitingCarrier ? "No alternate pile has both an open route and room for this cargo."
+            : "No route with free capacity for waiting output." },
+      { action: "Build another stockpile", feasible: buildAllowed && !urgent,
+        reason: !sustained ? "No sustained capacity bottleneck." : plannedWithdrawal ? "A reserved withdrawal will free slots."
+          : !budget ? "Need reachable, unreserved wood and stone."
+            : this.tick < state.storageCooldown ? "Allow the most recent capacity change to settle."
+              : this.extraPiles.some(pile => !pile.inventory) ? "A stockpile is already being built."
+                : urgent ? "Food work takes priority." : "Check a clear, reachable footprint for 24 additional slots." },
+      { action: "Move to the next wood stand", feasible: !!yieldTarget,
+        reason: yieldTarget ? `The stand being cut is nearly exhausted (${shortWood.remaining} left). The next stand at ${yieldTarget.tile.join(",")} has ${yieldTarget.remaining} wood.`
+          : yieldWait ? "A wood stand outside reach still has stock. The crew waits for approval to expand."
+            : "No wood stand needs replacing yet." },
+      { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
+        reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
+      { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
+    ];
+    const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
+      harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
+    const setDecision = (chosen, why) => { state.decision = { tick: this.tick, trigger, chosen, why, evidence, choices }; };
+    const start = kind => {
+      state.active = { id: state.nextId++, kind, startedTick: this.tick, targetPile: null, delivered: 0, evidence, choices };
+    };
+
+    if (state.active?.kind === "food" && carried >= 4 && !hungry) this.finishFollowOn("Replenished the crew's carried food reserve.");
+    if (state.active?.kind === "logistics" && !blocked
+      && (!state.active.targetPile || this.pile(state.active.targetPile)?.inventory
+        && (state.active.delivered || !pending && !inFlight.length))) {
+      this.finishFollowOn(state.active.targetPile ? "Commissioned a stockpile and restored output capacity."
+        : "Cleared the delivery bottleneck using existing capacity or an open route.");
+    }
+    if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
+      if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
+      if (state.active?.kind === "ambition" || state.active?.kind === "wood-yield") state.active = null;
+      if (!state.active) start("food");
+      setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
+        : "Waiting for a reachable harvest or food route.");
+      return;
+    }
+    if (!state.active && blocked) start("logistics");
+    if (state.active?.kind === "ambition" && blocked) {
+      state.active = null;
+      start("logistics");
+    }
+    // A growth target is a standing intent, not a hidden production order. It closes when the
+    // crew has finished the work the line still owes it, instead of staying open forever and
+    // parking all four workers on a label with nothing behind it (which is what used to happen
+    // once the drive was stored). No production target is changed to make it happen.
+    if (state.active?.kind === "ambition" && !this.workers.some(({ job }) => job)) {
+      const lineOwesWork = Object.values(this.industry).some(site => site && site.status === "commissioned"
+        && site.batches < this.industryBatchTarget(site.kind));
+      const cropDue = this.farm?.crop === "ready" || (this.farm?.status === "supplying" && this.farm.staged.Wood < FARM_COST.Wood);
+      if (!lineOwesWork && !cropDue) {
+        // Rest the closed target for a while, or it opens again on the next check and the
+        // history fills with identical entries. A later shortage (food, a jam, a short stand)
+        // still preempts the rest.
+        state.ambitionCooldown = this.tick + this.urgencyTicks(AMBITION_REST);
+        this.finishFollowOn("Output targets met. Upkeep is sufficient, so the growth goal closed.");
+      }
+    }
+    if (state.active?.kind === "logistics") {
+      if (state.active.targetPile) {
+        setDecision("expand", this.pile(state.active.targetPile)?.inventory ? "Clear waiting output through the new stockpile."
+          : "Stage materials and commission the extra stockpile.");
+        return;
+      }
+      if (buildAllowed && !urgent) {
+        const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
+        const site = sponsor && this.chooseFootprint("expansion", reachableOutputs.map(output => output.entrance));
+        if (site) {
+          state.active.targetPile = this.placeStockpile(sponsor, site, "Station output repeatedly waited for storage. A new stockpile adds 24 reachable slots.");
+          setDecision("expand", "Build a stockpile to clear sustained output backpressure.");
+          return;
+        }
+        choices[2].feasible = false;
+        choices[2].reason = sponsor ? "No clear reachable site preserves the loading routes." : "Waiting for an available sponsor.";
+      }
+      setDecision("clear", waitingCarrier ? "Try an alternate stockpile. Retain cargo while routes are blocked."
+        : jam ? "Wait for existing storage to free up before adding capacity." : "Wait for an accessible output route.");
+      return;
+    }
+    if (state.active?.kind === "food") {
+      setDecision("food", "Replenish the crew's carried food reserve.");
+      return;
+    }
+    // Wood yield: move to the next wood stand when the current one runs short.
+    if (state.active?.kind === "wood-yield") {
+      if (yieldTarget) {
+        setDecision("wood-yield", `Gather wood at ${yieldTarget.tile.join(",")} (${yieldTarget.remaining} left).`);
+        const gatherer = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48
+          && this.route(worker.tile, yieldTarget.tile) !== null);
+        if (gatherer) {
+          gatherer.job = { stage: "gather", purpose: "wood-yield", item: "Wood", count: 3, node: yieldTarget.id, work: 0 };
+        }
+        return;
+      }
+      if (yieldWait) {
+        setDecision("wood-yield", "A wood stand outside reach still has stock. The crew waits.");
+        return;
+      }
+      state.active = null;
+    }
+    if (!state.active && yieldTarget) {
+      start("wood-yield");
+      setDecision("wood-yield", `The stand being cut is nearly exhausted (${shortWood.remaining} left). Move to ${yieldTarget.tile.join(",")} (${yieldTarget.remaining} wood).`);
+      return;
+    }
+    // Ambition: a measurable growth target when nothing is wrong. It buys real batches, and it
+    // is taken once per shortfall. Re-opening it every 120 ticks after it is met turned the
+    // colony into a churn of goals with no work, so a met target rests until a later shortage
+    // (an empty alloy store) makes another one worth taking.
+    // Only open a growth target when it hands the crew something to do. A target that opens
+    // with no work behind it closes again within a couple of ticks and only fills the goal
+    // history, which is exactly the stall this replaced.
+    if (!state.active && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent
+      && this.tick >= (state.ambitionCooldown ?? 0) && this.growthWorkAvailable()) {
+      start("ambition");
+      setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
+      return;
+    }
+    if (state.active?.kind === "ambition") {
+      setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
+      return;
+    }
+    setDecision("wait", "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
+  }
+
+  goalComplete() {
+    return this.stored("Drive assemblies") > 0 && (!this.fabrication.spareRequested || this.stored("Tool kits") > 0)
+      && !this.extraPiles.some(pile => !pile.inventory);
+  }
+
+  surveyForWorkshop(worker) {
+    if (this.goalComplete()) return false;
+    if (!this.farm || !["growing", "harvested"].includes(this.farm.crop)) return false;
+    const surveyedItems = this.map.sites.furnace ? new Set(this.nodes.filter(node => Object.hasOwn(this.surveys, node.id)
+      || this.workers.some(member => member.job?.stage === "survey" && member.job.node === node.id)).map(node => node.item)) : null;
+    const targets = this.nodes.flatMap(node => {
+      if (surveyedItems?.has(node.item) || !WORKSHOP_SURVEYS.includes(node.item) || Object.hasOwn(this.surveys, node.id)
+        || this.workers.some(member => member.job?.stage === "survey" && member.job.node === node.id)) return [];
+      const path = this.route(worker.tile, node.tile);
+      return path === null ? [] : [{ node, distance: path.length }];
+    }).sort((a, b) => a.distance - b.distance);
+    if (!targets.length) return false;
+    worker.job = { stage: "survey", purpose: "workshop", node: targets[0].node.id, work: 0 };
+    return true;
+  }
+
+  waitStatus(worker) {
+    if (worker.job) {
+      if (this.route(worker.nextTile || worker.tile, this.jobTile(worker)) !== null) return null;
+      return { reason: "blocked-route", label: worker.job.purpose.startsWith("farm") ? "Farm route blocked" : "Route blocked" };
+    }
+    if (this.farm && !this.farmAccess(worker)) return { reason: "blocked-route", label: "Farm route blocked" };
+    const farmOperator = this.workers.find(({ job }) => FARM_JOBS.includes(job?.stage));
+    if (farmOperator) return { reason: "reserved-workstation", label: `${farmOperator.name} holds the farm slot`, holder: farmOperator.name };
+    const operator = this.fabricationOperator("workshop") || this.benchOperator()
+      || this.industryOperator("furnace") || this.industryOperator("charcoal");
+    if (operator) return { reason: "reserved-workstation", label: `${operator.name} holds the operator slot`, holder: operator.name };
+    const full = this.storage && this.piles().every(pile => this.stockpileFree(pile.id) <= 0);
+    const output = this.bench?.output || this.industry.furnace?.output || this.farm?.food
+      || countSlots(this.fabrication.output) || this.workshop?.output["Drive assemblies"];
+    if (full && output) return { reason: "full-storage", label: "Stockpile full. Waiting to haul station output." };
+    if (this.farm?.crop === "ready" && this.farm.food) return { reason: "farm-output", label: "Waiting for space in farm output" };
+    if (worker.energy < 48 && !frontierFood(worker)) return { reason: "food", label: "Waiting for reachable food" };
+    if (this.continuity.startedTick !== null || this.goalComplete()) {
+      const decision = this.continuity.decision;
+      if (this.continuity.active) return { reason: "follow-on-goal", label: decision?.why ?? "Waiting for follow-on work" };
+      if (this.fabrication.spareRequested && !this.stored("Tool kits"))
+        return { reason: "workshop-demand", label: "Waiting for the requested spare hand-tool kit" };
+      return { reason: "routine-upkeep", label: "Routine upkeep" };
+    }
+    if (this.farm?.crop === "growing") {
+      const seconds = Math.max(0, Math.ceil((this.farm.readyTick - this.tick) / 60));
+      return { reason: "harvest", label: `Harvest ready in ${seconds} seconds`, readyTick: this.farm.readyTick };
+    }
+    if (this.map.sites.furnace && this.stored("Boards") >= BOARD_GOAL && !this.industry.charcoal
+      && !this.industryFoodReady(this.foodReserve())) return { reason: "food-reserve", label: "Waiting for a reliable food reserve before industry" };
+    if (full) return { reason: "full-storage", label: "Stockpile full" };
+    if (this.industry.furnace?.status === "commissioned" && this.industry.furnace.batches < this.industryBatchTarget("furnace")) {
+      return { reason: "furnace-supply", label: this.industryView("furnace").waiting };
+    }
+    if (this.workshop) return { reason: "workshop-demand", label: this.workshopView().waiting };
+    return { reason: "assigned-or-unavailable", label: "Waiting for unclaimed work or supplies" };
+  }
+});

@@ -1,0 +1,412 @@
+﻿"use strict";
+
+const frontierItemColor = {
+  Wood: ["#a7845d", "#6c553d", "#44372b"],
+  Stone: ["#a1a69d", "#65736d", "#485753"],
+  Clay: ["#ba856c", "#855c4e", "#65463e"],
+  Ore: ["#83909b", "#536471", "#354754"],
+  Charcoal: ["#544d4a", "#373335", "#222329"],
+  Alloy: ["#9fbbb9", "#658581", "#3f5e5f"],
+  Fittings: ["#b9bbb0", "#747d75", "#505b56"],
+  "Tool kits": ["#d8a769", "#876444", "#4c3e35"],
+  "Drive assemblies": ["#a7bb96", "#64806c", "#43594c"],
+  Berries: ["#d27687", "#9b536d", "#68445b"],
+  Boards: ["#e2bc83", "#ac8051", "#79563c"],
+  Crops: ["#e0cf7b", "#a89952", "#73683d"],
+  Seed: ["#e8e2a0", "#bbac72", "#786b49"],
+};
+
+function drawFrontierGround() {
+  const [left, top] = mapPoint([0, 0]);
+  const [right, bottom] = mapPoint([canvas.width, canvas.height]);
+  for (let y = 0; y < colony.map.height; y++) {
+    for (let x = 0; x < colony.map.width; x++) {
+      const [sx, sy] = iso(x, y);
+      if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
+      const mix = Math.imul(x + 17, 16777619) ^ Math.imul(y + 23, 131071) ^ colony.configuration.seed;
+      const named = colony.map.biomeAt?.(x, y);
+      const water = named ? named === "water" : colony.surface(x, y) === "water";
+      const biomeInk = { silt: "#5f7348", timber: "#3d5c40", brine: "#8a7d5c", foundry: "#6e5248" };
+      const ground = named ? biomeInk[named] || "#425044" : ["#425044", "#465449", "#4b5849", "#475349"][(mix >>> 9) & 3];
+      const nearCamp = !named && Math.abs(x - colony.map.camp[0]) + Math.abs(y - colony.map.camp[1]) < 4;
+      floor(x, y, 1, 1, water ? -7 : 0, water ? "#23424a" : nearCamp ? "#5c5c4c" : ground, "#223a332d");
+      if (!(mix & 3)) floor(x + 0.22, y + 0.58, 0.47, 0.035, water ? -6 : 1, "#b6bda731");
+    }
+  }
+}
+
+function drawCampMarker() {
+  const [x, y] = colony.map.camp;
+  floor(x + 0.18, y + 0.2, 0.66, 0.62, 1, "#a28a6460", "#dcc398");
+  block(x + 0.28, y + 0.33, 0.1, 0.1, 0, 30, steel);
+  frontPanel(x + 0.37, y + 0.44, 0.42, 17, 13, "#d8a264");
+}
+
+function drawFrontierStockpile(project) {
+  const frame = structureFrame(project, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  const r = frame.rect(0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  floor(r.x, r.y, r.w, r.d, 1, project.status === "commissioned" ? "#6a614d" : "#76664d90", "#e1c58c");
+  for (let offset = 0.06; offset < STOCKPILE_SIZE - 0.09; offset += 0.23) {
+    frameFloor(frame, offset, 0.04, 0.09, STOCKPILE_SIZE - 0.08, 2, "#3b352d53");
+  }
+  const pad = frame.pad();
+  frameFloor(frame, pad.u, pad.v, 0.66, 0.66, 1, project.id === selectedPile ? "#8ed9bd99" : "#d4bc7e66", "#ffe0a8");
+  const goods = project.inventory || project.staged;
+  Object.entries(goods).filter(([, count]) => count).forEach(([item, count], index) => {
+    for (let i = 0; i < Math.min(3, count); i++) {
+      const u = (index % 3) * 0.62 + 0.08 + i * 0.09;
+      const v = Math.floor(index / 3) * 0.87 + 0.19 + i * 0.13;
+      frameBlock(frame, u, v, 0.38, 0.35, 2, 10, frontierItemColor[item] || steel);
+    }
+  });
+}
+
+function drawFrontierWorkbench(bench) {
+  const frame = structureFrame(bench, BENCH_WIDTH, 1);
+  const r = frame.rect(0, 0, BENCH_WIDTH, 1);
+  floor(r.x, r.y, r.w, r.d, 1, "#625441", "#dbbd88");
+  const pad = frame.pad(0.18);
+  frameFloor(frame, pad.u, pad.v, 0.64, 0.64, 1, "#d7b67e55", "#ddc093");
+  if (bench.status === "commissioned") {
+    frameBlock(frame, 0.23, 0.22, 1.46, 0.5, 0, 19, frontierItemColor.Boards);
+    frameBlock(frame, 0.33, 0.25, 1.18, 0.07, 19, 12, frontierItemColor.Wood);
+    if (bench.input) frameBlock(frame, 0.12, 0.68, 0.37, 0.22, 1, 9, frontierItemColor.Wood);
+    if (bench.output) frameBlock(frame, 1.53, 0.64, 0.35, 0.27, 1, 9, frontierItemColor.Boards);
+  } else {
+    if (bench.staged.Wood) frameBlock(frame, 0.21, 0.24, 0.65, 0.36, 1, 8, frontierItemColor.Wood);
+    if (bench.staged.Stone) frameBlock(frame, 1.14, 0.27, 0.42, 0.42, 1, 7, frontierItemColor.Stone);
+  }
+}
+
+function drawFrontierNode(node) {
+  const [nx, ny] = node.tile;
+  const colors = frontierItemColor[node.item];
+  if (!node.remaining) {
+    block(nx + 0.33, ny + 0.34, 0.26, 0.24, 0, 5, node.recovery ? ["#7c7758", "#55523f", "#454637"] : colors);
+    floor(nx + 0.16, ny + 0.16, 0.66, 0.66, 1, "#402c223d", node.recovery ? "#c68f9c" : "#a28067");
+  } else if (node.item === "Wood") {
+    block(nx + 0.30, ny + 0.30, 0.24, 0.22, 0, 28, colors);
+    block(nx + 0.11, ny + 0.13, 0.62, 0.58, 20, 17, ["#668064", "#496249", "#334b3d"]);
+    block(nx + 0.22, ny + 0.19, 0.39, 0.36, 37, 9, ["#7d9272", "#567255", "#3d5949"]);
+  } else {
+    for (let count = 0; count < Math.min(node.remaining, 4); count++) {
+      block(nx + 0.14 + count * 0.16, ny + 0.23 + (count % 2) * 0.22, 0.22, 0.22, 0,
+        node.item === "Berries" ? 9 : 6 + count * 2, colors);
+    }
+  }
+}
+
+function drawFrontierFarm(farm) {
+  const frame = structureFrame(farm, FARM_SIZE, FARM_SIZE);
+  const growing = farm.crop === "growing";
+  const ready = farm.crop === "ready";
+  const harvested = farm.crop === "harvested";
+  const soil = farm.status !== "commissioned" ? "#76664d90" : ready ? "#5a5d38" : "#504738";
+  frameFloor(frame, 0, 0, FARM_SIZE, FARM_SIZE, 1, soil, ready ? "#e2d385" : "#ae996b");
+  const pad = frame.pad();
+  frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#608e9b70", "#9dd1cc");
+  if (farm.status !== "commissioned") {
+    if (farm.staged.Wood) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 8, frontierItemColor.Wood);
+    return;
+  }
+  // Crop rows run along the frame's width, so a turned farm still reads as rows.
+  for (let row = 0; row < 4; row++) {
+    const u = 0.19 + row * 0.46;
+    frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#382f28");
+    for (let column = 0; column < 5; column++) {
+      const v = 0.23 + column * 0.32;
+      if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, ready ? 11
+        : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS),
+      ready ? frontierItemColor.Crops : ["#91a86a", "#657f46", "#4a603b"]);
+      else frameFloor(frame, u + 0.03, v, 0.14, 0.11, 3, harvested ? "#a48e58" : "#876650");
+    }
+  }
+}
+
+// A structure's own frame. Local u runs along its width and v along its depth, both
+// measured from the corner away from the entrance. Turning the building turns this frame.
+// South: u +x, v +y. West: u +y, v -x. North: u -x, v -y. East: u -y, v +x.
+function structureFrame(site, width, depth) {
+  const orientation = [0, 1, 2, 3].includes(site.orientation) ? site.orientation : 0;
+  const [x, y] = site.tile;
+  // A quarter turn swaps the footprint's width and depth in world tiles.
+  const [w, d] = orientation % 2 === 1 ? [depth, width] : [width, depth];
+  // Local (0,0) sits on the footprint corner the facing edge is opposite. Positive axes walk
+  // away from it; negative axes walk back across the footprint's own tiles. Either way local
+  // coordinates land on the footprint and the detail turns with the facing.
+  const origin = orientation === 0 ? [x, y]
+    : orientation === 1 ? [x, y]
+      : orientation === 2 ? [x + w - 1, y + d - 1]
+        : [x + w - 1, y + d - 1];
+  const axes = orientation === 0 ? [[1, 0], [0, 1]]
+    : orientation === 1 ? [[0, 1], [1, 0]]
+      : orientation === 2 ? [[-1, 0], [0, -1]]
+        : [[0, -1], [-1, 0]];
+  // World tile position of a local point, in tile units. Fractions are allowed.
+  const at = (u, v) => [
+    origin[0] + axes[0][0] * u + axes[1][0] * v,
+    origin[1] + axes[0][1] * u + axes[1][1] * v,
+  ];
+  // The footprint's own world rectangle, measured from the tiles the frame covers. Local u
+  // runs along the structure's width and v along its depth, so the loop uses those, not the
+  // swapped world size.
+  const covered = [];
+  for (let u = 0; u < width; u++) for (let v = 0; v < depth; v++) covered.push(at(u, v));
+  const xs = covered.map(p => p[0]);
+  const ys = covered.map(p => p[1]);
+  const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) + 1 - Math.min(...xs), d: Math.max(...ys) + 1 - Math.min(...ys) };
+  // A rectangle in local units maps onto world tiles. Its extent is measured in the frame's
+  // own axes, then placed so it starts at the footprint's near corner. A negative axis runs
+  // backwards, so its extent is taken as a positive span into the footprint.
+  const span = (u, v, uw, vd) => {
+    const [ax, ay] = at(u, v);
+    const [bx, by] = at(u + uw, v + vd);
+    return {
+      x: Math.min(ax, bx),
+      y: Math.min(ay, by),
+      w: Math.abs(bx - ax),
+      d: Math.abs(by - ay),
+    };
+  };
+  return {
+    orientation, w, d, box,
+    at,
+    rect: (u, v, uw, vd) => {
+      const r = span(u, v, uw, vd);
+      // A negative axis measures back from the corner, so its world edge sits one tile in.
+      if (axes[0][0] < 0 || axes[1][0] < 0) r.x += 1;
+      if (axes[0][1] < 0 || axes[1][1] < 0) r.y += 1;
+      return r;
+    },
+    // The footprint tile next to the doorway, in local units. The entrance sits on the edge
+    // the building faces, so its neighbour is found by matching the site's own entrance tile
+    // against the local grid. A pad drawn here always lands on the doorway.
+    pad: (inset = 0.14) => {
+      const entrance = site.entrance;
+      if (Array.isArray(entrance)) {
+        for (let u = 0; u < width; u++) {
+          for (let v = 0; v < depth; v++) {
+            const [px, py] = at(u, v);
+            if (Math.abs(px - entrance[0]) + Math.abs(py - entrance[1]) === 1) return { u: u + inset, v: v + inset };
+          }
+        }
+      }
+      // Without a usable entrance, fall back to the edge the facing implies.
+      const v = orientation === 0 || orientation === 1 ? depth - 1 + inset : inset;
+      return { u: inset, v };
+    },
+  };
+}
+
+// Draw a rectangle in local structure units at the given ground height.
+function frameFloor(frame, u, v, uw, vd, z, color, stroke) {
+  const r = frame.rect(u, v, uw, vd);
+  floor(r.x, r.y, r.w, r.d, z, color, stroke);
+}
+
+// Draw a box in local structure units. The near and side faces follow the frame's axes.
+function frameBlock(frame, u, v, uw, vd, z, h, colors) {
+  const r = frame.rect(u, v, uw, vd);
+  block(r.x, r.y, r.w, r.d, z, h, colors);
+}
+
+function drawFrontierMachine(site) {
+  const frame = structureFrame(site, 2, 2);
+  // The ground plate and the entrance pad are drawn in the structure's own frame, so a
+  // turned building puts both on its own tiles rather than on world-aligned ones.
+  frameFloor(frame, 0, 0, 2, 2, 1, "#59534c", "#a69c82");
+  const pad = frame.pad();
+  frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#9d765b80", "#e3ab80");
+  if (site.status !== "commissioned") {
+    if (site.staged.Stone) frameBlock(frame, 0.24, 0.25, 0.58, 0.64, 1, 8, frontierItemColor.Stone);
+    if (site.staged.Clay) frameBlock(frame, 1.05, 0.42, 0.55, 0.52, 1, 10, frontierItemColor.Clay);
+    return;
+  }
+  const active = Boolean(colony.industryOperator(site.kind)?.job.started);
+  const furnace = site.kind === "furnace";
+  frameBlock(frame, 0.24, 0.24, 1.42, 1.35, 1, furnace ? 29 : 16,
+    furnace ? ["#77807d", "#505b59", "#343e40"] : ["#786053", "#57473e", "#3c3431"]);
+  frameBlock(frame, 0.4, 0.42, 0.38, 0.38, furnace ? 30 : 17, furnace ? 23 : 8, steel);
+  if (active) frameBlock(frame, 0.88, 1.27, 0.54, 0.23, 20, 4, ["#f6b372", "#d06c43", "#9d482e"]);
+  if (site.output) frameBlock(frame, 1.48, 1.48, 0.34, 0.34, 1, 8, frontierItemColor[INDUSTRY[site.kind].output]);
+}
+
+// Sort by the front edge each structure shares with the other's screen column, so a small
+// object standing in front of a large building's corner draws after it instead of on its roof.
+function frontierStructureOrder(a, b) {
+  const column = (a.bounds.x + a.bounds.w / 2) - (a.bounds.y + a.bounds.d / 2);
+  const other = (b.bounds.x + b.bounds.w / 2) - (b.bounds.y + b.bounds.d / 2);
+  const shared = (column + other) / 2;
+  return structureDepth(a.bounds, shared) - structureDepth(b.bounds, shared);
+}
+
+function drawFrontierObjects(selectedWorker) {
+  const [x, y] = colony.map.camp;
+  const objects = [{ bounds: { x: x + 0.28, y: y + 0.33, w: 0.42, d: 0.15 }, paint: drawCampMarker }];
+  const [left, top] = mapPoint([0, 0]);
+  const [right, bottom] = mapPoint([canvas.width, canvas.height]);
+  for (const node of colony.nodes) {
+    const [nx, ny] = node.tile;
+    const [sx, sy] = iso(nx, ny);
+    if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
+    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => drawFrontierNode(node) });
+  }
+  for (const pile of colony.piles()) {
+    const box = structureFrame(pile, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    objects.push({ bounds: box, paint: () => drawFrontierStockpile(pile) });
+  }
+  if (colony.bench) {
+    const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
+    const r = frame.rect(0, 0, BENCH_WIDTH, 1);
+    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench) });
+  }
+  if (colony.farm) {
+    const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
+    objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm) });
+  }
+  for (const site of Object.values(colony.industry).filter(Boolean)) {
+    const box = structureFrame(site, 2, 2).box;
+    objects.push({ bounds: box, paint: () => drawFrontierMachine(site) });
+  }
+  if (colony.power?.generator) {
+    const generator = colony.power.generator;
+    const box = structureFrame(generator, 2, 2).box;
+    objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator) });
+  }
+  for (const pole of colony.power?.poles ?? []) {
+    const [x, y] = pole.tile;
+    // The stake's post stands on the far half of its tile, so it sorts by that half. A stake
+    // on the near edge of a stockpile or workshop must draw in front of the building's floor,
+    // not under it, or its wire and post vanish beneath the pads.
+    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole) });
+  }
+  if (colony.logistics?.leg) {
+    const leg = colony.logistics.leg;
+    const [x, y] = leg.tile;
+    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg) });
+  }
+  if (colony.workshop) {
+    const workshop = colony.workshop;
+    const frame = structureFrame(workshop, 3, 2);
+    const r = frame.rect(0, 0, 3, 2);
+    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => {
+      frameFloor(frame, 0, 0, 3, 2, 1, "#535d53", "#a9af93");
+      const pad = frame.pad();
+      frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#87a07580", "#c1d6a0");
+      if (workshop.status === "commissioned") {
+        frameBlock(frame, 0.2, 0.2, 2.62, 1.4, 1, 29, ["#738573", "#4f6154", "#364741"]);
+        frameBlock(frame, 0.4, 0.36, 1.7, 0.35, 30, 8, steel);
+        const batch = colony.fabricationOperator("workshop")?.job.started;
+        const allocated = colony.power?.reading?.allocatedW ?? 0;
+        const dark = colony.workshopElectrified() && batch && allocated < WORKSHOP_MIN_WATTS;
+        if (batch) frameFloor(frame, 0.6, 1.27, 1.4, 0.13, 30, dark ? "#241f1c" : allocated && allocated < WORKSHOP_WATTS ? "#a56b32" : "#e2bc78");
+      } else {
+        Object.entries(workshop.staged).forEach(([item, count], index) => {
+          if (count) frameBlock(frame, 0.3 + index * 0.8, 0.45, 0.56, 0.46, 1, 8, frontierItemColor[item]);
+        });
+      }
+    } });
+  }
+  objects.sort(frontierStructureOrder);
+  for (const entry of groundDrawOrder(objects, colony.workers)) {
+    if (entry.worker) drawWorker(entry.worker, entry.worker === selectedWorker);
+    else entry.structure.paint();
+  }
+}
+
+function drawFrontierWires() {
+  const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
+  for (let i = 0; i < poles.length; i++) {
+    for (let j = i + 1; j < poles.length; j++) {
+      if (colony.kingDistance(poles[i].tile, poles[j].tile) > POLE_REACH) continue;
+      line([iso(poles[i].tile[0] + 0.5, poles[i].tile[1] + 0.5, 36), iso(poles[j].tile[0] + 0.5, poles[j].tile[1] + 0.5, 36)], "#d5e4dc", 1.5);
+    }
+  }
+  const generator = colony.power?.generator;
+  if (generator?.status !== "commissioned") return;
+  for (const pole of poles) {
+    if (!colony.generatorTiles().some(tile => colony.poleCovers(pole, tile))) continue;
+    line([iso(generator.tile[0] + 1, generator.tile[1] + 1, 28), iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 36)], "#d5e4dc", 1.5);
+  }
+}
+
+function drawFrontierPole(pole) {
+  const [x, y] = pole.tile;
+  const live = pole.status === "commissioned" && colony.livePoles().some(other => other.id === pole.id);
+  floor(x, y, 1, 1, 1, live ? "#5d6a62" : "#4a514c", live ? "#d5e4dc" : "#9aa8a0");
+  block(x + 0.42, y + 0.42, 0.16, 0.16, 0, 36, live ? ["#d7e2dc", "#8ea49a", "#5d736b"] : ["#8d928e", "#5e6562", "#3e4542"]);
+  block(x + 0.16, y + 0.4, 0.68, 0.12, 30, 4, ["#c5d5cc", "#7f978e", "#556860"]);
+}
+
+function drawFrontierGenerator(generator) {
+  const frame = structureFrame(generator, 2, 2);
+  const state = generator.status === "commissioned" ? colony.power.reading?.connection : "disconnected";
+  frameFloor(frame, 0, 0, 2, 2, 1, "#4c5553", "#b7c4be");
+  const pad = frame.pad();
+  frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#6e8f8680", "#d5e4dc");
+  if (generator.status !== "commissioned") {
+    Object.entries(generator.staged).forEach(([item, count], index) => {
+      if (count) frameBlock(frame, 0.28 + index * 0.52, 0.4, 0.4, 0.4, 1, 8, frontierItemColor[item] || steel);
+    });
+    return;
+  }
+  frameBlock(frame, 0.28, 0.28, 1.4, 1.2, 1, 22, ["#7d8c86", "#52625c", "#33403c"]);
+  frameBlock(frame, 0.48, 0.48, 0.7, 0.55, 23, 16, ["#9aa8a2", "#66746e", "#44514c"]);
+  const mouth = state === "fuel-starved" ? "#1a1614" : state === "burning" ? "#f0b15a" : state === "underpowered" ? "#a85a28" : "#2c2826";
+  frameBlock(frame, 0.62, 1.05, 0.7, 0.28, 8, state === "burning" ? 8 : 3, [mouth, mouth, mouth]);
+  if (state === "burning") frameBlock(frame, 0.78, 1.12, 0.36, 0.16, 16, 10, ["#ffe08a", "#f09a3a", "#c45a22"]);
+  if (state === "underpowered") frameBlock(frame, 0.86, 1.16, 0.18, 0.1, 12, 5, ["#e7a15a", "#b25a28", "#7a3a1c"]);
+  drawFrontierWires();
+}
+
+function drawFrontierFuelLeg(leg) {
+  const powered = leg.status === "commissioned" && colony.legInsideSupply() && (colony.power.reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
+  const blocked = leg.inserter.state === "blocked";
+  const held = leg.status === "commissioned" && (leg.inserter.cargo || leg.belt.some(Boolean));
+  const roller = !powered && held ? "#3a3532" : blocked ? "#8a3a32" : powered && held ? "#c4a15a" : "#5c6560";
+  for (const [x, y] of leg.tiles) floor(x + 0.08, y + 0.38, 0.84, 0.24, 2, roller, powered ? "#f0d7a4" : "#9aa39c");
+  leg.belt.forEach((slot, index) => {
+    if (!slot) return;
+    const [x, y] = leg.tiles[index];
+    block(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6, frontierItemColor.Charcoal);
+  });
+  const [x, y] = leg.tile;
+  const arm = ["picking", "carrying", "dropping", "blocked"].includes(leg.inserter.state);
+  floor(x + 0.2, y + 0.2, 0.6, 0.6, 1, powered ? "#6e6248" : "#4a463f", powered ? "#e7c98a" : "#b0a898");
+  block(x + 0.42, y + 0.42, 0.16, 0.16, 0, arm ? 22 : 12, powered ? ["#f0d7a4", "#c4a15a", "#6e5430"] : ["#8d877c", "#5c574e", "#3c3832"]);
+  if (leg.inserter.cargo) block(x + 0.3, y + 0.18, 0.28, 0.18, arm ? 20 : 8, 5, frontierItemColor.Charcoal);
+  if (leg.status !== "commissioned") block(x + 0.22, y + 0.55, 0.4, 0.22, 2, 6, frontierItemColor.Fittings);
+}
+
+function drawFrontierLabels() {
+  if (camera.zoom < 0.72) return;
+  const badge = createMapBadges();
+  const worker = colony.workers[selected];
+  const job = worker.job;
+  const cargo = job?.stage === "deliver" ? `${job.count} ${job.item} → ${frontierDeliveryDestination(job)}` : worker.name;
+  badge(cargo, iso(worker.x, worker.y, 38), "#eafff5", worker.color);
+  // A label hangs over the middle of its structure, not over its first tile. A 3 by 2
+  // workshop labelled at its corner sits a tile and a half away from the building.
+  const centre = (site, width = 1, depth = 1) => {
+    const box = structureFrame(site, width, depth).box;
+    return [box.x + box.w / 2, box.y + box.d / 2];
+  };
+  // Each label sits just above its own roof. The badge hangs above its anchor, so an anchor
+  // set below the roof floats the label over the building behind it instead of over its own.
+  for (const [caption, [x, y], height] of [
+    ["Camp", centre({ tile: colony.map.camp }), 12],
+    ...(colony.power?.generator ? [["Generator", centre(colony.power.generator, 2, 2), 40]] : []),
+    ...(colony.power?.poles ?? []).map(pole => ["Camp stake", centre(pole), 42]),
+    ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16]] : []),
+    // The workshop stands next to the pit, so its label clears the pit's roof height.
+    ...(colony.workshop ? [["Workshop", centre(colony.workshop, 3, 2), 52]] : []),
+    // The furnace has a taller stack than the pit, so its label sits higher.
+    ...Object.values(colony.industry).filter(Boolean).map(site =>
+      [INDUSTRY[site.kind].label, centre(site, 2, 2), site.kind === "furnace" ? 46 : 32]),
+    ...colony.piles().map(pile => [`${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
+    ...(colony.bench ? [[colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
+    ...(colony.farm ? [[`Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
+  ]) {
+    badge(caption, iso(x, y, height), "#ffebcc", "#dcc398");
+  }
+}

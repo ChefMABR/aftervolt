@@ -1,0 +1,933 @@
+{
+  "kind": "frontier",
+  "schemaVersion": 3,
+  "configuration": {
+    "terrain": "frontier-fixed",
+    "generatorVersion": 1,
+    "seed": 197,
+    "scenario": "frontier"
+  },
+  "tick": 49905,
+  "project": {
+    "tile": [
+      9,
+      8
+    ],
+    "entrance": [
+      10,
+      10
+    ],
+    "sponsor": "Morrow",
+    "status": "commissioned",
+    "proposedTick": 1,
+    "reason": "The crew has only 12 free carry slots in total and nowhere to unload gathered supplies.",
+    "staged": {
+      "Wood": 2,
+      "Stone": 2
+    },
+    "work": 180,
+    "trips": 3,
+    "commissionedTick": 765
+  },
+  "bench": {
+    "tile": [
+      9,
+      11
+    ],
+    "entrance": [
+      10,
+      12
+    ],
+    "sponsor": "Morrow",
+    "status": "commissioned",
+    "proposedTick": 1384,
+    "reason": "The future workshop needs 6 boards. The crew has 16 meals in reserve and the stockpile can fund a bench.",
+    "staged": {
+      "Wood": 4,
+      "Stone": 2
+    },
+    "work": 180,
+    "trips": 3,
+    "input": 0,
+    "output": 0,
+    "batches": 2,
+    "commissionedTick": 1951
+  },
+  "farm": {
+    "tile": [
+      17,
+      8
+    ],
+    "entrance": [
+      18,
+      10
+    ],
+    "sponsor": "Iona",
+    "status": "commissioned",
+    "proposedTick": 24956,
+    "reason": "Only 7 carried meals and 8 reachable berries against about 11 meals in 150 s. A watered plot can build a reserve.",
+    "staged": {
+      "Wood": 2
+    },
+    "work": 180,
+    "trips": 1,
+    "seed": 0,
+    "food": 4,
+    "crop": "planting",
+    "plantedTick": 49691,
+    "readyTick": null,
+    "harvestTick": 49392,
+    "harvests": 2,
+    "commissionedTick": 25650
+  },
+  "storage": {
+    "Tools": 0,
+    "Rations": 0,
+    "Wood": 1,
+    "Stone": 4,
+    "Clay": 6,
+    "Ore": 5,
+    "Berries": 0,
+    "Boards": 6,
+    "Seed": 0,
+    "Crops": 2
+  },
+  "workers": [
+    {
+      "name": "Morrow",
+      "color": "#77e9d0",
+      "tile": [
+        18,
+        10
+      ],
+      "x": 18.5,
+      "y": 10.5,
+      "energy": 78.51683333334267,
+      "meals": 5,
+      "job": null,
+      "nextTile": null,
+      "facing": "east",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 1,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 2,
+        "Boards": 0,
+        "Seed": 0,
+        "Crops": 0
+      }
+    },
+    {
+      "name": "Vesper",
+      "color": "#f5aa7a",
+      "tile": [
+        10,
+        10
+      ],
+      "x": 10.5,
+      "y": 10.5,
+      "energy": 72.25933333334982,
+      "meals": 5,
+      "job": null,
+      "nextTile": null,
+      "facing": "west",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 1,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0,
+        "Boards": 0,
+        "Seed": 0,
+        "Crops": 2
+      }
+    },
+    {
+      "name": "Iona",
+      "color": "#c5a1fa",
+      "tile": [
+        16,
+        10
+      ],
+      "x": 17.228333333333325,
+      "y": 10.5,
+      "energy": 81.41133333334659,
+      "meals": 5,
+      "job": {
+        "stage": "water",
+        "purpose": "farm",
+        "work": 0
+      },
+      "nextTile": [
+        17,
+        10
+      ],
+      "facing": "east",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 1,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0,
+        "Boards": 0,
+        "Seed": 0,
+        "Crops": 2
+      }
+    },
+    {
+      "name": "Kite",
+      "color": "#e0e58c",
+      "tile": [
+        10,
+        10
+      ],
+      "x": 10.5,
+      "y": 10.5,
+      "energy": 92.69583333333998,
+      "meals": 5,
+      "job": null,
+      "nextTile": null,
+      "facing": "west",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 1,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0,
+        "Boards": 0,
+        "Seed": 0,
+        "Crops": 2
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "timber-near",
+      "item": "Wood",
+      "tile": [
+        5,
+        7
+      ],
+      "capacity": 1,
+      "remaining": 0,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 1
+    },
+    {
+      "id": "timber-west",
+      "item": "Wood",
+      "tile": [
+        3,
+        9
+      ],
+      "capacity": 12,
+      "remaining": 0,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 12
+    },
+    {
+      "id": "stone-near",
+      "item": "Stone",
+      "tile": [
+        8,
+        5
+      ],
+      "capacity": 2,
+      "remaining": 0,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 2
+    },
+    {
+      "id": "stone-north",
+      "item": "Stone",
+      "tile": [
+        11,
+        3
+      ],
+      "capacity": 12,
+      "remaining": 6,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 6
+    },
+    {
+      "id": "clay-bank",
+      "item": "Clay",
+      "tile": [
+        17,
+        10
+      ],
+      "capacity": 12,
+      "remaining": 6,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 6
+    },
+    {
+      "id": "ore-face",
+      "item": "Ore",
+      "tile": [
+        13,
+        5
+      ],
+      "capacity": 12,
+      "remaining": 7,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 5
+    },
+    {
+      "id": "berries-near",
+      "item": "Berries",
+      "tile": [
+        7,
+        12
+      ],
+      "capacity": 3,
+      "remaining": 3,
+      "recovery": 900,
+      "recoveryTick": null,
+      "gathered": 3
+    },
+    {
+      "id": "berries-east",
+      "item": "Berries",
+      "tile": [
+        14,
+        10
+      ],
+      "capacity": 5,
+      "remaining": 3,
+      "recovery": 1080,
+      "recoveryTick": null,
+      "gathered": 7
+    },
+    {
+      "id": "wild-seed",
+      "item": "Seed",
+      "tile": [
+        16,
+        7
+      ],
+      "capacity": 1,
+      "remaining": 0,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 1
+    }
+  ],
+  "messages": [
+    {
+      "from": "Camp",
+      "message": "The Frontier crop is ready to harvest."
+    },
+    {
+      "from": "Camp",
+      "message": "A berry patch is ripe again."
+    },
+    {
+      "from": "Camp",
+      "message": "The Frontier crop is ready to harvest."
+    },
+    {
+      "from": "Morrow",
+      "message": "Berries source depleted. The patch can recover."
+    },
+    {
+      "from": "Camp",
+      "message": "A berry patch is ripe again."
+    },
+    {
+      "from": "Morrow",
+      "message": "Berries source depleted. The patch can recover."
+    },
+    {
+      "from": "Morrow",
+      "message": "The waterside farm plot is ready for planting."
+    },
+    {
+      "from": "Iona",
+      "message": "Seed source depleted. Looking for another source."
+    },
+    {
+      "from": "Iona",
+      "message": "Foraging leaves little margin. I picked a plot beside a reachable water bank."
+    },
+    {
+      "from": "Morrow",
+      "message": "Wood source depleted. Looking for another source."
+    },
+    {
+      "from": "Morrow",
+      "message": "The workbench is ready. Haul wood to its intake."
+    },
+    {
+      "from": "Morrow",
+      "message": "We have food and materials for a workbench. We need six boards for the future workshop."
+    },
+    {
+      "from": "Iona",
+      "message": "The 2 x 2 stockpile is ready for deliveries."
+    },
+    {
+      "from": "Iona",
+      "message": "Stone source depleted. Looking for another source."
+    },
+    {
+      "from": "Morrow",
+      "message": "Wood source depleted. Looking for another source."
+    },
+    {
+      "from": "Morrow",
+      "message": "We need somewhere to unload materials. I marked a reachable stockpile site."
+    },
+    {
+      "from": "Camp",
+      "message": "Four workers arrived with hand tools and four rations each."
+    }
+  ],
+  "events": [
+    {
+      "id": 45,
+      "tick": 2490,
+      "type": "stored",
+      "worker": "Kite",
+      "item": "Stone",
+      "count": 3
+    },
+    {
+      "id": 46,
+      "tick": 2569,
+      "type": "boards-crafted",
+      "worker": "Iona",
+      "count": 3
+    },
+    {
+      "id": 47,
+      "tick": 2662,
+      "type": "stored",
+      "worker": "Morrow",
+      "item": "Wood",
+      "count": 2
+    },
+    {
+      "id": 48,
+      "tick": 2663,
+      "type": "meal",
+      "worker": "Morrow",
+      "item": "Rations"
+    },
+    {
+      "id": 49,
+      "tick": 2701,
+      "type": "bench-pickup",
+      "worker": "Kite",
+      "item": "Boards",
+      "count": 3,
+      "purpose": "board-store"
+    },
+    {
+      "id": 50,
+      "tick": 2820,
+      "type": "gathered",
+      "worker": "Vesper",
+      "item": "Ore",
+      "count": 2,
+      "node": "ore-face"
+    },
+    {
+      "id": 51,
+      "tick": 2837,
+      "type": "boards-stored",
+      "worker": "Kite",
+      "item": "Boards",
+      "count": 3
+    },
+    {
+      "id": 52,
+      "tick": 2838,
+      "type": "meal",
+      "worker": "Kite",
+      "item": "Rations"
+    },
+    {
+      "id": 53,
+      "tick": 3077,
+      "type": "stored",
+      "worker": "Vesper",
+      "item": "Ore",
+      "count": 2
+    },
+    {
+      "id": 54,
+      "tick": 12475,
+      "type": "meal",
+      "worker": "Vesper",
+      "item": "Rations"
+    },
+    {
+      "id": 55,
+      "tick": 14207,
+      "type": "meal",
+      "worker": "Iona",
+      "item": "Rations"
+    },
+    {
+      "id": 56,
+      "tick": 14721,
+      "type": "meal",
+      "worker": "Morrow",
+      "item": "Rations"
+    },
+    {
+      "id": 57,
+      "tick": 15319,
+      "type": "meal",
+      "worker": "Kite",
+      "item": "Rations"
+    },
+    {
+      "id": 58,
+      "tick": 24956,
+      "type": "meal",
+      "worker": "Vesper",
+      "item": "Rations"
+    },
+    {
+      "id": 59,
+      "tick": 24956,
+      "type": "farm-proposed",
+      "worker": "Iona",
+      "tile": [
+        17,
+        8
+      ],
+      "margin": 4
+    },
+    {
+      "id": 60,
+      "tick": 24956,
+      "type": "farm-pickup",
+      "worker": "Kite",
+      "item": "Wood",
+      "count": 2,
+      "purpose": "farm-supply"
+    },
+    {
+      "id": 61,
+      "tick": 25189,
+      "type": "gathered",
+      "worker": "Vesper",
+      "item": "Berries",
+      "count": 2,
+      "node": "berries-east"
+    },
+    {
+      "id": 62,
+      "tick": 25213,
+      "type": "farm-staged",
+      "worker": "Kite",
+      "item": "Wood",
+      "count": 2
+    },
+    {
+      "id": 63,
+      "tick": 25414,
+      "type": "gathered",
+      "worker": "Iona",
+      "item": "Seed",
+      "count": 1,
+      "node": "wild-seed"
+    },
+    {
+      "id": 64,
+      "tick": 25414,
+      "type": "depleted",
+      "worker": "Iona",
+      "node": "wild-seed",
+      "item": "Seed"
+    },
+    {
+      "id": 65,
+      "tick": 25582,
+      "type": "seed-staged",
+      "worker": "Iona",
+      "item": "Seed",
+      "count": 1
+    },
+    {
+      "id": 66,
+      "tick": 25583,
+      "type": "meal",
+      "worker": "Iona",
+      "item": "Rations"
+    },
+    {
+      "id": 67,
+      "tick": 25650,
+      "type": "farm-commissioned",
+      "worker": "Morrow",
+      "tile": [
+        17,
+        8
+      ]
+    },
+    {
+      "id": 68,
+      "tick": 25816,
+      "type": "gathered",
+      "worker": "Iona",
+      "item": "Berries",
+      "count": 2,
+      "node": "berries-east"
+    },
+    {
+      "id": 69,
+      "tick": 25897,
+      "type": "farm-planted",
+      "worker": "Vesper"
+    },
+    {
+      "id": 70,
+      "tick": 26103,
+      "type": "meal",
+      "worker": "Morrow",
+      "item": "Rations"
+    },
+    {
+      "id": 71,
+      "tick": 26144,
+      "type": "farm-watered",
+      "worker": "Iona",
+      "readyTick": 36944
+    },
+    {
+      "id": 72,
+      "tick": 26336,
+      "type": "gathered",
+      "worker": "Morrow",
+      "item": "Berries",
+      "count": 1,
+      "node": "berries-east"
+    },
+    {
+      "id": 73,
+      "tick": 26336,
+      "type": "depleted",
+      "worker": "Morrow",
+      "node": "berries-east",
+      "item": "Berries"
+    },
+    {
+      "id": 74,
+      "tick": 27152,
+      "type": "meal",
+      "worker": "Kite",
+      "item": "Rations"
+    },
+    {
+      "id": 75,
+      "tick": 27571,
+      "type": "surveyed",
+      "worker": "Morrow",
+      "node": "clay-bank",
+      "purpose": "workshop"
+    },
+    {
+      "id": 76,
+      "tick": 27673,
+      "type": "gathered",
+      "worker": "Kite",
+      "item": "Berries",
+      "count": 2,
+      "node": "berries-near"
+    },
+    {
+      "id": 77,
+      "tick": 27795,
+      "type": "surveyed",
+      "worker": "Vesper",
+      "node": "ore-face",
+      "purpose": "workshop"
+    },
+    {
+      "id": 78,
+      "tick": 27923,
+      "type": "surveyed",
+      "worker": "Iona",
+      "node": "stone-north",
+      "purpose": "workshop"
+    },
+    {
+      "id": 79,
+      "tick": 27957,
+      "type": "surveyed",
+      "worker": "Kite",
+      "node": "timber-near",
+      "purpose": "workshop"
+    },
+    {
+      "id": 80,
+      "tick": 28079,
+      "type": "surveyed",
+      "worker": "Morrow",
+      "node": "stone-near",
+      "purpose": "workshop"
+    },
+    {
+      "id": 81,
+      "tick": 28303,
+      "type": "surveyed",
+      "worker": "Vesper",
+      "node": "timber-west",
+      "purpose": "workshop"
+    },
+    {
+      "id": 82,
+      "tick": 33997,
+      "type": "meal",
+      "worker": "Vesper",
+      "item": "Berries"
+    },
+    {
+      "id": 83,
+      "tick": 35579,
+      "type": "meal",
+      "worker": "Iona",
+      "item": "Berries"
+    },
+    {
+      "id": 84,
+      "tick": 36331,
+      "type": "meal",
+      "worker": "Morrow",
+      "item": "Berries"
+    },
+    {
+      "id": 85,
+      "tick": 36692,
+      "type": "gathered",
+      "worker": "Morrow",
+      "item": "Berries",
+      "count": 1,
+      "node": "berries-near"
+    },
+    {
+      "id": 86,
+      "tick": 36692,
+      "type": "depleted",
+      "worker": "Morrow",
+      "node": "berries-near",
+      "item": "Berries"
+    },
+    {
+      "id": 87,
+      "tick": 37479,
+      "type": "farm-harvested",
+      "worker": "Morrow",
+      "count": 6
+    },
+    {
+      "id": 88,
+      "tick": 37609,
+      "type": "meal",
+      "worker": "Kite",
+      "item": "Berries"
+    },
+    {
+      "id": 89,
+      "tick": 37778,
+      "type": "farm-planted",
+      "worker": "Morrow"
+    },
+    {
+      "id": 90,
+      "tick": 37991,
+      "type": "farm-pickup",
+      "worker": "Vesper",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "farm-stock"
+    },
+    {
+      "id": 91,
+      "tick": 38248,
+      "type": "crops-stored",
+      "worker": "Vesper",
+      "item": "Crops",
+      "count": 2
+    },
+    {
+      "id": 92,
+      "tick": 38345,
+      "type": "farm-watered",
+      "worker": "Iona",
+      "readyTick": 49145
+    },
+    {
+      "id": 93,
+      "tick": 44540,
+      "type": "meal",
+      "worker": "Vesper",
+      "item": "Berries"
+    },
+    {
+      "id": 94,
+      "tick": 44541,
+      "type": "farm-pickup",
+      "worker": "Vesper",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "stock-meal"
+    },
+    {
+      "id": 95,
+      "tick": 44541,
+      "type": "farm-pickup",
+      "worker": "Iona",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "farm-stock"
+    },
+    {
+      "id": 96,
+      "tick": 44798,
+      "type": "crops-stored",
+      "worker": "Iona",
+      "item": "Crops",
+      "count": 2
+    },
+    {
+      "id": 97,
+      "tick": 45983,
+      "type": "meal",
+      "worker": "Iona",
+      "item": "Berries"
+    },
+    {
+      "id": 98,
+      "tick": 45984,
+      "type": "farm-pickup",
+      "worker": "Iona",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "stock-meal"
+    },
+    {
+      "id": 99,
+      "tick": 46256,
+      "type": "meal",
+      "worker": "Morrow",
+      "item": "Berries"
+    },
+    {
+      "id": 100,
+      "tick": 46489,
+      "type": "gathered",
+      "worker": "Morrow",
+      "item": "Berries",
+      "count": 2,
+      "node": "berries-east"
+    },
+    {
+      "id": 101,
+      "tick": 46496,
+      "type": "farm-pickup",
+      "worker": "Kite",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "farm-stock"
+    },
+    {
+      "id": 102,
+      "tick": 46753,
+      "type": "crops-stored",
+      "worker": "Kite",
+      "item": "Crops",
+      "count": 2
+    },
+    {
+      "id": 103,
+      "tick": 48152,
+      "type": "meal",
+      "worker": "Kite",
+      "item": "Berries"
+    },
+    {
+      "id": 104,
+      "tick": 48153,
+      "type": "farm-pickup",
+      "worker": "Kite",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "stock-meal"
+    },
+    {
+      "id": 105,
+      "tick": 49392,
+      "type": "farm-harvested",
+      "worker": "Morrow",
+      "count": 6
+    },
+    {
+      "id": 106,
+      "tick": 49648,
+      "type": "farm-pickup",
+      "worker": "Vesper",
+      "item": "Crops",
+      "count": 2,
+      "purpose": "farm-stock"
+    },
+    {
+      "id": 107,
+      "tick": 49691,
+      "type": "farm-planted",
+      "worker": "Morrow"
+    },
+    {
+      "id": 108,
+      "tick": 49905,
+      "type": "crops-stored",
+      "worker": "Vesper",
+      "item": "Crops",
+      "count": 2
+    }
+  ],
+  "sequence": 109,
+  "harvested": {
+    "Tools": 0,
+    "Rations": 0,
+    "Wood": 13,
+    "Stone": 8,
+    "Clay": 6,
+    "Ore": 5,
+    "Berries": 10,
+    "Boards": 0,
+    "Seed": 1,
+    "Crops": 0
+  },
+  "rationMeals": 12,
+  "berryMeals": 8,
+  "cropMeals": 0,
+  "surveys": {
+    "clay-bank": 27571,
+    "ore-face": 27795,
+    "stone-north": 27923,
+    "timber-near": 27957,
+    "stone-near": 28079,
+    "timber-west": 28303
+  },
+  "closedTiles": []
+}

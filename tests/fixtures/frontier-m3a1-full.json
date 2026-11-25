@@ -1,0 +1,504 @@
+{
+  "kind": "frontier",
+  "schemaVersion": 1,
+  "configuration": {
+    "terrain": "frontier-fixed",
+    "generatorVersion": 1,
+    "seed": 197,
+    "scenario": "frontier"
+  },
+  "tick": 2064,
+  "project": {
+    "tile": [
+      9,
+      8
+    ],
+    "entrance": [
+      10,
+      10
+    ],
+    "sponsor": "Morrow",
+    "status": "commissioned",
+    "proposedTick": 1,
+    "reason": "The crew has only 12 free carry slots in total and nowhere to unload gathered supplies.",
+    "staged": {
+      "Wood": 2,
+      "Stone": 2
+    },
+    "work": 180,
+    "trips": 3,
+    "commissionedTick": 765
+  },
+  "storage": {
+    "Tools": 0,
+    "Rations": 0,
+    "Wood": 6,
+    "Stone": 6,
+    "Clay": 6,
+    "Ore": 6,
+    "Berries": 0
+  },
+  "workers": [
+    {
+      "name": "Morrow",
+      "color": "#77e9d0",
+      "tile": [
+        10,
+        10
+      ],
+      "x": 10.5,
+      "y": 10.5,
+      "energy": 52.31650000000011,
+      "meals": 0,
+      "job": null,
+      "nextTile": null,
+      "facing": "west",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 4,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0
+      }
+    },
+    {
+      "name": "Vesper",
+      "color": "#f5aa7a",
+      "tile": [
+        10,
+        10
+      ],
+      "x": 10.5,
+      "y": 10.5,
+      "energy": 50.30050000000023,
+      "meals": 0,
+      "job": null,
+      "nextTile": null,
+      "facing": "west",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 4,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0
+      }
+    },
+    {
+      "name": "Iona",
+      "color": "#c5a1fa",
+      "tile": [
+        10,
+        10
+      ],
+      "x": 10.5,
+      "y": 10.5,
+      "energy": 49.76500000000011,
+      "meals": 0,
+      "job": null,
+      "nextTile": null,
+      "facing": "east",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 4,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0
+      }
+    },
+    {
+      "name": "Kite",
+      "color": "#e0e58c",
+      "tile": [
+        10,
+        10
+      ],
+      "x": 10.5,
+      "y": 10.5,
+      "energy": 55.771000000002076,
+      "meals": 0,
+      "job": null,
+      "nextTile": null,
+      "facing": "west",
+      "cargo": {
+        "Tools": 1,
+        "Rations": 4,
+        "Wood": 0,
+        "Stone": 0,
+        "Clay": 0,
+        "Ore": 0,
+        "Berries": 0
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "timber-near",
+      "item": "Wood",
+      "tile": [
+        5,
+        7
+      ],
+      "capacity": 1,
+      "remaining": 0,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 1
+    },
+    {
+      "id": "timber-west",
+      "item": "Wood",
+      "tile": [
+        3,
+        9
+      ],
+      "capacity": 12,
+      "remaining": 5,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 7
+    },
+    {
+      "id": "stone-near",
+      "item": "Stone",
+      "tile": [
+        8,
+        5
+      ],
+      "capacity": 2,
+      "remaining": 0,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 2
+    },
+    {
+      "id": "stone-north",
+      "item": "Stone",
+      "tile": [
+        11,
+        3
+      ],
+      "capacity": 12,
+      "remaining": 6,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 6
+    },
+    {
+      "id": "clay-bank",
+      "item": "Clay",
+      "tile": [
+        17,
+        10
+      ],
+      "capacity": 12,
+      "remaining": 6,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 6
+    },
+    {
+      "id": "ore-face",
+      "item": "Ore",
+      "tile": [
+        13,
+        5
+      ],
+      "capacity": 12,
+      "remaining": 6,
+      "recovery": 0,
+      "recoveryTick": null,
+      "gathered": 6
+    },
+    {
+      "id": "berries-near",
+      "item": "Berries",
+      "tile": [
+        7,
+        12
+      ],
+      "capacity": 3,
+      "remaining": 3,
+      "recovery": 900,
+      "recoveryTick": null,
+      "gathered": 0
+    },
+    {
+      "id": "berries-east",
+      "item": "Berries",
+      "tile": [
+        14,
+        10
+      ],
+      "capacity": 5,
+      "remaining": 5,
+      "recovery": 1080,
+      "recoveryTick": null,
+      "gathered": 0
+    }
+  ],
+  "messages": [
+    {
+      "from": "Iona",
+      "message": "The 2 x 2 stockpile is ready for deliveries."
+    },
+    {
+      "from": "Iona",
+      "message": "Stone source depleted. Looking for another source."
+    },
+    {
+      "from": "Morrow",
+      "message": "Wood source depleted. Looking for another source."
+    },
+    {
+      "from": "Morrow",
+      "message": "We need somewhere to unload materials. I marked a reachable stockpile site."
+    },
+    {
+      "from": "Camp",
+      "message": "Four workers arrived with hand tools and four rations each."
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "tick": 1,
+      "type": "proposed",
+      "worker": "Morrow",
+      "tile": [
+        9,
+        8
+      ]
+    },
+    {
+      "id": 2,
+      "tick": 201,
+      "type": "gathered",
+      "worker": "Morrow",
+      "item": "Wood",
+      "count": 1,
+      "node": "timber-near"
+    },
+    {
+      "id": 3,
+      "tick": 201,
+      "type": "depleted",
+      "worker": "Morrow",
+      "node": "timber-near",
+      "item": "Wood"
+    },
+    {
+      "id": 4,
+      "tick": 233,
+      "type": "gathered",
+      "worker": "Iona",
+      "item": "Stone",
+      "count": 2,
+      "node": "stone-near"
+    },
+    {
+      "id": 5,
+      "tick": 233,
+      "type": "depleted",
+      "worker": "Iona",
+      "node": "stone-near",
+      "item": "Stone"
+    },
+    {
+      "id": 6,
+      "tick": 329,
+      "type": "gathered",
+      "worker": "Vesper",
+      "item": "Wood",
+      "count": 1,
+      "node": "timber-west"
+    },
+    {
+      "id": 7,
+      "tick": 458,
+      "type": "staged",
+      "worker": "Morrow",
+      "item": "Wood",
+      "count": 1
+    },
+    {
+      "id": 8,
+      "tick": 458,
+      "type": "staged",
+      "worker": "Iona",
+      "item": "Stone",
+      "count": 2
+    },
+    {
+      "id": 9,
+      "tick": 586,
+      "type": "staged",
+      "worker": "Vesper",
+      "item": "Wood",
+      "count": 1
+    },
+    {
+      "id": 10,
+      "tick": 765,
+      "type": "commissioned",
+      "worker": "Iona",
+      "tile": [
+        9,
+        8
+      ]
+    },
+    {
+      "id": 11,
+      "tick": 1126,
+      "type": "gathered",
+      "worker": "Morrow",
+      "item": "Ore",
+      "count": 3,
+      "node": "ore-face"
+    },
+    {
+      "id": 12,
+      "tick": 1126,
+      "type": "gathered",
+      "worker": "Vesper",
+      "item": "Wood",
+      "count": 3,
+      "node": "timber-west"
+    },
+    {
+      "id": 13,
+      "tick": 1126,
+      "type": "gathered",
+      "worker": "Iona",
+      "item": "Stone",
+      "count": 3,
+      "node": "stone-north"
+    },
+    {
+      "id": 14,
+      "tick": 1221,
+      "type": "gathered",
+      "worker": "Kite",
+      "item": "Clay",
+      "count": 3,
+      "node": "clay-bank"
+    },
+    {
+      "id": 15,
+      "tick": 1383,
+      "type": "stored",
+      "worker": "Morrow",
+      "item": "Ore",
+      "count": 3
+    },
+    {
+      "id": 16,
+      "tick": 1383,
+      "type": "stored",
+      "worker": "Vesper",
+      "item": "Wood",
+      "count": 3
+    },
+    {
+      "id": 17,
+      "tick": 1383,
+      "type": "stored",
+      "worker": "Iona",
+      "item": "Stone",
+      "count": 3
+    },
+    {
+      "id": 18,
+      "tick": 1446,
+      "type": "stored",
+      "worker": "Kite",
+      "item": "Clay",
+      "count": 3
+    },
+    {
+      "id": 19,
+      "tick": 1712,
+      "type": "gathered",
+      "worker": "Morrow",
+      "item": "Clay",
+      "count": 3,
+      "node": "clay-bank"
+    },
+    {
+      "id": 20,
+      "tick": 1744,
+      "type": "gathered",
+      "worker": "Vesper",
+      "item": "Ore",
+      "count": 3,
+      "node": "ore-face"
+    },
+    {
+      "id": 21,
+      "tick": 1744,
+      "type": "gathered",
+      "worker": "Iona",
+      "item": "Wood",
+      "count": 3,
+      "node": "timber-west"
+    },
+    {
+      "id": 22,
+      "tick": 1807,
+      "type": "gathered",
+      "worker": "Kite",
+      "item": "Stone",
+      "count": 3,
+      "node": "stone-north"
+    },
+    {
+      "id": 23,
+      "tick": 1937,
+      "type": "stored",
+      "worker": "Morrow",
+      "item": "Clay",
+      "count": 3
+    },
+    {
+      "id": 24,
+      "tick": 2001,
+      "type": "stored",
+      "worker": "Vesper",
+      "item": "Ore",
+      "count": 3
+    },
+    {
+      "id": 25,
+      "tick": 2001,
+      "type": "stored",
+      "worker": "Iona",
+      "item": "Wood",
+      "count": 3
+    },
+    {
+      "id": 26,
+      "tick": 2064,
+      "type": "stored",
+      "worker": "Kite",
+      "item": "Stone",
+      "count": 3
+    }
+  ],
+  "sequence": 27,
+  "harvested": {
+    "Tools": 0,
+    "Rations": 0,
+    "Wood": 8,
+    "Stone": 8,
+    "Clay": 6,
+    "Ore": 6,
+    "Berries": 0
+  },
+  "rationMeals": 0,
+  "berryMeals": 0
+}

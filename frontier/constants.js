@@ -1,0 +1,170 @@
+"use strict";
+
+// Frontier rules: shared constants, recipes, power table and tile geometry helpers.
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies"];
+const FRONTIER_CAPACITY = 8;
+const STOCKPILE_CAPACITY = 24;
+const STOCKPILE_SIZE = 2;
+const EXPANSION_WAIT = 600;
+const CONTINUITY_RECHECK = 120;
+const CONTINUITY_COOLDOWN = 1800;
+const CONTINUITY_HISTORY = 12;
+const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
+const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
+const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
+const PRIMARY_PILE = "stockpile-1";
+const INTO_PILE = ["storage", "board-store", "farm-stock", "industry-store", "fabrication-store"];
+const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "fabrication-input", "workshop-supply"];
+const INDUSTRY = Object.freeze({
+  charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
+  furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
+});
+const INDUSTRY_INPUT = 8;
+const INDUSTRY_OUTPUT = 4;
+const FURNACE_FUEL = 4;
+const ALLOY_GOAL = 4;
+const INDUSTRY_BATCHES = ALLOY_GOAL / 2;
+// A growth target that cannot be fed gives up after this many ticks (about 8 sim minutes),
+// so a starved crew never parks itself on one goal forever.
+const AMBITION_PATIENCE_TICKS = 30000;
+// After a growth target closes, the crew returns to plain upkeep for this long instead of
+// re-opening the same target every check.
+const AMBITION_REST = 1200;
+const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
+const FABRICATION = Object.freeze({
+  fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },
+  replacement: { station: "bench", inputs: { Alloy: 1, Boards: 1 }, output: "Tool kits", count: 1, work: 240 },
+  drive: { station: "workshop", inputs: { Alloy: 2, Fittings: 2 }, output: "Drive assemblies", count: 1, work: 360 },
+});
+const FITTINGS_BATCH_TARGET = Math.ceil((WORKSHOP_COST.Fittings + FABRICATION.drive.inputs.Fittings) / FABRICATION.fittings.count);
+const WORKSHOP_ALLOY_TARGET = FITTINGS_BATCH_TARGET * FABRICATION.fittings.inputs.Alloy + FABRICATION.drive.inputs.Alloy;
+const WORKSHOP_INPUT = 12;
+const WORKSHOP_OUTPUT = 8;
+const BENCH_COST = Object.freeze({ Wood: 4, Stone: 2 });
+const BENCH_WIDTH = 2;
+const BENCH_INPUT = 8;
+const BENCH_OUTPUT = 4;
+const BOARDS_PER_BATCH = 3;
+const WOOD_PER_BATCH = 2;
+const CRAFT_WORK = 240;
+const BOARD_GOAL = 6;
+const BENCH_SITES = [[12, 8], [9, 11], [6, 10]];
+const FARM_COST = Object.freeze({ Wood: 2 });
+const FARM_SITES = [[17, 8], [17, 11], [17, 14]];
+const FARM_SIZE = 2;
+const FARM_YIELD = 6;
+const FARM_GROW_TICKS = 10800;
+const CHARCOAL_JOULES = 12000;
+const CHARCOAL_USABLE_JOULES = 6000;
+const CHARCOAL_WT = CHARCOAL_USABLE_JOULES * 60;
+const GENERATOR_WATTS = 100;
+const WORKSHOP_WATTS = 60;
+const WORKSHOP_MIN_WATTS = 30;
+const GENERATOR_FUEL = 4;
+const FURNACE_CHARCOAL_RESERVE = 2;
+const POWER_WARN_JOULES = 6000;
+const POLE_REACH = 7;
+const POLE_SUPPLY = 2;
+const MAX_POLES = 4;
+const GENERATOR_COST = Object.freeze({ Alloy: 2, Boards: 2, Stone: 2 });
+const POLE_COST = Object.freeze({ Wood: 2, Boards: 1 });
+const LEG_WATTS = 20;
+const LEG_MIN_WATTS = 10;
+const LEG_BELT_TICKS = 60;
+const LEG_ARM_TICKS = 30;
+const LEG_COST = Object.freeze({ Fittings: 2 });
+const SPLITTER_WATTS = 5;
+const SPLITTER_MIN_WATTS = 0;
+const SPLITTER_COST = Object.freeze({});
+const SPLITTER_DIVERT_TICKS = 30;
+const PIT_WATTS = 40;
+const PIT_MIN_WATTS = 30;
+const WOOD_FEED_COST = Object.freeze({ Wood: 2 });
+const PIT_BATCH_CAP = 4096;
+const FRONTIER_POWER = Object.freeze({
+  charcoalJoules: CHARCOAL_JOULES, efficiency: 0.5, usableJoules: CHARCOAL_USABLE_JOULES,
+  ratedWatts: GENERATOR_WATTS, workshopWatts: WORKSHOP_WATTS, minimumWatts: WORKSHOP_MIN_WATTS,
+  spareWatts: GENERATOR_WATTS - WORKSHOP_WATTS, fullLoadSeconds: CHARCOAL_USABLE_JOULES / GENERATOR_WATTS,
+  workshopSeconds: CHARCOAL_USABLE_JOULES / WORKSHOP_WATTS, fuelBuffer: GENERATOR_FUEL, warnJoules: POWER_WARN_JOULES,
+  poleSupply: POLE_SUPPLY * 2 + 1, poleReach: POLE_REACH, poleCost: POLE_COST, generatorCost: GENERATOR_COST,
+  furnaceReserve: FURNACE_CHARCOAL_RESERVE,
+  legWatts: LEG_WATTS, legMinimumWatts: LEG_MIN_WATTS, beltTicks: LEG_BELT_TICKS, inserterTicks: LEG_ARM_TICKS,
+  legCost: LEG_COST, beltFittings: 1, inserterFittings: 1,
+  splitterWatts: SPLITTER_WATTS, splitterMinimumWatts: SPLITTER_MIN_WATTS, splitterCost: SPLITTER_COST,
+  splitterDivertTicks: SPLITTER_DIVERT_TICKS,
+  pitWatts: PIT_WATTS, pitMinimumWatts: PIT_MIN_WATTS, woodFeedCost: WOOD_FEED_COST,
+});
+const FOOD_ITEMS = ["Crops", "Berries", "Rations"];
+const FARM_JOBS = ["plant", "water", "harvest"];
+const WORKSHOP_SURVEYS = ["Ore", "Clay", "Stone", "Wood"];
+const frontierFood = worker => FOOD_ITEMS.reduce((sum, item) => sum + worker.cargo[item], 0);
+const FRONTIER_CAMP = [8, 8];
+const FRONTIER_SITES = [[9, 8], [6, 9], [11, 8]];
+const FRONTIER_NODES = [
+  ["timber-near", "Wood", 5, 7, 1], ["timber-west", "Wood", 3, 9, 12],
+  ["stone-near", "Stone", 8, 5, 2], ["stone-north", "Stone", 11, 3, 12],
+  ["clay-bank", "Clay", 17, 10, 12], ["ore-face", "Ore", 13, 5, 12],
+  ["berries-near", "Berries", 7, 12, 3, 900], ["berries-east", "Berries", 14, 10, 5, 1080],
+  ["wild-seed", "Seed", 16, 7, 1],
+];
+const FRONTIER_CREW = [
+  ["Morrow", "#77e9d0", 7, 8], ["Vesper", "#f5aa7a", 8, 7],
+  ["Iona", "#c5a1fa", 8, 9], ["Kite", "#e0e58c", 7, 9],
+];
+const frontierCounts = () => Object.fromEntries(FRONTIER_ITEMS.map(item => [item, 0]));
+const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
+const frontierKey = ([x, y]) => x + "," + y;
+const frontierSameTile = (a, b) => a[0] === b[0] && a[1] === b[1];
+const frontierSteps = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+
+// A building's orientation is the side its entrance faces. 0 south, 1 west, 2 north, 3 east.
+// Width runs along +x and depth along +y before rotation. A quarter turn swaps them.
+const FRONTIER_ORIENTATIONS = Object.freeze(["south", "west", "north", "east"]);
+const frontierOrientation = site => [0, 1, 2, 3].includes(site?.orientation) ? site.orientation : 0;
+const frontierTurned = orientation => orientation % 2 === 1;
+const frontierFootprint = (tile, width, depth, orientation = 0) => {
+  const [w, d] = frontierTurned(orientation) ? [depth, width] : [width, depth];
+  return Array.from({ length: w * d }, (_, index) => [tile[0] + index % w, tile[1] + Math.floor(index / w)]);
+};
+// The entrance sits one tile outside the footprint on the facing side, centred on the short edge.
+const frontierEntrance = (tile, width, depth, orientation = 0) => {
+  const [w, d] = frontierTurned(orientation) ? [depth, width] : [width, depth];
+  const across = Math.floor(w / 2);
+  if (orientation === 0) return [tile[0] + across, tile[1] + d];
+  if (orientation === 1) return [tile[0] - 1, tile[1] + across];
+  if (orientation === 2) return [tile[0] + across, tile[1] - 1];
+  return [tile[0] + w, tile[1] + across];
+};
+
+const FRONTIER_SIZES = Object.freeze({ compact: [40, 30], standard: [64, 44], expansive: [88, 60] });
+const FRONTIER_DEFAULTS = Object.freeze({ size: "standard", woodAbundance: "standard", stoneAbundance: "standard" });
+const FRONTIER_PACE = Object.freeze({ dayLength: 1, batchDuration: 1, urgency: 1 });
+// Two piles, farm, bench, six boards, and one charcoal batch (two furnace batches).
+const FRONTIER_WORKSHOP_BUDGET = Object.freeze({
+  Wood: STOCKPILE_COST.Wood + EXTRA_COST.Wood + FARM_COST.Wood + BENCH_COST.Wood + 4 + 3,
+  Stone: STOCKPILE_COST.Stone + EXTRA_COST.Stone + BENCH_COST.Stone + INDUSTRY.charcoal.cost.Stone + INDUSTRY.furnace.cost.Stone + 4,
+  Clay: INDUSTRY.charcoal.cost.Clay + INDUSTRY.furnace.cost.Clay,
+  Ore: 6,
+});
+const FRONTIER_SLIDERS = Object.freeze({
+  woodAbundance: ["Wood", 12, 72], stoneAbundance: ["Stone", 18, 94],
+  clayAbundance: ["Clay", 3, 25], oreAbundance: ["Ore", 3, 33],
+  forageAbundance: ["Forage", 2, 14],
+});
+const FRONTIER_MAP_DEFAULTS = Object.freeze({ size: "standard",
+  ...Object.fromEntries(Object.keys(FRONTIER_SLIDERS).map(key => [key, 50])),
+});
+const FRONTIER_PATCH_RESOURCES = Object.freeze({ Wood: 4, Stone: 5, Clay: 2, Ore: 3, Forage: 2 });
+const FRONTIER_PATCH_AXES = Object.freeze({ frequency: "Patch frequency", size: "Patch size", richness: "Richness" });
+const FRONTIER_PATCH_DEFAULTS = Object.freeze(Object.fromEntries(Object.keys(FRONTIER_PATCH_RESOURCES).map(item =>
+  [item, Object.freeze({ frequency: 100, size: 100, richness: 100 })])));
+const FRONTIER_BIOMES = Object.freeze({
+  silt: "Silt gardens", timber: "Timber verge", brine: "Brine flats", foundry: "Foundry ruins",
+});
+const FRONTIER_BIOME_OF = Object.freeze({
+  Wood: "timber", Stone: "brine", Clay: "silt", Ore: "foundry", Berries: "silt", Seed: "silt",
+});
+const FRONTIER_STARTER_FLOORS = Object.freeze({
+  Wood: FRONTIER_WORKSHOP_BUDGET.Wood, Stone: FRONTIER_WORKSHOP_BUDGET.Stone,
+  Clay: FRONTIER_WORKSHOP_BUDGET.Clay, Ore: FRONTIER_WORKSHOP_BUDGET.Ore, Forage: 4,
+});

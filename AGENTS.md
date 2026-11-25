@@ -1,0 +1,114 @@
+# AGENTS.md — read this first
+
+Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It is short on purpose.
+
+## Standing rules (from Brandon)
+
+1. **Keep the docs current as you work.** After every fix or ticket, update the "Current state" block below and the Pickup section in `docs/aftervolt/README.md` in the same change. Another agent must be able to continue cold if you hit a usage limit mid-task.
+2. **Work context- and token-efficiently.**
+   - The rules are split into `frontier/*.js` (50–700 lines each). Open only the system file the ticket touches, and `grep -n` inside the big ones (`save.js`, `map.js`, `belts.js`, `crew.js`) before reading a range. Do not read `docs/aftervolt/roadmap.md` (~80 KB) whole: `grep -n` the heading, then read only that range.
+   - From `roadmap.md`, read only the tracker table (top ~15 lines) and the section for the ticket you are on.
+   - Read a system spec in `docs/aftervolt/systems/` only when the ticket names it.
+   - Run only the suites your change touches; run the full set before calling a ticket done.
+3. **Stop only for a design decision the user must make.** Otherwise keep going ticket by ticket.
+4. **Tech direction (decided 2026-11-25, see below).** Stay on JavaScript. A build step is now allowed, but only once the file split is done and the TypeScript/bundler ticket names it. Until then the game still opens by double-clicking `index.html`. No second runtime or engine.
+5. **Git is the backup.** Do not create `_backup/` folders; the history on GitHub is the safety net (see "Git rules" below).
+6. Do not build anything in the "User ideas backlog" or "Pitch" sections of the roadmap unless the user names it as a ticket.
+
+## File map
+
+| File | What it owns |
+| --- | --- |
+| `index.html`, `world.css` | Page layout and styling |
+| `world.js` | Canvas scene, camera, HUD, inspector panes, save/load UI |
+| `frontier.js` | Node entry only: lists `FRONTIER_MODULES` and loads them in one shared scope for `require("./frontier")`. No rules here. |
+| `frontier/*.js` | Simulation rules, loaded in this order (same order as the `<script>` tags in `index.html`; `tests/m01.js` checks): |
+| `frontier/constants.js` | Items, costs, recipes, power table, tile geometry helpers |
+| `frontier/map.js` | Seeded map generators (fixed v1, v2–v4, v5 patches, v6 biomes) |
+| `frontier/preview.js` | `paintFrontierPreview` for the New Colony preview (draws only on a canvas context it is handed) |
+| `frontier/colony.js` | `FrontierColony` class fields, constructor, pace, terrain, routing, footprints, radio; `frontierMixin` helper |
+| `frontier/gathering.js` | Node claims, gather choice |
+| `frontier/hauling.js` | Stockpiles, stock claims, haul assignment, follow-on outputs |
+| `frontier/construction.js` | Stockpile expansion |
+| `frontier/farming.js` | Farm plots, farm work, food pickup, farm view |
+| `frontier/crafting.js` | Carpentry bench, workshop, fabrication |
+| `frontier/industry.js` | Charcoal pit / stone furnace jobs, batch targets, fuel hauls |
+| `frontier/goals.js` | `reassessColony`, goal completion, workshop surveys, wait status |
+| `frontier/idle.js` | Idle trace and idle report |
+| `frontier/crew.js` | Tick loop: `decide`, `step`, `advance`, `work` |
+| `frontier/power.js` | Generator, poles, coverage, power settlement |
+| `frontier/belts.js` | Fuel leg, inserter, splitter, wood feed, pit automation |
+| `frontier/save.js` | `exportSave` / `fromSave` validation |
+| `frontier-art.js`, `canvas-art.js` | Isometric drawing |
+| `simulation.js` | Thin constructor + clock |
+| `tests/*.js` | Plain Node suites (exit 0 = pass) |
+| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/23 pass`; exits non-zero on any failure |
+| `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
+| `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
+| `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
+| `docs/aftervolt/roadmap.md` | Milestone tracker, ticket write-ups, audits, backlog |
+
+## Running tests
+
+`node tests/run-all.js` runs all 23 suites two at a time (~8 min) and prints `N/23 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+
+Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
+UI set (touches `world.js`): `m01`, `frontier-render`.
+Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`.
+
+## Current state — 2026-11-25 (module split)
+
+- **`frontier.js` is split into 16 files under `frontier/`** (see File map). Methods were moved with their exact source text; each system file adds them with `frontierMixin(FrontierColony, class { ... })`, which keeps class-method semantics and throws on a duplicate name. `index.html` loads them with plain `<script>` tags, so double-clicking still works. `frontier.js` is now only the Node loader.
+- Proof of no behaviour change: all 23 suites exit 0 and their output is byte-identical to the pre-split code (only `frontier-power`'s wall-clock ms differs). All 152 prototype/static members match the original source text, and seeded runs (v5 seed 197, v6 seed 4242, fixed v1) produce identical saves and save→load round-trips at every 10,000 ticks up to 62,000.
+- Test loader change: `tests/m01.js` loads `FRONTIER_MODULES` and checks `index.html` lists the same files in the same order. Every other test still uses `require("../frontier")`, unchanged.
+- To add a rules file: create it in `frontier/`, add it to `FRONTIER_MODULES` in `frontier.js` and a `<script>` tag in `index.html` at the same position.
+- Opened in a real headless Chrome on 2026-11-25 (before the first upload): page loads, no console errors, clock advances, map canvas draws. Pre-split code lives only in the retired local `_backup/` folder, which is not on GitHub.
+- Earlier the same day: UI polish pass (camera framing, `dayClock(tick)`, power HUD copy, header badge). Details in the 2026-11-25 Pickups in `docs/aftervolt/README.md`.
+
+## Where the code lives — GitHub is the main copy
+
+- **GitHub (`kinkyrascal/aftervolt`, private) is the main copy.** The OneDrive folder "Factorio style ai world" is retired for agent edits: do not edit it, do not copy files back into it. Brandon plays the game from a local clone at `C:\Projects\aftervolt`.
+- Work from a fresh clone of the repo. Anything not merged to `main` on GitHub does not exist.
+
+## Git rules
+
+1. **`main` is the only permanent branch and always works.** All 23 suites pass on it. Never push to `main`; it changes only by merging a pull request.
+2. **One branch per ticket,** named `ticket/<short-name>` (for example `ticket/m4-belt-load`). **At most 2 ticket branches open at once.** Finish or close one before opening a third.
+3. **One pull request per ticket,** with a plain-English summary Brandon can read without code knowledge: what changed, what the player will notice, and the CI result.
+4. **Squash merge only.** Each ticket becomes one commit on `main`.
+5. **Delete the branch after merge.**
+6. **No stray files and no new top-level folders.** Do not add scratch files, screenshots, logs, backups or test output. Anything new goes in an existing folder (`frontier/`, `tests/`, `docs/aftervolt/`, `scenarios/`). A new top-level folder needs Brandon's approval.
+7. **Before ending a session,** list open branches and pull requests (`git branch -r`, `gh pr list`), then clean up: merge-ready work gets a pull request, abandoned branches are deleted, and the handoff notes say what is still open.
+8. Keep updating the "Current state" block and the Pickup in `docs/aftervolt/README.md` inside the ticket's own pull request.
+
+## Saving usage
+
+- **Fresh chat per ticket.** Start a new session for each ticket; do not carry a long chat across tickets.
+- **Grep, don't read big files whole.** `grep -n` for the function or heading, then read only that range (this applies to `roadmap.md`, `save.js`, `map.js`, `belts.js`, `crew.js`, `world.js`).
+- **Use `tests/run-all.js` and the CI result** instead of re-running suites by hand. Run only the suites the change touches while working; let `run-all.js` / CI be the full check, and do not re-run a suite that CI already passed.
+- **Avoid screenshots** unless the layout itself is the point of the ticket. Prefer the DOM/canvas test suites and text output.
+- **Use smaller models for routine tickets** (doc moves, small fixes, test additions). Save the largest models for design-heavy or cross-system tickets.
+
+## Tech direction — decided by Brandon 2026-11-25
+
+Do these in order. Each step is its own ticket. All tests must pass after each one.
+
+1. **Done 2026-11-25. Split `frontier.js` into modules**, one file per system (see File map). Same ticks, same test output.
+2. **Keep simulation and drawing separate.** Rules files must not touch the DOM or canvas, so the simulation could move to another engine later without a rewrite.
+3. **TypeScript plus a bundler (build step allowed).** Do this only after the split. The built game must still open offline from one file or folder with no server.
+4. **PixiJS (GPU sprite renderer)** replaces the Canvas drawing when the visuals become the priority (around M4–M5), together with a sprite-art pipeline (AI-generated sprites, Blender renders or bought isometric packs).
+5. **M4 performance check:** put a few thousand belt items on the map and measure. Reconsider an engine (Godot) only if this fails.
+
+Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~400 KB of working code and all the tests to get back to today.
+
+## Known issues / open decisions
+
+- **Post-workshop idle:** after the drive is stored, most of the crew sits on "Routine upkeep" for long stretches. This is the core gap M4 and the growth pitch are meant to close.
+- **Night has no lighting:** the map says "Night shift" but draws the same as daylight. Visual polish candidate.
+- **Page default generator is version 5**, while New Colony offers version 6 (biomes). Switching the default changes every first-launch timing; needs a user decision.
+- Radio pane is a fixed-height scroll box; the last visible line can be cut mid-line.
+- Several map labels crowd around the camp (Camp, Camp stake, Generator).
+
+## Next
+
+Module split is done. Next: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

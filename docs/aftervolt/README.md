@@ -1,0 +1,108 @@
+﻿# Aftervolt systems handoff
+
+Aftervolt is an original colony observer. The live colony is Frontier, an undeveloped map where the crew chooses its own goals and builds a settlement. The operator observes and can answer requests. The simulation runs locally on Windows. Relay Nine is no longer part of the simulation.
+
+The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
+
+## Pickup — 2026-11-25 (module split)
+
+Start with `AGENTS.md`. `frontier.js` is now 16 files under `frontier/`: constants, map, preview, colony, gathering, hauling, construction, farming, crafting, industry, goals, idle, crew, power, belts, save. Each system file adds its methods with `frontierMixin(FrontierColony, class { ... })`. The page loads them with plain `<script>` tags in that order, and `frontier.js` loads the same list for Node. No rules changed. All 23 suites exit 0 with output byte-identical to the pre-split code (only `frontier-power`'s wall-clock ms differs). Every method's source text matches, and seeded saves match up to tick 62,000 on generators 1, 5 and 6. `tests/m01.js` now loads `FRONTIER_MODULES` and checks the script order in `index.html`. The map was not opened in a real browser. Originals are in `_backup/2026-11-25-module-split/`.
+
+**Next.** M4, ticket by ticket. Tech direction step 3 (TypeScript + bundler) waits until the user names it. Open decision: the page still launches generator version 5 by default while New Colony offers version 6.
+
+## Pickup — 2026-11-25 (polish pass)
+
+Start with `AGENTS.md` in the repo root: standing rules, test timings, current state and known issues. Keep it and this section updated after every change.
+
+All 23 suites passed before and after. Changes are in `world.js`, `world.css` and `index.html` only; no simulation rules changed. The camera frames the camp on every start and colony replacement. The clock hour and Radio day stamps now follow the day-length pace through one helper, `dayClock(tick)`. Colony goals shows day/time instead of ticks. The power HUD says "No generator yet" before one exists. Header badge reads "M4 build". Checked in headless Chrome at 1366, 1280 and 380 px with no console errors; the Sites, Goals and Radio panes render at 380 px, which closes the narrow-width item below. Originals are in `_backup/2026-11-25/`.
+
+**Next.** Unchanged: M4 ticket by ticket. Open decision for the user: the page still launches generator version 5 by default while New Colony offers version 6.
+
+## Pickup — 2026-11-20 (long live-build session)
+
+The build is verified in a real browser for the first time. All 23 Node suites pass. Details are under "Audit — second live browser pass" in `roadmap.md`; the short version:
+
+**Fixed, and each checked live:** the colony no longer stalls after the drive is stored (a growth goal only opens when it has work, closes when the line is satisfied, then rests 1,200 ticks); a run autosaves to the browser every five seconds and resumes on reload with its pace and camera; pacing controls persist in the save; map labels no longer balloon on a narrow window; the HUD agrees with the crew rows; power reads "N W of M W needed"; crew progress bars sit under the job line; camp stakes sort by their post; the Radio feed deduplicates repeats and stamps each day; Locate works for every site including the generator and camp stake; the operator's Request spare hand-kit is advertised on the HUD and opens the Workshop panel.
+
+**Checked live and working:** all nine Sites views, the Goals and Radio panes, the crew inspector, keyboard pan/zoom/Home on the map, every control has an accessible name and tab stop, the operator request cannot be delivered twice, and pacing measurably slows a batch (240 → 720 work ticks) and a day (151 → 453 ticks).
+
+**Learned the hard way:** buying extra furnace batches for the growth goal exposed that the pit target was half the alloy batches while each batch burns one charcoal. Widening the pit target fixed conservation but changed every established timing (seven suites failed), so production targets were left untouched and the stall was solved without them. Do not raise the pit target maths without re-running `frontier-leg`, `m3a5` and `m3a6`.
+
+**Not done:** the Sites/Goals panes were not checked below roughly 400 px width, and the crew chat the user asked for is still not a ticket.
+
+## Pickup — 2026-11-19
+
+Open the root `index.html` by double-click. There is no build step and no package install. Frontier is the only colony. New Colony in the browser uses generator version 6. `simulation.js` still launches version 5 for the older checks. Relay Nine stays out. Do not treat any other checkout as this game.
+
+Rules live in `frontier/*.js`, one file per system (list in `AGENTS.md`); `frontier.js` only loads them for Node. The page is `index.html`, `world.js`, and `world.css`. `simulation.js` only constructs Frontier and steps the clock. Tests are plain Node scripts.
+
+**Done.** The forward-slash source is the baseline. The charcoal pit ticket is in and verified. The growth pitch and the user ideas backlog are written in `roadmap.md` and are not built.
+
+**Pit, verified.** Workshop power is allocated first, the fuel belt second, the pit last. The generator stays 100 W. The pit asks for 40 W and pauses under 30 W. With wood in and the stake live, the batch advances with nobody standing on it, pauses when the output is full or the draw is under 30 W, and resumes when that clears. A worker can still make charcoal by hand when the pit has no power. Numbers are in `frontier-power.md`. On generator version 5, seed 197, the second stake covers the pit at tick 57928. The fuel belt on that same seed commissioned at tick 55273: inserter 31,28 and rollers 32,28 → 32,27 → 32,26. The drive stored at tick 13702. Version 6 camp on seed 197 is 29,22 with 42 deposits. Versions 2 through 5 stay for old saves.
+
+**Held.** Do not build these unless a ticket names them: the farm lamp, the 7×7 line pole, and the 15×15 yard mast. The backlog at the bottom of this section is also not a ticket.
+
+**Wood yield, verified.** One pit batch is 3 wood. When the node being cut has `remaining` below 3, `reassessColony` aims at the nearer wood node that still has at least 3 inside Manhattan 18 of camp, and one worker gathers there. Colony goals states the tile and the remaining wood. A node only outside that ring is named and the crew waits. Food and a blocked delivery still win. Ore, stone, and clay do not fire. No second camp, pit, or belt. `node tests/frontier-yield.js`.
+
+**Ambition goal, verified.** When food, deliveries, and wood yield are all fine, `reassessColony` sets a growth target. Before six harvests the reason is “Raise food output” and the crew keeps tending the farm. After that it is “Raise alloy output”, and a worker smelts one more furnace batch from stock already on hand. Colony goals shows the reason. Food, a blocked delivery, and a short timber stand still win. `node tests/frontier-ambition.js`. Pitch steps 2–4 are not built.
+
+**Pacing, verified.** Three tunable pacing controls are live: day length (`pace.dayLength`, base 151 sim-seconds per day), batch duration (`pace.batchDuration`, multiplier on all work ticks), and urgency (`pace.urgency`, multiplier on food margin, expansion wait, and cooldown thresholds). Defaults are 1×. Controls are in the header next to the speed selector. `node tests/frontier-pace.js`.
+
+**Next.** M4, ticket by ticket, until the gate passes. The milestone row is still Planned. Read [06 Production](systems/06-production.md), [07 Logistics](systems/07-logistics.md), [09 Power](systems/09-power.md), [17 Automation](systems/17-automation.md), and [20 Observer](systems/20-observer.md) first. Scope still open inside that row: belts, buffers, splitters, automated machines, wider terrain, and throughput diagnostics. The fuel belt and the charcoal pit already run a line, hold a blocked output, and pause under a brownout. The gate is that whole behavior, and it is not closed. Do not build the farm lamp, the 7×7 line pole, or the 15×15 yard mast unless a ticket names them. After each ticket, update this Pickup section and the tracker in the same commit. Stop only for a design decision the user has to make. The user ideas backlog in `roadmap.md` is not a ticket.
+
+**Checks.** From the repo root, each of these should exit 0. They did after the pit ticket. The map was not opened in a browser.
+
+```
+node tests/frontier-ambition.js
+node tests/frontier-yield.js
+node tests/frontier-pit.js
+node tests/frontier-pace.js
+node tests/frontier-biomes.js
+node tests/frontier-power.js
+node tests/frontier-leg.js
+node tests/m01.js
+node tests/frontier-continuity.js
+node tests/frontier-patches.js
+```
+
+`node scenarios/frontier-idle.js --summary` prints per-worker waits. It is not part of the gate above.
+
+## Read in this order
+
+1. [Roadmap and tracker](roadmap.md) gives the implementation sequence, acceptance gates, and open decisions.
+2. [Simulation kernel](systems/01-kernel.md) and [world and navigation](systems/02-world.md) define runtime contracts.
+3. Read the system spec named in the milestone before coding. Status and dependencies live in the tracker.
+
+| System | Spec |
+| --- | --- |
+| Runtime, clock, saves and debugging | [01 Simulation kernel](systems/01-kernel.md) |
+| Map, terrain and navigation | [02 World and navigation](systems/02-world.md) |
+| Autonomous goals and learning | [03 Agent autonomy](systems/03-agents.md) |
+| Cooperation, dialogue and operator requests | [04 Social and radio](systems/04-social.md) |
+| Nutrition, energy, farming and day/night | [05 Survival and farming](systems/05-survival.md) |
+| Items, recipes, machines and factory math | [06 Production](systems/06-production.md) |
+| Storage, hauling, belts and routing | [07 Logistics](systems/07-logistics.md) |
+| Construction, projects and expansion | [08 Construction](systems/08-construction.md) |
+| Electricity and machine outages | [09 Power](systems/09-power.md) |
+| Money, markets and trade | [10 Economy](systems/10-economy.md) |
+| Science and technology tiers | [11 Research](systems/11-research.md) |
+| Original graphics and observer experience | [12 Visual direction](systems/12-visuals.md) |
+| Raw materials, depletion, extraction and fluids | [13 Resource economy](systems/13-resources.md) |
+| Crafting chains, buildable families and full-game scope | [14 Industrial content catalog](systems/14-industrial-content.md) |
+| Factory controls, blueprints and district-scale transport | [15 Factory control](systems/15-factory-control.md) |
+| Biome rules, seeded generation and map validation | [16 Biomes and procedural generation](systems/16-biomes.md) |
+| Conveyors, inserters, loaders and automated production cells | [17 Material handling and automation](systems/17-automation.md) |
+| Ground vehicles, canal freight, fuel and construction robots | [18 Vehicles, fuel and robotics](systems/18-transport-and-robotics.md) |
+| Surveys, outposts, commissioning and district specialization | [19 Agent-led expansion](systems/19-expansion.md) |
+| Live map, statistics, stock inspection and agent decision history | [20 Observer interface](systems/20-observer.md) |
+| Restart, seeds, map settings and generation preview | [21 World setup](systems/21-world-setup.md) |
+| Housing capacity, reproduction and workforce growth | [22 Population and housing](systems/22-population.md) |
+| Factory access, pedestrian crossings and underground belts | [23 Factory access and crossings](systems/23-factory-access.md) |
+| Survival pressures, progression challenges and recovery | [24 Colony challenges](systems/24-challenges.md) |
+| Manual tools, fuel recipes, power bootstrap and industrial tiers | [25 Industrial progression](systems/25-industrial-progression.md) |
+| Undeveloped map, hand gathering, first buildings and workshop recipes | [26 Frontier start](systems/26-frontier-start.md) |
+| Player partnership, contributions and optional resident play | [27 Player participation](systems/27-player-participation.md) |
+| Repeatable goals, upkeep and open-ended growth | [28 Continuous colony goals](systems/28-continuous-colony.md) |
+
+The specs are implementation proposals. Preserve the existing offline launch during early milestones. Keep mechanics and presentation independently testable and keep prototype behavior available as a baseline while replacing one subsystem at a time. Update the relevant spec and tracker when a contract changes.
+
