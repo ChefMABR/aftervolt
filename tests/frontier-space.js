@@ -1,6 +1,6 @@
 "use strict";
 
-// Space ticket 1: the read-only space survey. When the crew waits on "needs new land", the
+// Space ticket 1: the space survey (read-only). When the crew waits on "needs new land", the
 // survey compares compacting the layout, clearing land and proposing a district, and names
 // the one the crew would take. The two reference worlds run dry for different reasons, so they
 // get different answers: v6 seed 4242 runs out of wood and has timber verge to clear; v5 seed
@@ -19,7 +19,8 @@ function firstDry(colony, end) {
   while (colony.tick < end) {
     colony.step();
     const decision = colony.continuity.decision;
-    const isDry = decision?.chosen === "wait" && decision.why === dry;
+    // Since clearing (space ticket 2), a dry check that can clear land opens the space goal instead of waiting.
+    const isDry = decision?.chosen === "wait" && decision.why === dry || colony.continuity.active?.kind === "space";
     if (colony.tick % 50 === 0) assert.equal(colony.spaceSurvey().active, isDry, `active at ${colony.tick}`);
     if (isDry && decision.tick === colony.tick) {
       const survey = colony.spaceSurvey();
@@ -82,6 +83,15 @@ for (let tick = 0; tick < 3000; tick++) {
   watched.spaceSurvey();
 }
 assert.equal(watched.exportSave(), plain.exportSave());
+
+// Land the crew cannot walk to does not count: wall a clearable tile in with closed tiles.
+const walled = Colony.fromSave(save);
+const target = walled.spaceClearTiles().find(({ tile: [x, y] }) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]
+  .every(next => walled.walkable(next) && !walled.workers.some(worker => worker.tile.join() === next.join()
+    || worker.nextTile?.join() === next.join())));
+for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [target.tile[0] + dx, target.tile[1] + dy])) walled.setTileClosed(x, y, true);
+assert.ok(walled.workers.every(worker => walled.route(worker.tile, target.tile) === null));
+assert.ok(!walled.spaceClearTiles().some(({ tile }) => tile.join() === target.tile.join()), "walled-in land still counted");
 
 // v5 seed 197: ore runs out, and scrub clearing gives only wood, so the crew would propose a
 // district, which needs the operator.

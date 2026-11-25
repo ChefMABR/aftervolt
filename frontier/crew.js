@@ -39,6 +39,7 @@ frontierMixin(FrontierColony, class {
       if (this.chooseWorkshopWork(worker)) return;
       if (this.chooseIndustryWork(worker, food)) return;
       if (this.continuity.decision?.chosen !== "food" && this.chooseExpansionWork(worker)) return;
+      if (this.chooseClearing(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no
       // work path at all. Let them keep the line fed and gather for known demand instead.
       if (this.workshop) {
@@ -82,6 +83,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
+    if (job.stage === "clear") return job.tile;
     if (job.stage === "gather" || job.stage === "survey") return this.nodes.find(node => node.id === job.node).tile;
     if (job.purpose === "power-fuel" && job.stage === "pickup") return this.industry.charcoal.entrance;
     if (job.purpose === "logistics-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
@@ -220,6 +222,11 @@ frontierMixin(FrontierColony, class {
 
   work(worker, effort) {
     const job = worker.job;
+    if (job.stage === "clear") {
+      job.work += effort;
+      if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);
+      return;
+    }
     if (job.stage === "survey") {
       job.work += effort;
       if (job.work < this.workTicks(60)) return;
