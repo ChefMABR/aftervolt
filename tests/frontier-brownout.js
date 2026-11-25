@@ -79,7 +79,9 @@ const production = 100 - reading.legAllocatedW - reading.splitterAllocatedW;
 assert.equal(reading.allocatedW + reading.pitAllocatedW, production);
 assert.ok(reading.pitAllocatedW >= 30, `pit got ${reading.pitAllocatedW} W and keeps running (it stopped at 20 W before)`);
 assert.ok(Math.abs(reading.allocatedW / 60 - reading.pitAllocatedW / 40) <= 1 / 40, "both slow by the same fraction");
-assert.equal(reading.throttle, Math.floor(100 * 100 / reading.demandW));
+// The reported speed is production's share (workshop and pit), not the whole grid's.
+assert.equal(reading.throttle, Math.floor(production * 100 / (reading.loadsW.workshop + reading.loadsW.pit)));
+assert.equal(reading.throttle, Math.floor(reading.pitAllocatedW * 100 / 40));
 // Work goes up by the allocated fraction of what the same tick does at full power.
 const shopRate = (operator.job.work - work[0]) / (twinOperator.job.work - work[1]);
 const pitRate = (spiked.industry.charcoal.autoWork - work[2]) / (twin.industry.charcoal.autoWork - work[3]);

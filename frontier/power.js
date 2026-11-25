@@ -101,8 +101,12 @@ frontierMixin(FrontierColony, class {
       : demand === 0 ? "idle"
         : delivered === 0 ? "fuel-starved"
           : delivered < demand ? "underpowered" : "burning";
-    // Share of the demanded load that is running, in whole percent: 100 unless a brownout.
-    const throttle = demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
+    // How fast production runs, in whole percent: the workshop and pit's share of what they asked
+    // for (the fuel belt and splitter are served first, so they would overstate it). With no
+    // production load, the share of the whole demand. 100 unless a brownout.
+    const productionW = workshopDemand + pitDemand;
+    const throttle = productionW > 0 ? Math.floor((allocatedW + pitAllocatedW) * 100 / productionW)
+      : demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
     return {
       connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, throttle,
       loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand },
