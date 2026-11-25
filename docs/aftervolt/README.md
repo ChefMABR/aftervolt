@@ -10,6 +10,12 @@ Start with `AGENTS.md`. New rules-side file `frontier/diagnostics.js` (loaded la
 
 **Next.** The remaining M4 gate item is a brownout that throttles production and recovers predictably; the ticket is not yet chosen. Open decision: the page still launches generator version 5 by default while New Colony offers version 6.
 
+## Pickup — 2026-11-25 (night, radio and labels)
+
+Three map/dock fixes, all in `world.js`, `world.css` and `frontier-art.js`; no simulation rules changed. **Night:** `drawNight()` dims the map through dusk (17:00–20:00), keeps it dark 20:00–04:00 and brightens through dawn (04:00–07:00), on the same clock as `dayClock()`. The camp, a burning generator and a working pit or furnace cut warm pools of light out of the dark; labels draw on top. **Radio:** the feed was a fixed 169 px box (the global `ul` rule), so the bottom message was cut in half. `fitRadioFeed()` now sizes it to the dock and trims it to the last whole message; older ones scroll. **Labels:** `createMapBadges()` no longer stacks clashing badges into a tower. Each badge tries its own spot, then sideways, one step up or below, with a short leader line when it moved. Camp stakes and the fuel belt are minor and are dropped when there is no room (Locate camp stake still finds them). Labels are drawn most important first. `m01`, `frontier-render` and `frontier-rotation-art` pass; checked in headless Chromium at night and noon on seed 197.
+
+**Next.** Unchanged: M4 ticket by ticket.
+
 ## Pickup — 2026-11-25 (module split)
 
 Start with `AGENTS.md`. `frontier.js` is now 16 files under `frontier/`: constants, map, preview, colony, gathering, hauling, construction, farming, crafting, industry, goals, idle, crew, power, belts, save. Each system file adds its methods with `frontierMixin(FrontierColony, class { ... })`. The page loads them with plain `<script>` tags in that order, and `frontier.js` loads the same list for Node. No rules changed. All 23 suites exit 0 with output byte-identical to the pre-split code (only `frontier-power`'s wall-clock ms differs). Every method's source text matches, and seeded saves match up to tick 62,000 on generators 1, 5 and 6. `tests/m01.js` now loads `FRONTIER_MODULES` and checks the script order in `index.html`. The map was not opened in a real browser. Originals are in `_backup/2026-11-25-module-split/`.

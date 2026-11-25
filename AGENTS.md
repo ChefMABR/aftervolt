@@ -73,6 +73,7 @@ Earlier, module split:
 - Test loader change: `tests/m01.js` loads `FRONTIER_MODULES` and checks `index.html` lists the same files in the same order. Every other test still uses `require("../frontier")`, unchanged.
 - To add a rules file: create it in `frontier/`, add it to `FRONTIER_MODULES` in `frontier.js` and a `<script>` tag in `index.html` at the same position.
 - Opened in a real headless Chrome on 2026-11-25 (before the first upload): page loads, no console errors, clock advances, map canvas draws. Pre-split code lives only in the retired local `_backup/` folder, which is not on GitHub.
+- **Night, radio and label fixes (2026-11-25):** the map now darkens at night with lit pools at the camp, generator and working pit/furnace; the Radio feed shows only whole messages; map labels spread out instead of stacking over the camp, and camp-stake/fuel-belt labels give way when crowded. Display code only. See the latest Pickup.
 - Earlier the same day: UI polish pass (camera framing, `dayClock(tick)`, power HUD copy, header badge). Details in the 2026-11-25 Pickups in `docs/aftervolt/README.md`.
 
 ## Where the code lives — GitHub is the main copy
@@ -114,10 +115,7 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 ## Known issues / open decisions
 
 - **Post-workshop idle:** after the drive is stored, most of the crew sits on "Routine upkeep" for long stretches. This is the core gap M4 and the growth pitch are meant to close.
-- **Night has no lighting:** the map says "Night shift" but draws the same as daylight. Visual polish candidate.
 - **Page default generator is version 5**, while New Colony offers version 6 (biomes). Switching the default changes every first-launch timing; needs a user decision.
-- Radio pane is a fixed-height scroll box; the last visible line can be cut mid-line.
-- Several map labels crowd around the camp (Camp, Camp stake, Generator).
 
 ## Next
 

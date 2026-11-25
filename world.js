@@ -40,6 +40,7 @@ function showInspector(view, focus = true) {
 for (const view of Object.keys(dockViews)) byId(`dock-${view}`).onclick = () => {
   showInspector(view);
   if (view === "site" && colony.frontier) refreshFrontierBuffers();
+  if (view === "radio") fitRadioFeed();
 };
 
 function refreshInspectorHeading() {
@@ -270,32 +271,129 @@ function render() {
   if (path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawFrontierObjects(worker);
   ctx.restore();
+  drawNight();
   drawFrontierLabels();
 }
 
+// Night used to change only the "Night shift" caption. The map now dims through dusk, stays
+// dark from 20:00 to 04:00 and brightens through dawn, on the same clock as dayClock(). Lit
+// places (the camp, a burning generator, a working pit or furnace) cut warm pools out of the
+// dark. Labels are drawn after this so they stay readable.
+const nightLayer = document.createElement("canvas");
+nightLayer.width = canvas.width;
+nightLayer.height = canvas.height;
+const nightCtx = nightLayer.getContext("2d");
+
+function nightDepth(tick = colony.tick) {
+  const seconds = tick / 60;
+  const length = colony.dayTicks();
+  const hour = (6 + (seconds % length) / length * 24) % 24;
+  const smooth = t => t * t * (3 - 2 * t);
+  if (hour >= 7 && hour < 17) return 0;
+  if (hour >= 17 && hour < 20) return smooth((hour - 17) / 3);
+  if (hour >= 4 && hour < 7) return smooth(1 - (hour - 4) / 3);
+  return 1;
+}
+
+function nightLights() {
+  const lights = [{ at: iso(colony.map.camp[0] + 0.5, colony.map.camp[1] + 0.5, 8), radius: 95, warmth: 0.55 }];
+  const generator = colony.power?.generator;
+  if (generator?.status === "commissioned" && colony.power.reading?.connection === "burning") {
+    const box = structureFrame(generator, 2, 2).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 12), radius: 120, warmth: 0.6 });
+  }
+  for (const site of Object.values(colony.industry)) {
+    if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;
+    const box = structureFrame(site, 2, 2).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 10), radius: 80, warmth: 0.45 });
+  }
+  return lights;
+}
+
+function drawNight() {
+  const depth = nightDepth();
+  if (!depth) return;
+  nightCtx.globalCompositeOperation = "source-over";
+  nightCtx.clearRect(0, 0, canvas.width, canvas.height);
+  nightCtx.fillStyle = `rgba(8, 14, 34, ${0.58 * depth})`;
+  nightCtx.fillRect(0, 0, canvas.width, canvas.height);
+  const lights = nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
+  nightCtx.globalCompositeOperation = "destination-out";
+  for (const { at: [x, y], radius } of lights) {
+    const glow = nightCtx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, "rgba(0, 0, 0, 0.9)");
+    glow.addColorStop(0.5, "rgba(0, 0, 0, 0.55)");
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    nightCtx.fillStyle = glow;
+    nightCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  ctx.drawImage(nightLayer, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const { at: [x, y], radius, warmth } of lights) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 0.7);
+    glow.addColorStop(0, `rgba(255, 170, 80, ${0.22 * warmth * depth})`);
+    glow.addColorStop(1, "rgba(255, 170, 80, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  ctx.restore();
+}
+
+// Labels used to stack straight upward whenever they overlapped, so the camp grew a tower of
+// badges that no longer pointed at anything. Now each badge tries its own spot first, then a
+// nudge sideways, below, or one step up, and draws a short leader line back to its anchor when
+// it moved. A minor badge (camp stakes, the fuel belt) is dropped rather than pushed away, so
+// the important names keep their place. Callers draw the most important badges first.
 function createMapBadges() {
   const occupied = [];
   const scale = mapLabelScale();
   const height = 22 * scale;
   ctx.font = `600 ${15 * scale}px Segoe UI`;
-  return (value, anchor, ink, accent) => {
+  const gap = 4 * scale;
+  const clashes = (left, top, width) => occupied.some(box => left < box.left + box.width + gap
+    && left + width + gap > box.left && top < box.top + height + gap && top + height + gap > box.top);
+  return (value, anchor, ink, accent, minor = false) => {
     const [ax, ay] = screenPoint(anchor);
     if (ax < 0 || ax > canvas.width || ay < 12 || ay > canvas.height - 6) return;
     const width = ctx.measureText(value).width + 18 * scale;
     if (width > canvas.width - 8) return;
-    const left = Math.max(4, Math.min(canvas.width - width - 4, ax - width / 2));
-    let top = ay - 15 * scale;
-    while (occupied.some(box => left < box.left + box.width + 4 && left + width + 4 > box.left
-      && top < box.top + height + 2 && top + height + 2 > box.top)) top -= height + 3;
-    if (top < 3) return;
-    occupied.push({ left, top, width });
+    const clampLeft = x => Math.max(4, Math.min(canvas.width - width - 4, x));
+    const left = clampLeft(ax - width / 2);
+    const top = ay - 15 * scale;
+    const step = height + gap;
+    const side = width / 2 + 10 * scale;
+    const spots = [[left, top], [clampLeft(ax + 10 * scale), top], [clampLeft(ax - width - 10 * scale), top],
+      [left, top - step], [clampLeft(ax + 10 * scale), top - step], [clampLeft(ax - width - 10 * scale), top - step]];
+    if (!minor) spots.push([left, ay + 8 * scale], [clampLeft(ax - side), top - 2 * step], [clampLeft(ax + side - width), top - 2 * step]);
+    let spot = spots.find(([x, y]) => y >= 3 && y + height <= canvas.height - 2 && !clashes(x, y, width));
+    if (!spot && minor) return;
+    if (!spot) {
+      let y = top;
+      while (clashes(left, y, width)) y -= step;
+      if (y < 3) return;
+      spot = [left, y];
+    }
+    const [x, y] = spot;
+    occupied.push({ left: x, top: y, width });
+    if (Math.abs(x - left) > 1 || Math.abs(y - top) > 1) {
+      const edgeY = y > ay ? y : y + height;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(Math.max(x + 6 * scale, Math.min(x + width - 6 * scale, ax)), edgeY);
+      ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.fillRect(ax - 2 * scale, ay - 2 * scale, 4 * scale, 4 * scale);
+    }
     ctx.fillStyle = "#111a23f4";
-    ctx.fillRect(left, top, width, height);
+    ctx.fillRect(x, y, width, height);
     ctx.fillStyle = accent;
-    ctx.fillRect(left, top, 2 * scale, height);
+    ctx.fillRect(x, y, 2 * scale, height);
     ctx.textAlign = "center";
     ctx.fillStyle = ink;
-    ctx.fillText(value, left + width / 2, top + 16 * scale);
+    ctx.fillText(value, x + width / 2, y + 16 * scale);
   };
 }
 
@@ -373,8 +471,29 @@ function refreshRadio() {
       li.append(author, message + (count > 1 ? ` (×${count})` : "") + day);
       return li;
     }));
+    fitRadioFeed();
   }
 }
+
+// The feed used to be a fixed 169 px box, so whichever message straddled the bottom edge was
+// shown cut in half. Size the box to the room the dock has, then trim it back to the bottom of
+// the last message that fits whole. Older messages are still a scroll away.
+function fitRadioFeed() {
+  const feed = byId("feed");
+  const panel = byId("dock-radio-panel");
+  if (panel.hidden || !feed.children.length) return;
+  feed.style.maxHeight = "none";
+  const limit = parseFloat(globalThis.getComputedStyle?.(panel).maxHeight);
+  const room = (Number.isFinite(limit) ? limit : Math.max(220, (globalThis.innerHeight ?? 800) * 0.55)) - 28;
+  let fit = 0;
+  for (const li of feed.children) {
+    const bottom = li.offsetTop + li.offsetHeight;
+    if (bottom > room) break;
+    fit = bottom;
+  }
+  feed.style.maxHeight = `${Math.max(fit, feed.children[0].offsetHeight)}px`;
+}
+globalThis.addEventListener?.("resize", fitRadioFeed);
 
 function pileLabel(id = PRIMARY_PILE) {
   return `Stockpile ${id.split("-").at(-1)}`;

@@ -220,3 +220,8 @@ header{min-height:58px;padding:9px clamp(10px,2vw,26px);background:#171e23;posit
 
 /* Polish 2026-11-25: the tagline is the first thing to go when the header is crowded. */
 @media (max-width:1500px){.brand small{display:none}}
+
+/* Radio feed 2026-11-25: the global ul rule made the feed a fixed 169px box that cut its last
+   line in half. fitRadioFeed() in world.js now sets the height to whole messages; offsetTop is
+   measured from the feed, so it is the positioned parent. */
+#feed{position:relative;height:auto;margin:0;overflow:auto;overscroll-behavior:contain}
