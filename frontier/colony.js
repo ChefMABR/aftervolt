@@ -30,6 +30,10 @@ class FrontierColony {
   cropMeals = 0;
   harvested = frontierCounts();
   cache = new Map();
+  // Derived answers kept between calls (never saved): see livePoles(), legInsideSupply() and blockedTiles().
+  livePoleCache = null;
+  legSupplyCache = null;
+  blockedCache = null;
   navigationRevision = 0;
   constructor(configuration, map) {
     if (configuration?.scenario !== "frontier" || !Number.isInteger(configuration.seed)
@@ -114,14 +118,30 @@ class FrontierColony {
       ({ tile: site.tile, width, depth, orientation: frontierOrientation(site) }));
   }
 
-  walkable(tile, extra) {
+  // Every tile under a placed structure, as frontierKey strings. A route search asks walkable()
+  // for thousands of tiles, and each ask used to rebuild every footprint, so the set is kept
+  // until a structure is placed, moved or turned (the key holds each site and its tile).
+  blockedTiles() {
+    const boxes = this.structureFootprints();
+    const key = [boxes.length];
+    for (const box of boxes) key.push(box.tile, box.width, box.depth, box.orientation);
+    const cached = this.blockedCache;
+    if (cached && cached.key.length === key.length && cached.key.every((value, index) => value === key[index])) return cached.blocked;
+    const blocked = new Set();
+    for (const box of boxes) {
+      for (const point of frontierFootprint(box.tile, box.width, box.depth, box.orientation)) blocked.add(frontierKey(point));
+    }
+    this.blockedCache = { key, blocked };
+    return blocked;
+  }
+
+  walkable(tile, extra, blocked = this.blockedTiles()) {
     const [x, y] = tile;
-    const boxes = [...this.structureFootprints(), ...(extra ? [{ tile: extra[0], width: extra[1], depth: extra[2], orientation: extra[3] ?? 0 }] : [])];
     return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.map.width && y < this.map.height
       && this.surface(x, y) !== "water"
       && !this.closedTiles.has(frontierKey(tile))
-      && !boxes.some(box => frontierFootprint(box.tile, box.width, box.depth, box.orientation)
-        .some(point => frontierSameTile(point, tile)));
+      && !blocked.has(frontierKey(tile))
+      && !(extra && frontierFootprint(extra[0], extra[1], extra[2], extra[3] ?? 0).some(point => frontierSameTile(point, tile)));
   }
 
   setTileClosed(x, y, closed) {
@@ -140,7 +160,8 @@ class FrontierColony {
   route(from, to, footprint, cached = true) {
     const key = frontierKey(from) + "|" + frontierKey(to);
     if (cached && this.cache.has(key)) return this.cache.get(key);
-    if (!this.walkable(from, footprint) || !this.walkable(to, footprint)) return null;
+    const blocked = this.blockedTiles();
+    if (!this.walkable(from, footprint, blocked) || !this.walkable(to, footprint, blocked)) return null;
     const queue = [from];
     const parents = new Map([[frontierKey(from), null]]);
     let result = null;
@@ -154,7 +175,7 @@ class FrontierColony {
       for (const [dx, dy] of frontierSteps) {
         const next = [point[0] + dx, point[1] + dy];
         const id = frontierKey(next);
-        if (!parents.has(id) && this.walkable(next, footprint)) {
+        if (!parents.has(id) && this.walkable(next, footprint, blocked)) {
           parents.set(id, point);
           queue.push(next);
         }

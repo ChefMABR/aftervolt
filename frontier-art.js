@@ -483,17 +483,32 @@ function drawFrontierGenerator(generator) {
   drawFrontierWires();
 }
 
+// Is a tile's centre on the canvas (with a margin for its height)? Belt tiles off screen are skipped.
+function tileOnScreen(x, y, margin = 48) {
+  const [sx, sy] = screenPoint(iso(x + 0.5, y + 0.5));
+  return sx > -margin && sy > -margin && sx < canvas.width + margin && sy < canvas.height + margin;
+}
+
 function drawFrontierFuelLeg(leg) {
   const powered = leg.status === "commissioned" && colony.legInsideSupply() && (colony.power.reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
   const blocked = leg.inserter.state === "blocked";
   const held = leg.status === "commissioned" && (leg.inserter.cargo || leg.belt.some(Boolean));
   const roller = !powered && held ? "#3a3532" : blocked ? "#8a3a32" : powered && held ? "#c4a15a" : "#5c6560";
-  for (const [x, y] of leg.tiles) floor(x + 0.08, y + 0.38, 0.84, 0.24, 2, roller, powered ? "#f0d7a4" : "#9aa39c");
+  // Batched: one path for the rollers and one per cargo face, so a long, loaded belt costs a
+  // handful of fills instead of four per tile.
+  const shown = leg.tiles.map(([x, y]) => tileOnScreen(x, y));
+  polygonBatch(leg.tiles.filter((tile, index) => shown[index]).map(([x, y]) => floorPoints(x + 0.08, y + 0.38, 0.84, 0.24, 2)),
+    roller, powered ? "#f0d7a4" : "#9aa39c");
+  const faces = [[], [], []];
   leg.belt.forEach((slot, index) => {
-    if (!slot) return;
+    if (!slot || !shown[index]) return;
     const [x, y] = leg.tiles[index];
-    block(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6, frontierItemColor.Charcoal);
+    blockFaces(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6).forEach((face, side) => faces[side].push(face));
   });
+  const [top, near, side] = frontierItemColor.Charcoal;
+  polygonBatch(faces[0], near);
+  polygonBatch(faces[1], side);
+  polygonBatch(faces[2], top, "#ffffff16");
   const [x, y] = leg.tile;
   const arm = ["picking", "carrying", "dropping", "blocked"].includes(leg.inserter.state);
   floor(x + 0.2, y + 0.2, 0.6, 0.6, 1, powered ? "#6e6248" : "#4a463f", powered ? "#e7c98a" : "#b0a898");
