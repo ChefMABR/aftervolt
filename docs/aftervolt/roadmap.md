@@ -21,7 +21,7 @@ Brandon asked for better map generation: features spawned in visible patterns. P
 
 1. **`ticket/map-terrain-v7` (done 2026-11-25):** generator version 7 in `frontier/terrain.js` for New Colony. Evidence: `node tests/frontier-terrain.js` (frozen v5/v6 fingerprints, no grid residue, varied patch shapes, starter floors in reach, save round-trip).
 2. **`ticket/ground-art` (done 2026-11-25):** display only. Fix the 4×4 repeating grass marks in `drawFrontierGround`, add per-tile tone variation, soften biome edges, scatter props (trees, rocks, reeds, rubble) by hash. No rule or save change.
-3. **Later, needs its own ticket: switch the page default from v5 seed 197 to v7.** Changes every first-launch timing; suites that rely on v5 seed 197 must pin v5 explicitly and the baselines must be re-measured.
+3. **`ticket/default-v7` (done 2026-11-25): switch the page default from v5 seed 197 to v7.** Changes every first-launch timing; suites that rely on v5 seed 197 must pin v5 explicitly and the baselines must be re-measured.
 
 ## Earlier ticket — M4 brownout throttle and recovery (done 2026-11-25)
 

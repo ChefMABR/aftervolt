@@ -1,6 +1,6 @@
 ﻿"use strict";
 
-const FRONTIER_GENERATOR_VERSION = 5;
+const FRONTIER_GENERATOR_VERSION = 7;
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,

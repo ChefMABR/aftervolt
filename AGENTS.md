@@ -61,7 +61,15 @@ Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotatio
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (ground art)
+## Current state — 2026-11-25 (default map v7)
+
+- **The page now opens on generator version 7, seed 197** (`FRONTIER_GENERATOR_VERSION` in `world.js`, and `frontierLaunch()` in `simulation.js`, which `new Colony()` uses with no arguments). Brandon asked to keep building after the v7 and ground-art tickets; this was the roadmap's next map ticket.
+- **Who moved:** only `tests/m01.js` used the default (page harness and `new Colony()`); it passes unchanged apart from expecting version 7. Every other suite already passes its own configuration (mostly v5 seed 197 or v6 seed 4242), so their measured baselines in the entries below still hold and still name v5 or v6.
+- **Measured, v7 seed 197 (100,000 ticks):** the drive is stored at tick 21,201 (v5: 13,710); the crew never waits on "needs new land" (v5: about 10% of post-drive time before the Space step); it clears 16 tiles and fits 20 tool kits; no district is proposed; saves round-trip every 20,000 ticks.
+- **Seen, not changed:** before the drive one worker on a long delivery reaches 0 energy (they carry rations but only eat mid-job after the drive). At 0 energy work runs at 32% effort; nobody dies. Now visible on the default map.
+- Old saves keep their own `generatorVersion`, so a v5 save still loads as v5.
+
+Earlier, ground art:
 
 - **Display only: the map ground no longer repeats on a grid.** `drawFrontierGround()` (`frontier-art.js`) drew its little grass marks with `!(mix & 3)`, where `mix` was a multiply-only hash whose low bits depend only on x mod 4 and y mod 4, so the marks sat on an exact 4×4 grid. It now uses `groundHash()` (full avalanche on x, y and seed) and works out each tile's look once per map in `groundTiles()` (cached on `colony.map`).
 - **What the player sees:** each tile's colour drifts lighter or darker with a smooth value noise (`groundDrift`, 6-tile scale) plus a small per-tile jitter (`groundShade`); a thin band of each neighbouring biome's colour softens biome edges, and water gets a pale shore line; low props are scattered by hash (`GROUND_PROPS`: shrubs on timber, reeds on silt, pebbles on brine, rubble and rods on foundry, tufts on v5 scrub), never on a deposit tile or within a tile of a building site, and drawn after every floor so none is cut off. Props are a few pixels tall, so workers are never hidden behind one.
@@ -72,7 +80,7 @@ Earlier, map generator v7:
 
 - **New Colony now builds maps with generator version 7** (`frontier/terrain.js`), chosen by Brandon 2026-11-25 because v5 and v6 spawned things in visible patterns. Causes found: v5 and v6 put every field patch centre on one 8-tile grid; every patch grew by the same fixed-order flood, so all were the same T or line of 3–4 sites; v6 biomes were one octave of value noise on a 16-tile lattice (blocky blobs, staircase edges); the camp was always near the centre; the v5 lake is one oval.
 - **What v7 does.** Elevation, moisture and a ruin-density field are each 5 octaves of gradient noise, every octave turned ~37° so no lattice lines up with the tile grid, then domain-warped (sampled at a point pushed by two more noise fields) for coastlines and lobes. Each field is rank-equalized over the map, so biome shares hold steady from seed to seed (water about 8%). Biomes: low ground is water, dense ruins on higher ground are foundry, dry ground brine, wet low ground silt, the rest timber; damp shores become silt; a small per-tile jitter and one majority pass give ragged but speck-free edges. If no water is in reach of camp, a pond fills from the lowest ground, lowest tile first. The camp is a random land tile within a quarter of the map of the centre. Starter pockets grow as irregular blobs (`terrainGrow`, random edge growth) and still guarantee `FRONTIER_STARTER_FLOORS` within 18 tiles. Field patches take Poisson-disk centres (Bridson, spacing about sqrt(area / 60)), each becoming the resource of the biome it lands in (silt alternates clay and berries), preferring centres well inside their biome; patch sizes vary by -1..+1 site around the size setting, and richness varies per patch (ore by ruin density).
-- **Unchanged:** v1–v6 are byte-identical (`tests/frontier-terrain.js` checks fingerprints of v5 seed 197 and v6 seeds 197 and 4242), so old saves load as before. The page still opens on v5 seed 197; switching that default is a later ticket on the roadmap. Patch settings, `patchStats`, `biomeAt`, clearing land and districts work the same on v7.
+- **Unchanged:** v1–v6 are byte-identical (`tests/frontier-terrain.js` checks fingerprints of v5 seed 197 and v6 seeds 197 and 4242), so old saves load as before. (The page default moved to v7 in a later ticket.) Patch settings, `patchStats`, `biomeAt`, clearing land and districts work the same on v7.
 - **Measured.** 72 maps (24 seeds × 3 sizes) build in under 0.1 s each; patch centres cover all 64 positions mod 8 (the old grid gave a handful) with 75 distinct patch shapes. Eleven standard seeds played to 40,000–60,000 ticks: the drive is stored at ticks 16,600–21,200 (v6: about 16,800–19,500 on the same seeds) and every save round-trips.
 - Save: configuration `generatorVersion` 7 keeps `size` and `patchSettings` like 5 and 6 (`colony.js`). Schema version unchanged.
 - Tests: new `tests/frontier-terrain.js` (~7 s). Updated: `m01` (New Colony copies "version 7").
@@ -214,7 +222,7 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 - **Post-workshop idle:** after the drive is stored, most of the crew sits on "Routine upkeep" for long stretches. This is the core gap M4 and the growth pitch are meant to close.
 - **Idle once spare floors are met:** tools wear only on tool jobs, so if every worker has Tools and the spare-kit floor is already in stock, nothing is owed, the crew idles, and nothing wears. Seen on seed 197 / Ore 200 while tuning the brownout refill (an earlier trigger reached it by tick ~45,000); the shipped tuning avoids it there, but the loop has no rule that leaves this state.
-- **Page default generator is version 5**, while New Colony uses version 7 (since 2026-11-25). Brandon chose to keep the default for now; switching it is on the roadmap as its own ticket, because it changes every first-launch timing.
+- **Page default generator is version 7 (since 2026-11-25),** seed 197, the same as New Colony. Suites that measure v5 seed 197 already pass an explicit configuration, so they are unchanged; only `new Colony()` with no arguments and the page start moved to v7.
 
 ## Next
 
