@@ -68,12 +68,15 @@ frontierMixin(FrontierColony, class {
     let yieldTarget = null;
     let yieldWait = false;
     if (shortWood) {
-      const nextWood = this.nodes.filter(n => n.item === "Wood" && n.remaining >= 3
+      // Count only stock nobody has claimed: another gatherer (a pit's wood run, say) may already be
+      // cutting this stand, and claiming past what is left made the save invalid (v6 seed 42).
+      const nextWood = this.nodes.filter(n => n.item === "Wood" && n.remaining - this.nodeClaims(n) >= 3
         && n.id !== shortWood.id)
         .sort((a, b) => manhattan(a.tile) - manhattan(b.tile)
           || this.kingDistance(a.tile, shortWood.tile) - this.kingDistance(b.tile, shortWood.tile))[0];
       if (nextWood && manhattan(nextWood.tile) <= 18) yieldTarget = nextWood;
-      else if (this.nodes.some(n => n.item === "Wood" && n.remaining >= 3 && n.id !== shortWood.id && manhattan(n.tile) > 18)) yieldWait = true;
+      else if (this.nodes.some(n => n.item === "Wood" && n.remaining - this.nodeClaims(n) >= 3 && n.id !== shortWood.id
+        && manhattan(n.tile) > 18)) yieldWait = true;
     }
     // Pressure: kits owed for worn tools or under the growth floor, and whether the wood and ore
     // in reach can make them.
