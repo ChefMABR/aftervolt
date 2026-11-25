@@ -211,17 +211,20 @@ frontierMixin(FrontierColony, class {
 //   staging   the crew is carrying the waystation kit to the edge
 //   awaiting  the kit is staged and food is ready; waiting for Approve or Decline
 //   declined  the operator said no; the proposal rests SPACE_DISTRICT_REST sim days
-//   approved  the operator said yes
+//   approved  the operator said yes; the crew builds the waystation (ticket 4)
+//   open      the waystation is built and the district's deposits can be gathered
 const WAYSTATION_COST = Object.freeze({ Wood: 4, Stone: 6 });
 const SPACE_DISTRICT_REST = 3;
 const SPACE_EDGES = Object.freeze(["north", "east", "south", "west"]);
 const SPACE_DISTRICT_STATES = Object.freeze({
   staging: "staging the kit", awaiting: "awaiting your approval", declined: "declined", approved: "approved",
+  open: "open",
 });
 const DISTRICT_WAITING = "The waystation kit is staged. Waiting for your approval to open a new district.";
 const DISTRICT_RESTING = "You declined the district. The crew waits before asking again.";
 const DISTRICT_APPROVED = "District approved. The crew opens it from the waystation.";
-const DISTRICT_WAITS = Object.freeze([DISTRICT_WAITING, DISTRICT_RESTING, DISTRICT_APPROVED]);
+const DISTRICT_OPEN_DRY = "The new district is worked out too. The crew needs more land.";
+const DISTRICT_WAITS = Object.freeze([DISTRICT_WAITING, DISTRICT_RESTING, DISTRICT_APPROVED, DISTRICT_OPEN_DRY]);
 
 frontierMixin(FrontierColony, class {
   // Candidate waystation tiles: land one tile in from each map edge, the six nearest camp on each
@@ -350,5 +353,58 @@ frontierMixin(FrontierColony, class {
       reason: district.reason, tile: [...site.tile], kit, ready: !missing.length, missing,
       canDecide: district.status === "awaiting",
       restDays: district.status === "declined" ? Math.max(0, Math.ceil((district.restUntil - this.tick) / (this.dayTicks() * 60))) : 0 };
+  }
+});
+
+// Opening the district (space ticket 4). After Approve, the crew builds the waystation from its
+// staged kit. Past it lies a neighbouring district: a fixed set of deposits made from the seed
+// and the edge, gathered at the waystation's entrance. A gather there takes SPACE_DISTRICT_TRIP
+// more work ticks, the walk there and back out of sight, and then hauls home like any other.
+const SPACE_DISTRICT_TRIP = 1200;
+const SPACE_DISTRICT_ITEMS = Object.freeze([["Ore", 28], ["Wood", 28], ["Stone", 16]]);
+
+frontierMixin(FrontierColony, class {
+  // The district's deposits: fixed by the seed and the edge, so a save can check them.
+  districtDeposits(edge = this.district?.edge) {
+    const random = frontierRandom((this.configuration.seed ^ Math.imul(SPACE_EDGES.indexOf(edge) + 1, 0x2545f491)) >>> 0);
+    return SPACE_DISTRICT_ITEMS.map(([item, base]) => ({ id: `district-${edge}-${item.toLowerCase()}`, item, capacity: base + random(9) }));
+  }
+
+  // A worker gathering in the district is away past the edge, and is not drawn on the map.
+  workerAway(worker) {
+    const job = worker.job;
+    return job?.stage === "gather" && job.work > 0 && !worker.nextTile && String(job.node).startsWith("district-");
+  }
+
+  gatherWork(node) {
+    return this.workTicks(105) + (node?.district ? SPACE_DISTRICT_TRIP : 0);
+  }
+
+  // Building the waystation once the operator approves. It takes priority over other work, since
+  // the operator asked for it.
+  chooseWaystationWork(worker) {
+    const district = this.district;
+    if (district?.status !== "approved") return false;
+    const site = district.site;
+    if (!["supplying", "building"].includes(site.status) || this.route(worker.tile, site.entrance) === null) return false;
+    if (this.workers.some(member => member.job?.purpose === "waystation-build")) return false;
+    site.status = "building";
+    worker.job = { stage: "build", purpose: "waystation-build", work: 0 };
+    return true;
+  }
+
+  openDistrict(worker) {
+    const district = this.district;
+    district.site.status = "commissioned";
+    district.site.commissionedTick = this.tick;
+    district.status = "open";
+    for (const { id, item, capacity } of this.districtDeposits()) {
+      this.nodes.push({ id, item, tile: [...district.site.entrance], capacity, remaining: capacity, recovery: 0,
+        recoveryTick: null, gathered: 0, district: district.edge });
+    }
+    this.note("district-opened", worker, { edge: district.edge });
+    const found = this.districtDeposits().map(({ item, capacity }) => `${capacity} ${item.toLowerCase()}`).join(", ");
+    this.say(worker.name, `The ${district.edge} waystation is up. Past the edge we found ${found}. Trips take a while.`);
+    this.continuity.dirty = "district opened";
   }
 });

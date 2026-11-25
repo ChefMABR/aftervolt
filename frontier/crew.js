@@ -23,6 +23,7 @@ frontierMixin(FrontierColony, class {
     } else if (project.status === "commissioned") {
       const food = this.foodReserve();
       if (!worker.cargo.Tools && (this.chooseToolKit(worker) || this.patchTools(worker))) return;
+      if (food.ready && this.chooseWaystationWork(worker)) return;
       if (this.continuity.decision?.chosen === "food" && frontierFood(worker) < 2
         && (this.chooseFoodPickup(worker) || this.chooseGather(worker, "Berries", 2, "forage"))) return;
       this.proposeFarm(worker, food);
@@ -265,9 +266,9 @@ frontierMixin(FrontierColony, class {
       return;
     }
     if (job.stage === "gather") {
-      job.work += effort;
-      if (job.work < this.workTicks(105)) return;
       const node = this.nodes.find(source => source.id === job.node);
+      job.work += effort;
+      if (job.work < this.gatherWork(node)) return;
       node.remaining -= job.count;
       node.gathered += job.count;
       if (!node.remaining && node.recovery) node.recoveryTick = this.tick + node.recovery;
@@ -354,6 +355,15 @@ frontierMixin(FrontierColony, class {
       return;
     }
     if (job.stage === "build") {
+      if (job.purpose === "waystation-build") {
+        const site = this.district.site;
+        const buildTicks = this.workTicks(180);
+        site.work = Math.min(buildTicks, site.work + effort);
+        if (site.work < buildTicks) return;
+        this.openDistrict(worker);
+        worker.job = null;
+        return;
+      }
       if (job.purpose === "logistics-build") {
         const leg = this.logistics.leg;
         const buildTicks = this.workTicks(180);

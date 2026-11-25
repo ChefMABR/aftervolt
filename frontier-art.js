@@ -248,6 +248,8 @@ function drawFrontierObjects(selectedWorker) {
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvas.width, canvas.height]);
   for (const node of colony.nodes) {
+    // A district's deposits lie past the map edge; the waystation stands for them.
+    if (node.district) continue;
     const [nx, ny] = node.tile;
     const [sx, sy] = iso(nx, ny);
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
@@ -315,7 +317,8 @@ function drawFrontierObjects(selectedWorker) {
     } });
   }
   objects.sort(frontierStructureOrder);
-  for (const entry of groundDrawOrder(objects, colony.workers)) {
+  // A worker on a district trip is past the edge, out of sight.
+  for (const entry of groundDrawOrder(objects, colony.workers.filter(worker => !colony.workerAway(worker)))) {
     if (entry.worker) drawWorker(entry.worker, entry.worker === selectedWorker);
     else entry.structure.paint();
   }
