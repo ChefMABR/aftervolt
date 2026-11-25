@@ -24,7 +24,8 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier.js` | Node entry only: lists `FRONTIER_MODULES` and loads them in one shared scope for `require("./frontier")`. No rules here. |
 | `frontier/*.js` | Simulation rules, loaded in this order (same order as the `<script>` tags in `index.html`; `tests/m01.js` checks): |
 | `frontier/constants.js` | Items, costs, recipes, power table, tile geometry helpers |
-| `frontier/map.js` | Seeded map generators (fixed v1, v2–v4, v5 patches, v6 biomes) |
+| `frontier/map.js` | Seeded map generators (fixed v1, v2–v4, v5 patches, v6 biomes). Frozen: a save rebuilds its map from the seed, so these must not change. |
+| `frontier/terrain.js` | Map generator v7 (New Colony): warped gradient noise (`terrainFbm`, `terrainWarped`), rank-equalized biome shares (`terrainBiomes`), Poisson-disk patch centres (`terrainPoissonDisk`) and irregular patch shapes (`terrainGrow`). No trig or `Math.random` on this path, so every engine builds the same map. |
 | `frontier/preview.js` | `paintFrontierPreview` for the New Colony preview (draws only on a canvas context it is handed) |
 | `frontier/colony.js` | `FrontierColony` class fields, constructor, pace, terrain, routing, footprints, radio; `frontierMixin` helper |
 | `frontier/gathering.js` | Node claims, gather choice |
@@ -54,9 +55,9 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 33 suites two at a time (~10 min) and prints `N/33 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 34 suites two at a time (~10 min) and prints `N/34 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
-Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
+Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
@@ -66,6 +67,16 @@ Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`,
 - **What the player sees:** each tile's colour drifts lighter or darker with a smooth value noise (`groundDrift`, 6-tile scale) plus a small per-tile jitter (`groundShade`); a thin band of each neighbouring biome's colour softens biome edges, and water gets a pale shore line; low props are scattered by hash (`GROUND_PROPS`: shrubs on timber, reeds on silt, pebbles on brine, rubble and rods on foundry, tufts on v5 scrub), never on a deposit tile or within a tile of a building site, and drawn after every floor so none is cut off. Props are a few pixels tall, so workers are never hidden behind one.
 - No rule, tick or save change; the ground still goes to the cached terrain layer, redrawn only when the camera moves.
 - Tests: `frontier-render` checks every 4×4 residue class gets 15–60% decorated tiles, props stay off deposits, tone varies, and the ground is worked out once per map.
+
+Earlier, map generator v7:
+
+- **New Colony now builds maps with generator version 7** (`frontier/terrain.js`), chosen by Brandon 2026-11-25 because v5 and v6 spawned things in visible patterns. Causes found: v5 and v6 put every field patch centre on one 8-tile grid; every patch grew by the same fixed-order flood, so all were the same T or line of 3–4 sites; v6 biomes were one octave of value noise on a 16-tile lattice (blocky blobs, staircase edges); the camp was always near the centre; the v5 lake is one oval.
+- **What v7 does.** Elevation, moisture and a ruin-density field are each 5 octaves of gradient noise, every octave turned ~37° so no lattice lines up with the tile grid, then domain-warped (sampled at a point pushed by two more noise fields) for coastlines and lobes. Each field is rank-equalized over the map, so biome shares hold steady from seed to seed (water about 8%). Biomes: low ground is water, dense ruins on higher ground are foundry, dry ground brine, wet low ground silt, the rest timber; damp shores become silt; a small per-tile jitter and one majority pass give ragged but speck-free edges. If no water is in reach of camp, a pond fills from the lowest ground, lowest tile first. The camp is a random land tile within a quarter of the map of the centre. Starter pockets grow as irregular blobs (`terrainGrow`, random edge growth) and still guarantee `FRONTIER_STARTER_FLOORS` within 18 tiles. Field patches take Poisson-disk centres (Bridson, spacing about sqrt(area / 60)), each becoming the resource of the biome it lands in (silt alternates clay and berries), preferring centres well inside their biome; patch sizes vary by -1..+1 site around the size setting, and richness varies per patch (ore by ruin density).
+- **Unchanged:** v1–v6 are byte-identical (`tests/frontier-terrain.js` checks fingerprints of v5 seed 197 and v6 seeds 197 and 4242), so old saves load as before. The page still opens on v5 seed 197; switching that default is a later ticket on the roadmap. Patch settings, `patchStats`, `biomeAt`, clearing land and districts work the same on v7.
+- **Measured.** 72 maps (24 seeds × 3 sizes) build in under 0.1 s each; patch centres cover all 64 positions mod 8 (the old grid gave a handful) with 75 distinct patch shapes. Eleven standard seeds played to 40,000–60,000 ticks: the drive is stored at ticks 16,600–21,200 (v6: about 16,800–19,500 on the same seeds) and every save round-trips.
+- Save: configuration `generatorVersion` 7 keeps `size` and `patchSettings` like 5 and 6 (`colony.js`). Schema version unchanged.
+- Tests: new `tests/frontier-terrain.js` (~7 s). Updated: `m01` (New Colony copies "version 7").
+- **Seen while testing, not changed (also on v6):** before the drive a worker on a long delivery does not eat the rations they carry and can reach 0 energy (v7 seeds 197 and 9001, v6 seed 42); v6 seed 42 gives an invalid save ("resource node") at tick 60,000.
 
 Earlier, district open:
 
@@ -203,7 +214,7 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 - **Post-workshop idle:** after the drive is stored, most of the crew sits on "Routine upkeep" for long stretches. This is the core gap M4 and the growth pitch are meant to close.
 - **Idle once spare floors are met:** tools wear only on tool jobs, so if every worker has Tools and the spare-kit floor is already in stock, nothing is owed, the crew idles, and nothing wears. Seen on seed 197 / Ore 200 while tuning the brownout refill (an earlier trigger reached it by tick ~45,000); the shipped tuning avoids it there, but the loop has no rule that leaves this state.
-- **Page default generator is version 5**, while New Colony offers version 6 (biomes). Switching the default changes every first-launch timing; needs a user decision.
+- **Page default generator is version 5**, while New Colony uses version 7 (since 2026-11-25). Brandon chose to keep the default for now; switching it is on the roadmap as its own ticket, because it changes every first-launch timing.
 
 ## Next
 

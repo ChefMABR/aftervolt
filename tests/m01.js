@@ -218,7 +218,7 @@ async function checkSaveControls() {
   assert.equal(tick(), 0);
   assert.match(elements.get("active-setup").value, /seed 42/);
   await elements.get("copy-setup").onclick();
-  assert.match(sandbox.copiedSetup, /Frontier.*seed 42.*version 6.*Wood 100% frequency/);
+  assert.match(sandbox.copiedSetup, /Frontier.*seed 42.*version 7.*Wood 100% frequency/);
   const initial = evaluate("colony.exportSave()");
   nextFrame(31000);
   nextFrame(31100);

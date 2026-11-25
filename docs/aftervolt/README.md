@@ -6,9 +6,15 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-25 (ground art)
 
-Start with `AGENTS.md`. Display-only map ground pass in `frontier-art.js`: the grass marks no longer repeat on a 4×4 grid (`groundHash` replaces a multiply-only hash), tiles drift in tone (`groundDrift`, `groundShade`), biome edges get a soft band of the neighbour's colour, water a shore line, and low props are scattered by biome (`GROUND_PROPS`). Per-tile results are cached once per map (`groundTiles`). No rule or save change. All suites pass.
+Start with `AGENTS.md`. Display-only map ground pass in `frontier-art.js`: the grass marks no longer repeat on a 4×4 grid (`groundHash` replaces a multiply-only hash), tiles drift in tone (`groundDrift`, `groundShade`), biome edges get a soft band of the neighbour's colour, water a shore line, and low props are scattered by biome (`GROUND_PROPS`). Per-tile results are cached once per map (`groundTiles`). No rule or save change. All 34 suites pass.
 
 **Next.** Part of the map generation upgrade (see roadmap): switching the page default from v5 to v7 is the remaining ticket and changes first-launch timings.
+
+## Pickup — 2026-11-25 (map generator v7)
+
+Start with `AGENTS.md`. New Colony maps now come from generator version 7 in the new rules file `frontier/terrain.js` (loaded right after `map.js`): warped, turned gradient-noise fields for elevation, moisture and ruins, rank-equalized into steady biome shares; Poisson-disk patch centres instead of the old 8-tile grid; and patches and starter pockets that grow as irregular blobs. Versions 1–6 are frozen so old saves rebuild the same map. New suite `tests/frontier-terrain.js`. All 34 suites pass.
+
+**Next.** `ticket/ground-art`: display-only pass on the ground (the grass marks repeat on an exact 4×4 grid because `drawFrontierGround` uses the low bits of a multiply hash; add tone variation, softer biome edges and scattered props). After that, switching the page default from v5 to v7 is on the roadmap.
 
 ## Pickup — 2026-11-25 (district open)
 
