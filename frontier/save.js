@@ -356,7 +356,7 @@ frontierMixin(FrontierColony, class {
       run.power.reading = run.previewPower();
     }
     const nodeCount = run.nodes.length - (save.schemaVersion < 3 ? 1 : 0);
-    valid(Array.isArray(nodes) && nodes.length === nodeCount, "resource nodes");
+    valid(Array.isArray(nodes) && nodes.length >= nodeCount, "resource nodes");
     run.nodes.forEach((node, index) => {
       if (index >= nodeCount) return;
       const saved = nodes[index];
@@ -370,6 +370,19 @@ frontierMixin(FrontierColony, class {
         : saved.gathered === node.capacity - saved.remaining && saved.recoveryTick === null, "depletion or recovery");
       Object.assign(node, { remaining: saved.remaining, recoveryTick: saved.recoveryTick, gathered: saved.gathered });
     });
+    // Deposits made by clearing land (space ticket 2) follow the map's own, in the order cleared.
+    for (const saved of nodes.slice(nodeCount)) {
+      const biome = record(saved) && pair(saved.tile) && !run.nodes.some(node => frontierSameTile(node.tile, saved.tile))
+        ? run.spaceClearBiome(saved.tile) : null;
+      const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
+      valid(biome && saved.id === `cleared-${saved.tile[0]}-${saved.tile[1]}` && saved.biome === biome
+        && saved.item === item && saved.capacity === count && saved.recovery === 0 && saved.recoveryTick === null
+        && whole(saved.remaining) && saved.remaining <= count && saved.gathered === count - saved.remaining
+        && whole(saved.cleared) && saved.cleared <= tick
+        && !run.nodes.some(node => node.cleared !== undefined && node.cleared > saved.cleared), "cleared land");
+      run.nodes.push({ id: saved.id, item, tile: [...saved.tile], capacity: count, remaining: saved.remaining,
+        recovery: 0, recoveryTick: null, gathered: saved.gathered, biome, cleared: saved.cleared });
+    }
     valid(Array.isArray(workers) && workers.length === run.workers.length, "crew");
     run.workers.forEach((worker, index) => {
       const saved = workers[index];
@@ -504,6 +517,13 @@ frontierMixin(FrontierColony, class {
                   : ["pickup", "deliver"].includes(job.stage) && job.work === 0))
             && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY),
           "power haul");
+        } else if (job.stage === "clear") {
+          const biome = pair(job.tile) && !run.nodes.some(node => frontierSameTile(node.tile, job.tile))
+            ? run.spaceClearBiome(job.tile) : null;
+          const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
+          valid(job.purpose === "clear-land" && biome && job.biome === biome && job.item === item && job.count === count
+            && saved.cargo.Tools === 1 && between(job.work, 0, run.workTicks(SPACE_CLEAR_WORK)) && job.work < run.workTicks(SPACE_CLEAR_WORK)
+            && Object.keys(job).length === 7, "land clearing job");
         } else if (job.purpose === "logistics-supply") {
           const leg = run.logistics.leg;
           valid(leg && leg.status === "supplying" && job.item === "Fittings" && !job.node
@@ -694,7 +714,7 @@ frontierMixin(FrontierColony, class {
           "power-proposed", "power-delivered", "power-refueled", "power-commissioned",
           "logistics-proposed", "logistics-delivered", "logistics-commissioned",
           "splitter-commissioned", "splitter-diverted",
-          "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched"].includes(event.type)
+          "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared"].includes(event.type)
         && (event.worker === null && event.type === "splitter-diverted"
           || FRONTIER_CREW.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
@@ -706,7 +726,7 @@ frontierMixin(FrontierColony, class {
       const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
         record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
       const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
-        && ["food", "logistics", "workshop", "wood-yield", "pressure", "ambition"].includes(value.kind) && clock(value.startedTick)
+        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "ambition"].includes(value.kind) && clock(value.startedTick)
         && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
           pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
         && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices));
@@ -727,7 +747,7 @@ frontierMixin(FrontierColony, class {
       valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
         : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
           && record(state.decision) && state.decision.tick === state.lastCheck
-          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "ambition"].includes(state.decision.chosen)
+          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "ambition"].includes(state.decision.chosen)
           && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
           && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
       run.continuity = state;

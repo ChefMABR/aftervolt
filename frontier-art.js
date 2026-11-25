@@ -81,6 +81,8 @@ function drawFrontierWorkbench(bench) {
 function drawFrontierNode(node) {
   const [nx, ny] = node.tile;
   const colors = frontierItemColor[node.item];
+  // Cleared land (space ticket 2) shows as bare, raked ground under whatever is left on it.
+  if (node.cleared !== undefined) floor(nx + 0.04, ny + 0.04, 0.92, 0.92, 0, "#8a6a4a66", "#6e5238");
   if (!node.remaining) {
     block(nx + 0.33, ny + 0.34, 0.26, 0.24, 0, 5, node.recovery ? ["#7c7758", "#55523f", "#454637"] : colors);
     floor(nx + 0.16, ny + 0.16, 0.66, 0.66, 1, "#402c223d", node.recovery ? "#c68f9c" : "#a28067");

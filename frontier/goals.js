@@ -82,6 +82,10 @@ frontierMixin(FrontierColony, class {
     const wantedKits = kitsPossible ? owedKits : this.kitDemand(true);
     const dry = !kitsPossible && wantedKits > 0;
     const pressureWhy = owedKits > 0 ? this.pressureWhy(owedKits) : "";
+    // Space (space ticket 2): with nothing in reach for the kits, clear land near camp when the
+    // space survey says the cleared ground covers the shortfall.
+    const space = dry || state.active?.kind === "space" ? this.spaceSurvey(true) : null;
+    const clearLand = space?.recommended === "clear";
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -102,6 +106,8 @@ frontierMixin(FrontierColony, class {
       { action: "Relieve resource pressure", feasible: kitsPossible && !blocked && !urgent,
         reason: dry ? PRESSURE_DRY : !owedKits ? "No tool kits are owed."
           : pressureWhy },
+      { action: "Clear land", feasible: clearLand && !blocked && !urgent,
+        reason: !dry ? "Land is not short." : clearLand ? this.spaceWhy(space) : space.options[1].reason },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
       { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
@@ -122,14 +128,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -214,6 +220,20 @@ frontierMixin(FrontierColony, class {
       && this.tick >= (state.pressureCooldown ?? 0)) {
       start("pressure");
       setDecision("pressure", pressureWhy);
+      return;
+    }
+    // Space: clear land while the kits owed cannot be made from what is in reach. It closes as
+    // soon as cleared ground makes them possible, and the pressure goal takes over the gathering.
+    if (state.active?.kind === "space") {
+      if (dry && clearLand) {
+        setDecision("space", this.spaceWhy(space));
+        return;
+      }
+      this.finishFollowOn(dry ? PRESSURE_DRY : "Cleared land covers the kits owed. The space goal closed.");
+    }
+    if (!state.active && dry && clearLand && food.margin >= 5 && !blocked && !urgent) {
+      start("space");
+      setDecision("space", this.spaceWhy(space));
       return;
     }
     // Ambition: a measurable growth target when nothing is wrong. It buys real batches, and it

@@ -40,7 +40,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/belts.js` | Fuel leg, inserter, splitter, wood feed, pit automation |
 | `frontier/save.js` | `exportSave` / `fromSave` validation |
 | `frontier/diagnostics.js` | Read-only fuel-line diagnostics: `fuelLineStages()` (pit, belt, splitter, generator and furnace buffers) and the observer-side `FuelLineLedger` that counts charcoal moved per day. Changes no state and is never saved. |
-| `frontier/space.js` | Read-only space survey: `spaceSurvey()` runs while the crew waits on "needs new land" and compares compacting the layout (`spaceCompact`), clearing land near camp (`spaceClear`, `spaceClearTiles`) and proposing a district, naming the one the crew would take. Changes no state and is never saved. |
+| `frontier/space.js` | Read-only space survey: `spaceSurvey()` runs while the crew waits on "needs new land" and compares compacting the layout (`spaceCompact`), clearing land near camp (`spaceClear`, `spaceClearTiles`) and proposing a district, naming the one the crew would take; the survey itself changes no state. Since ticket 2 it also holds land clearing: `chooseClearing` (a worker with Tools takes the nearest tile whose biome gives a short item) and `finishClearing` (the tile becomes a `cleared-x-y` deposit and Tools wear by one use). |
 | `frontier/pressure.js` | Read-only resource pressure ledger: `pressureLedger()` reports wood, ore and power, each with what is owed to known targets, what is on hand, what is left in reach (or the power runway in days), and a state. Changes no state and is never saved. |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
@@ -54,13 +54,21 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 30 suites two at a time (~8 min) and prints `N/30 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 31 suites two at a time (~8 min) and prints `N/31 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (space survey)
+## Current state — 2026-11-25 (clear land)
+
+- **Space step, ticket 2 of 4: the crew clears land.** When the kits owed cannot be made from the wood and ore in reach (`PRESSURE_DRY`) and `spaceSurvey()` recommends clearing, `reassessColony()` opens a new goal kind and decision, `space` / "Clear land" (ranked just below the pressure goal; food and jams preempt it). While it is open, an idle worker with Tools takes a `clear` job (`purpose: "clear-land"`) on the nearest untouched tile whose biome gives a short item, works `SPACE_CLEAR_WORK` (240) ticks, and the tile becomes a deposit (`cleared-x-y`, with `biome` and `cleared` tick) of `SPACE_CLEAR_YIELD` (timber 3 wood, foundry 2 ore). Clearing wears Tools by one use. The goal closes as soon as the kits become makeable, and the pressure goal does the gathering.
+- Goal choices gain "Clear land" (8 choices). Cleared ground is drawn as bare earth under the deposit; the Sites resource list marks it "cleared land" and rebuilds when deposits are added.
+- Save: cleared deposits follow the map's nodes in the order cleared; each must sit on a tile `spaceClearTiles()` still allows, with its biome's item and size. A `clear` job is checked against the same tiles. New event `land-cleared`. Kind and decision `space`. Schema version unchanged; old saves load.
+- **Measured (84,000 ticks):** v6 seed 4242: "needs new land" waits fall from about 86% of post-drive time to 0%; 16 tiles cleared (timber first, then foundry when ore runs out too) and 16 kits fitted (none before); workers are on a job about 58% of post-drive time (11% before). v5 seed 197 plays the same as before (scrub has no ore, so it still waits about 10% on new land); only the saved goal choices list is longer.
+- Tests: new `tests/frontier-clear-land.js` (~22 s). Updated: `m01` (8 goal choices), `frontier-space` (a dry check that can clear land now opens the space goal).
+
+Earlier, space survey:
 
 - **Space step, ticket 1 of 4: the read-only space survey is in.** `frontier/space.js` (loaded last) adds `colony.spaceSurvey()`. While the decision is a wait on `PRESSURE_DRY`, it lists the wood and ore the owed kits still need beyond stock and deposits (`kitRawNeed()`, split out of `kitsMakeable()` in `crafting.js` with no behaviour change), then rates three responses: compact the layout (an empty extra stockpile the other piles can stand in for, half its cost back), clear land (untouched tiles within `SPACE_CLEAR_RADIUS` 20 of camp, `SPACE_CLEAR_YIELD` per biome: timber 3 wood, foundry 2 ore, brine 2 stone, silt 1 clay; v5 has no biome grid, so its land is scrub at 1 wood), and propose a district (needs the operator). The cheapest local response that covers the shortfall is recommended; otherwise the district. The Goals pane shows it under "Running out of land", hidden until the crew needs new land.
 - **Measured:** v6 seed 4242 is dry at tick 22,334, 1 wood short: clear land (594 tiles, 867 wood in reach of camp). v5 seed 197 is dry at tick 73,782, 3 ore short: scrub gives no ore, so a district. Compacting is declined on both: every structure is in use.
@@ -175,4 +183,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-Space step ticket 2 of 4, `ticket/clear-land`: the clearing job, its yields and tool wear, and the space goal choosing "Clear land" (pass mark: v6 seed 4242 "needs new land" under 30% of post-drive time, from about 86%). Then the district proposal and opening the district, per the Space plan doc linked in Current state. Tech direction step 5 (the M4 performance check) is still open beside them. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+Space step ticket 3 of 4, `ticket/district-proposal`: when clearing cannot cover the dry item (v5 seed 197 runs out of ore), the crew stages an outpost kit and shows an Expansion readiness card with Approve and Decline. Then ticket 4, opening the district (a waystation on the map edge and timed trips past it), per the Space plan doc linked in Current state. Tech direction step 5 (the M4 performance check) is still open beside them. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

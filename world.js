@@ -679,7 +679,8 @@ function refreshFrontier() {
     ? `Farm · ${farm.status === "commissioned" ? farm.crop : farm.status} · 2 × 2 at (${farm.tile.join(", ")}). ${farm.sponsor}: ${farm.reason} ${farm.staged.Wood}/${FARM_COST.Wood} wood staged, ${colony.claimed("farm-supply")} committed. Water bank at (${farm.entrance.join(", ")}). ${farm.food}/${FARM_YIELD} crop portions in output, ${farm.seed} protected seed${farm.plantedTick !== null ? " plus one planted" : ""}. ${farm.harvests} harvests. ${need}`
     : need;
   byId("locate-farm").hidden = !farm;
-  if (!frontierNodeButtons.length) {
+  // Clearing land adds deposits, so the list is rebuilt when the count changes.
+  if (frontierNodeButtons.length !== colony.nodes.length) {
     frontierNodeButtons = colony.nodes.map((node, index) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -692,7 +693,7 @@ function refreshFrontier() {
     const status = node.remaining ? `${node.remaining}/${node.capacity} remaining`
       : node.recoveryTick === null ? "Depleted · finite" : `Depleted · recovers in ${Math.ceil((node.recoveryTick - colony.tick) / 60)} sim s`;
     const reserved = colony.nodeClaims(node);
-    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}`;
+    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}`;
     if (frontierNodeButtons[index].textContent !== label) frontierNodeButtons[index].textContent = label;
   });
   refreshFrontierLocations();
@@ -922,7 +923,8 @@ function refreshColonyGoals() {
   const label = decision.chosen === "food" ? "Replenish food" : decision.chosen === "expand" ? "Add storage"
     : decision.chosen === "clear" ? "Clear delivery backlog" : decision.chosen === "ambition" ? "Set a growth target"
     : decision.chosen === "wood-yield" ? "Move to the next wood stand"
-    : decision.chosen === "pressure" ? "Relieve resource pressure" : "Routine upkeep";
+    : decision.chosen === "pressure" ? "Relieve resource pressure"
+    : decision.chosen === "space" ? "Clear land" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
   byId("frontier-goal-evidence").textContent = `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;

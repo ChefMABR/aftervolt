@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (clear land)
+
+Start with `AGENTS.md`. Space step ticket 2 of 4: when nothing in reach can make the kits owed and the space survey recommends it, `reassessColony()` opens the `space` goal, "Clear land". Idle workers with Tools clear untouched tiles near camp (`chooseClearing`, `finishClearing` in `frontier/space.js`; the `clear` stage in `crew.js` `work()`), and each tile becomes a small deposit of its biome's item (timber 3 wood, foundry 2 ore) and wears Tools by one use. Cleared deposits are saved after the map's own and checked against the clearable tiles. On v6 seed 4242 "needs new land" waits fall from about 86% of post-drive time to 0%, and 16 kits are fitted (none before). Seed 197 is unchanged: v5 scrub has no ore. New suite `tests/frontier-clear-land.js`. All 31 suites pass.
+
+**Next.** Space ticket 3, `ticket/district-proposal`: when clearing cannot cover the dry item, a `space` proposal stages an outpost kit (2 tool kits, 4 boards, trip food) and shows an Expansion readiness card with Approve and Decline in the Goals pane. Pass mark: seed 197 reaches "Awaiting approval" before tick 84,000; nothing opens without approval; Decline rests it three sim days.
+
 ## Pickup — 2026-11-25 (space survey)
 
 Start with `AGENTS.md`. Space step ticket 1 of 4: new rules-side file `frontier/space.js` (loaded last, after `pressure.js`). `colony.spaceSurvey()` runs while the crew waits on "needs new land" and compares compacting the layout, clearing land within 20 tiles of camp, and proposing a district, then names the one the crew would take; the Goals pane shows it under "Running out of land" (`refreshSpace()` in `world.js`). `kitRawNeed(kits)` was split out of `kitsMakeable()` so both read the same wood and ore figures. Read-only, never saved. New suite `tests/frontier-space.js` (~30 s); `tests/m01.js` checks the block. All 30 suites pass. Design for the whole step: https://claude.ai/artifact/1HkSZ95sUyd6Vr9hd5MaX5
