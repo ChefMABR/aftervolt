@@ -55,13 +55,21 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 35 suites two at a time (~10 min) and prints `N/35 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 36 suites two at a time (~10 min) and prints `N/36 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (eat on the way)
+## Current state — 2026-11-25 (save overclaim fix)
+
+- **Fixed: v6 seed 42 saves would not load.** The wood-yield goal ("move to the next stand", `reassessColony` in `frontier/goals.js`) picked the next stand by what was left on it and sent a worker for 3, without counting wood other gatherers had already claimed there. On v6 seed 42 (on the code before eat-on-the-way) a pit's wood run and the wood-yield goal both took 3 from a stand of 5 at tick 19,654: the stand went to -1, and every save after that was refused ("resource overclaimed", then "resource node"). It now counts only unclaimed stock (`remaining - nodeClaims`), for both the target and the "stand outside reach" wait.
+- Eat-on-the-way had already shifted seed 42's timing so the clash no longer happened there, but the bug was still live for any map where the two claims meet.
+- **Measured:** with the fix on the old code, seed 42 saves load at every 10,000 ticks to 60,000. On `main`, v5, v6 and v7 × 16 seeds (1-12, 42, 197, 4242, 9001) to 60,000 ticks: no stand ever overclaimed. No save format change.
+- Tests: new `tests/frontier-save-claims.js` (~20 s): the clash set up directly, plus seed 42 round-trips to 60,000.
+
+Earlier, eat on the way:
+
 
 - **Workers no longer run out of energy before the drive.** A worker on a job eats food they carry (`eatCarried`, `frontier/crew.js`) once energy falls under `HUNGER_FLOOR` (8, `constants.js`) before the drive, or under 24 after it (unchanged). Before, mid-job meals waited for the drive, so on v7 seeds 197 and 9001 (and v6 seed 42) a worker on a far first-day delivery carried rations all the way to 0 energy and worked at 32% effort for a few hundred ticks.
 - The floor sits under the lowest pre-drive energy of the measured maps (v5 seed 197 about 39, v6 seed 4242 about 9), so they play tick for tick as before: v5 seed 197 still stores the drive at 13,702 and v6 seed 4242 at 16,823.
@@ -92,7 +100,7 @@ Earlier, map generator v7:
 - **Measured.** 72 maps (24 seeds × 3 sizes) build in under 0.1 s each; patch centres cover all 64 positions mod 8 (the old grid gave a handful) with 75 distinct patch shapes. Eleven standard seeds played to 40,000–60,000 ticks: the drive is stored at ticks 16,600–21,200 (v6: about 16,800–19,500 on the same seeds) and every save round-trips.
 - Save: configuration `generatorVersion` 7 keeps `size` and `patchSettings` like 5 and 6 (`colony.js`). Schema version unchanged.
 - Tests: new `tests/frontier-terrain.js` (~7 s). Updated: `m01` (New Colony copies "version 7").
-- **Seen while testing, not changed (also on v6):** before the drive a worker on a long delivery does not eat the rations they carry and can reach 0 energy (v7 seeds 197 and 9001, v6 seed 42; fixed in the eat-on-the-way ticket); v6 seed 42 gives an invalid save ("resource node") at tick 60,000.
+- **Seen while testing, not changed (also on v6):** before the drive a worker on a long delivery does not eat the rations they carry and can reach 0 energy (v7 seeds 197 and 9001, v6 seed 42; fixed in the eat-on-the-way ticket); v6 seed 42 gives an invalid save ("resource node") at tick 60,000 (fixed in the save overclaim ticket).
 
 Earlier, district open:
 
