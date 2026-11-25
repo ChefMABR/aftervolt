@@ -3,7 +3,7 @@
 // Node entry for the Frontier rules. The rules live in frontier/*.js as plain classic scripts
 // that share one global scope, exactly as the browser loads them with <script> tags in
 // index.html. Keep FRONTIER_MODULES and the index.html script order the same (tests/m01.js checks).
-const FRONTIER_MODULES = Object.freeze(["constants", "map", "preview", "colony", "gathering", "hauling",
+const FRONTIER_MODULES = Object.freeze(["constants", "map", "terrain", "preview", "colony", "gathering", "hauling",
   "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "diagnostics", "pressure", "space"]
   .map(name => "frontier/" + name + ".js"));
 

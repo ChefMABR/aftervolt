@@ -36,7 +36,7 @@ class FrontierColony {
       || configuration.seed < 0 || configuration.seed > 0xffffffff) throw new Error("Enter a seed from 0 to 4294967295.");
     const { terrain, generatorVersion, seed, scenario } = configuration;
     this.configuration = Object.freeze({ terrain, generatorVersion, seed, scenario,
-      ...([5, 6].includes(generatorVersion) ? { size: configuration.size, patchSettings: normalizePatchSettings(configuration.patchSettings) }
+      ...([5, 6, 7].includes(generatorVersion) ? { size: configuration.size, patchSettings: normalizePatchSettings(configuration.patchSettings) }
         : terrain === "frontier-generated" ? {
         size: configuration.size, woodAbundance: configuration.woodAbundance, stoneAbundance: configuration.stoneAbundance,
         ...([3, 4].includes(generatorVersion) ? {
