@@ -120,7 +120,7 @@ const pause = elements.get("pause");
 const speed = elements.get("speed");
 
 assert.equal(evaluate("colony.configuration.terrain"), "frontier-generated");
-assert.equal(evaluate("colony.configuration.generatorVersion"), 5);
+assert.equal(evaluate("colony.configuration.generatorVersion"), 7);
 assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /food-pressure|Hydroponics|relay-power|setup-scenario/);
 nextFrame(0);
 nextFrame(250);
