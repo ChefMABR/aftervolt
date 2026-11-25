@@ -24,6 +24,13 @@ frontierMixin(FrontierColony, class {
     return [this.woodPressure(), this.orePressure(), this.powerPressure()];
   }
 
+  // A batch that is running has already taken its input, but is not counted in batches until
+  // it finishes: a started operator job, or the automated pit's loaded batch.
+  pressureRunning(kind) {
+    const site = this.industry[kind];
+    return Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));
+  }
+
   pressureReachable(tile) {
     return Boolean(tile) && (this.configuration.generatorVersion >= 5 && !this.closedTiles.size
       || this.workers.some(worker => this.route(worker.nextTile || worker.tile, tile) !== null));
@@ -54,12 +61,15 @@ frontierMixin(FrontierColony, class {
     const owed = [];
     const bench = this.bench;
     if (bench?.status === "commissioned") {
-      const batches = Math.max(0, this.boardBatchTarget() - bench.batches);
+      // A started craft has already taken its wood out of the input buffer.
+      const craft = this.benchOperator()?.job;
+      const running = Number(craft?.stage === "craft" && craft.started === true);
+      const batches = Math.max(0, this.boardBatchTarget() - bench.batches - running);
       owed.push({ use: "boards", count: Math.max(0, batches * WOOD_PER_BATCH - bench.input) });
     }
     const pit = this.industry.charcoal;
     if (pit?.status === "commissioned") {
-      const batches = Math.max(0, this.industryBatchTarget("charcoal") - pit.batches);
+      const batches = Math.max(0, this.industryBatchTarget("charcoal") - pit.batches - this.pressureRunning("charcoal"));
       owed.push({ use: "charcoal", count: Math.max(0, batches * 3 - pit.input) });
     }
     if (this.farm?.status === "supplying") {
@@ -72,7 +82,7 @@ frontierMixin(FrontierColony, class {
     const owed = [];
     const furnace = this.industry.furnace;
     if (furnace?.status === "commissioned") {
-      const batches = Math.max(0, this.industryBatchTarget("furnace") - furnace.batches);
+      const batches = Math.max(0, this.industryBatchTarget("furnace") - furnace.batches - this.pressureRunning("furnace"));
       owed.push({ use: "alloy", count: Math.max(0, batches * 3 - furnace.input) });
     }
     return this.pressureStock("ore", "Ore", "Ore", owed);

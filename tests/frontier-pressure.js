@@ -55,7 +55,9 @@ while (colony.tick < 64000) {
   }
   const furnace = colony.industry.furnace;
   if (furnace?.status === "commissioned") {
-    const owed = Math.max(0, (colony.industryBatchTarget("furnace") - furnace.batches) * 3 - furnace.input);
+    // A started batch already took its ore, so it is not owed again.
+    const running = Number(colony.industryOperator("furnace")?.job.started === true);
+    const owed = Math.max(0, Math.max(0, colony.industryBatchTarget("furnace") - furnace.batches - running) * 3 - furnace.input);
     assert.equal(rows.ore.demand, Math.max(0, owed));
   }
   if (!oreSave && rows.ore.demand > rows.ore.onHand) oreSave = colony.exportSave();
