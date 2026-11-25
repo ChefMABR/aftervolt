@@ -36,7 +36,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/goals.js` | `reassessColony` (including the `pressure` goal and `pressureWhy`), goal completion, workshop surveys, wait status |
 | `frontier/idle.js` | Idle trace and idle report |
 | `frontier/crew.js` | Tick loop: `decide`, `step`, `advance`, `work` |
-| `frontier/power.js` | Generator, poles, coverage, power settlement |
+| `frontier/power.js` | Generator, poles, coverage, power settlement, brownout sharing (`allocatePower`) and generator refill batches (`generatorRefillBatches`) |
 | `frontier/belts.js` | Fuel leg, inserter, splitter, wood feed, pit automation |
 | `frontier/save.js` | `exportSave` / `fromSave` validation |
 | `frontier/diagnostics.js` | Read-only fuel-line diagnostics: `fuelLineStages()` (pit, belt, splitter, generator and furnace buffers) and the observer-side `FuelLineLedger` that counts charcoal moved per day. Changes no state and is never saved. |
@@ -44,7 +44,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
-| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/26 pass`; exits non-zero on any failure |
+| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/<total> pass`; exits non-zero on any failure |
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
@@ -53,13 +53,25 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 26 suites two at a time (~8 min) and prints `N/26 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 29 suites two at a time (~8 min) and prints `N/29 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
-Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s).
+Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (workshop kits)
+## Current state — 2026-11-25 (M4 brownout)
+
+- **M4 gate item done: a brownout throttles production and recovers predictably.** Two rule changes in `frontier/power.js`, plus one small fix:
+  - **Overload shares power.** `allocatePower()` serves the fuel belt and splitter first (they carry the charcoal that ends a brownout), then the workshop and charcoal pit share what is left in proportion to demand, in whole watts. A share under a machine's minimum is dropped (pit first) and goes to the other. Before, the order was strict (workshop, belt, pit, splitter), so at 120 W asked of 100 W the pit got 20 W and stopped; now both run at 80%. `describePower()` adds `throttle` (percent of the asked load that runs) and `loadsW` (each load's demand).
+  - **An empty generator gets refilled.** `generatorRefillBatches()`: after the drive, once no charcoal is left in the generator or on its way (`GENERATOR_REFILL` is 1; on the way means the fuel belt, carried, a running pit batch or spare pit output) and something wants power (a load, or owed kits), the pit owes one more batch (`industryBatchTarget("charcoal")`), and the existing hand haul (`choosePowerFuel`) carries it. Needs 3 wood in camp or reach. A trigger at 2 changed post-drive play enough on the Ore-richness-200 map that the crew met its spare-kit floors and then sat idle, breaking `frontier-fuel-line` and `frontier-pressure`, so the trigger waits for an empty generator; the last charcoal's burn remainder (up to 6,000 ticks at 60 W) still covers most of the refill. Before, an emptied generator often stayed empty: kits fell back to the bench, nothing drew power, and nothing ran the pit for it.
+  - **Fix:** a new charcoal now goes in once the burn remainder is under this tick's load (was: under the load's minimum), so a fuelled generator no longer reads "Underpowered" for one tick before each new charcoal.
+- Observer: the HUD power line adds "work at N%" while underpowered; the generator panel adds "Brownout: work runs at N% (workshop 48/60 W, ...)" and says when the pit owes a refill batch (`powerBrownoutText()` in `world.js`).
+- Save: the pit batch cap grows by one per two charcoal the generator has burned (`industryCap` in `save.js`). No new fields; old saves load.
+- **Measured.** Overload (seed 197, Ore richness 200, workshop kit + automated pit + fuel belt, forced): 60 ticks at 80%, full power the tick the belt empties. Fuel-out (same map, generator emptied at 10 save points from tick 20,000 to 90,000): it refills in 8 of 10, after about 900 to 6,800 ticks (most under half a sim day); the other 2 have no wood left in reach. `main` refilled in 3 of the 10. Default maps play exactly as on `main` (v5 seed 197: 5 charcoal burned, power drawn in 34% of post-drive ticks, generator never empty; v6 seed 4242 unchanged).
+- **Known gap:** a worker who started a workshop kit before the fuel ran out waits at the workshop until it is refilled (up to a few thousand "fuel-starved" ticks).
+- Tests: new `tests/frontier-brownout.js` (~12 s): allocation rules, the overload spike tick by tick with a save replay, the fuel-out recovery (two runs identical, valid saves mid-recovery, refuelled within a sim day), and a forged pit batch count.
+
+Earlier, workshop kits:
 
 - **Pressure follow-up: post-drive tool kits are made at the powered workshop.** `kitStation()` (`frontier/crafting.js`) picks the workshop once the drive is stored, the shop is commissioned and electrified, and the generator has fuel or a burn buffer; otherwise, or while the bench already holds kit inputs, the bench makes them as before. A kit at the workshop takes `SHOP_KIT_WORK` (5) times the bench recipe's work (`fabricationWork(job)`) and holds the workshop's 60 W load while it runs, so kit demand now burns generator charcoal. `kitRunning()` counts a started kit at either station; `kitsInCamp`, `kitsMakeable` and `kitBatches` count the workshop's Tool kits output and (while it can run) its Boards and Alloy input.
 - Workshop buffers gain `input.Boards` and `output["Tool kits"]`; older saves get both added at 0 on load. Save checks accept a `replacement` job at the workshop, count its inputs and output in board, alloy and kit accounting, and bound its work by the shop recipe.
@@ -119,7 +131,7 @@ Earlier, module split:
 
 ## Git rules
 
-1. **`main` is the only permanent branch and always works.** All 26 suites pass on it. Never push to `main`; it changes only by merging a pull request.
+1. **`main` is the only permanent branch and always works.** All suites pass on it. Never push to `main`; it changes only by merging a pull request.
 2. **One branch per ticket,** named `ticket/<short-name>` (for example `ticket/m4-belt-load`). **At most 2 ticket branches open at once.** Finish or close one before opening a third.
 3. **One pull request per ticket,** with a plain-English summary Brandon can read without code knowledge: what changed, what the player will notice, and the CI result.
 4. **Squash merge only.** Each ticket becomes one commit on `main`.
@@ -151,8 +163,9 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 ## Known issues / open decisions
 
 - **Post-workshop idle:** after the drive is stored, most of the crew sits on "Routine upkeep" for long stretches. This is the core gap M4 and the growth pitch are meant to close.
+- **Idle once spare floors are met:** tools wear only on tool jobs, so if every worker has Tools and the spare-kit floor is already in stock, nothing is owed, the crew idles, and nothing wears. Seen on seed 197 / Ore 200 while tuning the brownout refill (an earlier trigger reached it by tick ~45,000); the shipped tuning avoids it there, but the loop has no rule that leaves this state.
 - **Page default generator is version 5**, while New Colony offers version 6 (biomes). Switching the default changes every first-launch timing; needs a user decision.
 
 ## Next
 
-All three pressure tickets (ledger, tool wear, pressure goal) and the workshop-kits follow-up are done. Power demand after the drive is real but modest (about 5 charcoal over a run); the dry hand-off waits on pitch step 3 (Space). M4 also continues: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+All three pressure tickets, the workshop-kits follow-up and the M4 brownout item are done. Both M4 gate sentences now have a test: the blocked-output line (`frontier-fuel-line`) and the brownout (`frontier-brownout`). Still open before calling M4 closed: Tech direction step 5, the performance check with a few thousand belt items. The dry hand-off waits on pitch step 3 (Space), which needs Brandon to name it as a ticket. Tech direction step 3 (TypeScript + bundler) waits until Brandon names it. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

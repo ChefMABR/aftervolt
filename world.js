@@ -857,7 +857,7 @@ function refreshHud() {
   // Supplied first, then demanded, matching the generator panel's wording. An idle generator
   // with no load reads "100 W of 0 W needed", not the backwards "100/0 W".
   byId("hud-power-value").textContent = colony.power.generator
-    ? `${power.fuel} charcoal · ${power.supplyW} W of ${power.demandW} W needed · ${link} · ${Math.floor(power.runwaySeconds)} sim s`
+    ? `${power.fuel} charcoal · ${power.supplyW} W of ${power.demandW} W needed · ${link}${power.connection === "underpowered" ? ` · work at ${power.throttle}%` : ""} · ${Math.floor(power.runwaySeconds)} sim s`
     : "No generator yet · all work by hand";
   refreshFuelLine();
   byId("hud-power").onclick = () => {
@@ -986,13 +986,25 @@ function frontierLegText() {
   return ` Fuel belt ${word}, ${cargo} charcoal held. ${LEG_WATTS} W while it moves.`;
 }
 
+// M4 brownout: what a shortfall does to each load, and whether the pit owes the generator a refill batch.
+function powerBrownoutText(reading) {
+  const refill = colony.generatorRefillBatches() ? ` Under ${GENERATOR_REFILL} charcoal in or on the way: the pit owes a refill batch.` : "";
+  if (reading.connection !== "underpowered" && reading.connection !== "fuel-starved") return refill;
+  const loads = [["workshop", reading.allocatedW, WORKSHOP_WATTS], ["fuel belt", reading.legAllocatedW, LEG_WATTS],
+    ["pit", reading.pitAllocatedW, PIT_WATTS], ["splitter", reading.splitterAllocatedW, SPLITTER_WATTS]];
+  const asked = { workshop: reading.loadsW.workshop, "fuel belt": reading.loadsW.leg, pit: reading.loadsW.pit, splitter: reading.loadsW.splitter };
+  const shares = loads.filter(([id]) => asked[id] > 0)
+    .map(([id, watts, full]) => `${id} ${watts}/${full} W`).join(", ");
+  return ` Brownout: work runs at ${reading.throttle}% (${shares}).${refill}`;
+}
+
 function refreshPower() {
   const reading = colony.previewPower();
   const generator = colony.power.generator;
   const link = { disconnected: "Disconnected", idle: "Idle", "fuel-starved": "Fuel starved", underpowered: "Underpowered", burning: "Burning" }[reading.connection];
   const poles = colony.power.poles.length;
   byId("frontier-power").textContent = generator
-    ? `Generator at (${generator.tile.join(", ")}) · ${generator.status}. Fuel ${reading.fuel}/${reading.fuelBuffer}. Burn remainder ${reading.burnWt} watt-ticks. ${reading.supplyW} W supplied, ${reading.demandW} W demanded, ${reading.spareW} W spare when the workshop draws. ${link}. Runway ${Math.floor(reading.runwaySeconds)} sim s at 60 W.${reading.warn ? " Low fuel, under 6000 J." : ""} ${poles} camp stake${poles === 1 ? "" : "s"}.${frontierLegText()}`
+    ? `Generator at (${generator.tile.join(", ")}) · ${generator.status}. Fuel ${reading.fuel}/${reading.fuelBuffer}. Burn remainder ${reading.burnWt} watt-ticks. ${reading.supplyW} W supplied, ${reading.demandW} W demanded, ${reading.spareW} W spare when the workshop draws. ${link}.${powerBrownoutText(reading)} Runway ${Math.floor(reading.runwaySeconds)} sim s at 60 W.${reading.warn ? " Low fuel, under 6000 J." : ""} ${poles} camp stake${poles === 1 ? "" : "s"}.${frontierLegText()}`
     : "No generator yet. The workshop stays on hand work until a camp stake covers it.";
   byId("locate-generator").hidden = !generator;
   byId("locate-pole").hidden = !poles;

@@ -96,7 +96,7 @@ frontierMixin(FrontierColony, class {
 
   industryBatchTarget(kind) {
     const base = this.plannedBatchTarget(kind);
-    const extra = this.kitBatches(kind);
+    const extra = this.kitBatches(kind) + (kind === "charcoal" ? this.generatorRefillBatches() : 0);
     if (!extra) return base;
     const site = this.industry[kind];
     const running = Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));

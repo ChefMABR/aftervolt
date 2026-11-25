@@ -88,7 +88,9 @@ frontierMixin(FrontierColony, class {
     // A met growth target adds at most one spare-floor kit per worker (pressure ticket 3).
     const kits = worn + ([1, 2].includes(save.continuity?.growthLevel) ? FRONTIER_CREW.length : 0);
     const boardCap = spare => kits + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
-    const industryCap = (usesFuel, workshopOpen, spare) => kits + (powerEra ? 8
+    // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
+    const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
+    const industryCap = (usesFuel, workshopOpen, spare) => kits + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
       : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
     const validateSite = (site, candidates, cost, width, depth, label) => {
       if (site === null) return;

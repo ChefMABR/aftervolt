@@ -74,6 +74,11 @@ const GENERATOR_WATTS = 100;
 const WORKSHOP_WATTS = 60;
 const WORKSHOP_MIN_WATTS = 30;
 const GENERATOR_FUEL = 4;
+// M4 brownout recovery: the pit owes a batch for the generator below this much charcoal in or on the way.
+// 1 means only once none is left; 2 changed post-drive play enough to idle the crew on the rich-ore test map.
+const GENERATOR_REFILL = 1;
+// Wood one charcoal-pit batch takes (it makes two charcoal).
+const PIT_BATCH_WOOD = 3;
 const FURNACE_CHARCOAL_RESERVE = 2;
 const POWER_WARN_JOULES = 6000;
 const POLE_REACH = 7;
@@ -100,7 +105,7 @@ const FRONTIER_POWER = Object.freeze({
   spareWatts: GENERATOR_WATTS - WORKSHOP_WATTS, fullLoadSeconds: CHARCOAL_USABLE_JOULES / GENERATOR_WATTS,
   workshopSeconds: CHARCOAL_USABLE_JOULES / WORKSHOP_WATTS, fuelBuffer: GENERATOR_FUEL, warnJoules: POWER_WARN_JOULES,
   poleSupply: POLE_SUPPLY * 2 + 1, poleReach: POLE_REACH, poleCost: POLE_COST, generatorCost: GENERATOR_COST,
-  furnaceReserve: FURNACE_CHARCOAL_RESERVE,
+  furnaceReserve: FURNACE_CHARCOAL_RESERVE, refillBelow: GENERATOR_REFILL,
   legWatts: LEG_WATTS, legMinimumWatts: LEG_MIN_WATTS, beltTicks: LEG_BELT_TICKS, inserterTicks: LEG_ARM_TICKS,
   legCost: LEG_COST, beltFittings: 1, inserterFittings: 1,
   splitterWatts: SPLITTER_WATTS, splitterMinimumWatts: SPLITTER_MIN_WATTS, splitterCost: SPLITTER_COST,
