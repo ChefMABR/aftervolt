@@ -24,13 +24,22 @@ let buildSave = null;
 let lowestEnergy = Infinity;
 let awaySeen = false;
 let openedEvent = false;
+let lastWork = 0;
+let builtOnSite = false;
 while (colony.tick < end) {
   colony.step();
   if (driveTick === null && colony.continuity.startedTick !== null) driveTick = colony.tick;
   // The operator approves at the first Ready.
   if (colony.district?.status === "awaiting") assert.equal(colony.approveDistrict(), true);
   if (driveTick !== null && landShort(colony.continuity.decision?.why)) short++;
-  if (!buildSave && colony.workers.some(worker => worker.job?.purpose === "waystation-build" && colony.district.site.work > 0)) buildSave = colony.exportSave();
+  // The builder works at the waystation site, not at a stockpile.
+  const builder = colony.workers.find(worker => worker.job?.purpose === "waystation-build");
+  if (builder && colony.district.site.work > lastWork) {
+    assert.ok(builder.tile.join() === colony.district.site.entrance.join(), `waystation built from ${builder.tile} at ${colony.tick}`);
+    builtOnSite = true;
+  }
+  lastWork = colony.district?.site.work ?? 0;
+  if (!buildSave && builder && colony.district.site.work > 0) buildSave = colony.exportSave();
   if (openTick === null && colony.district?.status === "open") {
     openTick = colony.tick;
     kitsAtOpen = colony.fabrication.kitsUsed ?? 0;
@@ -53,6 +62,7 @@ assert.ok(openTick !== null && openTick < 84000, "the district never opened");
 assert.equal(colony.district.status, "open");
 assert.equal(colony.district.site.status, "commissioned");
 assert.ok(openedEvent, "no district-opened event");
+assert.ok(builtOnSite, "no waystation work seen on site");
 // The deposits are the ones the seed and edge fix, at the waystation entrance.
 assert.deepEqual(deposits.map(node => [node.id, node.item, node.capacity]),
   colony.districtDeposits().map(entry => [entry.id, entry.item, entry.capacity]));

@@ -6,7 +6,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-25 (district open)
 
-Start with `AGENTS.md`. Space step ticket 4 of 4: after Approve, the crew builds the waystation (`chooseWaystationWork`, `openDistrict` in `frontier/space.js`), and the district's deposits (fixed by seed and edge, `districtDeposits`) appear as nodes at its entrance. A gather there takes 1200 more work ticks for the trip (`gatherWork`), and the worker is hidden while away. On seed 197 approved at the first Ready, the waystation is up at tick 78,168, ore flows again and 7 more kits are fitted by tick 100,000; land is short 0.2% of post-drive time. New suite `tests/frontier-district-open.js`. All 33 suites pass.
+Start with `AGENTS.md`. Space step ticket 4 of 4: after Approve, the crew builds the waystation (`chooseWaystationWork`, `openDistrict` in `frontier/space.js`), and the district's deposits (fixed by seed and edge, `districtDeposits`) appear as nodes at its entrance. A gather there takes 1200 more work ticks for the trip (`gatherWork`), and the worker is hidden while away. On seed 197 approved at the first Ready, the waystation is up at tick 78,863, ore flows again and 7 more kits are fitted by tick 100,000; land is short 0.6% of post-drive time. New suite `tests/frontier-district-open.js`. All 33 suites pass.
 
 **Next.** The Space step is built. Pitch step 4 (Observer) and the M4 performance check are open.
 

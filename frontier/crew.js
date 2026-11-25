@@ -88,6 +88,7 @@ frontierMixin(FrontierColony, class {
     if (job.stage === "clear") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
+    if (job.purpose === "waystation-build") return this.district.site.entrance;
     if (job.stage === "gather" || job.stage === "survey") return this.nodes.find(node => node.id === job.node).tile;
     if (job.purpose === "power-fuel" && job.stage === "pickup") return this.industry.charcoal.entrance;
     if (job.purpose === "logistics-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
