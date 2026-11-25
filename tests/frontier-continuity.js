@@ -90,12 +90,19 @@ assert.equal(stable.piles().length, originalPiles);
 // after the workshop. What matters is that the workshop goal stayed in the history and
 // that the crew is on a growth choice rather than stalled.
 assert(stable.continuity.history.some(goal => goal.kind === "workshop"));
-assert.deepEqual(stable.continuity.history.filter(goal => !["workshop", "ambition"].includes(goal.kind)), []);
+// Since the pressure goal (pressure ticket 3), restocking tool kits is a growth-side goal too.
+assert.deepEqual(stable.continuity.history.filter(goal => !["workshop", "ambition", "pressure"].includes(goal.kind)), []);
 // After four harvests the line may be satisfied, in which case the honest answer is upkeep.
-assert(["ambition", "wait"].includes(stable.continuity.decision.chosen));
+assert(["ambition", "pressure", "wait"].includes(stable.continuity.decision.chosen));
 assert(stable.cropMeals > 0);
 assert.equal(stable.farm.seed + Number(stable.farm.plantedTick !== null), 1);
-for (const [item, count] of Object.entries(raw)) assert.equal(stable.harvested[item], count);
+// No raw material is gathered without a known need. Wood and ore may only grow for tool kits:
+// worn sets or the spare floor that a met growth target raises.
+for (const [item, count] of Object.entries(raw)) {
+  if (["Wood", "Ore"].includes(item) && (stable.fabrication.toolsWorn || stable.continuity.growthLevel)) {
+    assert(stable.harvested[item] >= count);
+  } else assert.equal(stable.harvested[item], count, item);
+}
 assert.equal(Colony.fromSave(stable.exportSave()).exportSave(), stable.exportSave());
 
 const previous = JSON.parse(seed);

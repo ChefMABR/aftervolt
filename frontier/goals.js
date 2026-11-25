@@ -75,6 +75,13 @@ frontierMixin(FrontierColony, class {
       if (nextWood && manhattan(nextWood.tile) <= 18) yieldTarget = nextWood;
       else if (this.nodes.some(n => n.item === "Wood" && n.remaining >= 3 && n.id !== shortWood.id && manhattan(n.tile) > 18)) yieldWait = true;
     }
+    // Pressure: kits owed for worn tools or under the growth floor, and whether the wood and ore
+    // in reach can make them.
+    const owedKits = this.kitDemand();
+    const kitsPossible = owedKits > 0 && this.kitsMakeable(owedKits);
+    const wantedKits = kitsPossible ? owedKits : this.kitDemand(true);
+    const dry = !kitsPossible && wantedKits > 0;
+    const pressureWhy = owedKits > 0 ? this.pressureWhy(owedKits) : "";
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -92,6 +99,9 @@ frontierMixin(FrontierColony, class {
         reason: yieldTarget ? `The stand being cut is nearly exhausted (${shortWood.remaining} left). The next stand at ${yieldTarget.tile.join(",")} has ${yieldTarget.remaining} wood.`
           : yieldWait ? "A wood stand outside reach still has stock. The crew waits for approval to expand."
             : "No wood stand needs replacing yet." },
+      { action: "Relieve resource pressure", feasible: kitsPossible && !blocked && !urgent,
+        reason: dry ? PRESSURE_DRY : !owedKits ? "No tool kits are owed."
+          : pressureWhy },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
       { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
@@ -112,14 +122,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (state.active?.kind === "ambition" || state.active?.kind === "wood-yield") state.active = null;
+      if (["ambition", "wood-yield", "pressure"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (state.active?.kind === "ambition" && blocked) {
+    if (["ambition", "pressure"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -136,6 +146,9 @@ frontierMixin(FrontierColony, class {
         // history fills with identical entries. A later shortage (food, a jam, a short stand)
         // still preempts the rest.
         state.ambitionCooldown = this.tick + this.urgencyTicks(AMBITION_REST);
+        // A met target is growth: it raises the spare-kit floor (spareKitFloor), which is what
+        // gives the pressure goal below standing work once the drive is stored.
+        state.growthLevel = Math.max(state.growthLevel ?? 0, this.farm?.harvests < 6 ? 1 : 2);
         this.finishFollowOn("Output targets met. Upkeep is sufficient, so the growth goal closed.");
       }
     }
@@ -186,6 +199,23 @@ frontierMixin(FrontierColony, class {
       setDecision("wood-yield", `The stand being cut is nearly exhausted (${shortWood.remaining} left). Move to ${yieldTarget.tile.join(",")} (${yieldTarget.remaining} wood).`);
       return;
     }
+    // Pressure: keep the camp's tool kits stocked. It ranks below wood yield and above growth,
+    // closes once no kit is owed, and then rests for a sim day so it opens at most once a day.
+    // A shortage with nothing in reach to cover it does not open a goal: the crew needs new land.
+    if (state.active?.kind === "pressure") {
+      if (owedKits > 0 && kitsPossible) {
+        setDecision("pressure", pressureWhy);
+        return;
+      }
+      state.pressureCooldown = this.tick + this.dayTicks() * 60;
+      this.finishFollowOn(dry ? PRESSURE_DRY : "Tool kits restocked. The pressure goal closed.");
+    }
+    if (!state.active && kitsPossible && !yieldWait && food.margin >= 5 && !blocked && !urgent
+      && this.tick >= (state.pressureCooldown ?? 0)) {
+      start("pressure");
+      setDecision("pressure", pressureWhy);
+      return;
+    }
     // Ambition: a measurable growth target when nothing is wrong. It buys real batches, and it
     // is taken once per shortfall. Re-opening it every 120 ticks after it is met turned the
     // colony into a churn of goals with no work, so a met target rests until a later shortage
@@ -203,7 +233,18 @@ frontierMixin(FrontierColony, class {
       setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
       return;
     }
-    setDecision("wait", "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
+    setDecision("wait", dry ? PRESSURE_DRY
+      : "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
+  }
+
+  // "2 kits owed (1 for worn tools, 1 under the spare floor of 2). Ore owed 3, 2 on hand, 9 in reach."
+  pressureWhy(kits) {
+    const worn = this.fabrication.toolsWorn ? this.workers.filter(worker => !worker.cargo.Tools).length : 0;
+    const floor = this.spareKitFloor();
+    const parts = [worn && `${worn} for worn tools`, floor && `the spare floor of ${floor}`].filter(Boolean).join(", ");
+    const rows = this.pressureLedger().filter(row => row.id !== "power" && row.demand > 0)
+      .map(row => `${row.label} owed ${row.demand}, ${row.onHand} on hand, ${row.inReach} in reach.`);
+    return [`${kits} tool kit${kits === 1 ? "" : "s"} owed${parts ? ` (${parts})` : ""}.`, ...rows].join(" ");
   }
 
   goalComplete() {
@@ -252,6 +293,7 @@ frontierMixin(FrontierColony, class {
         ? "Fetching a fresh tool kit" : "Tools worn out. Waiting for a fresh kit from the bench" };
       if (this.fabrication.spareRequested && !this.stored("Tool kits") && !this.fabrication.kitsUsed)
         return { reason: "workshop-demand", label: "Waiting for the requested spare hand-tool kit" };
+      if (decision?.chosen === "wait" && decision.why === PRESSURE_DRY) return { reason: "resource-pressure", label: PRESSURE_DRY };
       return { reason: "routine-upkeep", label: "Routine upkeep" };
     }
     if (this.farm?.crop === "growing") {

@@ -906,7 +906,8 @@ function refreshColonyGoals() {
   if (!decision) return;
   const label = decision.chosen === "food" ? "Replenish food" : decision.chosen === "expand" ? "Add storage"
     : decision.chosen === "clear" ? "Clear delivery backlog" : decision.chosen === "ambition" ? "Set a growth target"
-    : decision.chosen === "wood-yield" ? "Move to the next wood stand" : "Routine upkeep";
+    : decision.chosen === "wood-yield" ? "Move to the next wood stand"
+    : decision.chosen === "pressure" ? "Relieve resource pressure" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
   byId("frontier-goal-evidence").textContent = `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;
@@ -1084,7 +1085,7 @@ function refreshPlanDiagram(worker) {
   if (colony.frontier) {
     diagramSignature = "";
     const wait = colony.waitStatus(worker);
-    if (!worker.job && ["routine-upkeep", "follow-on-goal"].includes(wait?.reason)) {
+    if (!worker.job && ["routine-upkeep", "follow-on-goal", "resource-pressure"].includes(wait?.reason)) {
       byId("plan-diagram").textContent = colony.continuity.decision?.why ?? wait.label;
       return;
     }

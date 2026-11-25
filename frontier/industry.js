@@ -58,10 +58,11 @@ frontierMixin(FrontierColony, class {
     return Math.max(base, this.bench.batches + Number(craft?.stage === "craft" && craft.started === true) + extra);
   }
 
-  // Pressure ticket 2: the extra batches that worn tools add, one kit (1 alloy, 1 board) per
-  // worker without Tools. Zero until a set wears out, so the targets are unchanged until then.
+  // Pressure tickets 2 and 3: the extra batches that owed kits add, one kit (1 alloy, 1 board)
+  // per worker without Tools and per kit under the spare floor. Zero until a set wears out or a
+  // growth target is met, so the targets are unchanged until then.
   kitBatches(kind) {
-    const short = this.kitShortfall();
+    const short = this.kitDemand();
     if (!short) return 0;
     const carried = item => this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
     const kit = FABRICATION.replacement.inputs;

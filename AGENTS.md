@@ -31,9 +31,9 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/hauling.js` | Stockpiles, stock claims, haul assignment, follow-on outputs |
 | `frontier/construction.js` | Stockpile expansion |
 | `frontier/farming.js` | Farm plots, farm work, food pickup, farm view |
-| `frontier/crafting.js` | Carpentry bench, workshop, fabrication, tool wear and replacement kits (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`) |
+| `frontier/crafting.js` | Carpentry bench, workshop, fabrication, tool wear and replacement kits (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`), spare-kit floors (`spareKitFloor`, `kitDemand`) |
 | `frontier/industry.js` | Charcoal pit / stone furnace jobs, batch targets, fuel hauls |
-| `frontier/goals.js` | `reassessColony`, goal completion, workshop surveys, wait status |
+| `frontier/goals.js` | `reassessColony` (including the `pressure` goal and `pressureWhy`), goal completion, workshop surveys, wait status |
 | `frontier/idle.js` | Idle trace and idle report |
 | `frontier/crew.js` | Tick loop: `decide`, `step`, `advance`, `work` |
 | `frontier/power.js` | Generator, poles, coverage, power settlement |
@@ -59,7 +59,18 @@ Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotatio
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s).
 
-## Current state — 2026-11-25 (tool wear)
+## Current state — 2026-11-25 (pressure goal)
+
+- **Pressure step, ticket 3 of 3: the pressure goal and spare-kit floors are in.** A growth target that closes as met raises `continuity.growthLevel`: "Raise food output" to 1 (the crew keeps `ceil(workers / 2)` spare kits), "Raise alloy output" to 2 (one spare per worker). `spareKitFloor()` never asks for more kits than free stockpile room allows, less `KIT_FLOOR_SLACK` (4) slots. `kitDemand()` (worn sets plus the floor, less kits in camp and a running batch) now drives `kitBatches()`, the bench wood gather and the replacement fabrication; `kitShortfall()` still governs when a set may give out or be patched. Floor kits the wood and ore in reach cannot cover are not owed.
+- `reassessColony()` has a new kind and choice, `pressure` / "Relieve resource pressure", ranked below wood yield and above ambition. It opens while kits are owed and can be made, states the kits and the ledger's wood and ore owed (`pressureWhy`), closes when nothing is owed, then rests one sim day (`continuity.pressureCooldown`). Food and jams preempt it. When kits are wanted but nothing in reach can make them, the decision says `PRESSURE_DRY` ("No reachable wood or ore for kits. The crew needs new land.") and idle workers report wait reason `resource-pressure`: the hand-off to pitch step 3 (Space).
+- **`TOOL_WEAR_USES` is now 3 (Brandon chose this, 2026-11-25).** At 6, making a kit wore out less than one more set, so demand faded by about tick 32,000 even with the floors. At 3 the chain keeps going until the deposits in reach run dry.
+- Two fixes the longer post-drive trips exposed: after the drive a worker below 24 energy eats carried food mid-job (`eatCarried`, `crew.js`), where one used to starve on a far ore trip; and the fuel leg's inserter no longer takes pit charcoal that a worker is on the way to pick up for the furnace (`legCanPull`, `belts.js`), which made a save invalid ("industry overclaimed").
+- Save: optional `continuity.growthLevel` (0-2, only after the drive) and `continuity.pressureCooldown`; kind and decision `pressure`; batch caps allow one floor kit per worker once the level is above 0; `worker.toolWear` from older saves (up to 6) loads capped at 3. Schema version unchanged; old saves load. A mid-job meal never eats food the worker's delivery is carrying.
+- **Measured (84,000 ticks):** v5 seed 197: ore in reach goes from 30 at the drive to 0 by about tick 56,000; post-drive Routine upkeep 0-1% per worker (81% on main, 63% after ticket 2), with about a third of post-drive time waiting on "needs new land" after the ore runs out. v6 seed 4242: that map's wood is gone early, so upkeep is 0-1% and nearly all post-drive waiting is "needs new land". Power is still barely drawn after the drive.
+- **Trade-off:** on default seed 197 no ore is left for the late fuel line, so the splitter has nothing to send the furnace. `frontier-fuel-line`, `frontier-splitter` and `frontier-pressure` now play seed 197 with Ore richness 200.
+- Tests: new `tests/frontier-pressure-goal.js` (~20 s): floors, one pressure goal per sim day, ore drawn, the dry hand-off, upkeep under 40%, save replay and forged growth levels. Updated: `m01` (7 goal choices), `frontier-continuity` (pressure goals and kit wood/ore allowed), `frontier-idle` (pressure waits), `frontier-tool-wear` (3 uses).
+
+Earlier, tool wear:
 
 - **Pressure step, ticket 2 of 3: tool wear is in.** Every finished tool job (cutting wood, working ore, a pit or furnace batch, a bench craft, a fabrication) adds one to `worker.toolWear`, capped at `TOOL_WEAR_USES` (6). A set only gives out after the drive is stored, so the run up to the drive plays out tick for tick as before; the only difference before then is the new `toolWear` field in saves. A worn-out worker loses `Tools`, cannot cut wood, work ore or run a station, and picks up a stored Tool kit (`tool-kit` pickup job) which turns back into Tools.
 - Kits are made on demand: `kitShortfall()` (workers without Tools, less kits in camp or on the bench) adds bench, furnace and pit batches through `kitBatches()` on top of the planned targets (`plannedBatchTarget()`), and the bench makes `replacement` kits. The pressure ledger picks this up as wood and ore owed.
@@ -137,4 +148,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-Pressure tickets 1 (ledger) and 2 (tool wear) are done. Next pressure ticket: the pressure goal (ticket 3), once Brandon approves it. M4 also continues: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+All three pressure tickets (ledger, tool wear, pressure goal) are done. Open from the pressure plan: power demand after the drive is still near zero (option: make post-drive kits at the powered workshop), and the dry hand-off waits on pitch step 3 (Space). M4 also continues: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

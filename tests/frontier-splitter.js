@@ -2,15 +2,18 @@
 
 const assert = require("node:assert/strict");
 const Colony = require("../simulation");
-const { FRONTIER_POWER } = require("../frontier");
+const { FRONTIER_POWER, FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
 assert.equal(FRONTIER_POWER.splitterWatts, 5);
 assert.equal(FRONTIER_POWER.splitterMinimumWatts, 0);
 assert.deepEqual(FRONTIER_POWER.splitterCost, {});
 assert.equal(FRONTIER_POWER.splitterDivertTicks, 30);
 
+// Since the pressure goal (pressure ticket 3), kit making uses up the ore in reach on the default
+// seed-197 map before the fuel line's late stages run, so this suite plays a map with twice the ore.
+const richOre = { ...FRONTIER_PATCH_DEFAULTS, Ore: { ...FRONTIER_PATCH_DEFAULTS.Ore, richness: 200 } };
 const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
-  size: "standard", seed: 197, patchSettings: require("../frontier").FRONTIER_PATCH_DEFAULTS };
+  size: "standard", seed: 197, patchSettings: richOre };
 
 const colony = new Colony(configuration);
 // Run until the fuel belt is commissioned and the splitter is proposed.
