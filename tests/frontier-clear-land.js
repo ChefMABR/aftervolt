@@ -108,4 +108,17 @@ assert.throws(() => Colony.fromSave(forge(clearSave, save => {
   worker.job.tile = [...save.nodes[0].tile];
 })), /land clearing job|unreachable job/);
 
+// A cleared tile that is later closed (or built round) still loads: saves check cleared land
+// against the fixed clearing rules, not against whether it could be cleared again today.
+const closing = Colony.fromSave(final);
+const closable = closing.nodes.find(node => node.cleared !== undefined
+  && !closing.workers.some(worker => worker.tile.join() === node.tile.join() || worker.nextTile?.join() === node.tile.join()));
+closing.setTileClosed(closable.tile[0], closable.tile[1], true);
+assert.equal(Colony.fromSave(closing.exportSave()).exportSave(), closing.exportSave());
+// Two deposits on one cleared tile are refused.
+assert.throws(() => Colony.fromSave(forge(final, save => {
+  const extra = { ...save.nodes[firstCleared] };
+  save.nodes.push(extra);
+})), /cleared land/);
+
 console.log("Clear land passed: the crew clears timber when wood runs out, kits keep coming, saves hold.");

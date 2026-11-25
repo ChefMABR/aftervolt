@@ -391,9 +391,9 @@ frontierMixin(FrontierColony, class {
       Object.assign(node, { remaining: saved.remaining, recoveryTick: saved.recoveryTick, gathered: saved.gathered });
     });
     // Deposits made by clearing land (space ticket 2) follow the map's own, in the order cleared.
-    const clearable = new Map(run.spaceClearTiles().map(entry => [frontierKey(entry.tile), entry.biome]));
     for (const saved of nodes.slice(nodeCount)) {
-      const biome = record(saved) && pair(saved.tile) ? clearable.get(frontierKey(saved.tile)) : undefined;
+      const biome = record(saved) && pair(saved.tile) && !run.nodes.some(node => frontierSameTile(node.tile, saved.tile))
+        ? run.spaceClearBiome(saved.tile) : null;
       const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
       valid(biome && saved.id === `cleared-${saved.tile[0]}-${saved.tile[1]}` && saved.biome === biome
         && saved.item === item && saved.capacity === count && saved.recovery === 0 && saved.recoveryTick === null
@@ -538,8 +538,8 @@ frontierMixin(FrontierColony, class {
             && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY),
           "power haul");
         } else if (job.stage === "clear") {
-          const biome = pair(job.tile) ? new Map(run.spaceClearTiles().map(entry => [frontierKey(entry.tile), entry.biome]))
-            .get(frontierKey(job.tile)) : undefined;
+          const biome = pair(job.tile) && !run.nodes.some(node => frontierSameTile(node.tile, job.tile))
+            ? run.spaceClearBiome(job.tile) : null;
           const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
           valid(job.purpose === "clear-land" && biome && job.biome === biome && job.item === item && job.count === count
             && saved.cargo.Tools === 1 && between(job.work, 0, run.workTicks(SPACE_CLEAR_WORK)) && job.work < run.workTicks(SPACE_CLEAR_WORK)
