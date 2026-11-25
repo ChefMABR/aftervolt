@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (district open)
+
+Start with `AGENTS.md`. Space step ticket 4 of 4: after Approve, the crew builds the waystation (`chooseWaystationWork`, `openDistrict` in `frontier/space.js`), and the district's deposits (fixed by seed and edge, `districtDeposits`) appear as nodes at its entrance. A gather there takes 1200 more work ticks for the trip (`gatherWork`), and the worker is hidden while away. On seed 197 approved at the first Ready, the waystation is up at tick 78,863, ore flows again and 7 more kits are fitted by tick 100,000; land is short 0.6% of post-drive time. New suite `tests/frontier-district-open.js`. All 33 suites pass.
+
+**Next.** The Space step is built. Pitch step 4 (Observer) and the M4 performance check are open.
+
 ## Pickup — 2026-11-25 (district proposal)
 
 Start with `AGENTS.md`. Space step ticket 3 of 4: when clearing land cannot give the item that ran dry, the crew proposes a new district (`proposeDistrict`, `chooseDistrictWork` in `frontier/space.js`; goal kind `district` in `goals.js`). It marks a waystation site on the nearest map edge, stages 4 wood and 6 stone there, and then waits for the operator: the Goals pane's "Expansion readiness" card has Approve and Decline (`approveDistrict`, `declineDistrict`). Decline rests the proposal 3 sim days. On seed 197 the kit is staged by tick 77,988. New suite `tests/frontier-district.js`. All 32 suites pass.

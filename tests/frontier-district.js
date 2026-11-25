@@ -68,7 +68,8 @@ assert.equal(approved.district.decidedTick, approved.tick);
 assert.equal(approved.approveDistrict(), false);
 assert.equal(approved.declineDistrict(), false);
 for (let tick = 0; tick < 2000; tick++) approved.step();
-assert.equal(approved.district.status, "approved");
+// Since ticket 4 the crew then builds the waystation and the district opens.
+assert.ok(["approved", "open"].includes(approved.district.status), approved.district.status);
 
 // Decline: the proposal rests three sim days, then the crew asks again if land is still short.
 const declined = Colony.fromSave(colony.exportSave());

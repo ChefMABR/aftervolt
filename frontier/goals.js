@@ -289,7 +289,7 @@ frontierMixin(FrontierColony, class {
       setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
       return;
     }
-    const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED }[this.district?.status];
+    const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED, open: DISTRICT_OPEN_DRY }[this.district?.status];
     setDecision("wait", dry ? districtWait ?? PRESSURE_DRY
       : "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
   }

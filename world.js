@@ -693,7 +693,7 @@ function refreshFrontier() {
     const status = node.remaining ? `${node.remaining}/${node.capacity} remaining`
       : node.recoveryTick === null ? "Depleted · finite" : `Depleted · recovers in ${Math.ceil((node.recoveryTick - colony.tick) / 60)} sim s`;
     const reserved = colony.nodeClaims(node);
-    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}`;
+    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}${node.district ? ` · past the ${node.district} edge` : ""}`;
     if (frontierNodeButtons[index].textContent !== label) frontierNodeButtons[index].textContent = label;
   });
   refreshFrontierLocations();
@@ -920,7 +920,8 @@ function refreshDistrict() {
   byId("frontier-district").hidden = !card;
   if (!card) return;
   const status = card.status === "declined" ? `Declined. The crew may ask again in ${card.restDays} sim day${card.restDays === 1 ? "" : "s"}.`
-    : card.status === "approved" ? "Approved." : card.status === "awaiting" ? "Ready. Waiting for your approval."
+    : card.status === "open" ? "Open. Workers make timed trips past the edge from the waystation."
+    : card.status === "approved" ? "Approved. The crew is building the waystation." : card.status === "awaiting" ? "Ready. Waiting for your approval."
       : `Not ready yet: ${card.missing.join(" and ")}.`;
   byId("frontier-district-card").textContent = `Proposal: open a new district past the ${card.edge} edge. ${card.reason} `
     + `Waystation kit at (${card.tile.join(", ")}): ${card.kit}. ${status}`;
