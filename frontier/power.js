@@ -78,17 +78,16 @@ frontierMixin(FrontierColony, class {
     let burnWt = this.power.burnWt;
     let fuel = generator?.fuel ?? 0;
     let burned = this.power.burned;
-    const loadFloor = workshopDemand ? WORKSHOP_MIN_WATTS : legDemand ? LEG_MIN_WATTS : pitDemand ? PIT_MIN_WATTS : SPLITTER_MIN_WATTS;
-    if (apply && demand > 0 && burnWt < loadFloor && fuel > 0) {
+    // M4 brownout: a new charcoal goes in once the burn remainder cannot cover this tick's load
+    // (capped at the rating), so a generator that still holds fuel never browns out for a tick.
+    if (apply && demand > 0 && burnWt < Math.min(demand, GENERATOR_WATTS) && fuel > 0) {
       fuel--;
       burned++;
       burnWt += CHARCOAL_WT;
     }
     const supplyW = Math.min(GENERATOR_WATTS, burnWt);
-    const allocatedW = Math.min(workshopDemand, supplyW);
-    const legAllocatedW = Math.min(legDemand, supplyW - allocatedW);
-    const pitAllocatedW = Math.min(pitDemand, supplyW - allocatedW - legAllocatedW);
-    const splitterAllocatedW = Math.min(splitterDemand, supplyW - allocatedW - legAllocatedW - pitAllocatedW);
+    const { legAllocatedW, splitterAllocatedW, allocatedW, pitAllocatedW } = this.allocatePower(supplyW,
+      { leg: legDemand, splitter: splitterDemand, workshop: workshopDemand, pit: pitDemand });
     if (apply && allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW > 0) burnWt -= allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW;
     if (apply) {
       this.power.burnWt = burnWt;
@@ -102,12 +101,73 @@ frontierMixin(FrontierColony, class {
       : demand === 0 ? "idle"
         : delivered === 0 ? "fuel-starved"
           : delivered < demand ? "underpowered" : "burning";
+    // How fast production runs, in whole percent: the workshop and pit's share of what they asked
+    // for (the fuel belt and splitter are served first, so they would overstate it). With no
+    // production load, the share of the whole demand. 100 unless a brownout.
+    const productionW = workshopDemand + pitDemand;
+    const throttle = productionW > 0 ? Math.floor((allocatedW + pitAllocatedW) * 100 / productionW)
+      : demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
     return {
-      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
+      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, throttle,
+      loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand },
+      spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
       fuel, fuelBuffer: GENERATOR_FUEL, burnWt, burned, joules: energyWt / 60,
       runwaySeconds: energyWt / WORKSHOP_WATTS / 60,
       warn: Boolean(commissioned && energyWt < POWER_WARN_JOULES * 60), electrified,
     };
+  }
+
+  // M4 brownout allocation, in whole watts. The fuel belt and the splitter are served first:
+  // they carry the charcoal that ends a brownout, so starving them could keep one going. The
+  // workshop and the charcoal pit then share what is left in proportion to their demand, so a
+  // shortfall slows both by the same fraction instead of stopping one. A machine whose share
+  // falls under its minimum is dropped and its share goes to the other.
+  allocatePower(supplyW, demand) {
+    const leg = Math.min(demand.leg, supplyW);
+    const splitter = Math.min(demand.splitter, supplyW - leg);
+    const left = supplyW - leg - splitter;
+    const loads = [["workshop", demand.workshop, WORKSHOP_MIN_WATTS], ["pit", demand.pit, PIT_MIN_WATTS]]
+      .filter(([, watts]) => watts > 0);
+    const share = { workshop: 0, pit: 0 };
+    const total = loads.reduce((sum, [, watts]) => sum + watts, 0);
+    if (total <= left) for (const [id, watts] of loads) share[id] = watts;
+    else if (loads.length) {
+      // Whole-watt shares, the remainder to the workshop (listed first).
+      for (const [id, watts] of loads) share[id] = Math.floor(left * watts / total);
+      share[loads[0][0]] += left - loads.reduce((sum, [id]) => sum + share[id], 0);
+      if (loads.length === 2) {
+        // Drop the pit first, then the workshop, when a share is under its minimum.
+        const under = [...loads].reverse().find(([id, , floor]) => share[id] < floor);
+        if (under) {
+          const [kept] = loads.filter(([id]) => id !== under[0]);
+          share[under[0]] = 0;
+          share[kept[0]] = Math.min(kept[1], left);
+        }
+      }
+    }
+    return { legAllocatedW: leg, splitterAllocatedW: splitter, allocatedW: share.workshop, pitAllocatedW: share.pit };
+  }
+
+  // M4 brownout recovery: after the drive, once less than GENERATOR_REFILL charcoal (none) is in
+  // the generator or on its way (on the fuel belt, carried, burning in the pit, or spare in the
+  // pit's output), the pit owes one more batch for it. Without this an empty generator stayed
+  // empty: kits fell back to the bench, nothing drew power, and nothing ran the pit for it.
+  // Owed only while the wood in camp and in reach covers the batch.
+  generatorRefillBatches() {
+    const generator = this.power.generator;
+    const pit = this.industry.charcoal;
+    if (this.continuity.startedTick === null || generator?.status !== "commissioned" || pit?.status !== "commissioned"
+      || this.power.skipped) return 0;
+    const held = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" ? job.count : 0), 0);
+    const burning = Number(this.industryOperator("charcoal")?.job.started === true || Boolean(pit.autoFed));
+    const spare = Math.max(0, pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
+      - this.furnaceCharcoalReserve());
+    const coming = generator.fuel + this.legCharcoal() + held + burning * 2 + spare;
+    if (coming >= GENERATOR_REFILL) return 0;
+    // Only while something wants power: a load on the grid, or owed kits the workshop would make.
+    if (!((this.power.reading?.demandW ?? 0) > 0 || this.kitDemand() > 0)) return 0;
+    const wood = this.freeStock("Wood") + pit.input + this.pressureDeposits("Wood");
+    return wood >= PIT_BATCH_WOOD ? 1 : 0;
   }
 
   settlePower() {

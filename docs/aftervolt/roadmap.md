@@ -8,14 +8,18 @@ All milestones are open. The prototype is the starting point. Estimates, thresho
 | M1 | Complete (M1.1–M1.2) | M0 | Spatial inventories, physical hauling, claims and walkable station access | Ore travels to the refinery, alloy to the press, and circuits to the depot. The baseline fed the crew for three sim days. Transfer accounting holds during interruption and reload. |
 | M2 | Complete (M2.1–M2.3.1) | M1 | Food forecasts, peer commitments, live Plan view, Food Pressure start and initial art pass | Agents compare food responses, coordinate deliveries and replan after a route closes. Early preparation averts a shortage. See the implementation notes for verification limits. |
 | M3 | Complete through M3B and the first continuity pass | M2 | Frontier startup, workshop and continuous goals. Relay Nine fuel-powered construction. | Frontier builds a working workshop and responds to further needs. The Relay Nine grow light improves reliability under a matched ration shock. See implementation notes for verification limits. |
-| M4 | Planned | M3 | Belts, buffers, splitters, automated machines, wider terrain and throughput diagnostics | A physical production line runs, exposes a blocked output, and recovers when the blockage clears. A brownout throttles production and recovers predictably. |
+| M4 | Gate items met (2026-11-25); performance check open | M3 | Belts, buffers, splitters, automated machines, wider terrain and throughput diagnostics | A physical production line runs, exposes a blocked output, and recovers when the blockage clears. A brownout throttles production and recovers predictably. |
 | M5 | Planned | M4 | Example contracts, district credits, local orders, trade, escrow and external delivery | A buyer and seller settle a partial trade, then cancel the remainder and recover all unused escrow. A disrupted shipment has a visible recovery path. |
 | M6 | Planned | M5 | Cooperative research, initial tech tiers, next canal block and need-led expansion | Multiple agents contribute to a project that consumes research supplies and unlocks an industrial capability. Agents use the capability to address a measured bottleneck. |
 | M7 | Planned | M6 | Richer memory and optional local language model adapter, district-scale balance, art and accessibility polish | Model-disabled play completes the scenario. Invalid or stale model suggestions leave state valid. Larger district meets measured performance and remains inspectable. |
 
 **Archive.** Completed M0–M3 notes, audits and old ticket write-ups are in [roadmap-archive.md](roadmap-archive.md). Search it with `grep -n` when a ticket needs history. Do not read it whole.
 
-## Current ticket — M4.1 throughput diagnostics for the fuel line (done 2026-11-25)
+## Current ticket — M4 brownout throttle and recovery (done 2026-11-25)
+
+**Done 2026-11-25.** The last M4 gate sentence, "A brownout throttles production and recovers predictably", now has a test: `node tests/frontier-brownout.js`. An overload shares the generator's 100 W (fuel belt and splitter first, then the workshop and pit in proportion), so production slows by the allocated fraction and returns to full speed the tick the load fits; an emptied generator gets a refill pit batch and recovers on its own. Spec followed: [09 Power](systems/09-power.md) ("a demand spike reduces work by the allocated fraction, and supply recovery resumes production predictably"). Still open in M4: the performance check (Tech direction step 5 in `AGENTS.md`).
+
+## Earlier ticket — M4.1 throughput diagnostics for the fuel line (done 2026-11-25)
 
 **Done 2026-11-25.** The Fuel line strip under the HUD names each stage with its state and shows charcoal moved per day; see `frontier/diagnostics.js` and `node tests/frontier-fuel-line.js`. The counts are observer-side and restart after a load. No next ticket is chosen yet; the remaining M4 gate item is the brownout throttle-and-recover check.
 
