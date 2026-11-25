@@ -19,8 +19,9 @@ function firstDry(colony, end) {
   while (colony.tick < end) {
     colony.step();
     const decision = colony.continuity.decision;
-    // Since clearing (space ticket 2), a dry check that can clear land opens the space goal instead of waiting.
-    const isDry = decision?.chosen === "wait" && decision.why === dry || colony.continuity.active?.kind === "space";
+    // Since clearing (space ticket 2), a dry check that can clear land opens the space goal instead of
+    // waiting, and since districts (space ticket 3) one that cannot opens the district goal.
+    const isDry = decision?.chosen === "wait" && decision.why === dry || ["space", "district"].includes(colony.continuity.active?.kind);
     if (colony.tick % 50 === 0) assert.equal(colony.spaceSurvey().active, isDry, `active at ${colony.tick}`);
     if (isDry && decision.tick === colony.tick) {
       const survey = colony.spaceSurvey();
