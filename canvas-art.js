@@ -12,6 +12,33 @@ function polygon(points, color, stroke) {
   }
 }
 
+// Many shapes of one colour as one path: one fill (and one stroke) instead of one per shape.
+// Very long paths rasterize slowly, so shapes go in chunks.
+const POLYGON_BATCH = 8;
+// A belt carrying thousands of items is drawn this way (M4 performance check).
+function polygonBatch(shapes, color, stroke, chunk = POLYGON_BATCH) {
+  pen.fillStyle = color;
+  if (stroke) pen.strokeStyle = stroke;
+  for (let start = 0; start < shapes.length; start += chunk) {
+    pen.beginPath();
+    for (const points of shapes.slice(start, start + chunk)) {
+      points.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y));
+      pen.closePath();
+    }
+    pen.fill();
+    if (stroke) pen.stroke();
+  }
+}
+
+const floorPoints = (x, y, w, d, z) => [iso(x, y, z), iso(x + w, y, z), iso(x + w, y + d, z), iso(x, y + d, z)];
+
+// The three faces of block(), for polygonBatch: near, side, top.
+const blockFaces = (x, y, w, d, z, h) => [
+  [iso(x, y + d, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x, y + d, z + h)],
+  [iso(x + w, y, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x + w, y, z + h)],
+  floorPoints(x, y, w, d, z + h),
+];
+
 function floor(x, y, w, d, z, color, stroke) {
   polygon([iso(x, y, z), iso(x + w, y, z), iso(x + w, y + d, z), iso(x, y + d, z)], color, stroke);
 }

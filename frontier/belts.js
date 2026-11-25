@@ -16,7 +16,12 @@ frontierMixin(FrontierColony, class {
     const leg = this.logistics.leg;
     if (leg?.status !== "commissioned") return false;
     const live = this.livePoles();
-    return live.length > 0 && [leg.tile, ...leg.tiles].every(tile => live.some(pole => this.poleCovers(pole, tile)));
+    // Kept per live network and belt layout: a long belt asks every tile of every pole.
+    const cache = this.legSupplyCache;
+    if (cache?.live === live && cache.tiles === leg.tiles && cache.length === leg.tiles.length && cache.tile === leg.tile) return cache.inside;
+    const inside = live.length > 0 && [leg.tile, ...leg.tiles].every(tile => live.some(pole => this.poleCovers(pole, tile)));
+    this.legSupplyCache = { live, tiles: leg.tiles, length: leg.tiles.length, tile: leg.tile, inside };
+    return inside;
   }
 
   legCanPull() {

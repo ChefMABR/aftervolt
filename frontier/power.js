@@ -32,7 +32,26 @@ frontierMixin(FrontierColony, class {
     return site?.status === "commissioned" ? this.footprintTiles(site.tile, 3, 2) : [];
   }
 
+  // The live network is asked for many times a tick (power, belts, pit, drawing). It only
+  // changes when the generator or a pole is placed, moved or commissioned, so the answer is
+  // kept until that signature changes. Callers must not change the returned array.
   livePoles() {
+    const generator = this.power.generator;
+    const poles = this.power.poles;
+    const cached = this.livePoleCache;
+    if (cached && cached.poles === poles && cached.state.length === poles.length && cached.generator === generator
+      && cached.status === generator?.status && cached.tile === generator?.tile && cached.orientation === generator?.orientation
+      && poles.every((pole, index) => {
+        const seen = cached.state[index];
+        return seen.pole === pole && seen.status === pole.status && seen.tier === pole.tier && seen.tile === pole.tile;
+      })) return cached.live;
+    const live = this.findLivePoles();
+    this.livePoleCache = { poles, generator, status: generator?.status, tile: generator?.tile, orientation: generator?.orientation,
+      state: poles.map(pole => ({ pole, status: pole.status, tier: pole.tier, tile: pole.tile })), live };
+    return live;
+  }
+
+  findLivePoles() {
     const covered = this.generatorTiles();
     if (!covered.length) return [];
     const poles = this.power.poles.filter(pole => pole.status === "commissioned" && pole.tier === "short");

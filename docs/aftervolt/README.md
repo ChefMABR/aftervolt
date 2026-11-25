@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (M4 performance check)
+
+Start with `AGENTS.md`. The M4 performance check is done: `node scenarios/frontier-perf.js --browser` loads a 2,816-tile belt with 2,700 items on a map powered by 118 stakes. Ticks under that load fell from 26 ms to 0.4 ms by keeping three answers (live poles, belt supply, blocked tiles) until something changes; normal play is about 3x faster with byte-identical saves. The belt is drawn in batches and skips tiles off screen. New suite `tests/frontier-perf.js`. All 37 suites pass.
+
+**Next.** M4 is complete. Open: pitch step 4 (Observer); paused until Brandon says go.
+
 ## Pickup — 2026-11-25 (save overclaim fix)
 
 Start with `AGENTS.md`. Fixed the known bug where v6 seed 42 saves would not load: the wood-yield goal could send a worker to a stand whose wood a pit run had already claimed, so the stand went negative and the save checker refused it. The goal now counts only unclaimed wood. New suite `tests/frontier-save-claims.js`. All 36 suites pass.

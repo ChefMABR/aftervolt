@@ -49,19 +49,29 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/<total> pass`; exits non-zero on any failure |
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
+| `scenarios/frontier-perf.js` | M4 performance benchmark: a 2,816-tile belt with up to 2,700 items; sim tick timings, and real frame timings with `--browser` (Playwright) |
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
 | `docs/aftervolt/roadmap.md` | Milestone tracker, current ticket, backlog and pitch, open decisions |
 | `docs/aftervolt/roadmap-archive.md` | Completed M0–M3 notes, audits and old ticket write-ups (history only) |
 
 ## Running tests
 
-`node tests/run-all.js` runs all 36 suites two at a time (~10 min) and prints `N/36 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 37 suites two at a time (~10 min) and prints `N/37 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (save overclaim fix)
+## Current state — 2026-11-25 (M4 performance check)
+
+- **M4 performance check done (Tech direction step 5): no engine change needed.** Benchmark: `node scenarios/frontier-perf.js [--browser]`. It takes v5 seed 197 at its fuel belt (tick 56,029), adds a camp stake every 5 tiles (118 poles, every tile powered) and stretches the fuel belt over all 2,816 tiles of the map with up to 2,700 charcoal on it. It never saves the stress layout.
+- **Found and fixed (no rule change):** a tick under that load took 26 ms (over a 16.7 ms frame), with spikes to 500 ms. Causes: `livePoles()` rebuilt the network (poles × poles) on every ask, `legInsideSupply()` checked every belt tile against every pole, and `walkable()` rebuilt every structure footprint for each tile a route search asked about. Now `livePoles()` (`frontier/power.js`, the work moved to `findLivePoles()`), `legInsideSupply()` (`belts.js`) and the new `blockedTiles()` (`colony.js`, used by `walkable()` and `route()`) keep their answer until a pole, the generator, the belt layout or a structure changes. Drawing: the belt's rollers and cargo are batched into a few paths (`polygonBatch`, `floorPoints`, `blockFaces` in `canvas-art.js`, 8 shapes a path; longer paths rasterize slower) and tiles off screen are skipped (`tileOnScreen`, `frontier-art.js`).
+- **Measured, Node (6,000 ticks):** stressed (2,700 items, 118 poles): mean 0.38 ms a tick, p99 1.4 ms, max 8 ms (before: mean 2.1, p99 57, max 507). Normal play is about 3x faster too: v5 197, v6 4242, v7 197 and v7 9001 to 60,000 ticks take 4-6.5 s (12-21 s before), with saves byte-identical to `main` at ticks 20,000, 40,000 and 60,000.
+- **Measured, headless Chromium (software raster, 1120×740 canvas, 4× speed):** no stress: 60 fps, render about 1 ms. 2,700 items at zoom 1: render 3.8 ms, frames at 60 fps p50 (51 fps mean). Zoomed out to 0.55 with the whole belt in view: render about 6 ms, sim 2 ms a frame, about 30-37 fps; most of the remaining time is the browser rasterizing shapes, not JavaScript. That is the job of Tech direction step 4 (PixiJS sprites), not a reason to change engine.
+- **Seen, not changed:** on the default map (v7 seed 197) the fuel belt is never built (`logistics.skipped`: no belt path inside the stake square), so the benchmark uses v5 seed 197.
+- Tests: new `tests/frontier-perf.js` (~5 s): the kept answers match a fresh computation (every tile's `walkable`, the live network), are dropped when a pole is commissioned, the generator goes down or the belt moves, and the stressed tick stays under 5 ms. 37 suites.
+
+Earlier, save overclaim fix:
 
 - **Fixed: v6 seed 42 saves would not load.** The wood-yield goal ("move to the next stand", `reassessColony` in `frontier/goals.js`) picked the next stand by what was left on it and sent a worker for 3, without counting wood other gatherers had already claimed there. On v6 seed 42 (on the code before eat-on-the-way) a pit's wood run and the wood-yield goal both took 3 from a stand of 5 at tick 19,654: the stand went to -1, and every save after that was refused ("resource overclaimed", then "resource node"). It now counts only unclaimed stock (`remaining - nodeClaims`), for both the target and the "stand outside reach" wait.
 - Eat-on-the-way had already shifted seed 42's timing so the clash no longer happened there, but the bug was still live for any map where the two claims meet.
@@ -230,7 +240,7 @@ Do these in order. Each step is its own ticket. All tests must pass after each o
 2. **Keep simulation and drawing separate.** Rules files must not touch the DOM or canvas, so the simulation could move to another engine later without a rewrite.
 3. **TypeScript plus a bundler (build step allowed).** Do this only after the split. The built game must still open offline from one file or folder with no server.
 4. **PixiJS (GPU sprite renderer)** replaces the Canvas drawing when the visuals become the priority (around M4–M5), together with a sprite-art pipeline (AI-generated sprites, Blender renders or bought isometric packs).
-5. **M4 performance check:** put a few thousand belt items on the map and measure. Reconsider an engine (Godot) only if this fails.
+5. **Done 2026-11-25. M4 performance check:** put a few thousand belt items on the map and measure. Reconsider an engine (Godot) only if this fails. It passed after three kept answers and batched belt drawing (see Current state); no engine change.
 
 Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~400 KB of working code and all the tests to get back to today.
 
@@ -242,4 +252,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-The Space step (pitch step 3) is built. Open: pitch step 4 (the observer shows why each growth choice was made) and Tech direction step 5 (the M4 performance check). A second district, compacting the layout as real salvage, and drawing the district as its own map are not scheduled; they need a ticket from Brandon. Tech direction step 5 (the M4 performance check) is still open beside them. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+The Space step (pitch step 3) and the M4 performance check are done, so M4 is complete. Open: pitch step 4 (the observer shows why each growth choice was made); Brandon asked to pause before it (2026-11-25). A second district, compacting the layout as real salvage, and drawing the district as its own map are not scheduled; they need a ticket from Brandon. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
