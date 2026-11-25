@@ -4,7 +4,7 @@
 // that share one global scope, exactly as the browser loads them with <script> tags in
 // index.html. Keep FRONTIER_MODULES and the index.html script order the same (tests/m01.js checks).
 const FRONTIER_MODULES = Object.freeze(["constants", "map", "preview", "colony", "gathering", "hauling",
-  "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "diagnostics"]
+  "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "diagnostics", "pressure"]
   .map(name => "frontier/" + name + ".js"));
 
 if (typeof module !== "undefined") {
@@ -16,6 +16,6 @@ if (typeof module !== "undefined") {
     vm.runInThisContext(fs.readFileSync(filename, "utf8"), { filename });
   }
   module.exports = vm.runInThisContext(`({ FrontierColony, FRONTIER_CAPACITY, STOCKPILE_COST, STOCKPILE_CAPACITY, FRONTIER_CAMP, frontierMap, paintFrontierPreview, FRONTIER_DEFAULTS, FRONTIER_MAP_DEFAULTS, FRONTIER_SLIDERS, FRONTIER_PATCH_AXES, FRONTIER_PATCH_DEFAULTS, FRONTIER_PATCH_RESOURCES, FRONTIER_WORKSHOP_BUDGET, FRONTIER_POWER, FRONTIER_PACE, FRONTIER_BIOMES, FRONTIER_BIOME_OF, FRONTIER_STARTER_FLOORS,
-  FRONTIER_ORIENTATIONS, frontierFootprint, frontierEntrance, frontierOrientation, FuelLineLedger, FUEL_LINE_STATES })`);
+  FRONTIER_ORIENTATIONS, frontierFootprint, frontierEntrance, frontierOrientation, FuelLineLedger, FUEL_LINE_STATES, PRESSURE_STATES })`);
   Object.defineProperty(module.exports, "FRONTIER_MODULES", { value: FRONTIER_MODULES });
 }

@@ -406,6 +406,12 @@ async function checkSaveControls() {
   assert.match(elements.get("fuel-line-moved").textContent, /^Charcoal moved · day \d+: 0 delivered/);
   elements.get("fuel-stage-pit").onclick();
   assert.equal(evaluate("frontierSite"), "charcoal");
+  // Pressure ledger rows in the Goals pane: wood, ore and power, each with its state.
+  const pressureRows = elements.get("frontier-pressure-rows").children.map(item => item.textContent);
+  assert.equal(pressureRows.length, 3);
+  assert.match(pressureRows[0], /^Wood · (nothing owed|covered|needs gathering|runs dry)\. /);
+  assert.match(pressureRows[1], /^Ore · (nothing owed|covered|needs gathering|runs dry)\. .* in reach\.$/);
+  assert.match(pressureRows[2], /^Power · (no load|covered|under a day|no generator)\. /);
   console.log("Industrial observer handlers passed: station recipes, fuel, reservations, active operator, map focus and alloy storage.");
 
 
