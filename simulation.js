@@ -34,6 +34,8 @@ Colony.fromSave = function fromSave(text) {
 
 class ColonyFrameClock {
   ticksDue = 0;
+  // Optional read-only observer called after every tick (the fuel-line ledger uses it).
+  onStep = null;
   constructor(colony) {
     this.colony = colony;
   }
@@ -44,7 +46,10 @@ class ColonyFrameClock {
     const due = Math.floor(this.ticksDue + 1e-9);
     const maxTicksPerFrame = 30;
     this.ticksDue = Math.max(0, this.ticksDue - due);
-    for (let i = 0; i < Math.min(due, maxTicksPerFrame); i++) this.colony.step();
+    for (let i = 0; i < Math.min(due, maxTicksPerFrame); i++) {
+      this.colony.step();
+      this.onStep?.(this.colony);
+    }
     return due > maxTicksPerFrame;
   }
 

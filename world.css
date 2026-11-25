@@ -159,6 +159,22 @@ header{min-height:58px;padding:9px clamp(10px,2vw,26px);background:#171e23;posit
 .colony-hud button strong{font-size:14px;font-weight:650;overflow-wrap:anywhere}
 .colony-hud button[data-urgent=true]{box-shadow:inset 3px 0 var(--copper);background:#3c2d2a}
 .colony-hud button[data-urgent=true] strong{color:#ffd0b5}
+/* M4.1 fuel-line strip: one chip per automated stage, colour paired with the state word. */
+.fuel-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px;max-width:1780px;margin:auto;padding:6px clamp(10px,2vw,24px);background:#1a2328;border-bottom:1px solid #485552}
+.fuel-line h2{margin:0;font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.fuel-line ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0;height:auto;overflow:visible}
+.fuel-line li{padding:0;border:0}
+.fuel-line button{width:100%;min-width:0;height:100%;display:grid;gap:1px;text-align:left;padding:5px 8px;background:#202b31;border-color:#3b4a52;box-shadow:inset 3px 0 var(--fuel-state,#5d6b72)}
+.fuel-line button span{font-size:11px;color:var(--muted)}
+.fuel-line button strong{font-size:13px;font-weight:650}
+.fuel-line button small{margin:0;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.fuel-line button[data-state=running]{--fuel-state:var(--teal)}
+.fuel-line button[data-state=room],.fuel-line button[data-state=full]{--fuel-state:#6fa8d6}
+.fuel-line button[data-state=waiting],.fuel-line button[data-state=idle]{--fuel-state:var(--amber)}
+.fuel-line button[data-state=blocked],.fuel-line button[data-state=unpowered]{--fuel-state:#e8875c;background:#33292a}
+.fuel-line button[data-state=blocked] strong,.fuel-line button[data-state=unpowered] strong{color:#ffd0b5}
+#fuel-line-moved{grid-column:2;margin:0;font-size:12px;color:var(--muted)}
+@media (max-width:900px){.fuel-line{grid-template-columns:1fr}.fuel-line ol{grid-template-columns:repeat(2,minmax(0,1fr))}#fuel-line-moved{grid-column:1}.fuel-line button small{display:none}}
 .context-dock{display:flex;flex-direction:column;align-self:start;background:linear-gradient(180deg,#232e33 0,#1b242a 180px);min-width:0}
 .dock-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:12px 14px 7px}
 .dock-heading h2{font-size:19px;font-family:Bahnschrift,"Segoe UI",sans-serif;margin:0;letter-spacing:.005em}

@@ -39,10 +39,11 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/power.js` | Generator, poles, coverage, power settlement |
 | `frontier/belts.js` | Fuel leg, inserter, splitter, wood feed, pit automation |
 | `frontier/save.js` | `exportSave` / `fromSave` validation |
+| `frontier/diagnostics.js` | Read-only fuel-line diagnostics: `fuelLineStages()` (pit, belt, splitter, generator and furnace buffers) and the observer-side `FuelLineLedger` that counts charcoal moved per day. Changes no state and is never saved. |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
-| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/23 pass`; exits non-zero on any failure |
+| `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/24 pass`; exits non-zero on any failure |
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
@@ -51,13 +52,21 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 23 suites two at a time (~8 min) and prints `N/23 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 24 suites two at a time (~8 min) and prints `N/24 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
-Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`.
+Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s).
 
-## Current state — 2026-11-25 (module split)
+## Current state — 2026-11-25 (M4.1 fuel-line diagnostics)
+
+- **M4.1 throughput diagnostics for the fuel line are in.** A "Fuel line" strip under the HUD names each automated stage (charcoal pit, fuel belt, splitter, generator buffer, furnace buffer) with one state: running, waiting for input, output full, unpowered, idle, buffer full, has room, under construction or not built, plus a one-line reason. Clicking a stage opens its site. It stays hidden until something on the line is built.
+- **Charcoal moved per day** shows today and yesterday: charcoal loaded off the pit, and delivered to the generator and to the furnace. `FuelLineLedger` (in `frontier/diagnostics.js`) counts it from outside the colony through a new optional `ColonyFrameClock.onStep` hook, so it is never saved and restarts after a load ("counted since day N").
+- Read-only: no tick, rule or save changed. `tests/frontier-fuel-line.js` checks the stage states on a seeded run, conservation (loaded = delivered + still on the belt; furnace count = `splitter.diverted`), a blocked output and its recovery, an unpowered belt, that two copies of a save stay byte-identical when one is read every tick, and that a reload restarts the counts. `tests/m01.js` checks the strip in the page harness.
+- Checked in headless Chromium at 1366 and 380 px: no console errors, no sideways scroll; at narrow widths the strip drops to two columns and hides the reason line.
+- On seed 197 the line runs from about tick 60,000 and fills both buffers by about tick 63,000. After that the generator has no load, so the strip reads "buffer full" everywhere and the daily count is 0. That is the post-workshop idle below, now visible.
+
+Earlier, module split:
 
 - **`frontier.js` is split into 16 files under `frontier/`** (see File map). Methods were moved with their exact source text; each system file adds them with `frontierMixin(FrontierColony, class { ... })`, which keeps class-method semantics and throws on a duplicate name. `index.html` loads them with plain `<script>` tags, so double-clicking still works. `frontier.js` is now only the Node loader.
 - Proof of no behaviour change: all 23 suites exit 0 and their output is byte-identical to the pre-split code (only `frontier-power`'s wall-clock ms differs). All 152 prototype/static members match the original source text, and seeded runs (v5 seed 197, v6 seed 4242, fixed v1) produce identical saves and save→load round-trips at every 10,000 ticks up to 62,000.
@@ -74,7 +83,7 @@ Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`,
 
 ## Git rules
 
-1. **`main` is the only permanent branch and always works.** All 23 suites pass on it. Never push to `main`; it changes only by merging a pull request.
+1. **`main` is the only permanent branch and always works.** All 24 suites pass on it. Never push to `main`; it changes only by merging a pull request.
 2. **One branch per ticket,** named `ticket/<short-name>` (for example `ticket/m4-belt-load`). **At most 2 ticket branches open at once.** Finish or close one before opening a third.
 3. **One pull request per ticket,** with a plain-English summary Brandon can read without code knowledge: what changed, what the player will notice, and the CI result.
 4. **Squash merge only.** Each ticket becomes one commit on `main`.
@@ -110,4 +119,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-Module split is done. Next: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+M4.1 fuel-line diagnostics are done. Next: M4, ticket by ticket, until its gate passes (see the tracker row in `roadmap.md`). Tech direction step 3 (TypeScript + bundler) waits until Brandon names it as a ticket. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

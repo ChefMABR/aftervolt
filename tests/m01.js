@@ -125,6 +125,7 @@ assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "index.html"), "u
 nextFrame(0);
 nextFrame(250);
 assert.equal(tick(), 15);
+assert.equal(elements.get("fuel-line").hidden, true, "the fuel-line strip waits until a stage is built");
 pause.onclick();
 assert.equal(pause.textContent, "Resume");
 nextFrame(1250);
@@ -397,6 +398,14 @@ async function checkSaveControls() {
   evaluate('while (!colony.stored("Tool kits") && colony.tick < 24000) colony.step(); refresh();');
   assert.match(elements.get("frontier-fabrication").textContent, /Spare hand-tool kit stored/);
   assert(mapLabels.includes("Stone furnace"));
+  // M4.1 fuel-line strip: shows once the pit exists, names every stage, and opens its site.
+  assert.equal(elements.get("fuel-line").hidden, false);
+  assert.match(elements.get("fuel-stage-pit-state").textContent, /^(running|idle|output full|waiting for input)$/);
+  assert.equal(elements.get("fuel-stage-belt-state").textContent, "not built");
+  assert.match(elements.get("fuel-stage-furnace-detail").textContent, /\d\/4 charcoal/);
+  assert.match(elements.get("fuel-line-moved").textContent, /^Charcoal moved · day \d+: 0 delivered/);
+  elements.get("fuel-stage-pit").onclick();
+  assert.equal(evaluate("frontierSite"), "charcoal");
   console.log("Industrial observer handlers passed: station recipes, fuel, reservations, active operator, map focus and alloy storage.");
 
 
