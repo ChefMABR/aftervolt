@@ -7,7 +7,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 1. **Keep the docs current as you work.** After every fix or ticket, update the "Current state" block below and the Pickup section in `docs/aftervolt/README.md` in the same change. Another agent must be able to continue cold if you hit a usage limit mid-task.
 2. **Work context- and token-efficiently.**
    - The rules are split into `frontier/*.js` (50–700 lines each). Open only the system file the ticket touches, and `grep -n` inside the big ones (`save.js`, `map.js`, `belts.js`, `crew.js`) before reading a range. Do not read `docs/aftervolt/roadmap.md` (~80 KB) whole: `grep -n` the heading, then read only that range.
-   - From `roadmap.md`, read only the tracker table (top ~15 lines) and the section for the ticket you are on.
+   - `roadmap.md` is now short (tracker, current ticket, backlog). Read it whole. Old write-ups and audits are in `docs/aftervolt/roadmap-archive.md` (~70 KB): `grep -n` it, never read it whole.
    - Read a system spec in `docs/aftervolt/systems/` only when the ticket names it.
    - Run only the suites your change touches; run the full set before calling a ticket done.
 3. **Stop only for a design decision the user must make.** Otherwise keep going ticket by ticket.
@@ -46,7 +46,8 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
-| `docs/aftervolt/roadmap.md` | Milestone tracker, ticket write-ups, audits, backlog |
+| `docs/aftervolt/roadmap.md` | Milestone tracker, current ticket, backlog and pitch, open decisions |
+| `docs/aftervolt/roadmap-archive.md` | Completed M0–M3 notes, audits and old ticket write-ups (history only) |
 
 ## Running tests
 

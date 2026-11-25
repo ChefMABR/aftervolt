@@ -20,7 +20,7 @@ All 23 suites passed before and after. Changes are in `world.js`, `world.css` an
 
 ## Pickup — 2026-11-20 (long live-build session)
 
-The build is verified in a real browser for the first time. All 23 Node suites pass. Details are under "Audit — second live browser pass" in `roadmap.md`; the short version:
+The build is verified in a real browser for the first time. All 23 Node suites pass. Details are under "Audit — second live browser pass" in `roadmap-archive.md`; the short version:
 
 **Fixed, and each checked live:** the colony no longer stalls after the drive is stored (a growth goal only opens when it has work, closes when the line is satisfied, then rests 1,200 ticks); a run autosaves to the browser every five seconds and resumes on reload with its pace and camera; pacing controls persist in the save; map labels no longer balloon on a narrow window; the HUD agrees with the crew rows; power reads "N W of M W needed"; crew progress bars sit under the job line; camp stakes sort by their post; the Radio feed deduplicates repeats and stamps each day; Locate works for every site including the generator and camp stake; the operator's Request spare hand-kit is advertised on the HUD and opens the Workshop panel.
 
