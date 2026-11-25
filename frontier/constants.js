@@ -39,6 +39,9 @@ const TOOL_WEAR_USES = 3;
 // Pressure goal (pressure ticket 3): growth keeps spare kits in camp. The floor leaves this many
 // stockpile slots free for station output.
 const KIT_FLOOR_SLACK = 4;
+// A tool kit made at the powered workshop after the drive takes this many times the bench recipe's
+// work, so each one holds the workshop's 60 W load for longer.
+const SHOP_KIT_WORK = 5;
 const PRESSURE_DRY = "No reachable wood or ore for kits. The crew needs new land.";
 const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
 const FABRICATION = Object.freeze({

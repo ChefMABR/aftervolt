@@ -114,7 +114,8 @@ hauler.job = null;
 hauler.nextTile = null;
 quiet.industry.furnace.input = 0;
 quiet.industry.furnace.fuel = 0;
-quiet.industry.charcoal.output = Math.max(quiet.industry.charcoal.output, 1);
+// A running furnace batch keeps its charcoal reserve in the pit, so leave one more than that.
+quiet.industry.charcoal.output = Math.max(quiet.industry.charcoal.output, 1 + quiet.furnaceCharcoalReserve());
 assert.equal(quiet.choosePowerFuel(hauler), true);
 assert.equal(hauler.job.purpose, "power-fuel");
 

@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (workshop kits)
+
+Start with `AGENTS.md`. Pressure follow-up: after the drive, tool kits are made at the electrified workshop (`kitStation`, `fabricationWork`, `kitRunning` in `frontier/crafting.js`). A kit there takes `SHOP_KIT_WORK` (5) times the bench work and draws the workshop's 60 W, so on seed 197 power is drawn in about a third of post-drive ticks and the generator burns about 5 charcoal after the drive instead of 1. Without live power or fuel the bench makes kits. Workshop buffers gain Boards input and Tool kits output; older saves load. New suite `tests/frontier-workshop-kits.js`. All 28 suites pass.
+
+**Next.** The pressure step is built. Running out of land is the hand-off to pitch step 3 (Space).
+
 ## Pickup — 2026-11-25 (pressure goal)
 
 Start with `AGENTS.md`. Pressure ticket 3: met growth targets raise a spare-kit floor (`spareKitFloor`, `kitDemand` in `frontier/crafting.js`), and `reassessColony()` in `frontier/goals.js` has a `pressure` goal, "Relieve resource pressure", that opens while kits are owed and can be made and rests a sim day after it closes. When nothing in reach can make the kits, idle workers wait on "No reachable wood or ore for kits. The crew needs new land." (`resource-pressure`). `TOOL_WEAR_USES` is now 3 (Brandon's choice). On seed 197 post-drive Routine upkeep is about 1% (81% on main), and the ore in reach runs out around tick 57,000, so the fuel-line suites now use Ore richness 200. Also fixed: workers eat carried food mid-job after the drive, and the leg inserter respects furnace fuel pickups. New suite `tests/frontier-pressure-goal.js`. All 27 suites pass.

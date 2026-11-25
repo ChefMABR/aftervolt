@@ -73,7 +73,9 @@ assert.equal(loaded.exportSave(), latest.exportSave());
 assert(loaded.requestSpareTool());
 assert(!loaded.requestSpareTool());
 const spareRequest = Colony.fromSave(loaded.exportSave());
-until(loaded, run => run.benchOperator()?.job.recipe === "replacement" && run.benchOperator().job.started);
+// After the drive the spare is made at the powered workshop when the shop has power, else at the bench.
+const kitJob = run => run.workers.find(({ job }) => job?.stage === "fabricate" && job.recipe === "replacement")?.job;
+until(loaded, run => kitJob(run)?.started === true);
 const spareCrafting = Colony.fromSave(loaded.exportSave());
 until(loaded, run => run.stored("Tool kits") === 1);
 while (spareRequest.tick < loaded.tick) spareRequest.step();

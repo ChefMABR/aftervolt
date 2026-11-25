@@ -318,7 +318,7 @@ frontierMixin(FrontierColony, class {
       }
       const scale = job.station === "workshop" ? this.workshopEffortScale() : 1;
       job.work += effort * scale;
-      if (job.work < this.workTicks(recipe.work)) return;
+      if (job.work < this.workTicks(this.fabricationWork(job))) return;
       buffers.output[recipe.output] += recipe.count;
       this.fabrication.batches[job.recipe]++;
       this.note("fabricated", worker, { recipe: job.recipe, item: recipe.output, count: recipe.count });

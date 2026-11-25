@@ -218,7 +218,10 @@ frontierMixin(FrontierColony, class {
         const ports = [project, bench, farm, ...run.extraPiles, ...Object.values(run.industry)].filter(Boolean).map(site => site.entrance);
         valid(footprint.every(tile => run.walkable(tile) && !frontierSameTile(tile, run.map.camp)
           && !ports.some(port => frontierSameTile(port, tile)) && !run.nodes.some(node => frontierSameTile(node.tile, tile))), "workshop footprint");
-        valid(inventory(workshop.input, ["Alloy", "Fittings"]) && inventory(workshop.output, ["Drive assemblies"])
+        // Workshops saved before post-drive kits moved there have no Boards input or Tool kits output.
+        if (record(workshop.input) && !Object.hasOwn(workshop.input, "Boards")) workshop.input.Boards = 0;
+        if (record(workshop.output) && !Object.hasOwn(workshop.output, "Tool kits")) workshop.output["Tool kits"] = 0;
+        valid(inventory(workshop.input, ["Alloy", "Fittings", "Boards"]) && inventory(workshop.output, ["Drive assemblies", "Tool kits"])
           && (workshop.status === "commissioned" || !countSlots(workshop.input) && !countSlots(workshop.output) && !fabrication.batches.drive),
           "workshop buffers");
         run.workshop = workshop;
@@ -406,12 +409,15 @@ frontierMixin(FrontierColony, class {
             || (job.purpose === "splitter-build" && run.logistics.splitter?.status === "building"), "building job");
         } else if (job.stage === "fabricate") {
           const recipe = FABRICATION[job.recipe];
-          valid(job.purpose === "fabricate" && recipe?.station === job.station && run[job.station]?.status === "commissioned"
+          valid(job.purpose === "fabricate" && (recipe?.station === job.station || job.recipe === "replacement" && job.station === "workshop")
+            && run[job.station]?.status === "commissioned"
             && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET
               : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + kits : 1)
             && (job.recipe !== "replacement" || run.fabrication.spareRequested || kits > 0)
-            && typeof job.started === "boolean" && between(job.work, 0, recipe.work) && job.work < recipe.work
-            && (job.started ? job.work > 0 && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
+            && typeof job.started === "boolean" && between(job.work, 0, run.fabricationWork(job)) && job.work < run.fabricationWork(job)
+            // Power is settled before jobs start, so a workshop batch can take its inputs on a tick with
+            // no power allocated yet and still have zero work when saved.
+            && (job.started ? (job.work > 0 || job.station === "workshop") && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
             "fabrication batch");
         } else if (fabricationJob) {
           const site = run[job.station];
@@ -649,10 +655,11 @@ frontierMixin(FrontierColony, class {
         + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal(),
       "charcoal accounting");
     const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
-      const job = run.fabricationOperator(recipe.station)?.job;
-      return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + Number(job?.recipe === key && job.started));
+      const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
+      return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
     }, 0);
-    const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"];
+    const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"]
+      + (run.workshop?.output["Tool kits"] ?? 0);
     const driveStock = run.stored("Drive assemblies") + inCargo("Drive assemblies") + (run.workshop?.output["Drive assemblies"] ?? 0);
     valid(!harvested.Alloy && (furnace?.batches ?? 0) * 2 === (furnace?.output ?? 0) + run.stored("Alloy") + inCargo("Alloy")
       + run.fabrication.input.Alloy + (run.workshop?.input.Alloy ?? 0) + fabricatedInputs("Alloy") + run.powerStaged("Alloy"), "alloy accounting");
@@ -666,7 +673,7 @@ frontierMixin(FrontierColony, class {
     valid(run.workers.filter(worker => !worker.cargo.Tools).length === (run.fabrication.toolsWorn ?? 0) - (run.fabrication.kitsUsed ?? 0) - (run.fabrication.toolsPatched ?? 0),
       "tool accounting");
     const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
-    valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0)
+    valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
       + fabricatedInputs("Boards") + run.powerStaged("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
     const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals
       + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);

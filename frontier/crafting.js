@@ -115,8 +115,8 @@ frontierMixin(FrontierColony, class {
     const pit = this.industry.charcoal;
     if (![bench, furnace, pit].every(site => site?.status === "commissioned")) return false;
     const carried = item => this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
-    const boards = this.freeStock("Boards") + carried("Boards") + bench.output + this.fabrication.input.Boards;
-    const alloy = this.freeStock("Alloy") + carried("Alloy") + furnace.output + this.fabrication.input.Alloy;
+    const boards = this.freeStock("Boards") + carried("Boards") + bench.output + this.fabrication.input.Boards + this.kitShopInput("Boards");
+    const alloy = this.freeStock("Alloy") + carried("Alloy") + furnace.output + this.fabrication.input.Alloy + this.kitShopInput("Alloy");
     const boardBatches = Math.ceil(Math.max(0, kits * FABRICATION.replacement.inputs.Boards - boards) / BOARDS_PER_BATCH);
     const alloyBatches = Math.ceil(Math.max(0, kits * FABRICATION.replacement.inputs.Alloy - alloy) / 2);
     const pitBatches = Math.ceil(Math.max(0, alloyBatches * INDUSTRY.furnace.fuel - furnace.fuel - pit.output) / 2);
@@ -127,17 +127,41 @@ frontierMixin(FrontierColony, class {
   }
 
   kitsInCamp() {
-    return this.stored("Tool kits") + this.fabrication.output["Tool kits"]
+    return this.stored("Tool kits") + this.fabrication.output["Tool kits"] + (this.workshop?.output["Tool kits"] ?? 0)
       + this.workers.reduce((sum, worker) => sum + worker.cargo["Tool kits"], 0);
+  }
+
+  // Power follow-up: after the drive, kits are made at the electrified workshop, so each kit draws
+  // WORKSHOP_WATTS while it runs. The bench makes them while the shop has no live power or fuel,
+  // and finishes any kit whose inputs are already in its buffer.
+  kitStation() {
+    const shop = this.workshop;
+    const generator = this.power.generator;
+    if (this.continuity.startedTick === null || shop?.status !== "commissioned" || generator?.status !== "commissioned"
+      || !this.workshopElectrified() || !(generator.fuel > 0 || this.power.burnWt >= WORKSHOP_MIN_WATTS)) return "bench";
+    return this.fabrication.input.Boards || this.fabrication.input.Alloy ? "bench" : "workshop";
+  }
+
+  // Kit inputs waiting in the workshop buffer. They only count while the shop can run them.
+  kitShopInput(item) {
+    return this.kitStation() === "workshop" ? this.workshop.input[item] ?? 0 : 0;
+  }
+
+  // Work a fabrication job needs: the recipe's, or SHOP_KIT_WORK times that for a kit at the workshop.
+  fabricationWork(job) {
+    return FABRICATION[job.recipe].work * (job.recipe === "replacement" && job.station === "workshop" ? SHOP_KIT_WORK : 1);
+  }
+
+  // A replacement kit that has taken its inputs but is not finished, at either station.
+  kitRunning() {
+    return Number(this.workers.some(({ job }) => job?.stage === "fabricate" && job.recipe === "replacement" && job.started === true));
   }
 
   // Kits still to make: workers without Tools, less kits already made or on the bench.
   kitShortfall() {
     if (!this.fabrication.toolsWorn) return 0;
     const toolless = this.workers.filter(worker => !worker.cargo.Tools).length;
-    const job = this.benchOperator()?.job;
-    const running = Number(job?.stage === "fabricate" && job.recipe === "replacement" && job.started === true);
-    return Math.max(0, toolless - this.kitsInCamp() - running);
+    return Math.max(0, toolless - this.kitsInCamp() - this.kitRunning());
   }
 
   // Pressure ticket 3: growth raises a floor of spare kits the crew keeps in camp. A met
@@ -161,9 +185,7 @@ frontierMixin(FrontierColony, class {
     const floor = this.spareKitFloor();
     if (!floor) return worn;
     const toolless = this.fabrication.toolsWorn ? this.workers.filter(worker => !worker.cargo.Tools).length : 0;
-    const job = this.benchOperator()?.job;
-    const running = Number(job?.stage === "fabricate" && job.recipe === "replacement" && job.started === true);
-    const demand = Math.max(0, toolless + floor - this.kitsInCamp() - running);
+    const demand = Math.max(0, toolless + floor - this.kitsInCamp() - this.kitRunning());
     return !uncapped && demand > worn && !this.kitsMakeable(demand) ? worn : demand;
   }
 
@@ -227,9 +249,8 @@ frontierMixin(FrontierColony, class {
     return false;
   }
 
-  chooseFabrication(worker, key) {
+  chooseFabrication(worker, key, station = FABRICATION[key].station) {
     const recipe = FABRICATION[key];
-    const { station } = recipe;
     const site = this[station];
     if (site?.status !== "commissioned" || this.fabricationOperator(station) || !this.route(worker.tile, site.entrance)) return false;
     const buffers = this.fabricationBuffers(station);
@@ -255,7 +276,7 @@ frontierMixin(FrontierColony, class {
       this.workshop = { tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name, status: "supplying",
         reason: "A workshop can build a drive assembly for future mechanical equipment.",
         proposedTick: this.tick, staged: { Boards: 0, Stone: 0, Fittings: 0 }, work: 0, trips: 0,
-        input: { Alloy: 0, Fittings: 0 }, output: { "Drive assemblies": 0 } };
+        input: { Alloy: 0, Fittings: 0, Boards: 0 }, output: { "Drive assemblies": 0, "Tool kits": 0 } };
       this.cache.clear();
       this.navigationRevision++;
       this.note("workshop-proposed", worker);
@@ -278,8 +299,11 @@ frontierMixin(FrontierColony, class {
     // The one drive batch is the workshop's electrical load, so it waits until the camp stakes cover the shop.
     if (this.blocksDriveForPower()) return false;
     if (!this.fabrication.batches.drive && this.chooseFabrication(worker, "drive")) return true;
-    if (this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement")) return true;
-    return this.kitDemand() > 0 && this.chooseFabrication(worker, "replacement");
+    // One kit at a time across both stations, so a bench fallback never runs beside a workshop kit.
+    if (this.workers.some(({ job }) => job?.stage === "fabricate" && job.recipe === "replacement")) return false;
+    const kitStation = this.kitStation();
+    if (this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement", kitStation)) return true;
+    return this.kitDemand() > 0 && this.chooseFabrication(worker, "replacement", kitStation);
   }
 
   workshopView() {

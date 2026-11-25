@@ -78,10 +78,10 @@ for (const expected of ["wood:gathering", "wood:covered", "ore:gathering", "ore:
 }
 assert.ok(driveTick !== null && driveTick < 20000, `drive stored at ${driveTick}`);
 assert.ok(postDrive.ticks > 2000, `only ${postDrive.ticks} post-drive samples`);
-// Tool wear: replacement kits need alloy, so ore is owed after the drive. Power is not drawn yet
-// in this window; the pressure goal (ticket 3) is meant to change that.
+// Tool wear: replacement kits need alloy, so ore is owed after the drive. Since kits are made at
+// the powered workshop after the drive, power is drawn in this window too (it was 0 before).
 assert.ok(postDrive.oreOwed > 0, "tool wear should put ore demand on the ledger after the drive");
-assert.equal(postDrive.powerLoad, 0, "power is now drawn after the drive (update this test)");
+assert.ok(postDrive.powerLoad > 0, "workshop kits should draw power after the drive");
 console.log(`Pressure ledger: drive stored at tick ${driveTick}; from a day later to tick 50,000, ore owed in `
   + `${postDrive.oreOwed}/${postDrive.ticks} samples and power drawn in ${postDrive.powerLoad}/${postDrive.ticks}.`);
 

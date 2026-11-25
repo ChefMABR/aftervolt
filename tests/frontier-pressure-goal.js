@@ -11,7 +11,7 @@ const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 const dry = "No reachable wood or ore for kits. The crew needs new land.";
-const end = 64000;
+const end = 84000;
 
 const colony = new Colony(configuration);
 colony.enableIdleTrace();
@@ -22,6 +22,7 @@ let openSave = null;
 let oreAtDrive = null;
 let drySeen = false;
 let lowestEnergy = Infinity;
+let floorPressure = false;
 const oreLeft = () => colony.nodes.reduce((sum, node) => sum + (node.item === "Ore" ? node.remaining : 0), 0);
 while (colony.tick < end) {
   colony.step();
@@ -36,6 +37,7 @@ while (colony.tick < end) {
   for (const pile of colony.piles()) assert.ok(colony.stockpileFree(pile.id) >= 0, `pile ${pile.id} over capacity at ${colony.tick}`);
   for (const worker of colony.workers) lowestEnergy = Math.min(lowestEnergy, worker.energy);
   const decision = colony.continuity.decision;
+  if (colony.continuity.active?.kind === "pressure" && colony.spareKitFloor() > 0) floorPressure = true;
   if (!openSave && colony.continuity.active?.kind === "pressure" && colony.tick > (firstLevel ?? Infinity)) openSave = colony.exportSave();
   if (decision?.chosen === "wait" && decision.why === dry
     && colony.workers.some(worker => !worker.job && colony.waitStatus(worker).reason === "resource-pressure")) drySeen = true;
@@ -47,13 +49,15 @@ assert.ok(lowestEnergy > 0, `a worker ran out of energy (${lowestEnergy})`);
 // The goal history: pressure goals open after the drive, and a closed one rests a sim day.
 const history = colony.continuity.history;
 const pressure = history.filter(goal => goal.kind === "pressure");
-assert.ok(pressure.length >= 2, `only ${pressure.length} pressure goals: ${history.map(goal => goal.kind).join(", ")}`);
+assert.ok(pressure.length >= 1, `only ${pressure.length} pressure goals: ${history.map(goal => goal.kind).join(", ")}`);
 for (const [index, goal] of pressure.entries()) {
   assert.ok(goal.startedTick >= driveTick);
   const previous = pressure[index - 1];
   if (previous) assert.ok(goal.startedTick >= previous.finishedTick + day, `pressure reopened at ${goal.startedTick}, ${goal.startedTick - previous.finishedTick} ticks after closing`);
 }
-assert.ok(history.some(goal => goal.kind === "pressure" && goal.startedTick > firstLevel), "the spare floor never opened a pressure goal");
+// Since kits are made at the slower powered workshop, the first pressure goal can stay open into
+// the growth floor, so this checks for a pressure goal open while the floor is owed.
+assert.ok(floorPressure, "no pressure goal was open while the spare floor was owed");
 assert.ok(oreLeft() < oreAtDrive - 6, `ore barely drawn after the drive: ${oreAtDrive} -> ${oreLeft()}`);
 assert.ok(drySeen, "the crew never reported that the deposits in reach ran dry");
 
