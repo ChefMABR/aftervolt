@@ -60,7 +60,14 @@ Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotatio
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (district open)
+## Current state — 2026-11-25 (ground art)
+
+- **Display only: the map ground no longer repeats on a grid.** `drawFrontierGround()` (`frontier-art.js`) drew its little grass marks with `!(mix & 3)`, where `mix` was a multiply-only hash whose low bits depend only on x mod 4 and y mod 4, so the marks sat on an exact 4×4 grid. It now uses `groundHash()` (full avalanche on x, y and seed) and works out each tile's look once per map in `groundTiles()` (cached on `colony.map`).
+- **What the player sees:** each tile's colour drifts lighter or darker with a smooth value noise (`groundDrift`, 6-tile scale) plus a small per-tile jitter (`groundShade`); a thin band of each neighbouring biome's colour softens biome edges, and water gets a pale shore line; low props are scattered by hash (`GROUND_PROPS`: shrubs on timber, reeds on silt, pebbles on brine, rubble and rods on foundry, tufts on v5 scrub), never on a deposit tile or within a tile of a building site, and drawn after every floor so none is cut off. Props are a few pixels tall, so workers are never hidden behind one.
+- No rule, tick or save change; the ground still goes to the cached terrain layer, redrawn only when the camera moves.
+- Tests: `frontier-render` checks every 4×4 residue class gets 15–60% decorated tiles, props stay off deposits, tone varies, and the ground is worked out once per map.
+
+Earlier, district open:
 
 - **Space step, ticket 4 of 4: the district opens.** After `approveDistrict()`, the next idle worker with food in reserve builds the waystation (`waystation-build`, 180 work ticks) from its staged kit. `openDistrict()` then sets the district `open`, commissions the site and adds the district's deposits as nodes at the waystation entrance: `districtDeposits()` gives `district-<edge>-ore`, `-wood` and `-stone` with sizes fixed by the seed and edge (`SPACE_DISTRICT_ITEMS`, 28-36 ore and wood, 16-24 stone). A gather there takes `SPACE_DISTRICT_TRIP` (1200) more work ticks (`gatherWork()`), the walk there and back; the worker is not drawn while away (`workerAway()`), and hauls home through the normal rules. The pressure ledger counts the deposits as in reach, so the pressure goal comes back on its own.
 - If the district runs dry too, the wait reads `DISTRICT_OPEN_DRY` ("The new district is worked out too."). A second district is not built.
