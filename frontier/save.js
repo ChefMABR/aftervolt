@@ -4,11 +4,11 @@
 frontierMixin(FrontierColony, class {
   exportSave() {
     const { configuration, tick, project, bench, farm, storage, workers, nodes, messages, events, sequence,
-      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity } = this;
+      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
     return JSON.stringify({ kind: "frontier", schemaVersion: 8, configuration, tick, project, bench, farm, storage, workers,
-      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, closedTiles: [...this.closedTiles] }, null, 2);
+      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -355,6 +355,26 @@ frontierMixin(FrontierColony, class {
       run.logistics = logistics;
       run.power.reading = run.previewPower();
     }
+    // District proposal (space ticket 3). Older saves have none.
+    const district = save.district ?? null;
+    valid(district === null || record(district) && Object.hasOwn(SPACE_DISTRICT_STATES, district.status)
+      && SPACE_EDGES.includes(district.edge) && ["Wood", "Ore"].includes(district.item) && typeof district.reason === "string"
+      && whole(district.proposedTick) && district.proposedTick <= tick && record(district.site)
+      && district.site.proposedTick === district.proposedTick && run.spaceEdgeOf(district.site.tile ?? [0, 0]) === district.edge
+      && whole(save.continuity?.startedTick) && district.proposedTick >= save.continuity.startedTick
+      && (["approved", "declined"].includes(district.status) ? whole(district.decidedTick)
+        && district.decidedTick >= district.proposedTick && district.decidedTick <= tick : district.decidedTick === null)
+      && (district.status === "declined" ? whole(district.restUntil) && district.restUntil > district.decidedTick
+        : district.restUntil === null), "district proposal");
+    if (district) {
+      validateSite(district.site, run.spaceEdgeSites(), WAYSTATION_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "waystation site");
+      valid(district.site.status === "supplying" && district.site.work === 0
+        && (district.status === "staging" || Object.entries(WAYSTATION_COST).every(([item, count]) => district.site.staged[item] === count)),
+        "waystation kit");
+      run.district = district;
+      run.cache.clear();
+      run.navigationRevision++;
+    }
     const nodeCount = run.nodes.length - (save.schemaVersion < 3 ? 1 : 0);
     valid(Array.isArray(nodes) && nodes.length >= nodeCount, "resource nodes");
     run.nodes.forEach((node, index) => {
@@ -401,7 +421,7 @@ frontierMixin(FrontierColony, class {
         Math.max(tile[axis], end[axis]) + 0.5)), "worker position");
       if (job !== null) {
         valid(record(job), "worker job");
-        const hasPile = INTO_PILE.includes(job.purpose) || (OUT_OF_PILE.includes(job.purpose) || job.purpose === "power-supply" || job.purpose === "logistics-supply") && !job.node;
+        const hasPile = INTO_PILE.includes(job.purpose) || (OUT_OF_PILE.includes(job.purpose) || job.purpose === "power-supply" || job.purpose === "logistics-supply" || job.purpose === "district-supply") && !job.node;
         const fabricationJob = ["fabricate", "workshop", "workshop-supply", "fabrication-input", "fabrication-store"].includes(job.purpose)
           || job.node && ["bench-input", "farm-supply"].includes(job.purpose);
         valid(fabricationJob ? ["bench", "workshop", "farm"].includes(job.station) && run[job.station]
@@ -524,6 +544,14 @@ frontierMixin(FrontierColony, class {
           valid(job.purpose === "clear-land" && biome && job.biome === biome && job.item === item && job.count === count
             && saved.cargo.Tools === 1 && between(job.work, 0, run.workTicks(SPACE_CLEAR_WORK)) && job.work < run.workTicks(SPACE_CLEAR_WORK)
             && Object.keys(job).length === 7, "land clearing job");
+        } else if (job.purpose === "district-supply") {
+          const site = run.district?.site;
+          valid(run.district?.status === "staging" && Object.hasOwn(WAYSTATION_COST, job.item) && whole(job.count) && job.count > 0 && job.count <= 3
+            && (job.node ? run.nodes.some(node => node.id === job.node && node.item === job.item) && ["gather", "deliver"].includes(job.stage)
+              && (job.stage === "gather" ? between(job.work, 0, 105) && job.work < 105 : job.work === 0)
+              : ["pickup", "deliver"].includes(job.stage) && job.work === 0)
+            && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY)
+            && site.staged[job.item] < WAYSTATION_COST[job.item], "waystation haul");
         } else if (job.purpose === "logistics-supply") {
           const leg = run.logistics.leg;
           valid(leg && leg.status === "supplying" && job.item === "Fittings" && !job.node
@@ -662,6 +690,7 @@ frontierMixin(FrontierColony, class {
       const physical = run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0)
         + (project?.staged[item] || 0) + (bench?.staged[item] || 0) + (farm?.staged[item] || 0) + run.stored(item) + run.extraPiles.reduce((sum, pile) => sum + (pile.staged[item] || 0), 0)
         + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
+        + (run.district?.site.staged[item] ?? 0)
         + (item === "Wood" ? (charcoal?.input ?? 0) + batchesUsed("charcoal") * 3 : 0)
         + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
         + (item === "Berries" ? berryMeals : 0)
@@ -714,7 +743,8 @@ frontierMixin(FrontierColony, class {
           "power-proposed", "power-delivered", "power-refueled", "power-commissioned",
           "logistics-proposed", "logistics-delivered", "logistics-commissioned",
           "splitter-commissioned", "splitter-diverted",
-          "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared"].includes(event.type)
+          "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
+          "district-approved", "district-declined"].includes(event.type)
         && (event.worker === null && event.type === "splitter-diverted"
           || FRONTIER_CREW.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
@@ -726,7 +756,7 @@ frontierMixin(FrontierColony, class {
       const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
         record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
       const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
-        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "ambition"].includes(value.kind) && clock(value.startedTick)
+        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition"].includes(value.kind) && clock(value.startedTick)
         && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
           pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
         && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices));
@@ -737,7 +767,7 @@ frontierMixin(FrontierColony, class {
         && (state.dirty === null || typeof state.dirty === "string")
         && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY
         && (state.growthLevel === undefined || [0, 1, 2].includes(state.growthLevel) && (!state.growthLevel || state.startedTick !== null))
-        && (state.pressureCooldown === undefined || whole(state.pressureCooldown) && state.pressureCooldown <= tick + run.dayTicks() * 60),
+        && (state.pressureCooldown === undefined || whole(state.pressureCooldown)),
         "continuous colony");
       valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
         && entry.finishedTick >= entry.startedTick && entry.id > (state.history[index - 1]?.id ?? 0)
@@ -747,7 +777,7 @@ frontierMixin(FrontierColony, class {
       valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
         : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
           && record(state.decision) && state.decision.tick === state.lastCheck
-          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "ambition"].includes(state.decision.chosen)
+          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition"].includes(state.decision.chosen)
           && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
           && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
       run.continuity = state;

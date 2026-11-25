@@ -65,8 +65,8 @@ frontierMixin(FrontierColony, class {
 
   spaceNeeded() {
     const decision = this.continuity.decision;
-    return this.continuity.active?.kind === "space"
-      || decision?.chosen === "wait" && decision.why === PRESSURE_DRY;
+    return ["space", "district"].includes(this.continuity.active?.kind)
+      || decision?.chosen === "wait" && (decision.why === PRESSURE_DRY || DISTRICT_WAITS.includes(decision.why));
   }
 
   // The space goal's reason: "1 wood short for 2 tool kits. Clearing timber verge near camp."
@@ -217,5 +217,153 @@ frontierMixin(FrontierColony, class {
           : `, not enough ${lacking.join(" or ")}.`);
     return spaceOption("clear", "Clear land", covers ? "possible" : "declined",
       { covers, needsOperator: false, tiles: tiles.length, biomes, yield: yields, tilesNeeded }, reason);
+  }
+});
+
+// District proposal (space ticket 3). When clearing cannot cover the item that ran dry, the crew
+// marks a waystation site on the map edge nearest camp, stages its kit there, and asks the
+// operator to open a new district past that edge. Nothing opens without the operator's Approve.
+//   staging   the crew is carrying the waystation kit to the edge
+//   awaiting  the kit is staged and food is ready; waiting for Approve or Decline
+//   declined  the operator said no; the proposal rests SPACE_DISTRICT_REST sim days
+//   approved  the operator said yes
+const WAYSTATION_COST = Object.freeze({ Wood: 4, Stone: 6 });
+const SPACE_DISTRICT_REST = 3;
+const SPACE_EDGES = Object.freeze(["north", "east", "south", "west"]);
+const SPACE_DISTRICT_STATES = Object.freeze({
+  staging: "staging the kit", awaiting: "awaiting your approval", declined: "declined", approved: "approved",
+});
+const DISTRICT_WAITING = "The waystation kit is staged. Waiting for your approval to open a new district.";
+const DISTRICT_RESTING = "You declined the district. The crew waits before asking again.";
+const DISTRICT_APPROVED = "District approved. The crew opens it from the waystation.";
+const DISTRICT_WAITS = Object.freeze([DISTRICT_WAITING, DISTRICT_RESTING, DISTRICT_APPROVED]);
+
+frontierMixin(FrontierColony, class {
+  // Candidate waystation tiles: land one tile in from each map edge, the six nearest camp on each
+  // edge. Fixed by the map alone, so a save can check its site against the same list.
+  spaceEdgeSites() {
+    if (this.spaceEdgeCache) return this.spaceEdgeCache;
+    const { width, height, camp } = this.map;
+    const mapNodes = new Set(this.map.nodes.map(([, , x, y]) => x + "," + y));
+    const land = (x, y) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(([px, py]) =>
+      px >= 0 && py >= 0 && px < width && py < height && !this.map.water(px, py) && !mapNodes.has(px + "," + py));
+    const lines = {
+      north: Array.from({ length: width - 2 }, (_, i) => [i, 1]), south: Array.from({ length: width - 2 }, (_, i) => [i, height - 3]),
+      west: Array.from({ length: height - 2 }, (_, i) => [1, i]), east: Array.from({ length: height - 2 }, (_, i) => [width - 3, i]),
+    };
+    const distance = ([x, y]) => Math.abs(x - camp[0]) + Math.abs(y - camp[1]);
+    const sites = SPACE_EDGES.flatMap(edge => lines[edge].filter(([x, y]) => land(x, y))
+      .sort((a, b) => distance(a) - distance(b) || a[0] - b[0] || a[1] - b[1]).slice(0, 6));
+    Object.defineProperty(this, "spaceEdgeCache", { value: sites, writable: true, configurable: true, enumerable: false });
+    return sites;
+  }
+
+  spaceEdgeOf([x, y]) {
+    const { width, height } = this.map;
+    return y === 1 ? "north" : y === height - 3 ? "south" : x === 1 ? "west" : x === width - 3 ? "east" : null;
+  }
+
+  districtSponsor() {
+    return this.workers.find(worker => worker.name === this.district?.site.sponsor) ?? null;
+  }
+
+  districtStaged() {
+    const site = this.district?.site;
+    return Boolean(site) && Object.entries(WAYSTATION_COST).every(([item, count]) => site.staged[item] === count);
+  }
+
+  districtClaims(item) {
+    return this.workers.reduce((sum, { job }) => sum + (job?.purpose === "district-supply" && job.item === item ? job.count : 0), 0);
+  }
+
+  // A new proposal: the best waystation site the crew can reach. Returns false when none fits.
+  proposeDistrict(item, reason) {
+    const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile) ?? this.workers[0];
+    const choice = this.chooseFootprint("waystation", [], this.spaceEdgeSites());
+    if (!choice) return false;
+    const edge = this.spaceEdgeOf(choice.tile);
+    this.district = { status: "staging", edge, item, reason, proposedTick: this.tick, decidedTick: null, restUntil: null,
+      site: { tile: choice.tile, entrance: choice.entrance, orientation: choice.orientation, sponsor: sponsor.name, reason,
+        proposedTick: this.tick, status: "supplying", staged: { Wood: 0, Stone: 0 }, work: 0, trips: 0 } };
+    this.cache.clear();
+    this.navigationRevision++;
+    this.note("district-proposed", sponsor, { edge, item, tile: [...choice.tile] });
+    this.say(sponsor.name, `${reason} I marked a waystation site on the ${edge} edge. We will stage its kit there and ask you to open a new district.`);
+    return true;
+  }
+
+  // Staging work: carry the waystation kit to the edge, from storage first, else from deposits.
+  chooseDistrictWork(worker) {
+    const district = this.district;
+    if (this.continuity.active?.kind !== "district" || district?.status !== "staging") return false;
+    const site = district.site;
+    if (this.route(worker.tile, site.entrance) === null) return false;
+    for (const [item, cost] of Object.entries(WAYSTATION_COST)) {
+      const missing = cost - site.staged[item] - this.districtClaims(item);
+      if (missing <= 0) continue;
+      const count = Math.min(missing, 3, FRONTIER_CAPACITY - countSlots(worker.cargo));
+      if (count <= 0) return false;
+      const options = this.piles().flatMap(pile => {
+        if (!pile.inventory) return [];
+        const quantity = Math.min(count, this.freeStock(item, pile.id));
+        if (quantity <= 0) return [];
+        const approach = this.route(worker.tile, pile.entrance);
+        const delivery = this.route(pile.entrance, site.entrance);
+        return approach && delivery ? [{ pile, quantity, distance: approach.length + delivery.length }] : [];
+      }).sort((a, b) => a.distance - b.distance);
+      if (options.length) {
+        const { pile, quantity } = options[0];
+        worker.job = { stage: "pickup", purpose: "district-supply", item, count: quantity, work: 0, ...this.pileRef(pile) };
+        return true;
+      }
+      if (this.chooseGather(worker, item, count, "district-supply")) return true;
+    }
+    return false;
+  }
+
+  deliverDistrict(worker) {
+    const { item, count } = worker.job;
+    const site = this.district.site;
+    site.staged[item] += count;
+    site.trips++;
+    this.note("district-staged", worker, { item, count });
+    if (this.districtStaged()) this.continuity.dirty = "waystation kit staged";
+  }
+
+  // Operator commands, like requestSpareTool: each is taken only while the crew is waiting on it.
+  approveDistrict() {
+    if (this.district?.status !== "awaiting") return false;
+    Object.assign(this.district, { status: "approved", decidedTick: this.tick });
+    this.note("district-approved", this.districtSponsor(), { edge: this.district.edge });
+    this.say("Operator", `Approved: open a new district past the ${this.district.edge} edge.`);
+    this.continuity.dirty = "district approved";
+    return true;
+  }
+
+  declineDistrict() {
+    if (this.district?.status !== "awaiting") return false;
+    Object.assign(this.district, { status: "declined", decidedTick: this.tick,
+      restUntil: this.tick + this.dayTicks() * 60 * SPACE_DISTRICT_REST });
+    this.note("district-declined", this.districtSponsor(), { edge: this.district.edge });
+    this.say("Operator", "Declined the new district for now.");
+    this.continuity.dirty = "district declined";
+    return true;
+  }
+
+  // The readiness card: what the crew proposes, why, and what is still missing.
+  districtCard() {
+    const district = this.district;
+    if (!district) return null;
+    const site = district.site;
+    const kit = Object.entries(WAYSTATION_COST).map(([item, count]) => `${item} ${site.staged[item]}/${count}`).join(", ");
+    const food = this.foodReserve();
+    const missing = [
+      !this.districtStaged() && `stage the kit (${kit})`,
+      !food.ready && "build up food for the trip",
+    ].filter(Boolean);
+    return { status: district.status, statusLabel: SPACE_DISTRICT_STATES[district.status], edge: district.edge, item: district.item,
+      reason: district.reason, tile: [...site.tile], kit, ready: !missing.length, missing,
+      canDecide: district.status === "awaiting",
+      restDays: district.status === "declined" ? Math.max(0, Math.ceil((district.restUntil - this.tick) / (this.dayTicks() * 60))) : 0 };
   }
 });

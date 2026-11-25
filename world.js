@@ -914,9 +914,24 @@ function refreshSpace() {
   }));
 }
 
+// The expansion readiness card (space ticket 3): the crew's proposal, and the operator's choice.
+function refreshDistrict() {
+  const card = colony.districtCard();
+  byId("frontier-district").hidden = !card;
+  if (!card) return;
+  const status = card.status === "declined" ? `Declined. The crew may ask again in ${card.restDays} sim day${card.restDays === 1 ? "" : "s"}.`
+    : card.status === "approved" ? "Approved." : card.status === "awaiting" ? "Ready. Waiting for your approval."
+      : `Not ready yet: ${card.missing.join(" and ")}.`;
+  byId("frontier-district-card").textContent = `Proposal: open a new district past the ${card.edge} edge. ${card.reason} `
+    + `Waystation kit at (${card.tile.join(", ")}): ${card.kit}. ${status}`;
+  byId("approve-district").disabled = !card.canDecide;
+  byId("decline-district").disabled = !card.canDecide;
+}
+
 function refreshColonyGoals() {
   refreshPressure();
   refreshSpace();
+  refreshDistrict();
   const { active, decision, history } = colony.continuity;
   byId("frontier-continuity").hidden = !decision;
   if (!decision) return;
@@ -924,7 +939,8 @@ function refreshColonyGoals() {
     : decision.chosen === "clear" ? "Clear delivery backlog" : decision.chosen === "ambition" ? "Set a growth target"
     : decision.chosen === "wood-yield" ? "Move to the next wood stand"
     : decision.chosen === "pressure" ? "Relieve resource pressure"
-    : decision.chosen === "space" ? "Clear land" : "Routine upkeep";
+    : decision.chosen === "space" ? "Clear land"
+    : decision.chosen === "district" ? "Propose a new district" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
   byId("frontier-goal-evidence").textContent = `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;
@@ -977,6 +993,15 @@ function refreshWorkshop() {
   byId("request-tool-kit").disabled = colony.fabrication.spareRequested || kits > 0;
 }
 
+byId("approve-district").onclick = () => {
+  if (colony.frontier && colony.approveDistrict()) refresh();
+};
+byId("decline-district").onclick = () => {
+  if (colony.frontier && colony.declineDistrict()) refresh();
+};
+byId("locate-district").onclick = () => {
+  if (colony.frontier && colony.district) moveCamera(...iso(...colony.district.site.entrance));
+};
 byId("request-tool-kit").onclick = () => {
   if (colony.frontier && colony.requestSpareTool()) refresh();
 };

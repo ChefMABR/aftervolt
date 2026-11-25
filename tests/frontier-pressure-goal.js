@@ -39,7 +39,8 @@ while (colony.tick < end) {
   const decision = colony.continuity.decision;
   if (colony.continuity.active?.kind === "pressure" && colony.spareKitFloor() > 0) floorPressure = true;
   if (!openSave && colony.continuity.active?.kind === "pressure" && colony.tick > (firstLevel ?? Infinity)) openSave = colony.exportSave();
-  if (decision?.chosen === "wait" && decision.why === dry
+  // Since districts (space ticket 3), a dry crew stages a waystation kit and then waits on the operator.
+  if (decision?.chosen === "wait" && (decision.why === dry || colony.spaceNeeded())
     && colony.workers.some(worker => !worker.job && colony.waitStatus(worker).reason === "resource-pressure")) drySeen = true;
 }
 assert.ok(driveTick !== null, "drive never stored");

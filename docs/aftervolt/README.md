@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (district proposal)
+
+Start with `AGENTS.md`. Space step ticket 3 of 4: when clearing land cannot give the item that ran dry, the crew proposes a new district (`proposeDistrict`, `chooseDistrictWork` in `frontier/space.js`; goal kind `district` in `goals.js`). It marks a waystation site on the nearest map edge, stages 4 wood and 6 stone there, and then waits for the operator: the Goals pane's "Expansion readiness" card has Approve and Decline (`approveDistrict`, `declineDistrict`). Decline rests the proposal 3 sim days. On seed 197 the kit is staged by tick 77,988. New suite `tests/frontier-district.js`. All 32 suites pass.
+
+**Next.** Space ticket 4, `ticket/district-open`: build the waystation after Approve, generate the district's deposits from the seed and edge, and send workers on timed trips past the edge for ore and wood.
+
 ## Pickup — 2026-11-25 (clear land)
 
 Start with `AGENTS.md`. Space step ticket 2 of 4: when nothing in reach can make the kits owed and the space survey recommends it, `reassessColony()` opens the `space` goal, "Clear land". Idle workers with Tools clear untouched tiles near camp (`chooseClearing`, `finishClearing` in `frontier/space.js`; the `clear` stage in `crew.js` `work()`), and each tile becomes a small deposit of its biome's item (timber 3 wood, foundry 2 ore) and wears Tools by one use. Cleared deposits are saved after the map's own and checked against the clearable tiles. On v6 seed 4242 "needs new land" waits fall from about 86% of post-drive time to 0%, and 16 kits are fitted (none before). Seed 197 is unchanged: v5 scrub has no ore. New suite `tests/frontier-clear-land.js`. All 31 suites pass.
