@@ -1319,7 +1319,7 @@ function openSetup(action) {
 
 function draftConfiguration() {
   return {
-    scenario: "frontier", terrain: "frontier-generated", generatorVersion: 6,
+    scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
     seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches,
   };
 }

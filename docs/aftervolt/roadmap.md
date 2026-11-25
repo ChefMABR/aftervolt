@@ -15,7 +15,15 @@ All milestones are open. The prototype is the starting point. Estimates, thresho
 
 **Archive.** Completed M0–M3 notes, audits and old ticket write-ups are in [roadmap-archive.md](roadmap-archive.md). Search it with `grep -n` when a ticket needs history. Do not read it whole.
 
-## Current ticket — M4 brownout throttle and recovery (done 2026-11-25)
+## Current tickets — map generation upgrade (approved 2026-11-25)
+
+Brandon asked for better map generation: features spawned in visible patterns. Plan approved 2026-11-25, New Colony only for now.
+
+1. **`ticket/map-terrain-v7` (done 2026-11-25):** generator version 7 in `frontier/terrain.js` for New Colony. Evidence: `node tests/frontier-terrain.js` (frozen v5/v6 fingerprints, no grid residue, varied patch shapes, starter floors in reach, save round-trip).
+2. **`ticket/ground-art` (next):** display only. Fix the 4×4 repeating grass marks in `drawFrontierGround`, add per-tile tone variation, soften biome edges, scatter props (trees, rocks, reeds, rubble) by hash. No rule or save change.
+3. **Later, needs its own ticket: switch the page default from v5 seed 197 to v7.** Changes every first-launch timing; suites that rely on v5 seed 197 must pin v5 explicitly and the baselines must be re-measured.
+
+## Earlier ticket — M4 brownout throttle and recovery (done 2026-11-25)
 
 **Done 2026-11-25.** The last M4 gate sentence, "A brownout throttles production and recovers predictably", now has a test: `node tests/frontier-brownout.js`. An overload shares the generator's 100 W (fuel belt and splitter first, then the workshop and pit in proportion), so production slows by the allocated fraction and returns to full speed the tick the load fits; an emptied generator gets a refill pit batch and recovers on its own. Spec followed: [09 Power](systems/09-power.md) ("a demand spike reduces work by the allocated fraction, and supply recovery resumes production predictably"). Still open in M4: the performance check (Tech direction step 5 in `AGENTS.md`).
 
