@@ -393,20 +393,22 @@ function drawFrontierLabels() {
   };
   // Each label sits just above its own roof. The badge hangs above its anchor, so an anchor
   // set below the roof floats the label over the building behind it instead of over its own.
-  for (const [caption, [x, y], height] of [
-    ["Camp", centre({ tile: colony.map.camp }), 12],
-    ...(colony.power?.generator ? [["Generator", centre(colony.power.generator, 2, 2), 40]] : []),
-    ...(colony.power?.poles ?? []).map(pole => ["Camp stake", centre(pole), 42]),
-    ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16]] : []),
+  // Most important first: a badge drawn early keeps its own spot, later ones move round it.
+  // Camp stakes and the fuel belt are minor and give way instead of pushing others aside.
+  for (const [caption, [x, y], height, minor] of [
     // The workshop stands next to the pit, so its label clears the pit's roof height.
     ...(colony.workshop ? [["Workshop", centre(colony.workshop, 3, 2), 52]] : []),
+    ...(colony.power?.generator ? [["Generator", centre(colony.power.generator, 2, 2), 40]] : []),
     // The furnace has a taller stack than the pit, so its label sits higher.
     ...Object.values(colony.industry).filter(Boolean).map(site =>
       [INDUSTRY[site.kind].label, centre(site, 2, 2), site.kind === "furnace" ? 46 : 32]),
     ...colony.piles().map(pile => [`${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
     ...(colony.bench ? [[colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
     ...(colony.farm ? [[`Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
+    ["Camp", centre({ tile: colony.map.camp }), 12],
+    ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16, true]] : []),
+    ...(colony.power?.poles ?? []).map(pole => ["Camp stake", centre(pole), 42, true]),
   ]) {
-    badge(caption, iso(x, y, height), "#ffebcc", "#dcc398");
+    badge(caption, iso(x, y, height), "#ffebcc", "#dcc398", minor);
   }
 }
