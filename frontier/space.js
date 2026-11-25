@@ -140,6 +140,21 @@ frontierMixin(FrontierColony, class {
 
   // Untouched land within SPACE_CLEAR_RADIUS of camp: not water, a deposit, a structure, a
   // building site (with a one-tile margin, since its turn is not chosen yet) or the camp itself.
+  // The fixed part of the clearing rules: map land within SPACE_CLEAR_RADIUS of camp, not water,
+  // not one of the map's deposits, a building site (with a one-tile margin, since its turn is not
+  // chosen yet) or the camp itself. Returns the tile's biome, or null. Saves check cleared land
+  // with this alone, so a tile closed or built round after it was cleared still loads.
+  spaceClearBiome([x, y]) {
+    const { width, height, camp } = this.map;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= height
+      || Math.abs(x - camp[0]) + Math.abs(y - camp[1]) > SPACE_CLEAR_RADIUS || this.map.water(x, y)
+      || Math.abs(x - camp[0]) <= 1 && Math.abs(y - camp[1]) <= 1
+      || this.map.nodes.some(([, , nx, ny]) => nx === x && ny === y)
+      || Object.values(this.map.sites).some(sites => sites.some(([sx, sy]) => x >= sx - 1 && x <= sx + 4 && y >= sy - 1 && y <= sy + 4))) return null;
+    const biome = this.map.biomeAt ? this.map.biomeAt(x, y) : "scrub";
+    return SPACE_CLEAR_YIELD[biome] ? biome : null;
+  }
+
   spaceClearTiles() {
     const key = `${this.navigationRevision}|${this.nodes.length}|${[...this.closedTiles].join(";")}|${this.structureFootprints().length}`;
     if (this.spaceTileCache?.key === key) return this.spaceTileCache.tiles;
