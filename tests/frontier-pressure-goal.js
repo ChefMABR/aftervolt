@@ -107,5 +107,25 @@ for (const node of empty.nodes) if (["Wood", "Ore"].includes(node.item)) node.re
 empty.continuity.growthLevel = 2;
 assert.equal(empty.kitDemand(), empty.kitShortfall());
 assert.ok(empty.kitDemand(true) >= empty.kitDemand());
+// A worker eating mid-job never eats food their delivery is carrying for someone else.
+const hungry = Colony.fromSave(openSave);
+const courier = hungry.workers[0];
+for (const food of ["Crops", "Berries", "Rations"]) courier.cargo[food] = 0;
+courier.cargo.Crops = 2;
+courier.job = { stage: "deliver", purpose: "farm-stock", item: "Crops", count: 2, work: 0 };
+assert.equal(hungry.eatCarried(courier), false);
+courier.cargo.Berries = 1;
+assert.equal(hungry.eatCarried(courier), true);
+assert.equal(courier.cargo.Crops, 2);
+assert.equal(courier.cargo.Berries, 0);
+
+// Saves from before this ticket counted wear up to 6. They still load, capped at today's limit.
+const legacy = JSON.parse(openSave);
+legacy.workers[0].toolWear = 6;
+const loaded = Colony.fromSave(JSON.stringify(legacy));
+assert.equal(loaded.workers[0].toolWear, 3);
+legacy.workers[0].toolWear = 7;
+assert.throws(() => Colony.fromSave(JSON.stringify(legacy)), /worker or carry capacity/);
+
 console.log("Pressure goal passed: growth floors, one pressure goal per day, ore drawn, dry hand-off, upkeep under 40%, "
-  + "save replay, and forged growth rejected.");
+  + "save replay, forged growth rejected, delivery food kept, and legacy wear capped.");

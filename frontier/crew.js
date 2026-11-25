@@ -187,8 +187,11 @@ frontierMixin(FrontierColony, class {
     }
   }
 
+  // Food a delivery or haul job is carrying for someone else is not the worker's to eat.
   eatCarried(worker) {
-    const item = FOOD_ITEMS.find(food => worker.cargo[food] > 0);
+    const job = worker.job;
+    const reserved = food => job && job.stage === "deliver" && job.item === food ? job.count : 0;
+    const item = FOOD_ITEMS.find(food => worker.cargo[food] - reserved(food) > 0);
     if (!item) return false;
     worker.cargo[item]--;
     if (item === "Crops") this.cropMeals++;

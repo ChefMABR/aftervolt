@@ -372,7 +372,8 @@ frontierMixin(FrontierColony, class {
         && pair(saved.tile) && run.walkable(saved.tile) && between(saved.energy, 0, 100) && whole(saved.meals)
         && inventory(saved.cargo, FRONTIER_ITEMS) && countSlots(saved.cargo) <= FRONTIER_CAPACITY
         && (saved.cargo.Tools === 1 || saved.cargo.Tools === 0 && worn > 0) && saved.cargo.Rations <= 4
-        && (saved.toolWear === undefined || whole(saved.toolWear) && saved.toolWear <= TOOL_WEAR_USES)
+        // Saves from before ticket 3 counted wear up to 6 (the old TOOL_WEAR_USES); loading caps it at today's limit.
+        && (saved.toolWear === undefined || whole(saved.toolWear) && saved.toolWear <= Math.max(6, TOOL_WEAR_USES))
         && ["east", "south", "west", "north"].includes(saved.facing), "worker or carry capacity");
       const { nextTile, job, tile, x, y } = saved;
       valid(nextTile === null || (pair(nextTile) && run.walkable(nextTile)
@@ -517,7 +518,7 @@ frontierMixin(FrontierColony, class {
       valid(["Wood", "Stone", "Clay", "Ore", "Boards", "Seed", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies"].every(item =>
         saved.cargo[item] === (job?.stage === "deliver" && job.item === item ? job.count : 0)), "unassigned material");
       Object.assign(worker, { tile, x, y, energy: saved.energy, meals: saved.meals, job, nextTile, facing: saved.facing, cargo: saved.cargo });
-      if (saved.toolWear !== undefined) worker.toolWear = saved.toolWear;
+      if (saved.toolWear !== undefined) worker.toolWear = Math.min(saved.toolWear, TOOL_WEAR_USES);
       if (job && !run.closedTiles.size) valid(run.route(nextTile || tile, run.jobTile(worker)) !== null, "unreachable job");
     });
     valid(run.nodes.every(node => run.nodeClaims(node) <= node.remaining), "resource overclaimed");
