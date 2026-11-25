@@ -77,10 +77,16 @@ frontierMixin(FrontierColony, class {
     const furnace = this.industry.furnace;
     const total = `${splitter.diverted || 0} diverted so far`;
     if (furnace?.status !== "commissioned" || this.logistics.leg?.status !== "commissioned") return stage("idle", `${total}.`);
-    if ((this.power.reading?.splitterAllocatedW ?? 0) < SPLITTER_MIN_WATTS) return stage("unpowered", `${total}.`);
     const room = FURNACE_FUEL - furnace.fuel - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup");
     if (room <= 0) return stage("blocked", `The furnace buffer is full · ${total}.`);
     if (!this.logistics.leg.belt.some(Boolean)) return stage("waiting", `No charcoal on the belt to divert · ${total}.`);
+    // advanceSplitter rounds divertWork after adding allocated / SPLITTER_WATTS, so an allocation
+    // too small to change the rounded value never moves anything, even above the 0 W floor.
+    const allocated = this.power.reading?.splitterAllocatedW ?? 0;
+    const work = splitter.divertWork || 0;
+    if (allocated < SPLITTER_MIN_WATTS || Math.round(work + allocated / SPLITTER_WATTS) <= work) {
+      return stage("unpowered", `Charcoal waiting, but only ${allocated} W reaches the splitter · ${total}.`);
+    }
     return stage("running", `Diverting charcoal to the furnace · ${total}.`);
   }
 
@@ -114,7 +120,8 @@ frontierMixin(FrontierColony, class {
 //   pulled:    charcoal the inserter lifted off the pit onto the belt
 //   generator: charcoal the belt delivered into the generator buffer
 //   furnace:   charcoal the splitter diverted into the furnace buffer
-// A gap in ticks (load, new colony, skipped observe) starts a fresh baseline without counting.
+// A gap in ticks (load, new colony, skipped observe) or a day-length change starts a fresh
+// baseline without counting.
 class FuelLineLedger {
   constructor() {
     this.reset();
@@ -139,14 +146,16 @@ class FuelLineLedger {
       cargo: leg?.status === "commissioned" && Boolean(leg.inserter.cargo),
       onLine: colony.legCharcoal(),
       diverted: colony.logistics.splitter?.diverted || 0,
+      dayTicks: colony.dayTicks(),
     };
   }
 
   observe(colony) {
     const now = FuelLineLedger.sample(colony);
     const last = this.last;
-    if (this.colony !== colony || !last || now.tick !== last.tick + 1) {
-      if (this.colony !== colony || !last || now.tick < last.tick) {
+    // A changed day length renumbers every day, so old buckets would land on the wrong day.
+    if (this.colony !== colony || !last || now.tick !== last.tick + 1 || now.dayTicks !== last.dayTicks) {
+      if (this.colony !== colony || !last || now.tick < last.tick || now.dayTicks !== last.dayTicks) {
         this.days.clear();
         this.total = { pulled: 0, generator: 0, furnace: 0 };
       }

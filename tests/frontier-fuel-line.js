@@ -116,6 +116,29 @@ view = states(dark);
 assert.equal(view.belt, "unpowered", JSON.stringify(view));
 assert.equal(view.generator, "waiting");
 
+// A splitter with charcoal waiting but too little power to move it reports unpowered.
+const starved = Colony.fromSave(saved);
+starved.industry.furnace.fuel = 0;
+starved.logistics.leg.belt[starved.logistics.splitter.tileIndex] = "Charcoal";
+starved.logistics.splitter.divertWork = 0;
+starved.power.reading = { ...starved.power.reading, splitterAllocatedW: 0 };
+assert.equal(states(starved).splitter, "unpowered");
+starved.power.reading.splitterAllocatedW = FRONTIER_POWER.splitterWatts;
+assert.equal(states(starved).splitter, "running");
+
+// Changing the day length restarts the per-day counts instead of moving them to another day.
+const paced = Colony.fromSave(saved);
+const pacedLedger = new FuelLineLedger();
+pacedLedger.observe(paced);
+paced.step();
+pacedLedger.observe(paced);
+pacedLedger.days.set(FuelLineLedger.day(paced), { day: FuelLineLedger.day(paced), pulled: 1, generator: 1, furnace: 0 });
+paced.setPace({ dayLength: 2 });
+paced.step();
+pacedLedger.observe(paced);
+assert.equal(pacedLedger.days.size, 0);
+assert.equal(pacedLedger.report(paced).sinceDay, FuelLineLedger.day(paced));
+
 // A reload or gap in ticks restarts the counts instead of inventing moves.
 const restarted = new FuelLineLedger();
 restarted.observe(colony);
