@@ -528,7 +528,7 @@ function jobProgressBar(worker) {
   if (job.stage === "fabricate") {
     const recipe = FABRICATION[job.recipe];
     const scale = job.station === "workshop" ? colony.workshopEffortScale() : 1;
-    return ` ${progressBar(job.work * scale, colony.workTicks(recipe.work))}`;
+    return ` ${progressBar(job.work * scale, colony.workTicks(colony.fabricationWork(job)))}`;
   }
   if (job.stage === "process") {
     const recipe = INDUSTRY[job.machine];

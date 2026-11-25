@@ -30,9 +30,10 @@ const clock = new ColonyFrameClock(colony);
 clock.onStep = stepped => ledger.observe(stepped);
 const seen = new Set();
 // Since tool wear the crew often hand-fills the generator while making kits, so the belt may only
-// feed the furnace on this seed. A full generator counts as fed; the recovery case below forces a
-// belt delivery into the generator.
-const generatorFed = () => ledger.total.generator > 0 || colony.power.generator?.fuel === FRONTIER_POWER.fuelBuffer;
+// feed the furnace on this seed. Since kits moved to the powered workshop the generator burns that
+// fuel down instead of sitting full, so a generator holding fuel counts as fed; the recovery case
+// below forces a belt delivery into the generator.
+const generatorFed = () => ledger.total.generator > 0 || colony.power.generator?.fuel > 0;
 while (colony.tick < 90000 && !(colony.logistics.splitter?.diverted >= 2 && generatorFed())) {
   clock.advance(500, 1);
   for (const [id, state] of Object.entries(states(colony))) seen.add(`${id}:${state}`);

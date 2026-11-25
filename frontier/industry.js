@@ -69,12 +69,14 @@ frontierMixin(FrontierColony, class {
     if (kind === "bench") {
       const craft = this.benchOperator()?.job;
       const running = craft?.stage === "craft" && craft.started === true ? BOARDS_PER_BATCH : 0;
-      const boards = this.freeStock("Boards") + carried("Boards") + (this.bench?.output ?? 0) + this.fabrication.input.Boards + running;
+      const boards = this.freeStock("Boards") + carried("Boards") + (this.bench?.output ?? 0) + this.fabrication.input.Boards
+        + this.kitShopInput("Boards") + running;
       return Math.ceil(Math.max(0, short * kit.Boards - boards) / BOARDS_PER_BATCH);
     }
     const furnace = this.industry.furnace;
     const smelting = Number(this.industryOperator("furnace")?.job.started === true);
-    const alloy = this.freeStock("Alloy") + carried("Alloy") + this.fabrication.input.Alloy + (furnace?.output ?? 0) + smelting * 2;
+    const alloy = this.freeStock("Alloy") + carried("Alloy") + this.fabrication.input.Alloy + this.kitShopInput("Alloy")
+      + (furnace?.output ?? 0) + smelting * 2;
     const alloyBatches = Math.ceil(Math.max(0, short * kit.Alloy - alloy) / 2);
     if (kind === "furnace") return alloyBatches;
     const pit = this.industry.charcoal;
