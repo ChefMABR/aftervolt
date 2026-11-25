@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (default map v7)
+
+Start with `AGENTS.md`. The page and `new Colony()` now start on generator version 7, seed 197 (`world.js` `FRONTIER_GENERATOR_VERSION`, `simulation.js` `frontierLaunch()`). Suites that measure v5 seed 197 pass their own configuration and are unchanged; `m01` now expects version 7. On v7 seed 197 the drive is stored at tick 21,201 and the crew never runs out of land by tick 100,000. All 34 suites pass.
+
+**Next.** The map generation upgrade is done. Open: pitch step 4 (Observer) and the M4 performance check. Known gap now visible on the default map: before the drive a worker on a long delivery does not eat carried rations and can hit 0 energy.
+
 ## Pickup — 2026-11-25 (ground art)
 
 Start with `AGENTS.md`. Display-only map ground pass in `frontier-art.js`: the grass marks no longer repeat on a 4×4 grid (`groundHash` replaces a multiply-only hash), tiles drift in tone (`groundDrift`, `groundShade`), biome edges get a soft band of the neighbour's colour, water a shore line, and low props are scattered by biome (`GROUND_PROPS`). Per-tile results are cached once per map (`groundTiles`). No rule or save change. All 34 suites pass.
@@ -110,7 +116,7 @@ The build is verified in a real browser for the first time. All 23 Node suites p
 
 ## Pickup — 2026-11-19
 
-Open the root `index.html` by double-click. There is no build step and no package install. Frontier is the only colony. New Colony in the browser uses generator version 6. `simulation.js` still launches version 5 for the older checks. Relay Nine stays out. Do not treat any other checkout as this game.
+Open the root `index.html` by double-click. There is no build step and no package install. Frontier is the only colony. New Colony and the page default use generator version 7. `simulation.js` still launches version 5 for the older checks. Relay Nine stays out. Do not treat any other checkout as this game.
 
 Rules live in `frontier/*.js`, one file per system (list in `AGENTS.md`); `frontier.js` only loads them for Node. The page is `index.html`, `world.js`, and `world.css`. `simulation.js` only constructs Frontier and steps the clock. Tests are plain Node scripts.
 

@@ -8,7 +8,7 @@ function frontierLaunch() {
   const patchSettings = typeof module !== "undefined"
     ? require("./frontier").FRONTIER_PATCH_DEFAULTS : FRONTIER_PATCH_DEFAULTS;
   return {
-    scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+    scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
     seed: 197, size: "standard", patchSettings,
     pace: { dayLength: 1, batchDuration: 1, urgency: 1 },
   };
