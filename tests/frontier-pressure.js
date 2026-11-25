@@ -2,8 +2,8 @@
 
 // Pressure step, ticket 1: the read-only resource pressure ledger. Wood, ore and power each
 // report what the colony owes its known targets, what covers it, and what is left in reach.
-// Reading it leaves ticks and saves unchanged. The post-drive baseline below records the gap
-// the later pressure tickets close: once the drive is stored, nothing owes ore or draws power.
+// Reading it leaves ticks and saves unchanged. The post-drive check below records what tool wear
+// (pressure ticket 2) changed: before it, nothing owed ore after the drive and nothing drew power.
 const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { PRESSURE_STATES, FRONTIER_POWER, FRONTIER_PATCH_DEFAULTS } = require("../frontier");
@@ -75,8 +75,10 @@ for (const expected of ["wood:gathering", "wood:covered", "ore:gathering", "ore:
 }
 assert.ok(driveTick !== null && driveTick < 20000, `drive stored at ${driveTick}`);
 assert.ok(postDrive.ticks > 2000, `only ${postDrive.ticks} post-drive samples`);
-assert.equal(postDrive.oreOwed, 0, "post-drive baseline changed: ore is now owed after the drive (update this test)");
-assert.equal(postDrive.powerLoad, 0, "post-drive baseline changed: power is now drawn after the drive (update this test)");
+// Tool wear: replacement kits need alloy, so ore is owed after the drive. Power is not drawn yet
+// in this window; the pressure goal (ticket 3) is meant to change that.
+assert.ok(postDrive.oreOwed > 0, "tool wear should put ore demand on the ledger after the drive");
+assert.equal(postDrive.powerLoad, 0, "power is now drawn after the drive (update this test)");
 console.log(`Pressure ledger: drive stored at tick ${driveTick}; from a day later to tick 50,000, ore owed in `
   + `${postDrive.oreOwed}/${postDrive.ticks} samples and power drawn in ${postDrive.powerLoad}/${postDrive.ticks}.`);
 

@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
 const Colony = require("../simulation");
 const { FRONTIER_POWER, FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
@@ -38,8 +39,11 @@ const moving = Colony.fromSave(saved);
 const pit = moving.industry.charcoal;
 const generator = moving.power.generator;
 assert.ok(generator.fuel >= 1, "the generator is holding a charcoal the belt can carry");
-generator.fuel--;
-pit.output++;
+// Move generator charcoal back to the pit: one for the belt, plus any the furnace has reserved (since
+// tool wear the furnace can be waiting on fuel for a kit's alloy at this point).
+const lift = Math.min(generator.fuel, 1 + moving.furnaceCharcoalReserve(), 4 - pit.output);
+generator.fuel -= lift;
+pit.output += lift;
 const before = pit.output;
 let guard = 0;
 while (guard < 400 && moving.legCharcoal() === 0) {
@@ -78,7 +82,11 @@ assert.ok(blocked.logistics.leg.belt.some(Boolean), "a full generator leaves the
 assert.equal(blocked.power.generator.fuel, FRONTIER_POWER.fuelBuffer);
 
 const resumed = Colony.fromSave(carried);
-resumed.power.generator.fuel = Math.max(0, resumed.power.generator.fuel - resumed.legCharcoal());
+// Make room in the generator for the belt's load. The charcoal taken out counts as burned, so the
+// save still balances when the generator happens to be holding fuel at this point.
+const making = Math.min(resumed.power.generator.fuel, resumed.legCharcoal());
+resumed.power.generator.fuel -= making;
+resumed.power.burned += making;
 const returned = resumed.recoverLegHold();
 assert.ok(returned >= 1);
 assert.equal(resumed.legCharcoal(), 0);
@@ -99,7 +107,9 @@ quiet.power.generator.fuel = 0;
 quiet.step();
 assert.equal(quiet.logistics.leg.inserter.state, "unpowered");
 assert.deepEqual(quiet.logistics.leg.belt, frozen);
-const hauler = quiet.workers.find(worker => !worker.job);
+// Since tool wear the crew is often busy after the drive, so free up the least-loaded worker if nobody is idle.
+const hauler = quiet.workers.find(worker => !worker.job)
+  ?? quiet.workers.slice().sort((a, b) => countSlots(a.cargo) - countSlots(b.cargo))[0];
 hauler.job = null;
 hauler.nextTile = null;
 quiet.industry.furnace.input = 0;

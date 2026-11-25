@@ -14,7 +14,7 @@ const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
 const PRIMARY_PILE = "stockpile-1";
 const INTO_PILE = ["storage", "board-store", "farm-stock", "industry-store", "fabrication-store"];
-const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "fabrication-input", "workshop-supply"];
+const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "fabrication-input", "workshop-supply", "tool-kit"];
 const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
@@ -30,6 +30,10 @@ const AMBITION_PATIENCE_TICKS = 30000;
 // After a growth target closes, the crew returns to plain upkeep for this long instead of
 // re-opening the same target every check.
 const AMBITION_REST = 1200;
+// Tool wear (pressure ticket 2): after the drive is stored, a worker's Tools wear out after this many
+// finished tool jobs (cutting wood, working ore, a pit or furnace batch, a bench craft, a fabrication).
+// A worn-out worker cannot cut wood or work ore until they fit a stored Tool kit.
+const TOOL_WEAR_USES = 6;
 const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
 const FABRICATION = Object.freeze({
   fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },

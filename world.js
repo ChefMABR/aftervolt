@@ -953,7 +953,9 @@ function refreshWorkshop() {
     `${item} ${amount}, ${colony.fabricationClaims("bench", "fabrication-store", item, "pickup")} reserved`).join(" · ");
   byId("frontier-fabrication").textContent = `Workbench recipes use 2 alloy → 4 fittings · 1 alloy + 1 board → 1 hand-tool kit.
     Input ${benchInput}. Output ${benchOutput}.${benchProgress} ${kits ? "Spare hand-tool kit stored."
-      : colony.fabrication.spareRequested ? "Spare kit requested." : "No spare kit requested."}`;
+      : colony.fabrication.kitsUsed ? `${colony.fabrication.kitsUsed} kit${colony.fabrication.kitsUsed === 1 ? "" : "s"} fitted to replace worn tools.`
+      : colony.fabrication.spareRequested ? "Spare kit requested." : "No spare kit requested."}${colony.kitShortfall()
+      ? ` ${colony.kitShortfall()} more kit${colony.kitShortfall() === 1 ? "" : "s"} needed for worn tools.` : ""}`;
   byId("request-tool-kit").disabled = colony.fabrication.spareRequested || kits > 0;
 }
 

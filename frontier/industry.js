@@ -50,8 +50,36 @@ frontierMixin(FrontierColony, class {
   }
 
   boardBatchTarget() {
-    return BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
+    const base = BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
       + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH);
+    const extra = this.kitBatches("bench");
+    if (!extra) return base;
+    const craft = this.benchOperator()?.job;
+    return Math.max(base, this.bench.batches + Number(craft?.stage === "craft" && craft.started === true) + extra);
+  }
+
+  // Pressure ticket 2: the extra batches that worn tools add, one kit (1 alloy, 1 board) per
+  // worker without Tools. Zero until a set wears out, so the targets are unchanged until then.
+  kitBatches(kind) {
+    const short = this.kitShortfall();
+    if (!short) return 0;
+    const carried = item => this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
+    const kit = FABRICATION.replacement.inputs;
+    if (kind === "bench") {
+      const craft = this.benchOperator()?.job;
+      const running = craft?.stage === "craft" && craft.started === true ? BOARDS_PER_BATCH : 0;
+      const boards = this.freeStock("Boards") + carried("Boards") + (this.bench?.output ?? 0) + this.fabrication.input.Boards + running;
+      return Math.ceil(Math.max(0, short * kit.Boards - boards) / BOARDS_PER_BATCH);
+    }
+    const furnace = this.industry.furnace;
+    const smelting = Number(this.industryOperator("furnace")?.job.started === true);
+    const alloy = this.freeStock("Alloy") + carried("Alloy") + this.fabrication.input.Alloy + (furnace?.output ?? 0) + smelting * 2;
+    const alloyBatches = Math.ceil(Math.max(0, short * kit.Alloy - alloy) / 2);
+    if (kind === "furnace") return alloyBatches;
+    const pit = this.industry.charcoal;
+    const burning = Number(this.industryOperator("charcoal")?.job.started === true || Boolean(pit?.autoFed));
+    const fuel = (furnace?.fuel ?? 0) + (pit?.output ?? 0) + carried("Charcoal") + burning * 2;
+    return Math.ceil(Math.max(0, alloyBatches * INDUSTRY.furnace.fuel - fuel) / 2);
   }
 
   // An open growth goal buys extra alloy batches, so "Raise alloy output" is a target the
@@ -64,6 +92,15 @@ frontierMixin(FrontierColony, class {
   }
 
   industryBatchTarget(kind) {
+    const base = this.plannedBatchTarget(kind);
+    const extra = this.kitBatches(kind);
+    if (!extra) return base;
+    const site = this.industry[kind];
+    const running = Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));
+    return Math.max(base, (site?.batches ?? 0) + running + extra);
+  }
+
+  plannedBatchTarget(kind) {
     const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
     let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
     // The generator's alloy stays in the furnace target after it is staged, or the drive's pair gets used and never replaced.

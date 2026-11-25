@@ -83,9 +83,11 @@ frontierMixin(FrontierColony, class {
     }
     const materials = Object.keys(STOCKPILE_COST);
     const powerEra = save.schemaVersion >= 8 || record(save.power);
-    const boardCap = spare => powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare);
-    const industryCap = (usesFuel, workshopOpen, spare) => powerEra ? 8
-      : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1);
+    // Each worn-out set of tools can add one bench, furnace and pit batch for its replacement kit.
+    const worn = Number.isInteger(save.fabrication?.toolsWorn) && save.fabrication.toolsWorn > 0 ? save.fabrication.toolsWorn : 0;
+    const boardCap = spare => worn + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
+    const industryCap = (usesFuel, workshopOpen, spare) => worn + (powerEra ? 8
+      : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
     const validateSite = (site, candidates, cost, width, depth, label) => {
       if (site === null) return;
       const required = Object.keys(cost);
@@ -195,7 +197,11 @@ frontierMixin(FrontierColony, class {
         && inventory(fabrication.output, ["Fittings", "Tool kits"])
         && inventory(fabrication.batches, Object.keys(FABRICATION)) && typeof fabrication.spareRequested === "boolean"
         && fabrication.batches.fittings <= FITTINGS_BATCH_TARGET && fabrication.batches.drive <= 1
-        && fabrication.batches.replacement <= Number(fabrication.spareRequested)
+        && (fabrication.toolsWorn === undefined || whole(fabrication.toolsWorn) && fabrication.toolsWorn > 0)
+        && (fabrication.kitsUsed === undefined || whole(fabrication.kitsUsed) && fabrication.kitsUsed <= worn)
+        && (fabrication.toolsPatched === undefined || whole(fabrication.toolsPatched)
+          && fabrication.toolsPatched > 0 && fabrication.toolsPatched + (fabrication.kitsUsed ?? 0) <= worn)
+        && fabrication.batches.replacement <= Number(fabrication.spareRequested) + worn
         && (!fabrication.spareRequested || run.map.sites.workshop)
         && (workshop || !countSlots(fabrication.input) && !countSlots(fabrication.output) && !countSlots(fabrication.batches)),
         "fabrication data");
@@ -363,7 +369,8 @@ frontierMixin(FrontierColony, class {
       valid(record(saved) && saved.name === worker.name && saved.color === worker.color
         && pair(saved.tile) && run.walkable(saved.tile) && between(saved.energy, 0, 100) && whole(saved.meals)
         && inventory(saved.cargo, FRONTIER_ITEMS) && countSlots(saved.cargo) <= FRONTIER_CAPACITY
-        && saved.cargo.Tools === 1 && saved.cargo.Rations <= 4
+        && (saved.cargo.Tools === 1 || saved.cargo.Tools === 0 && worn > 0) && saved.cargo.Rations <= 4
+        && (saved.toolWear === undefined || whole(saved.toolWear) && saved.toolWear <= TOOL_WEAR_USES)
         && ["east", "south", "west", "north"].includes(saved.facing), "worker or carry capacity");
       const { nextTile, job, tile, x, y } = saved;
       valid(nextTile === null || (pair(nextTile) && run.walkable(nextTile)
@@ -397,8 +404,9 @@ frontierMixin(FrontierColony, class {
         } else if (job.stage === "fabricate") {
           const recipe = FABRICATION[job.recipe];
           valid(job.purpose === "fabricate" && recipe?.station === job.station && run[job.station]?.status === "commissioned"
-            && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET : 1)
-            && (job.recipe !== "replacement" || run.fabrication.spareRequested)
+            && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET
+              : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + worn : 1)
+            && (job.recipe !== "replacement" || run.fabrication.spareRequested || worn > 0)
             && typeof job.started === "boolean" && between(job.work, 0, recipe.work) && job.work < recipe.work
             && (job.started ? job.work > 0 && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
             "fabrication batch");
@@ -457,7 +465,7 @@ frontierMixin(FrontierColony, class {
             && between(job.work, 0, CRAFT_WORK) && job.work < CRAFT_WORK
             && (job.started ? job.work > 0 && frontierSameTile(tile, bench.entrance) && nextTile === null
               : job.work === 0), "board craft");
-        } else if (["bench-supply", "bench-input", "board-store", "farm-stock", "farm-supply", "farm-meal", "stock-meal", "pile-supply"].includes(job.purpose)) {
+        } else if (["bench-supply", "bench-input", "board-store", "farm-stock", "farm-supply", "farm-meal", "stock-meal", "pile-supply", "tool-kit"].includes(job.purpose)) {
           const allowed = {
             "bench-supply": bench?.status === "supplying" && materials.includes(job.item),
             "bench-input": bench?.status === "commissioned" && job.item === "Wood",
@@ -467,6 +475,7 @@ frontierMixin(FrontierColony, class {
             "farm-meal": farm?.status === "commissioned" && job.item === "Crops" && job.stage === "pickup",
             "stock-meal": job.item === "Crops" && job.stage === "pickup",
             "pile-supply": materials.includes(job.item) && run.pile(job.targetPile)?.status === "supplying",
+            "tool-kit": job.item === "Tool kits" && job.stage === "pickup" && job.count === 1 && saved.cargo.Tools === 0,
           };
           valid(["pickup", "deliver"].includes(job.stage) && whole(job.count) && job.count > 0 && job.count <= 3
             && job.work === 0 && (job.stage === "pickup" ? countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY
@@ -506,6 +515,7 @@ frontierMixin(FrontierColony, class {
       valid(["Wood", "Stone", "Clay", "Ore", "Boards", "Seed", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies"].every(item =>
         saved.cargo[item] === (job?.stage === "deliver" && job.item === item ? job.count : 0)), "unassigned material");
       Object.assign(worker, { tile, x, y, energy: saved.energy, meals: saved.meals, job, nextTile, facing: saved.facing, cargo: saved.cargo });
+      if (saved.toolWear !== undefined) worker.toolWear = saved.toolWear;
       if (job && !run.closedTiles.size) valid(run.route(nextTile || tile, run.jobTile(worker)) !== null, "unreachable job");
     });
     valid(run.nodes.every(node => run.nodeClaims(node) <= node.remaining), "resource overclaimed");
@@ -648,8 +658,10 @@ frontierMixin(FrontierColony, class {
       + (run.workshop?.input.Fittings ?? 0) + fabricatedInputs("Fittings")
       + (run.logistics.leg?.staged.Fittings ?? 0), "fittings accounting");
     valid(!harvested["Tool kits"] && !harvested["Drive assemblies"]
-      && kitStock === run.fabrication.batches.replacement && driveStock === run.fabrication.batches.drive,
+      && kitStock === run.fabrication.batches.replacement - (run.fabrication.kitsUsed ?? 0) && driveStock === run.fabrication.batches.drive,
       "fabricated goods accounting");
+    valid(run.workers.filter(worker => !worker.cargo.Tools).length === (run.fabrication.toolsWorn ?? 0) - (run.fabrication.kitsUsed ?? 0) - (run.fabrication.toolsPatched ?? 0),
+      "tool accounting");
     const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
     valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0)
       + fabricatedInputs("Boards") + run.powerStaged("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
@@ -670,7 +682,7 @@ frontierMixin(FrontierColony, class {
           "power-proposed", "power-delivered", "power-refueled", "power-commissioned",
           "logistics-proposed", "logistics-delivered", "logistics-commissioned",
           "splitter-commissioned", "splitter-diverted",
-          "wood-proposed", "wood-delivered", "wood-commissioned"].includes(event.type)
+          "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched"].includes(event.type)
         && (event.worker === null && event.type === "splitter-diverted"
           || FRONTIER_CREW.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {

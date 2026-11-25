@@ -56,7 +56,8 @@ frontierMixin(FrontierColony, class {
     const needed = Math.min(this.benchFeedDemand(), BENCH_INPUT - bench.input - countSlots(this.fabrication.input)
       - this.claimed("bench-input") - this.fabricationClaims("bench", "fabrication-input"));
     return this.assignHaul(worker, "bench-input", "Wood", needed)
-      || this.spareProductionNeeded() && this.chooseGather(worker, "Wood", needed, "bench-input", null, { ...bench, stationKey: "bench" });
+      || (this.spareProductionNeeded() || this.kitShortfall() > 0)
+        && this.chooseGather(worker, "Wood", needed, "bench-input", null, { ...bench, stationKey: "bench" });
   }
 
   boardGoalView() {
@@ -80,6 +81,97 @@ frontierMixin(FrontierColony, class {
       : "Gather more wood into the stockpile.";
     if (this.workshop?.staged.Boards === BOARD_GOAL) blocker = "Six boards staged at the workshop.";
     return { food, stored: this.stored("Boards"), blocker, operator };
+  }
+
+  // Pressure ticket 2: tool wear. Wear builds up from the first tool job, but a set only gives out
+  // after the drive is stored, so the run up to the drive plays out exactly as before.
+  wearTools(worker) {
+    if (!worker.cargo.Tools) return;
+    worker.toolWear = Math.min(TOOL_WEAR_USES, (worker.toolWear ?? 0) + 1);
+    this.breakWornTools(worker);
+  }
+
+  breakWornTools(worker) {
+    if (this.continuity.startedTick === null || !worker.cargo.Tools || (worker.toolWear ?? 0) < TOOL_WEAR_USES) return;
+    // A worn set holds on while someone else is already waiting for a kit, while it is the last
+    // set in camp, or while the camp could not make its replacement from the wood and ore in
+    // reach. So one set gives out at a time, and the crew never strands itself.
+    const waiting = this.workers.some(other => other !== worker && !other.cargo.Tools);
+    const backup = this.workers.some(other => other !== worker && other.cargo.Tools) || this.kitsInCamp() > 0;
+    if (waiting || !backup || !this.kitsMakeable(this.kitShortfall() + 1)) return;
+    worker.toolWear = 0;
+    worker.cargo.Tools = 0;
+    this.fabrication.toolsWorn = (this.fabrication.toolsWorn ?? 0) + 1;
+    this.note("tools-worn", worker);
+    this.say(worker.name, "My tools are worn through. I need a fresh kit before I can cut wood or work ore.");
+    this.continuity.dirty = "tools worn";
+  }
+
+  // True when stock, station buffers and reachable deposits cover this many kits (1 board and
+  // 1 alloy each, so wood for boards and charcoal, and ore for alloy).
+  kitsMakeable(kits) {
+    const bench = this.bench;
+    const furnace = this.industry.furnace;
+    const pit = this.industry.charcoal;
+    if (![bench, furnace, pit].every(site => site?.status === "commissioned")) return false;
+    const carried = item => this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
+    const boards = this.freeStock("Boards") + carried("Boards") + bench.output + this.fabrication.input.Boards;
+    const alloy = this.freeStock("Alloy") + carried("Alloy") + furnace.output + this.fabrication.input.Alloy;
+    const boardBatches = Math.ceil(Math.max(0, kits * FABRICATION.replacement.inputs.Boards - boards) / BOARDS_PER_BATCH);
+    const alloyBatches = Math.ceil(Math.max(0, kits * FABRICATION.replacement.inputs.Alloy - alloy) / 2);
+    const pitBatches = Math.ceil(Math.max(0, alloyBatches * INDUSTRY.furnace.fuel - furnace.fuel - pit.output) / 2);
+    const wood = Math.max(0, boardBatches * WOOD_PER_BATCH - bench.input) + Math.max(0, pitBatches * 3 - pit.input);
+    const ore = Math.max(0, alloyBatches * 3 - furnace.input);
+    return wood <= this.pressureOnHand("Wood") + this.pressureDeposits("Wood")
+      && ore <= this.pressureOnHand("Ore") + this.pressureDeposits("Ore");
+  }
+
+  kitsInCamp() {
+    return this.stored("Tool kits") + this.fabrication.output["Tool kits"]
+      + this.workers.reduce((sum, worker) => sum + worker.cargo["Tool kits"], 0);
+  }
+
+  // Kits still to make: workers without Tools, less kits already made or on the bench.
+  kitShortfall() {
+    if (!this.fabrication.toolsWorn) return 0;
+    const toolless = this.workers.filter(worker => !worker.cargo.Tools).length;
+    const job = this.benchOperator()?.job;
+    const running = Number(job?.stage === "fabricate" && job.recipe === "replacement" && job.started === true);
+    return Math.max(0, toolless - this.kitsInCamp() - running);
+  }
+
+  chooseToolKit(worker) {
+    if (worker.cargo.Tools || countSlots(worker.cargo) >= FRONTIER_CAPACITY) return false;
+    const options = this.piles().flatMap(pile => {
+      if (!pile.inventory || this.freeStock("Tool kits", pile.id) <= 0) return [];
+      const path = this.route(worker.tile, pile.entrance);
+      return path ? [{ pile, distance: path.length }] : [];
+    }).sort((a, b) => a.distance - b.distance);
+    if (!options.length) return false;
+    worker.job = { stage: "pickup", purpose: "tool-kit", item: "Tool kits", count: 1, work: 0, ...this.pileRef(options[0].pile) };
+    return true;
+  }
+
+  // Recovery: with no kit in camp and nothing in reach to make one, a worker patches the worn
+  // set for one more job instead of standing idle for good. The ledger still reports "runs dry".
+  patchTools(worker) {
+    if (worker.cargo.Tools || this.kitsInCamp() > 0 || this.kitShortfall() <= 0 || this.kitsMakeable(1)) return false;
+    worker.cargo.Tools = 1;
+    worker.toolWear = TOOL_WEAR_USES - 1;
+    this.fabrication.toolsPatched = (this.fabrication.toolsPatched ?? 0) + 1;
+    this.note("tools-patched", worker);
+    this.say(worker.name, "No kit can be made from what is in reach. I patched my old tools for one more job.");
+    return true;
+  }
+
+  fitToolKit(worker) {
+    worker.cargo["Tool kits"]--;
+    worker.cargo.Tools = 1;
+    worker.toolWear = 0;
+    this.fabrication.kitsUsed = (this.fabrication.kitsUsed ?? 0) + 1;
+    this.note("tool-kit-fitted", worker);
+    this.say(worker.name, "Fresh kit fitted. Back to work.");
+    worker.job = null;
   }
 
   fabricationBuffers(station) {
@@ -159,7 +251,8 @@ frontierMixin(FrontierColony, class {
     // The one drive batch is the workshop's electrical load, so it waits until the camp stakes cover the shop.
     if (this.blocksDriveForPower()) return false;
     if (!this.fabrication.batches.drive && this.chooseFabrication(worker, "drive")) return true;
-    return this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement");
+    if (this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement")) return true;
+    return this.kitShortfall() > 0 && this.chooseFabrication(worker, "replacement");
   }
 
   workshopView() {
@@ -181,7 +274,7 @@ frontierMixin(FrontierColony, class {
       ? "Stage the remaining materials. The workbench makes fittings from delivered alloy."
       : "Waiting for committed materials to arrive.";
     else if (operator) waiting = `${operator.name} holds the workshop operator slot.`;
-    else if (this.stored("Drive assemblies")) waiting = this.fabrication.spareRequested && !this.stored("Tool kits")
+    else if (this.stored("Drive assemblies")) waiting = this.fabrication.spareRequested && !this.stored("Tool kits") && !this.fabrication.kitsUsed
       ? "Waiting for the requested spare hand-tool kit." : "First workshop project complete.";
     else if (this.fabrication.batches.drive) waiting = "Haul the drive assembly to a stockpile with free space.";
     else waiting = "Haul two alloy and two fittings into the workshop input buffer.";
