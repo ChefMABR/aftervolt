@@ -299,6 +299,8 @@ frontierMixin(FrontierColony, class {
     // The one drive batch is the workshop's electrical load, so it waits until the camp stakes cover the shop.
     if (this.blocksDriveForPower()) return false;
     if (!this.fabrication.batches.drive && this.chooseFabrication(worker, "drive")) return true;
+    // One kit at a time across both stations, so a bench fallback never runs beside a workshop kit.
+    if (this.workers.some(({ job }) => job?.stage === "fabricate" && job.recipe === "replacement")) return false;
     const kitStation = this.kitStation();
     if (this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement", kitStation)) return true;
     return this.kitDemand() > 0 && this.chooseFabrication(worker, "replacement", kitStation);

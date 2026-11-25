@@ -43,6 +43,26 @@ assert.ok(colony.power.burned - burnedAtDrive >= 2, `only ${colony.power.burned 
 console.log(`Workshop kits: ${shopKits} kits at the workshop and ${benchKitsAfterDrive} at the bench after the drive; `
   + `power drawn in ${loadTicks}/${postDrive} post-drive ticks; ${colony.power.burned - burnedAtDrive} charcoal burned.`);
 
+// A save taken on the tick a workshop kit starts, before any power is allocated to it, still loads.
+const zeroWork = new Colony(configuration);
+let zeroSave = null;
+while (zeroWork.tick < 40000 && !zeroSave) {
+  zeroWork.step();
+  const job = zeroWork.workers.find(worker => worker.job?.stage === "fabricate" && worker.job.station === "workshop"
+    && worker.job.recipe === "replacement")?.job;
+  if (job?.started && job.work === 0) zeroSave = zeroWork.exportSave();
+}
+assert.ok(zeroSave, "never saw a workshop kit started with zero work");
+assert.equal(Colony.fromSave(zeroSave).exportSave(), zeroSave);
+
+// Only one kit is made at a time across the two stations, even when the bench takes over.
+const overlap = Colony.fromSave(zeroSave);
+overlap.power.generator.fuel = 0;
+overlap.power.burnWt = 0;
+const idle = overlap.workers.find(worker => !worker.job) ?? overlap.workers.find(worker => worker.job?.stage !== "fabricate");
+idle.job = null;
+assert.equal(overlap.chooseWorkshopWork(idle) && idle.job?.recipe === "replacement", false);
+
 // A save taken mid-kit at the workshop reloads and replays to the same state.
 assert.ok(shopKitSave, "never saved with a kit running at the workshop");
 const replayA = Colony.fromSave(shopKitSave);

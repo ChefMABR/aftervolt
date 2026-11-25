@@ -415,7 +415,9 @@ frontierMixin(FrontierColony, class {
               : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + kits : 1)
             && (job.recipe !== "replacement" || run.fabrication.spareRequested || kits > 0)
             && typeof job.started === "boolean" && between(job.work, 0, run.fabricationWork(job)) && job.work < run.fabricationWork(job)
-            && (job.started ? job.work > 0 && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
+            // Power is settled before jobs start, so a workshop batch can take its inputs on a tick with
+            // no power allocated yet and still have zero work when saved.
+            && (job.started ? (job.work > 0 || job.station === "workshop") && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
             "fabrication batch");
         } else if (fabricationJob) {
           const site = run[job.station];
@@ -653,8 +655,8 @@ frontierMixin(FrontierColony, class {
         + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal(),
       "charcoal accounting");
     const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
-      const job = run.workers.find(({ job }) => job?.stage === "fabricate" && job.recipe === key)?.job;
-      return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + Number(job?.recipe === key && job.started));
+      const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
+      return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
     }, 0);
     const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"]
       + (run.workshop?.output["Tool kits"] ?? 0);
