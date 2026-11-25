@@ -4,6 +4,14 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-25 (pressure ledger)
+
+Start with `AGENTS.md`. New rules-side file `frontier/pressure.js` (loaded last, after `diagnostics.js`): `colony.pressureLedger()` returns wood, ore and power rows. Wood and ore show what the current targets still owe, what is on hand, what is left in reach, and a state; power shows load, fuel and days of runway. The Goals pane lists them under "Resource pressure" (`refreshPressure()` in `world.js`). Read-only, never saved. New suite `tests/frontier-pressure.js` (~20 s); `tests/m01.js` checks the rows. All 25 suites pass.
+
+Design for the whole pressure step (pitch step 2): https://claude.ai/artifact/V7LhPhDemXbDCLZQLPrV51 . Brandon approved tool wear as the sink: worn Tools leave the worker's cargo and block wood and ore work until a stored Tool kit is fetched.
+
+**Next.** Pressure ticket 2, tool wear: `toolWear` on workers, break after `TOOL_WEAR_USES` (proposed 12) tool jobs, post-drive only, a kit pickup job, and a kit order count in place of `fabrication.spareRequested`. Then ticket 3, the `pressure` goal in `reassessColony()`. The baseline assertion in `tests/frontier-pressure.js` (no ore owed and no power load after the drive) must be updated by those tickets.
+
 ## Pickup — 2026-11-25 (M4.1 fuel-line diagnostics)
 
 Start with `AGENTS.md`. New rules-side file `frontier/diagnostics.js` (loaded last, after `save.js`): `colony.fuelLineStages()` returns the pit, fuel belt, splitter, generator buffer and furnace buffer, each with a state and a one-line reason, and `FuelLineLedger` counts charcoal loaded, delivered to the generator and diverted to the furnace per colony day. The page shows both in a "Fuel line" strip under the HUD; `world.js` feeds the ledger through `ColonyFrameClock.onStep`. Nothing here changes ticks or saves; the ledger lives outside the colony and restarts after a load. New suite `tests/frontier-fuel-line.js` (~16 s); `tests/m01.js` checks the strip. All 24 suites pass. Checked in headless Chromium at 1366 and 380 px with no console errors.

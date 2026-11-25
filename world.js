@@ -890,7 +890,17 @@ function refreshFuelLine() {
     + (sinceDay === null ? " · counting starts on the next tick" : sinceDay > 1 ? ` · counted since day ${sinceDay}` : "");
 }
 
+function refreshPressure() {
+  byId("frontier-pressure-rows").replaceChildren(...colony.pressureLedger().map(row => {
+    const item = document.createElement("li");
+    item.setAttribute("data-state", row.state);
+    item.textContent = `${row.label} · ${row.stateLabel}. ${row.detail}`;
+    return item;
+  }));
+}
+
 function refreshColonyGoals() {
+  refreshPressure();
   const { active, decision, history } = colony.continuity;
   byId("frontier-continuity").hidden = !decision;
   if (!decision) return;
