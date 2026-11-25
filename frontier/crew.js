@@ -40,6 +40,7 @@ frontierMixin(FrontierColony, class {
       if (this.chooseIndustryWork(worker, food)) return;
       if (this.continuity.decision?.chosen !== "food" && this.chooseExpansionWork(worker)) return;
       if (this.chooseClearing(worker)) return;
+      if (this.chooseDistrictWork(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no
       // work path at all. Let them keep the line fed and gather for known demand instead.
       if (this.workshop) {
@@ -84,6 +85,8 @@ frontierMixin(FrontierColony, class {
     const { job } = worker;
     if (!job) return null;
     if (job.stage === "clear") return job.tile;
+    if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
+    if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.stage === "gather" || job.stage === "survey") return this.nodes.find(node => node.id === job.node).tile;
     if (job.purpose === "power-fuel" && job.stage === "pickup") return this.industry.charcoal.entrance;
     if (job.purpose === "logistics-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
@@ -210,7 +213,7 @@ frontierMixin(FrontierColony, class {
     if (!["gather", "pickup"].includes(job.stage)
       || !INTO_PILE.includes(job.purpose) && !OUT_OF_PILE.includes(job.purpose)
       && job.purpose !== "industry-fuel" && job.purpose !== "power-supply" && job.purpose !== "power-fuel"
-      && job.purpose !== "logistics-supply" && job.purpose !== "wood-supply") return;
+      && job.purpose !== "logistics-supply" && job.purpose !== "wood-supply" && job.purpose !== "district-supply") return;
     const source = this.jobTile(worker);
     const meal = job.purpose === "stock-meal";
     const destination = meal ? source : this.jobTile({ job: { ...job, stage: "deliver" } });
@@ -461,6 +464,8 @@ frontierMixin(FrontierColony, class {
         this.logistics.wood.staged.Wood += job.count;
         this.logistics.wood.trips++;
         this.note("wood-delivered", worker, { item: job.item, count: job.count });
+      } else if (job.purpose === "district-supply") {
+        this.deliverDistrict(worker);
       } else if (job.purpose === "pile-supply") {
         const pile = this.pile(job.targetPile);
         pile.staged[job.item] += job.count;
@@ -473,7 +478,7 @@ frontierMixin(FrontierColony, class {
           this.continuity.dirty = "output delivered to new stockpile";
         }
       }
-      if (job.purpose !== "power-supply" && job.purpose !== "power-fuel" && job.purpose !== "logistics-supply" && job.purpose !== "wood-supply") {
+      if (job.purpose !== "power-supply" && job.purpose !== "power-fuel" && job.purpose !== "logistics-supply" && job.purpose !== "wood-supply" && job.purpose !== "district-supply") {
         const event = { project: "staged", "bench-supply": "bench-staged", "bench-input": "bench-fed", "board-store": "boards-stored",
           "farm-supply": "farm-staged", "farm-seed": "seed-staged", "farm-stock": "crops-stored" }[job.purpose];
         this.note(job.station ? "fabrication-delivered" : job.machine ? "industry-delivered" : event || (job.purpose === "pile-supply" ? "pile-staged" : "stored"), worker,

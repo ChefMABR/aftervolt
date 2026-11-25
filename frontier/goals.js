@@ -86,6 +86,10 @@ frontierMixin(FrontierColony, class {
     // space survey says the cleared ground covers the shortfall.
     const space = dry || state.active?.kind === "space" ? this.spaceSurvey(true) : null;
     const clearLand = space?.recommended === "clear";
+    // District (space ticket 3): clearing cannot cover the dry item, so propose a new district.
+    const district = this.district;
+    const wantDistrict = space?.recommended === "district";
+    const districtItem = space?.short.map(entry => entry.item.toLowerCase()).join(" and ") ?? "";
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -108,6 +112,11 @@ frontierMixin(FrontierColony, class {
           : pressureWhy },
       { action: "Clear land", feasible: clearLand && !blocked && !urgent,
         reason: !dry ? "Land is not short." : clearLand ? this.spaceWhy(space) : space.options[1].reason },
+      { action: "Propose a new district", feasible: wantDistrict && !blocked && !urgent
+        && (!district || district.status === "staging" || district.status === "declined" && this.tick >= district.restUntil),
+        reason: !wantDistrict ? (dry ? "Clearing land near camp covers the shortfall." : "Land is not short.")
+          : district ? `A ${district.edge} edge district is ${SPACE_DISTRICT_STATES[district.status]}.`
+            : `Clearing gives no ${districtItem}. Stage a waystation kit and ask the operator.` },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
       { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
@@ -128,14 +137,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure", "space"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space", "district"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure", "space"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space", "district"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -236,6 +245,33 @@ frontierMixin(FrontierColony, class {
       setDecision("space", this.spaceWhy(space));
       return;
     }
+    // District: stage the waystation kit at the edge, then wait for the operator. The goal is
+    // open only while the crew is staging; awaiting, declined and approved are waits, so the
+    // pressure goal can still take over whenever kits become makeable again.
+    const stagingWhy = () => `Stage the waystation kit on the ${this.district.edge} edge (${this.districtCard().kit}). ${this.district.reason}`;
+    if (state.active?.kind === "district") {
+      if (this.districtStaged() && food.ready) {
+        this.district.status = "awaiting";
+        this.note("district-ready", this.districtSponsor(), { edge: this.district.edge });
+        this.say(this.district.site.sponsor, `The waystation kit is staged on the ${this.district.edge} edge. We are ready to open a new district when you approve.`);
+        this.finishFollowOn("Staged the waystation kit. The proposal waits for the operator.");
+      } else if (wantDistrict || this.district.status === "staging" && dry) {
+        setDecision("district", stagingWhy());
+        return;
+      } else this.finishFollowOn("Land is no longer short. The waystation kit stays where it is.");
+    }
+    if (!state.active && wantDistrict && food.margin >= 5 && !blocked && !urgent) {
+      if (district?.status === "declined" && this.tick >= district.restUntil) {
+        Object.assign(district, { status: this.districtStaged() ? "awaiting" : "staging", decidedTick: null, restUntil: null });
+        if (district.status === "awaiting") this.say(district.site.sponsor, `Land is still short. The ${district.edge} edge waystation kit is staged; we ask again to open a new district.`);
+      }
+      if (!district && this.proposeDistrict(space.short[0].item,
+        `No ${districtItem} is left in reach, and clearing land near camp gives none.`) || this.district?.status === "staging") {
+        start("district");
+        setDecision("district", stagingWhy());
+        return;
+      }
+    }
     // Ambition: a measurable growth target when nothing is wrong. It buys real batches, and it
     // is taken once per shortfall. Re-opening it every 120 ticks after it is met turned the
     // colony into a churn of goals with no work, so a met target rests until a later shortage
@@ -253,7 +289,8 @@ frontierMixin(FrontierColony, class {
       setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
       return;
     }
-    setDecision("wait", dry ? PRESSURE_DRY
+    const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED }[this.district?.status];
+    setDecision("wait", dry ? districtWait ?? PRESSURE_DRY
       : "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
   }
 
@@ -313,7 +350,8 @@ frontierMixin(FrontierColony, class {
         ? "Fetching a fresh tool kit" : "Tools worn out. Waiting for a fresh kit from the bench" };
       if (this.fabrication.spareRequested && !this.stored("Tool kits") && !this.fabrication.kitsUsed)
         return { reason: "workshop-demand", label: "Waiting for the requested spare hand-tool kit" };
-      if (decision?.chosen === "wait" && decision.why === PRESSURE_DRY) return { reason: "resource-pressure", label: PRESSURE_DRY };
+      if (decision?.chosen === "wait" && (decision.why === PRESSURE_DRY || DISTRICT_WAITS.includes(decision.why)))
+        return { reason: "resource-pressure", label: decision.why };
       return { reason: "routine-upkeep", label: "Routine upkeep" };
     }
     if (this.farm?.crop === "growing") {

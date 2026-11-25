@@ -19,6 +19,7 @@ class FrontierColony {
   surveys = {};
   storage = null;
   extraPiles = [];
+  district = null;
   pressureSince = null;
   lastExpansionCheck = -60;
   events = [];
@@ -107,6 +108,7 @@ class FrontierColony {
       ...Object.values(this.industry).map(site => [site, 2, 2]),
       ...(this.power?.poles ?? []).map(pole => [pole, 1, 1]),
       ...this.extraPiles.map(pile => [pile, STOCKPILE_SIZE, STOCKPILE_SIZE]),
+      [this.district?.site, STOCKPILE_SIZE, STOCKPILE_SIZE],
     ];
     return boxes.filter(([site]) => site?.tile).map(([site, width, depth]) =>
       ({ tile: site.tile, width, depth, orientation: frontierOrientation(site) }));
@@ -169,7 +171,7 @@ class FrontierColony {
     const locations = siteList || this.map.sites[kind];
     if (!locations?.length) return null;
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
-      ...this.extraPiles, ...Object.values(this.industry)].filter(Boolean);
+      ...this.extraPiles, ...Object.values(this.industry), this.district?.site].filter(Boolean);
     const score = (tile, orientation) => {
       const entrance = frontierEntrance(tile, width, depth, orientation);
       const footprint = frontierFootprint(tile, width, depth, orientation);

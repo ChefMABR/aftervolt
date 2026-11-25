@@ -257,6 +257,11 @@ function drawFrontierObjects(selectedWorker) {
     const box = structureFrame(pile, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     objects.push({ bounds: box, paint: () => drawFrontierStockpile(pile) });
   }
+  // The waystation site on the map edge (space ticket 3) shows its staged kit like a stockpile yard.
+  if (colony.district) {
+    const box = structureFrame(colony.district.site, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    objects.push({ bounds: box, paint: () => drawFrontierStockpile(colony.district.site) });
+  }
   if (colony.bench) {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
     const r = frame.rect(0, 0, BENCH_WIDTH, 1);
