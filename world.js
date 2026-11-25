@@ -899,8 +899,23 @@ function refreshPressure() {
   }));
 }
 
+// The space survey shows only while the crew waits on new land.
+function refreshSpace() {
+  const survey = colony.spaceSurvey();
+  byId("frontier-space").hidden = !survey.active;
+  if (!survey.active) return;
+  byId("frontier-space-summary").textContent = survey.summary;
+  byId("frontier-space-options").replaceChildren(...survey.options.map(option => {
+    const item = document.createElement("li");
+    item.setAttribute("data-verdict", option.verdict);
+    item.textContent = `${option.label} · ${option.verdictLabel}${option.needsOperator ? " (needs your approval)" : ""}. ${option.reason}`;
+    return item;
+  }));
+}
+
 function refreshColonyGoals() {
   refreshPressure();
+  refreshSpace();
   const { active, decision, history } = colony.continuity;
   byId("frontier-continuity").hidden = !decision;
   if (!decision) return;

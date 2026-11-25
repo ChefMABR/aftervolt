@@ -414,6 +414,21 @@ async function checkSaveControls() {
   assert.match(pressureRows[0], /^Wood · (nothing owed|covered|needs gathering|runs dry)\. /);
   assert.match(pressureRows[1], /^Ore · (nothing owed|covered|needs gathering|runs dry)\. .* in reach\.$/);
   assert.match(pressureRows[2], /^Power · (no load|covered|under a day|no generator)\. /);
+  // Space survey (space ticket 1): hidden until the crew waits on new land, then one line per response.
+  assert.equal(elements.get("frontier-space").hidden, true);
+  evaluate(`const kept = colony.continuity.decision;
+    colony.continuity.decision = { ...kept, chosen: "wait", why: PRESSURE_DRY }; refresh();
+    globalThis.spaceShown = [document.getElementById("frontier-space").hidden, document.getElementById("frontier-space-summary").textContent,
+      document.getElementById("frontier-space-options").children.map(child => child.textContent)];
+    colony.continuity.decision = kept; refresh();`);
+  const [spaceHidden, spaceSummary, spaceLines] = evaluate("spaceShown");
+  assert.equal(spaceHidden, false);
+  assert.ok(spaceSummary.length > 0);
+  assert.equal(spaceLines.length, 3);
+  assert.match(spaceLines[0], /^Compact the layout · /);
+  assert.match(spaceLines[1], /^Clear land · .*tiles within 20 of camp/);
+  assert.match(spaceLines[2], /^Propose a new district · .*\(needs your approval\)/);
+  assert.equal(elements.get("frontier-space").hidden, true);
   console.log("Industrial observer handlers passed: station recipes, fuel, reservations, active operator, map focus and alloy storage.");
 
 

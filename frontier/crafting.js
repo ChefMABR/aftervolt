@@ -110,10 +110,18 @@ frontierMixin(FrontierColony, class {
   // True when stock, station buffers and reachable deposits cover this many kits (1 board and
   // 1 alloy each, so wood for boards and charcoal, and ore for alloy).
   kitsMakeable(kits) {
+    const need = this.kitRawNeed(kits);
+    return need !== null && need.wood <= this.pressureOnHand("Wood") + this.pressureDeposits("Wood")
+      && need.ore <= this.pressureOnHand("Ore") + this.pressureDeposits("Ore");
+  }
+
+  // Raw wood and ore still needed to make this many kits, after boards, alloy, charcoal and
+  // station buffers already in camp; null until the bench, furnace and pit are commissioned.
+  kitRawNeed(kits) {
     const bench = this.bench;
     const furnace = this.industry.furnace;
     const pit = this.industry.charcoal;
-    if (![bench, furnace, pit].every(site => site?.status === "commissioned")) return false;
+    if (![bench, furnace, pit].every(site => site?.status === "commissioned")) return null;
     const carried = item => this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
     const boards = this.freeStock("Boards") + carried("Boards") + bench.output + this.fabrication.input.Boards + this.kitShopInput("Boards");
     const alloy = this.freeStock("Alloy") + carried("Alloy") + furnace.output + this.fabrication.input.Alloy + this.kitShopInput("Alloy");
@@ -122,8 +130,7 @@ frontierMixin(FrontierColony, class {
     const pitBatches = Math.ceil(Math.max(0, alloyBatches * INDUSTRY.furnace.fuel - furnace.fuel - pit.output) / 2);
     const wood = Math.max(0, boardBatches * WOOD_PER_BATCH - bench.input) + Math.max(0, pitBatches * 3 - pit.input);
     const ore = Math.max(0, alloyBatches * 3 - furnace.input);
-    return wood <= this.pressureOnHand("Wood") + this.pressureDeposits("Wood")
-      && ore <= this.pressureOnHand("Ore") + this.pressureDeposits("Ore");
+    return { wood, ore };
   }
 
   kitsInCamp() {

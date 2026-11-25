@@ -40,6 +40,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/belts.js` | Fuel leg, inserter, splitter, wood feed, pit automation |
 | `frontier/save.js` | `exportSave` / `fromSave` validation |
 | `frontier/diagnostics.js` | Read-only fuel-line diagnostics: `fuelLineStages()` (pit, belt, splitter, generator and furnace buffers) and the observer-side `FuelLineLedger` that counts charcoal moved per day. Changes no state and is never saved. |
+| `frontier/space.js` | Read-only space survey: `spaceSurvey()` runs while the crew waits on "needs new land" and compares compacting the layout (`spaceCompact`), clearing land near camp (`spaceClear`, `spaceClearTiles`) and proposing a district, naming the one the crew would take. Changes no state and is never saved. |
 | `frontier/pressure.js` | Read-only resource pressure ledger: `pressureLedger()` reports wood, ore and power, each with what is owed to known targets, what is on hand, what is left in reach (or the power runway in days), and a state. Changes no state and is never saved. |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
@@ -53,13 +54,19 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 29 suites two at a time (~8 min) and prints `N/29 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 30 suites two at a time (~8 min) and prints `N/30 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (M4 brownout)
+## Current state — 2026-11-25 (space survey)
+
+- **Space step, ticket 1 of 4: the read-only space survey is in.** `frontier/space.js` (loaded last) adds `colony.spaceSurvey()`. While the decision is a wait on `PRESSURE_DRY`, it lists the wood and ore the owed kits still need beyond stock and deposits (`kitRawNeed()`, split out of `kitsMakeable()` in `crafting.js` with no behaviour change), then rates three responses: compact the layout (an empty extra stockpile the other piles can stand in for, half its cost back), clear land (untouched tiles within `SPACE_CLEAR_RADIUS` 20 of camp, `SPACE_CLEAR_YIELD` per biome: timber 3 wood, foundry 2 ore, brine 2 stone, silt 1 clay; v5 has no biome grid, so its land is scrub at 1 wood), and propose a district (needs the operator). The cheapest local response that covers the shortfall is recommended; otherwise the district. The Goals pane shows it under "Running out of land", hidden until the crew needs new land.
+- **Measured:** v6 seed 4242 is dry at tick 22,334, 1 wood short: clear land (594 tiles, 867 wood in reach of camp). v5 seed 197 is dry at tick 73,782, 3 ore short: scrub gives no ore, so a district. Compacting is declined on both: every structure is in use.
+- Read-only: no tick, rule or save changed. New `tests/frontier-space.js` (~30 s); `tests/m01.js` checks the block. Plan for the rest of the step (clear land, district proposal, opening the district): https://claude.ai/artifact/1HkSZ95sUyd6Vr9hd5MaX5
+
+Earlier, M4 brownout:
 
 - **M4 gate item done: a brownout throttles production and recovers predictably.** Two rule changes in `frontier/power.js`, plus one small fix:
   - **Overload shares power.** `allocatePower()` serves the fuel belt and splitter first (they carry the charcoal that ends a brownout), then the workshop and charcoal pit share what is left in proportion to demand, in whole watts. A share under a machine's minimum is dropped (pit first) and goes to the other. Before, the order was strict (workshop, belt, pit, splitter), so at 120 W asked of 100 W the pit got 20 W and stopped; now both run at 80%. `describePower()` adds `throttle` (percent of the asked load that runs) and `loadsW` (each load's demand).
@@ -168,4 +175,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-All three pressure tickets, the workshop-kits follow-up and the M4 brownout item are done. Both M4 gate sentences now have a test: the blocked-output line (`frontier-fuel-line`) and the brownout (`frontier-brownout`). Still open before calling M4 closed: Tech direction step 5, the performance check with a few thousand belt items. The dry hand-off waits on pitch step 3 (Space), which needs Brandon to name it as a ticket. Tech direction step 3 (TypeScript + bundler) waits until Brandon names it. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+Space step ticket 2 of 4, `ticket/clear-land`: the clearing job, its yields and tool wear, and the space goal choosing "Clear land" (pass mark: v6 seed 4242 "needs new land" under 30% of post-drive time, from about 86%). Then the district proposal and opening the district, per the Space plan doc linked in Current state. Tech direction step 5 (the M4 performance check) is still open beside them. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
