@@ -365,7 +365,7 @@ frontierMixin(FrontierColony, class {
       && (["approved", "declined"].includes(district.status) ? whole(district.decidedTick)
         && district.decidedTick >= district.proposedTick && district.decidedTick <= tick : district.decidedTick === null)
       && (district.status === "declined" ? whole(district.restUntil) && district.restUntil > district.decidedTick
-        && district.restUntil <= district.decidedTick + run.dayTicks() * 60 * SPACE_DISTRICT_REST : district.restUntil === null), "district proposal");
+        : district.restUntil === null), "district proposal");
     if (district) {
       validateSite(district.site, run.spaceEdgeSites(), WAYSTATION_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "waystation site");
       valid(district.site.status === "supplying" && district.site.work === 0
@@ -767,7 +767,7 @@ frontierMixin(FrontierColony, class {
         && (state.dirty === null || typeof state.dirty === "string")
         && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY
         && (state.growthLevel === undefined || [0, 1, 2].includes(state.growthLevel) && (!state.growthLevel || state.startedTick !== null))
-        && (state.pressureCooldown === undefined || whole(state.pressureCooldown) && state.pressureCooldown <= tick + run.dayTicks() * 60),
+        && (state.pressureCooldown === undefined || whole(state.pressureCooldown)),
         "continuous colony");
       valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
         && entry.finishedTick >= entry.startedTick && entry.id > (state.history[index - 1]?.id ?? 0)

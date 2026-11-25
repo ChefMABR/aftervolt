@@ -23,6 +23,10 @@ while (colony.tick < 84000 && colony.district?.status !== "awaiting") {
   // The operator cannot approve or decline before the kit is staged.
   if (colony.tick % 1000 === 0) assert.equal(colony.approveDistrict() || colony.declineDistrict(), false);
   if (colony.district?.status === "staging" && !stagingSave) stagingSave = colony.exportSave();
+  // District pickups reserve their stock, so two haulers never claim the same stone.
+  if (colony.tick % 10 === 0) for (const pile of colony.piles()) for (const item of ["Wood", "Stone"]) {
+    assert.ok((pile.inventory?.[item] ?? 0) >= 0 && colony.freeStock(item, pile.id) >= 0, `${item} over-claimed in pile ${pile.id} at ${colony.tick}`);
+  }
   if (!haulSave && colony.workers.some(worker => worker.job?.purpose === "district-supply" && worker.job.stage === "deliver")) haulSave = colony.exportSave();
 }
 const card = colony.districtCard();
@@ -93,6 +97,9 @@ const restingSave = Colony.fromSave(colony.exportSave());
 restingSave.declineDistrict();
 for (let tick = 0; tick < 600; tick++) restingSave.step();
 assert.equal(restingSave.continuity.decision.why === resting || restingSave.continuity.decision.chosen !== "wait", true);
+assert.equal(Colony.fromSave(restingSave.exportSave()).exportSave(), restingSave.exportSave());
+// The rest was fixed when declined, so a shorter day afterwards still loads.
+restingSave.setPace({ dayLength: 0.25 });
 assert.equal(Colony.fromSave(restingSave.exportSave()).exportSave(), restingSave.exportSave());
 
 // Forged saves are refused.
