@@ -8,6 +8,18 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - M5.6 ticket 3: with `glass: true` and `bricks: true`, three sand bars appear on the shore near camp (`frontier/glass.js`, item `Sand`, they wash back after 4,000 ticks), a glassworks (industry kind `glassworks`, Sand 3 in, Glass 2 out, no fuel) is built once the kiln fires, and each cabin is glazed: its bill is 4 bricks and 2 glass (`cabinCost()`). `Sand` and `Glass` are new items, saves are schema 10. Off by default until ticket 7. On v7 197 the glassworks is commissioned about tick 79,900 and cabin 1 about 84,300 (was 79,500 with bricks alone). Test: `tests/frontier-glass.js`. Next: ticket 4 `salvage`.
 
+## Pickup — 2026-11-26 (plan: map generator v8 and off-world)
+
+Docs only. Proposed v8 generator lane (7 tickets) in `docs/context/map-generation.md` and milestone O1 Off-world (after I4) in `docs/context/offworld.md`; chef wants long, grindy progression. chef approved both 2026-11-26; next is v8 ticket 1 `mapgen-settings`.
+
+## Pickup — 2026-11-27 (stakes-gate)
+
+- Stakes ticket 6 (the gate): `tests/frontier-stakes-gate.js` plays v7 197 for 16 days, crew against a no-response control. Gate met (events at most 3 days apart, every fire put out, crew Content at the end; the control gets cold nights and a pit that burns for 10 days). New Colony now starts with `stakes: true` in `world.js`; existing saves keep their own setting. Details in `docs/context/stakes.md`. M5.5 is done; the next step needs chef's choice (see `docs/context/STATUS.md`).
+
+## Pickup — 2026-11-27 (stakes-more-events)
+
+- Stakes ticket 5 (stakes on only): a dust storm, a pit fire and a blight, each seeded, in `frontier/stakes.js` (state under `save.stakes.more`). The storm is forecast half a day ahead and closes new caravan shipments and district gathering for a quarter day. The pit fire has no warning: it loses the burning batch and stops the pit until the first free worker puts it out. The blight is forecast and halves one harvest. New job stage `extinguish`; save checks for each; test `tests/frontier-more-events.js`. Next: ticket 6 `stakes-gate`. Details in `docs/context/stakes.md`.
+
 ## Pickup — 2026-11-27 (stakes-events)
 
 - Stakes ticket 4 (stakes on only): `frontier/stakes.js` holds the seeded cold nights (same seed, same nights), the half-day forecast on the radio and in the Goals pane, extra pit batches to prepare, and the dusk burn: no charcoal in the pit means a cold night and a morale pull. Saved as `save.stakes`; `burned` joins the charcoal accounting. `tests/frontier-events.js` covers schedule, forecast, warm and cold nights and save checks. Next: ticket 5 `stakes-more-events` (dust storm, pit fire, blight), see `docs/context/stakes.md`.
