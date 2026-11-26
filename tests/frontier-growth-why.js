@@ -18,7 +18,7 @@ while (colony.tick < 80000) {
     // Recorded the tick it opened: the reason is the decision's, the basis is the ledger's.
     assert.equal(goal.startedTick, colony.tick);
     assert.equal(goal.why, colony.continuity.decision.why, `${goal.kind} at ${colony.tick}`);
-    if (["ambition", "wood-yield", "pressure", "space", "district"].includes(goal.kind)) assert.equal(goal.basis, colony.growthBasis());
+    if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(goal.kind)) assert.equal(goal.basis, colony.growthBasis());
     else assert.equal(goal.basis, undefined);
     opened.set(goal.id, { kind: goal.kind, tick: colony.tick });
   }

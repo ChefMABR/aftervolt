@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (camp growth, part 1)
+
+Start with `AGENTS.md`. The crew used to stop at one of each building by day 2 because every building but stockpiles is a single slot and nothing asked for more. New `camp` goal in `frontier/growth.js`: with spare hands after the drive, the crew adds a stockpile when storage is under 25% free, or a field beside the farm (up to 3, +4 crops a harvest each) when it eats nearly every crop. New suite `tests/frontier-camp-growth.js`. All 40 suites pass.
+
+**Next.** Part 2 of camp growth (chef approved 2026-11-26): shelters, and new workers arriving when food is plentiful, so more mouths drive more fields, kits and storage. Then second copies of the busy machines (furnace, pit). Workers' names are checked against `FRONTIER_CREW` in saves and events, so the crew list has to grow first.
+
 ## Pickup — 2026-11-26 (M5 ticket 1: treasury and order book)
 
 Start with `AGENTS.md`. M5 is under way on the approved plan (https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx). Ticket 1 adds `frontier/market.js`: a treasury that starts at 0 credits, orders with escrow, matching by best price then oldest at the resting price, minimum and partial fills, cancel and expiry. Nothing in normal play places an order yet, so play is unchanged. New suite `tests/frontier-market.js`. All 39 suites pass.
