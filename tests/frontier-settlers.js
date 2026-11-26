@@ -14,8 +14,9 @@ const arrivals = [];
 let midSave = null;
 while (colony.tick < 200000) {
   colony.step();
-  const event = colony.events.at(-1);
-  if (event?.tick === colony.tick && event.type === "settler-arrived") {
+  // The arrival can be followed in the same tick by the next camp proposal, so look past the last event.
+  const event = colony.events.findLast(entry => entry.tick === colony.tick && entry.type === "settler-arrived");
+  if (event) {
     arrivals.push({ name: event.worker, tick: colony.tick, crew: colony.workers.length });
     const shelter = colony.shelters.find(site => site.id === event.site);
     // The settler stands at their shelter's door with a set of hand tools and no rations.

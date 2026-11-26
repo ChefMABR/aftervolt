@@ -73,7 +73,7 @@ const TRADE_KEEP = Object.freeze({ Boards: 2, Alloy: 2 });
 // batches started for goods are counted in market.goods.batches, which the save caps allow.
 const TRADE_STOCK = Object.freeze({ Boards: 6, Alloy: 4 });
 const GOODS_FLOOR = Object.freeze({ Wood: 6, Ore: 3 });
-const GOODS_GOALS = Object.freeze(["ambition", "trade"]);
+const GOODS_GOALS = Object.freeze(["ambition", "trade", "replant"]);
 const GOODS_KINDS = Object.freeze(["bench", "furnace", "charcoal"]);
 
 // M5 ticket 4: failed shipments. A load fails, visibly and with its recovery named, when:

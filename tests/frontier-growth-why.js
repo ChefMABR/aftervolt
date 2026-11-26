@@ -18,7 +18,7 @@ while (colony.tick < 80000) {
     // Recorded the tick it opened: the reason is the decision's, the basis is the ledger's.
     assert.equal(goal.startedTick, colony.tick);
     assert.equal(goal.why, colony.continuity.decision.why, `${goal.kind} at ${colony.tick}`);
-    if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(goal.kind)) assert.equal(goal.basis, colony.growthBasis());
+    if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade", "replant"].includes(goal.kind)) assert.equal(goal.basis, colony.growthBasis());
     else assert.equal(goal.basis, undefined);
     opened.set(goal.id, { kind: goal.kind, tick: colony.tick });
   }
@@ -56,6 +56,6 @@ const forged = (change, message) => {
 };
 forged(list => { list.find(goal => goal.kind === "pressure").why = 7; }, "continuous");
 forged(list => { list.find(goal => goal.kind === "pressure").basis = "x".repeat(1201); }, "continuous");
-forged(list => { list.find(goal => goal.kind === "workshop").basis = "Wood none owed."; }, "continuous");
+forged(list => { Object.assign(list[0], { kind: "food", basis: "Wood none owed." }); }, "continuous");
 
 console.log(`frontier-growth-why ok: ${opened.size} goals opened, ${history.length} in history`);

@@ -551,6 +551,7 @@ function jobProgressBar(worker) {
   if (job.stage === "craft") return ` ${progressBar(job.work, colony.workTicks(CRAFT_WORK))}`;
   if (job.stage === "gather") return ` ${progressBar(job.work, colony.workTicks(105))}`;
   if (job.stage === "survey") return ` ${progressBar(job.work, colony.workTicks(60))}`;
+  if (job.stage === "replant") return ` ${progressBar(job.work, colony.workTicks(TREE_PLANT_WORK))}`;
   if (["plant", "water", "harvest"].includes(job.stage)) return ` ${progressBar(job.work, colony.workTicks(120))}`;
   if (job.stage === "build") {
     let site;
@@ -605,6 +606,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "pickup" && job.purpose === "industry-store") return `Collecting ${job.count} alloy from the furnace`;
   if (job.stage === "build") return `Commissioning ${{ bench: "workbench", farm: "farm", project: pileLabel(), pile: pileLabel(job.targetPile) }[job.purpose]}`;
   if (job.stage === "plant") return "Planting the protected seed";
+  if (job.stage === "replant") return `Planting a tree seed at (${job.tile.join(", ")})`;
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";
@@ -713,11 +715,16 @@ function refreshFrontier() {
     });
     byId("frontier-resources").replaceChildren(...frontierNodeButtons);
   }
+  const forestry = colony.forestryLine();
+  byId("frontier-forestry").hidden = !forestry;
+  if (byId("frontier-forestry").textContent !== forestry) byId("frontier-forestry").textContent = forestry;
   colony.nodes.forEach((node, index) => {
-    const status = node.remaining ? `${node.remaining}/${node.capacity} remaining`
+    const stage = node.planted !== undefined && node.readyTick !== null ? colony.groveStage(node) : null;
+    const status = stage ? `${stage[0].toUpperCase()}${stage.slice(1)} · grown in ${Math.ceil((node.readyTick - colony.tick) / 60)} sim s`
+      : node.remaining ? `${node.remaining}/${node.capacity} remaining`
       : node.recoveryTick === null ? "Depleted · finite" : `Depleted · recovers in ${Math.ceil((node.recoveryTick - colony.tick) / 60)} sim s`;
     const reserved = colony.nodeClaims(node);
-    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}${node.district ? ` · past the ${node.district} edge` : ""}`;
+    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}${node.planted !== undefined ? " · planted from seed" : ""}${node.district ? ` · past the ${node.district} edge` : ""}`;
     if (frontierNodeButtons[index].textContent !== label) frontierNodeButtons[index].textContent = label;
   });
   refreshFrontierLocations();
@@ -1075,7 +1082,8 @@ function refreshColonyGoals() {
     : decision.chosen === "space" ? "Clear land"
     : decision.chosen === "district" ? "Propose a new district"
     : decision.chosen === "camp" ? "Grow the camp"
-    : decision.chosen === "trade" ? "Trade with the caravan" : "Routine upkeep";
+    : decision.chosen === "trade" ? "Trade with the caravan"
+    : decision.chosen === "replant" ? "Replant felled stands" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
   // A growth choice rests on wood, ore and power, not on meals and storage slots.

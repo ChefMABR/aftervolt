@@ -6,9 +6,15 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (operator voice 1: crew questions)
 
-Start with `AGENTS.md`. chef picked "Operator voice quick wins" from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN); its ideas are now in the roadmap backlog. Ticket 1 is built: when the crew opens a tool-kit, clear-land, camp or growth-target goal it asks the operator (radio line plus a "Crew question" card at the top of the Goals pane) with 2 or 3 answers: go ahead (its pick, started at once), another goal first, or hold off. Unanswered after a quarter day it keeps its pick, so unanswered play is identical to before. The answer is stored on the goal (`answer`) and shown beside its why. Rules in `frontier/questions.js`; new suite `tests/frontier-questions.js`. All 47 suites pass.
+Start with `AGENTS.md`. chef picked "Operator voice quick wins" from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN); its ideas are now in the roadmap backlog. Ticket 1 is built: when the crew opens a tool-kit, clear-land, camp or growth-target goal it asks the operator (radio line plus a "Crew question" card at the top of the Goals pane) with 2 or 3 answers: go ahead (its pick, started at once), another goal first, or hold off. Unanswered after a quarter day it keeps its pick, so unanswered play is identical to before. The answer is stored on the goal (`answer`) and shown beside its why. Rules in `frontier/questions.js`; new suite `tests/frontier-questions.js`. All 48 suites pass.
 
 **Next.** Operator voice ticket 2: pin a priority (food, alloy, timber, power, growth, trade) that becomes a goal ranked below emergencies. The steer in `questions.js` (`questionHeld`, `takeSteer`) is the hook a pin can reuse.
+## Pickup — 2026-11-26 (forestry)
+
+Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the drive the `replant` goal plants them near the old stands (`frontier/forestry.js`), and each grows in 2 sim days into a 4-wood stand the crew cuts again. Drawn as seedling, sapling, young tree. New suite `tests/frontier-forestry.js`. All 48 suites pass.
+
+**Next.** The charcoal wood feed has no save checks (see docs/context/STATUS.md); fix that before letting planted stands feed the pit. Planted stands could also count in the pressure ledger as wood on the way.
+
 ## Pickup — 2026-11-26 (context moved to docs/context)
 
 Start with `AGENTS.md`, then `docs/context/STATUS.md`. Current state, known bugs, next steps and chef's decisions now live in `docs/context/` (one short note per system), not in AGENTS.md's old "Current state" log, which moved to `roadmap-archive.md`. Docs and CI only: no rule or save change. CI now fails a code PR that does not touch STATUS.md.

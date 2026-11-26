@@ -56,7 +56,7 @@ while (!colony.continuity.active || colony.continuity.active.kind !== "trade") {
 const postGoal = colony.continuity.active;
 assert.equal(postGoal.stage, "post");
 assert.deepEqual(postGoal.orders, []);
-assert.match(postGoal.why, /1 tool kit above reserves to sell\. A trade post at the map edge/);
+assert.match(postGoal.why, /\d+ tool kits? above reserves to sell\. A trade post at the map edge/);
 assert.ok(postGoal.basis, "a growth goal keeps its resource facts");
 assert.equal(colony.market.post.reason, postGoal.why, "the post records why it was asked for");
 assert.equal(colony.continuity.decision.chosen, "trade");
@@ -83,15 +83,18 @@ const sale = [...colony.market.orders, ...colony.market.done].find(order => orde
 assert.equal(sale.side, "sell");
 assert.equal(sale.item, "Tool kits");
 assert.equal(sale.price, 14, "sold at the caravan's bid");
-assert.match(sale.why, /1 tool kit in storage and 0 kept for kits and upkeep\. Selling 1 at 14 credits each\./);
+// How many kits are spare depends on the run (planted stands leave more wood for kits).
+const sold = sale.quantity;
+const kits = n => `${n} tool kit${n === 1 ? "" : "s"}`;
+assert.ok(sale.why.includes(`${kits(sold)} in storage and 0 kept for kits and upkeep. Selling ${sold} at 14 credits each.`), sale.why);
 assert.equal(orderGoal.why, sale.why);
 roundTrip(colony, "trade goal with an order");
 while (colony.continuity.active === orderGoal) {
   colony.step();
   assert.ok(colony.tick < 130000, "the sale is hauled");
 }
-assert.equal(tradeGoals(colony).at(-1).outcome, "Sold 1 tool kit for 14 credits. The treasury holds 14 credits.");
-assert.equal(colony.market.treasury, 14);
+assert.equal(tradeGoals(colony).at(-1).outcome, `Sold ${kits(sold)} for ${14 * sold} credits. The treasury holds ${14 * sold} credits.`);
+assert.equal(colony.market.treasury, 14 * sold);
 books(colony);
 // The same visit is not traded with again.
 const visit = colony.market.caravan.visits;
@@ -104,9 +107,10 @@ roundTrip(colony, "after the sale");
 // 3. The budget is half of the credits held, less what open buys already escrow.
 {
   const copy = Colony.fromSave(colony.exportSave());
-  assert.equal(copy.tradeBudget(), 7, "half of 14 credits");
-  copy.market.treasury += 86;
-  copy.market.earned += 86;
+  assert.equal(copy.tradeBudget(), Math.floor(14 * sold / 2), "half of the credits held");
+  const topUp = 100 - copy.market.treasury;
+  copy.market.treasury += topUp;
+  copy.market.earned += topUp;
   assert.equal(copy.tradeBudget(), 50);
   copy.placeOrder({ side: "buy", item: "Wood", quantity: 10, price: 3 });
   assert.equal(copy.market.escrow, 30);
@@ -118,11 +122,13 @@ roundTrip(colony, "after the sale");
 // caravan, then buys only what is short, within half of what it holds.
 {
   const rich = Colony.fromSave(colony.exportSave());
-  rich.market.treasury += 986;
-  rich.market.earned += 986;
-  // Building the post took wood too, so wood and ore are short (ore at 5 credits, wood at 2).
+  const richTopUp = 1000 - rich.market.treasury;
+  rich.market.treasury += richTopUp;
+  rich.market.earned += richTopUp;
+  // Ore is short (5 credits). Building the post took wood too, so wood (2 credits) may be short as
+  // well, unless planted stands have grown enough to cover it.
   const short = rich.spaceSurvey(true).short;
-  assert.deepEqual(short.map(entry => entry.item), ["Wood", "Ore"]);
+  assert.ok(["Wood,Ore", "Ore"].includes(short.map(entry => entry.item).join()), short.map(entry => entry.item).join());
   const price = { Wood: 2, Ore: 5 };
   const cost = short.reduce((sum, entry) => sum + entry.missing * price[entry.item], 0);
   assert.ok(cost <= 500, "half of 1000 credits covers the shortfall");
@@ -146,7 +152,7 @@ roundTrip(colony, "after the sale");
   }
   const goal = rich.continuity.active;
   const buys = goal.orders.map(id => [...rich.market.orders, ...rich.market.done].find(order => order.id === id));
-  assert.deepEqual(buys.map(order => `${order.side} ${order.item}`), ["buy Wood", "buy Ore"]);
+  assert.deepEqual(buys.map(order => `${order.side} ${order.item}`), short.map(entry => `buy ${entry.item}`));
   const held = rich.market.treasury + rich.market.escrow;
   for (const order of buys) {
     // The crew may have grown since the survey above, so the shortfall is read from the order.
@@ -163,7 +169,7 @@ roundTrip(colony, "after the sale");
     rich.step();
     assert.ok(rich.tick < colony.tick + 80000, "the goods are hauled in");
   }
-  assert.match(tradeGoals(rich).at(-1).outcome, /^Bought \d+ wood for \d+ credits\. Bought \d+ ore for \d+ credits\./);
+  assert.match(tradeGoals(rich).at(-1).outcome, /^(Bought \d+ wood for \d+ credits\. )?Bought \d+ ore for \d+ credits\./);
   for (const order of buys) assert.ok((rich.market.imported[order.item] ?? 0) >= order.filled);
   books(rich);
   roundTrip(rich, "after the buy");
@@ -173,8 +179,9 @@ roundTrip(colony, "after the sale");
 // goal closes saying so.
 {
   const cancelled = Colony.fromSave(colony.exportSave());
-  cancelled.market.treasury += 986;
-  cancelled.market.earned += 986;
+  const cancelledTopUp = 1000 - cancelled.market.treasury;
+  cancelled.market.treasury += cancelledTopUp;
+  cancelled.market.earned += cancelledTopUp;
   while (cancelled.continuity.active?.kind !== "trade") cancelled.step();
   const goal = cancelled.continuity.active;
   // Take the caravan's ore away before the hauling starts: the colony's ore order still rests.

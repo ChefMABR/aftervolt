@@ -11,7 +11,9 @@ const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 const configuration = { terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 const dry = "No reachable wood or ore for kits. The crew needs new land.";
-const end = 84000;
+// Planted stands (forestry) keep the kits supplied longer, so the deposits run dry later than
+// before (the crew waits on new land from about tick 93,800).
+const end = 97000;
 
 const colony = new Colony(configuration);
 colony.enableIdleTrace();

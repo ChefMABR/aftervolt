@@ -10,7 +10,7 @@ const CONTINUITY_RECHECK = 120;
 const CONTINUITY_COOLDOWN = 1800;
 const CONTINUITY_HISTORY = 12;
 // Goal kinds that are growth choices (pitch steps 1-3): their history keeps the resource facts.
-const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade"]);
+const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade", "replant"]);
 // Camp growth: once the drive is stored, spare hands build the next building the camp is short
 // of. A field is a 2 x 2 bed beside water that grows with the farm's crop and adds FIELD_YIELD
 // crops to each harvest; at most FIELD_CAP of them. After a camp building is finished the goal
