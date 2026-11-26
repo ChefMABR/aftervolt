@@ -31,5 +31,20 @@ while (colony.tick < 130000) {
   }
 }
 assert.ok(colony.workers.length > 4, "settlers joined");
+
+// A started kit is already left out of kitDemand(), so one more owed is a kit queued behind it;
+// before it starts, the kit on the bench is still counted, so it takes two.
+const kitOperator = { job: { stage: "fabricate", recipe: "replacement", started: true } };
+const kitDemand = colony.kitDemand;
+colony.kitDemand = () => 1;
+assert.equal(colony.slotQueued(kitOperator), true);
+colony.kitDemand = () => 0;
+assert.equal(colony.slotQueued(kitOperator), false);
+kitOperator.job.started = false;
+colony.kitDemand = () => 1;
+assert.equal(colony.slotQueued(kitOperator), false);
+colony.kitDemand = () => 2;
+assert.equal(colony.slotQueued(kitOperator), true);
+colony.kitDemand = kitDemand;
 assert.ok(atTarget > 0, "the at-target label was never shown");
 console.log(`Ticks 90,000-130,000, ${colony.workers.length} workers: ${held} idle samples named a held slot with work queued, ${atTarget} said every station met its target.`);

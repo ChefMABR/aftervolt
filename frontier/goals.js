@@ -394,7 +394,8 @@ frontierMixin(FrontierColony, class {
   // True when the station this operator holds has more work queued than the batch on it now.
   slotQueued(operator) {
     const { job } = operator;
-    if (job.stage === "fabricate") return job.recipe === "replacement" ? this.kitDemand() > 1
+    // kitDemand() already leaves out a started kit, so one owed then is a kit queued behind it.
+    if (job.stage === "fabricate") return job.recipe === "replacement" ? this.kitDemand() > (job.started === true ? 0 : 1)
       : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < FITTINGS_BATCH_TARGET;
     if (job.stage === "craft") return this.bench.batches + 1 < this.boardBatchTarget();
     return this.industry[job.machine].batches + 1 < this.industryBatchTarget(job.machine);
