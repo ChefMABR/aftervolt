@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS, SPACE_CLEAR_RADIUS } = require("../frontier");
 
-const config = (generatorVersion, seed) => ({ terrain: "frontier-generated", scenario: "frontier", generatorVersion,
+const config = (generatorVersion, seed) => ({ terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion,
   size: "standard", seed, patchSettings: FRONTIER_PATCH_DEFAULTS });
 const dry = "No reachable wood or ore for kits. The crew needs new land.";
 

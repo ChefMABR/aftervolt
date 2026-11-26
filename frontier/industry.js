@@ -49,10 +49,11 @@ frontierMixin(FrontierColony, class {
     return GENERATOR_COST.Boards + POLE_COST.Boards * Math.max(this.power.poles.length, 1);
   }
 
-  boardBatchTarget() {
+  // goods: false leaves out the trade goods batches (M5 ticket 5).
+  boardBatchTarget(goods = true) {
     const base = BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
       + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH);
-    const extra = this.kitBatches("bench");
+    const extra = this.extraBatches("bench", goods);
     if (!extra) return base;
     const craft = this.benchOperator()?.job;
     return Math.max(base, this.bench.batches + Number(craft?.stage === "craft" && craft.started === true) + extra);
@@ -64,25 +65,42 @@ frontierMixin(FrontierColony, class {
   kitBatches(kind) {
     const short = this.kitDemand();
     if (!short) return 0;
-    const carried = item => this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
     const kit = FABRICATION.replacement.inputs;
-    if (kind === "bench") {
-      const craft = this.benchOperator()?.job;
-      const running = craft?.stage === "craft" && craft.started === true ? BOARDS_PER_BATCH : 0;
-      const boards = this.freeStock("Boards") + carried("Boards") + (this.bench?.output ?? 0) + this.fabrication.input.Boards
-        + this.kitShopInput("Boards") + running;
-      return Math.ceil(Math.max(0, short * kit.Boards - boards) / BOARDS_PER_BATCH);
-    }
-    const furnace = this.industry.furnace;
-    const smelting = Number(this.industryOperator("furnace")?.job.started === true);
-    const alloy = this.freeStock("Alloy") + carried("Alloy") + this.fabrication.input.Alloy + this.kitShopInput("Alloy")
-      + (furnace?.output ?? 0) + smelting * 2;
-    const alloyBatches = Math.ceil(Math.max(0, short * kit.Alloy - alloy) / 2);
+    if (kind === "bench") return Math.ceil(Math.max(0, short * kit.Boards - this.boardsMade()) / BOARDS_PER_BATCH);
+    const alloyBatches = Math.ceil(Math.max(0, short * kit.Alloy - this.alloyMade()) / 2);
     if (kind === "furnace") return alloyBatches;
+    return Math.ceil(Math.max(0, alloyBatches * INDUSTRY.furnace.fuel - this.fuelMade()) / 2);
+  }
+
+  // Kit batches, or trade goods batches when those are more (their target includes the kits).
+  extraBatches(kind, goods = true) {
+    const kit = this.kitBatches(kind);
+    return goods ? Math.max(kit, this.goodsBatches(kind)) : kit;
+  }
+
+  carriedItem(item) {
+    return this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
+  }
+
+  // Boards made or on the way: free stock, cargo, bench output, kit inputs and a running craft.
+  boardsMade() {
+    const craft = this.benchOperator()?.job;
+    const running = craft?.stage === "craft" && craft.started === true ? BOARDS_PER_BATCH : 0;
+    return this.freeStock("Boards") + this.carriedItem("Boards") + (this.bench?.output ?? 0) + this.fabrication.input.Boards
+      + this.kitShopInput("Boards") + running;
+  }
+
+  alloyMade() {
+    const smelting = Number(this.industryOperator("furnace")?.job.started === true);
+    return this.freeStock("Alloy") + this.carriedItem("Alloy") + this.fabrication.input.Alloy + this.kitShopInput("Alloy")
+      + (this.industry.furnace?.output ?? 0) + smelting * 2;
+  }
+
+  // Charcoal for the furnace: its fuel, the pit's output, cargo and a burning batch.
+  fuelMade() {
     const pit = this.industry.charcoal;
     const burning = Number(this.industryOperator("charcoal")?.job.started === true || Boolean(pit?.autoFed));
-    const fuel = (furnace?.fuel ?? 0) + (pit?.output ?? 0) + carried("Charcoal") + burning * 2;
-    return Math.ceil(Math.max(0, alloyBatches * INDUSTRY.furnace.fuel - fuel) / 2);
+    return (this.industry.furnace?.fuel ?? 0) + (pit?.output ?? 0) + this.carriedItem("Charcoal") + burning * 2;
   }
 
   // An open growth goal buys extra alloy batches, so "Raise alloy output" is a target the
@@ -94,9 +112,9 @@ frontierMixin(FrontierColony, class {
       && site.batches < this.industryBatchTarget(site.kind)) || this.farm?.crop === "ready";
   }
 
-  industryBatchTarget(kind) {
+  industryBatchTarget(kind, goods = true) {
     const base = this.plannedBatchTarget(kind);
-    const extra = this.kitBatches(kind) + (kind === "charcoal" ? this.generatorRefillBatches() : 0);
+    const extra = this.extraBatches(kind, goods) + (kind === "charcoal" ? this.generatorRefillBatches() : 0);
     if (!extra) return base;
     const site = this.industry[kind];
     const running = Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));
