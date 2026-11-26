@@ -432,6 +432,17 @@ async function checkSaveControls() {
   assert.match(spaceLines[1], /^Clear land · .*tiles within 20 of camp/);
   assert.match(spaceLines[2], /^Propose a new district · .*\(needs your approval\)/);
   assert.equal(elements.get("frontier-space").hidden, true);
+  // Market (M5 ticket 1): hidden until the colony trades; a colony order has a Cancel button.
+  assert.equal(elements.get("frontier-market").hidden, true);
+  evaluate(`colony.market.treasury = 10; colony.market.earned = 10;
+    colony.placeOrder({ side: "buy", item: "Ore", quantity: 2, price: 3, why: "Ore for the furnace." }); refresh();`);
+  assert.equal(elements.get("frontier-market").hidden, false);
+  assert.match(elements.get("frontier-market-summary").textContent, /^Treasury 4 credits, 6 held for buy orders\. Earned 10, spent 0\.$/);
+  const marketRow = elements.get("frontier-market-orders").children[0];
+  assert.match(marketRow.textContent, /^Colony buys 2 of 2 ore at 3 each\. Ore for the furnace\. $/);
+  marketRow.children[0].onclick();
+  assert.equal(evaluate("colony.market.treasury"), 10);
+  assert.equal(elements.get("frontier-market-orders").children.length, 0);
   console.log("Industrial observer handlers passed: station recipes, fuel, reservations, active operator, map focus and alloy storage.");
 
 
