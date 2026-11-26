@@ -44,6 +44,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | --- | --- |
 | `index.html`, `world.css` | Page layout and styling |
 | `world.js` | Canvas scene, camera, HUD, inspector panes, save/load UI |
+| `sound.js`, `tour.js` | Operator voice 4: Web Audio sound with saved mute (`soundMix`, `createSound`, `startSound`) and the first-run tour (`TOUR_STEPS`, `startTour`). Display only; `world.js` starts them. |
 | `frontier.js` | Node entry only: lists `FRONTIER_MODULES` and loads them in one shared scope for `require("./frontier")`. No rules here. |
 | `frontier/*.js` | Simulation rules, loaded in this order (same order as the `<script>` tags in `index.html`; `tests/m01.js` checks): |
 | `frontier/constants.js` | Items, costs, recipes, power table, tile geometry helpers |
