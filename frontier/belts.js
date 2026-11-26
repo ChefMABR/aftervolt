@@ -32,7 +32,7 @@ frontierMixin(FrontierColony, class {
     // or to the furnace (pressure work makes furnace fuel hauls common while the leg runs).
     const pickups = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0)
       + this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup");
-    if (pit.output - this.furnaceCharcoalReserve() - pickups <= 0) return false;
+    if (pit.output - this.furnaceCharcoalReserve() - pickups - (generator.fuel > 0 ? this.coldReserve() : 0) <= 0) return false;
     const held = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" ? job.count : 0), 0);
     if (generator.fuel + held + this.legCharcoal() < GENERATOR_FUEL) return true;
     // A commissioned splitter keeps the belt moving while the furnace needs charcoal.

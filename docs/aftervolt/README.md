@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - M5.6 ticket 3: with `glass: true` and `bricks: true`, three sand bars appear on the shore near camp (`frontier/glass.js`, item `Sand`, they wash back after 4,000 ticks), a glassworks (industry kind `glassworks`, Sand 3 in, Glass 2 out, no fuel) is built once the kiln fires, and each cabin is glazed: its bill is 4 bricks and 2 glass (`cabinCost()`). `Sand` and `Glass` are new items, saves are schema 10. Off by default until ticket 7. On v7 197 the glassworks is commissioned about tick 79,900 and cabin 1 about 84,300 (was 79,500 with bricks alone). Test: `tests/frontier-glass.js`. Next: ticket 4 `salvage`.
 
+## Pickup — 2026-11-27 (stakes-events)
+
+- Stakes ticket 4 (stakes on only): `frontier/stakes.js` holds the seeded cold nights (same seed, same nights), the half-day forecast on the radio and in the Goals pane, extra pit batches to prepare, and the dusk burn: no charcoal in the pit means a cold night and a morale pull. Saved as `save.stakes`; `burned` joins the charcoal accounting. `tests/frontier-events.js` covers schedule, forecast, warm and cold nights and save checks. Next: ticket 5 `stakes-more-events` (dust storm, pit fire, blight), see `docs/context/stakes.md`.
+
 ## Pickup — 2026-11-27 (clay-bricks)
 
 - M5.6 ticket 2: with `bricks: true` a brick kiln (industry kind `kiln`, `frontier/bricks.js`) and cabins (camp site kind `cabin`, one per shelter, upgraded in place) appear; `Bricks` is a new item, saves are schema 9, clay banks silt back in a bricks run. Registry counts are 16 / 8 / 17. `tests/frontier-bricks.js`. Next: ticket 3 `sand-glass`.

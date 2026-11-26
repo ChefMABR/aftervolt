@@ -117,7 +117,7 @@ frontierMixin(FrontierColony, class {
 
   industryBatchTarget(kind, goods = true) {
     const base = this.plannedBatchTarget(kind);
-    const extra = this.extraBatches(kind, goods) + (kind === "charcoal" ? this.generatorRefillBatches() : 0);
+    const extra = this.extraBatches(kind, goods) + (kind === "charcoal" ? this.generatorRefillBatches() + this.coldNightBatches() : 0);
     if (!extra) return base;
     const site = this.industry[kind];
     const running = Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));
@@ -197,7 +197,7 @@ frontierMixin(FrontierColony, class {
     const pit = this.industry.charcoal;
     if (pit?.status !== "commissioned") return false;
     const powerHeld = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0);
-    const count = Math.min(pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup") - powerHeld,
+    const count = Math.min(pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup") - powerHeld - (furnace.fuel > 0 ? this.coldReserve() : 0),
       Math.min(FURNACE_FUEL, this.industryBatchTarget("furnace") - furnace.batches - Number(operator?.job.started ?? false))
         - furnace.fuel - this.industryClaims("furnace", "industry-fuel"),
       FRONTIER_CAPACITY - countSlots(worker.cargo));

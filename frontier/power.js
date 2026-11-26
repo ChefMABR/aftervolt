@@ -273,7 +273,7 @@ frontierMixin(FrontierColony, class {
     const held = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" ? job.count : 0), 0);
     const pickupHeld = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0);
     const room = GENERATOR_FUEL - generator.fuel - held - this.legCharcoal();
-    const available = pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup") - pickupHeld - this.furnaceCharcoalReserve();
+    const available = pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup") - pickupHeld - this.furnaceCharcoalReserve() - (generator.fuel > 0 ? this.coldReserve() : 0);
     const count = Math.min(3, room, available, FRONTIER_CAPACITY - countSlots(worker.cargo));
     if (count <= 0 || !this.route(worker.tile, pit.entrance) || !this.route(pit.entrance, generator.entrance)) return false;
     worker.job = { stage: "pickup", purpose: "power-fuel", item: "Charcoal", count, work: 0, powerSite: "generator" };
