@@ -35,7 +35,7 @@ chef paused all Claude work on 2026-11-26 and handed the repo to Paperclip AI. E
 Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 
-Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. **Next up: look-machine-states** (not started): replace the coarse `machineStates()` dots with real per-machine reasons (display only). See [visuals.md](visuals.md).
+Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. look-machine-states done 2026-11-27: hover cards give a per-machine reason. **Next up: look-foundation** (crisp canvas, palette table, art sheet). See [visuals.md](visuals.md).
 
 ## Open decisions for chef
 

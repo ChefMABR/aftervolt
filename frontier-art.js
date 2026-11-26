@@ -971,27 +971,31 @@ function machineStates() {
   if (generator?.status === "commissioned") {
     const connection = reading?.connection;
     states.push({ key: "generator", site: generator, width: 2, depth: 2, height: 48,
-      state: connection === "burning" ? "running" : connection === "underpowered" ? "waiting" : connection === "fuel-starved" ? "blocked" : "idle" });
+      state: connection === "burning" ? "running" : connection === "underpowered" ? "waiting" : connection === "fuel-starved" ? "blocked" : "idle",
+      reason: connection === "burning" ? "Burning charcoal" : connection === "underpowered" ? "Demand is above what it supplies" : connection === "fuel-starved" ? "Out of charcoal" : "Nothing is drawing power" });
   }
   const workshop = colony.workshop;
   if (workshop?.status === "commissioned") {
     const batch = Boolean(colony.fabricationOperator("workshop")?.job.started);
     const dark = colony.workshopElectrified() && batch && (reading?.allocatedW ?? 0) < WORKSHOP_MIN_WATTS;
-    states.push({ key: "workshop", site: workshop, width: 3, depth: 2, height: 48, state: dark ? "none" : batch ? "running" : "idle" });
+    states.push({ key: "workshop", site: workshop, width: 3, depth: 2, height: 48, state: dark ? "none" : batch ? "running" : "idle",
+      reason: dark ? "A batch is waiting on power it is not getting" : batch ? "Working a batch" : "No batch under way" });
   }
   for (const [key, site] of Object.entries(colony.industry)) {
     if (site?.status !== "commissioned") continue;
     const manned = Boolean(colony.industryOperator(key)?.job.started);
     const auto = key === "charcoal" && (reading?.pitAllocatedW ?? 0) > 0;
     states.push({ key, site, width: 2, depth: 2, height: key === "furnace" ? 60 : 36,
-      state: manned || auto ? "running" : site.output >= INDUSTRY_OUTPUT ? "blocked" : "idle" });
+      state: manned || auto ? "running" : site.output >= INDUSTRY_OUTPUT ? "blocked" : "idle",
+      reason: auto && !manned ? "Running on pole power" : manned ? "A crew member is working it" : site.output >= INDUSTRY_OUTPUT ? "Output is full: waiting to be hauled away" : site.input <= 0 ? "Waiting for input" : "No one is working it" });
   }
   const leg = colony.logistics?.leg;
   if (leg?.status === "commissioned") {
     const powered = colony.legInsideSupply() && (reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
     const held = leg.inserter.cargo || leg.belt.some(Boolean);
     states.push({ key: "leg", site: leg, width: 1, depth: 1, height: 26,
-      state: leg.inserter.state === "blocked" ? "blocked" : !colony.legInsideSupply() ? "none" : powered && held ? "running" : held ? "waiting" : "idle" });
+      state: leg.inserter.state === "blocked" ? "blocked" : !colony.legInsideSupply() ? "none" : powered && held ? "running" : held ? "waiting" : "idle",
+      reason: leg.inserter.state === "blocked" ? "Inserter blocked: nowhere to drop" : !colony.legInsideSupply() ? "Part of the belt is outside pole coverage" : powered && held ? "Moving fuel" : held ? "Carrying fuel but short of power" : "Belt is empty" });
   }
   return states;
 }
