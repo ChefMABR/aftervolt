@@ -1,6 +1,6 @@
 # AGENTS.md — read this first
 
-Any AI agent (Claude, Copilot, Codex, Cursor, ChatGPT) picking up Aftervolt starts here. `CLAUDE.md` and `.github/copilot-instructions.md` only point here, so rules live in one place.
+Any AI agent (Paperclip AI, Claude, Copilot, Codex, Cursor, ChatGPT) picking up Aftervolt starts here. `CLAUDE.md` and `.github/copilot-instructions.md` are thin pointers to this file (other tools may add their own; keep them pointers), so rules live in one place.
 
 ## Read order (stop as soon as you have what the ticket needs)
 
@@ -25,7 +25,7 @@ CI fails a PR that changes code without touching `docs/context/STATUS.md`.
 
 Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, personal data (emails, names beyond "chef"), save files from real play, or machine paths. `.gitignore` covers the common names; check `git status` before every commit and never `git add -A` blind. Docs must not contain credentials either. If a secret lands in a commit, tell chef at once; do not just delete it in a later commit. CI scans for obvious secret patterns.
 
-## Standing rules (from Brandon)
+## Standing rules (from chef, the owner)
 
 1. **Read `docs/context/` first, and update it in the same PR.** Start with `docs/context/STATUS.md` (state, open PRs, known bugs, next steps), then only the system note your ticket touches. Before you finish, update STATUS.md and that note, and add to `DECISIONS.md` if chef chose something. Replace stale lines; do not append history. Another agent must be able to continue cold from these files, not from a chat. Add the dated Pickup in `docs/aftervolt/README.md` too, kept to a few lines.
 2. **Work context- and token-efficiently.**
@@ -85,7 +85,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 
 ## Running tests
 
-`node tests/run-all.js` runs all 48 suites two at a time (~10 min) and prints `N/48 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 51 suites two at a time (~10 min) and prints `N/51 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
@@ -97,29 +97,29 @@ Current state, open work and decisions live in **`docs/context/`**: read [STATUS
 
 ## Where the code lives — GitHub is the main copy
 
-- **GitHub (`kinkyrascal/aftervolt`, private) is the main copy.** The OneDrive folder "Factorio style ai world" is retired for agent edits: do not edit it, do not copy files back into it. Brandon plays the game from a local clone at `C:\Projects\aftervolt`.
+- **GitHub (`kinkyrascal/aftervolt`, private) is the main copy.** The OneDrive folder "Factorio style ai world" is retired for agent edits: do not edit it, do not copy files back into it. chef plays the game from a local clone.
 - Work from a fresh clone of the repo. Anything not merged to `main` on GitHub does not exist.
 
 ## Git rules
 
 1. **`main` is the only permanent branch and always works.** All suites pass on it. Never push to `main`; it changes only by merging a pull request.
 2. **One branch per ticket,** named `ticket/<short-name>` (for example `ticket/m4-belt-load`). **At most 2 ticket branches open at once.** Finish or close one before opening a third.
-3. **One pull request per ticket,** with a plain-English summary Brandon can read without code knowledge: what changed, what the player will notice, and the CI result.
+3. **One pull request per ticket,** with a plain-English summary chef can read without code knowledge: what changed, what the player will notice, and the CI result.
 4. **Squash merge only.** Each ticket becomes one commit on `main`.
 5. **Delete the branch after merge.**
-6. **No stray files and no new top-level folders.** Do not add scratch files, screenshots, logs, backups or test output. Anything new goes in an existing folder (`frontier/`, `tests/`, `docs/aftervolt/`, `scenarios/`). A new top-level folder needs Brandon's approval.
+6. **No stray files and no new top-level folders.** Do not add scratch files, screenshots, logs, backups or test output. Anything new goes in an existing folder (`frontier/`, `tests/`, `docs/aftervolt/`, `scenarios/`). A new top-level folder needs chef's approval.
 7. **Before ending a session,** list open branches and pull requests (`git branch -r`, `gh pr list`), then clean up: merge-ready work gets a pull request, abandoned branches are deleted, and the handoff notes say what is still open.
 8. Keep `docs/context/` (STATUS.md and the system note) current inside the ticket's own pull request, and add a short Pickup in `docs/aftervolt/README.md`.
 
 ## Saving usage
 
-- **Fresh chat per ticket.** Start a new session for each ticket; do not carry a long chat across tickets.
+- **Fresh session per ticket.** Start a new agent session for each ticket; do not carry a long conversation across tickets. State lives in `docs/context/`, not in chat history.
 - **Grep, don't read big files whole.** `grep -n` for the function or heading, then read only that range (this applies to `roadmap.md`, `save.js`, `map.js`, `belts.js`, `crew.js`, `world.js`).
 - **Use `tests/run-all.js` and the CI result** instead of re-running suites by hand. Run only the suites the change touches while working; let `run-all.js` / CI be the full check, and do not re-run a suite that CI already passed.
 - **Avoid screenshots** unless the layout itself is the point of the ticket. Prefer the DOM/canvas test suites and text output.
-- **Use smaller models for routine tickets** (doc moves, small fixes, test additions). Save the largest models for design-heavy or cross-system tickets.
+- **Use smaller or cheaper models for routine tickets** (doc moves, small fixes, test additions). Save the largest models for design-heavy or cross-system tickets.
 
-## Tech direction — decided by Brandon 2026-11-25
+## Tech direction — decided by chef 2026-11-25
 
 Do these in order. Each step is its own ticket. All tests must pass after each one.
 

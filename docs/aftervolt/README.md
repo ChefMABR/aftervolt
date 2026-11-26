@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (handoff to Paperclip AI)
+
+Docs only. chef handed the repo to a new agent tool. Start with `AGENTS.md`, then `docs/context/STATUS.md`. State: M0 to M5, Operator voice, forestry and look-power are merged; no PRs open. Next ticket if chef agrees: look-machine-states (`docs/context/visuals.md`). Open decision: clearing land for goods wood.
+
 ## Pickup — 2026-11-26 (look-power: power on hover)
 
 - Hovering a pole, generator, workshop, belt or pit shows a card and lights the pole squares and cables that matter; a small View panel (N, P, M, R, G) toggles names, power, machine states, routes and grid. Names are off by default.
@@ -92,13 +96,13 @@ Start with `AGENTS.md`. M5 is under way on the approved plan (https://claude.ai/
 
 Start with `AGENTS.md`. Pitch step 4 is built: each goal keeps the reason it opened with, and a growth goal also the wood, ore and power facts behind it. The Goals pane shows them on the open goal and in every Goal history row ("Why: ... Resources then: ... Result: ..."). Observer only: play is unchanged tick for tick. New suite `tests/frontier-growth-why.js`. All 38 suites pass.
 
-**Next.** The growth pitch and M4 are done. Nothing is scheduled; M5 (contracts, credits, trade) needs a plan Brandon approves.
+**Next.** The growth pitch and M4 are done. Nothing is scheduled; M5 (contracts, credits, trade) needs a plan chef approves.
 
 ## Pickup — 2026-11-25 (M4 performance check)
 
 Start with `AGENTS.md`. The M4 performance check is done: `node scenarios/frontier-perf.js --browser` loads a 2,816-tile belt with 2,700 items on a map powered by 118 stakes. Ticks under that load fell from 26 ms to 0.4 ms by keeping three answers (live poles, belt supply, blocked tiles) until something changes; normal play is about 3x faster with byte-identical saves. The belt is drawn in batches and skips tiles off screen. New suite `tests/frontier-perf.js`. All 37 suites pass.
 
-**Next.** M4 is complete. Open: pitch step 4 (Observer); paused until Brandon says go.
+**Next.** M4 is complete. Open: pitch step 4 (Observer); paused until chef says go.
 
 ## Pickup — 2026-11-25 (save overclaim fix)
 
@@ -158,7 +162,7 @@ Start with `AGENTS.md`. Space step ticket 1 of 4: new rules-side file `frontier/
 
 Start with `AGENTS.md`. The last M4 gate item: a brownout throttles production and recovers predictably. In `frontier/power.js`, `allocatePower()` serves the fuel belt and splitter first and then splits the rest between the workshop and the charcoal pit in proportion to demand, so an overload slows both by the same fraction (120 W asked of 100 W: both at 80%) where the pit used to stop. `generatorRefillBatches()` adds one pit batch for the generator after the drive once no charcoal is left in it or on the way and something wants power, so an emptied generator refills on its own (8 of 10 drained save points on the rich-ore test map refill, the other 2 have no wood left; `main` refilled 3). The trigger is deliberately late: an earlier one (under 2 charcoal) changed post-drive play enough on the Ore-richness-200 map that the crew met its spare-kit floors and then sat idle, which broke `frontier-fuel-line` and `frontier-pressure`. A fuelled generator also no longer reads "Underpowered" for a tick before each new charcoal. The HUD shows "work at N%" during a brownout and the generator panel lists each load's share. Save: the pit batch cap grows with charcoal burned; no new fields. New suite `tests/frontier-brownout.js`. All 29 suites pass.
 
-**Next.** M4's two gate sentences each have a test now. The remaining M4 item is Tech direction step 5 (a few thousand belt items, measure). Pitch step 3 (Space) is the likely next feature, but it needs Brandon to name it as a ticket. Known gap: a worker who started a workshop kit before the fuel ran out waits at the shop until it is refilled.
+**Next.** M4's two gate sentences each have a test now. The remaining M4 item is Tech direction step 5 (a few thousand belt items, measure). Pitch step 3 (Space) is the likely next feature, but it needs chef to name it as a ticket. Known gap: a worker who started a workshop kit before the fuel ran out waits at the shop until it is refilled.
 
 ## Pickup — 2026-11-25 (workshop kits)
 
@@ -168,7 +172,7 @@ Start with `AGENTS.md`. Pressure follow-up: after the drive, tool kits are made 
 
 ## Pickup — 2026-11-25 (pressure goal)
 
-Start with `AGENTS.md`. Pressure ticket 3: met growth targets raise a spare-kit floor (`spareKitFloor`, `kitDemand` in `frontier/crafting.js`), and `reassessColony()` in `frontier/goals.js` has a `pressure` goal, "Relieve resource pressure", that opens while kits are owed and can be made and rests a sim day after it closes. When nothing in reach can make the kits, idle workers wait on "No reachable wood or ore for kits. The crew needs new land." (`resource-pressure`). `TOOL_WEAR_USES` is now 3 (Brandon's choice). On seed 197 post-drive Routine upkeep is about 1% (81% on main), and the ore in reach runs out around tick 57,000, so the fuel-line suites now use Ore richness 200. Also fixed: workers eat carried food mid-job after the drive, and the leg inserter respects furnace fuel pickups. New suite `tests/frontier-pressure-goal.js`. All 27 suites pass.
+Start with `AGENTS.md`. Pressure ticket 3: met growth targets raise a spare-kit floor (`spareKitFloor`, `kitDemand` in `frontier/crafting.js`), and `reassessColony()` in `frontier/goals.js` has a `pressure` goal, "Relieve resource pressure", that opens while kits are owed and can be made and rests a sim day after it closes. When nothing in reach can make the kits, idle workers wait on "No reachable wood or ore for kits. The crew needs new land." (`resource-pressure`). `TOOL_WEAR_USES` is now 3 (chef's choice). On seed 197 post-drive Routine upkeep is about 1% (81% on main), and the ore in reach runs out around tick 57,000, so the fuel-line suites now use Ore richness 200. Also fixed: workers eat carried food mid-job after the drive, and the leg inserter respects furnace fuel pickups. New suite `tests/frontier-pressure-goal.js`. All 27 suites pass.
 
 **Next.** The pressure step's plan is built. Power demand after the drive is still near zero; the plan's open question (kits at the powered workshop) is still open. Running out of land is the hand-off to pitch step 3 (Space).
 
@@ -182,7 +186,7 @@ Start with `AGENTS.md`. Pressure ticket 2: tools wear out after the drive. The r
 
 Start with `AGENTS.md`. New rules-side file `frontier/pressure.js` (loaded last, after `diagnostics.js`): `colony.pressureLedger()` returns wood, ore and power rows. Wood and ore show what the current targets still owe, what is on hand, what is left in reach, and a state; power shows load, fuel and days of runway. The Goals pane lists them under "Resource pressure" (`refreshPressure()` in `world.js`). Read-only, never saved. New suite `tests/frontier-pressure.js` (~20 s); `tests/m01.js` checks the rows. All 25 suites pass. Follow-up fix (PR #5): `pressureRunning(kind)` subtracts a batch that is already running, so its input is not shown as owed twice.
 
-Design for the whole pressure step (pitch step 2): https://claude.ai/artifact/V7LhPhDemXbDCLZQLPrV51 . Brandon approved tool wear as the sink: worn Tools leave the worker's cargo and block wood and ore work until a stored Tool kit is fetched.
+Design for the whole pressure step (pitch step 2): https://claude.ai/artifact/V7LhPhDemXbDCLZQLPrV51 . chef approved tool wear as the sink: worn Tools leave the worker's cargo and block wood and ore work until a stored Tool kit is fetched.
 
 ## Pickup — 2026-11-25 (M4.1 fuel-line diagnostics)
 
