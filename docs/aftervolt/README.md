@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit and, until ticket 2 delivers goods, fails at that departure. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).
 
+## Pickup — 2026-11-26 (plan: map generator v8 and off-world)
+
+Docs only. Proposed v8 generator lane (7 tickets) in `docs/context/map-generation.md` and milestone O1 Off-world (after I4) in `docs/context/offworld.md`; chef wants long, grindy progression. chef approved both 2026-11-26; next is v8 ticket 1 `mapgen-settings`.
+
 ## Pickup — 2026-11-27 (stakes-gate)
 
 - Stakes ticket 6 (the gate): `tests/frontier-stakes-gate.js` plays v7 197 for 16 days, crew against a no-response control. Gate met (events at most 3 days apart, every fire put out, crew Content at the end; the control gets cold nights and a pit that burns for 10 days). New Colony now starts with `stakes: true` in `world.js`; existing saves keep their own setting. Details in `docs/context/stakes.md`. M5.5 is done; the next step needs chef's choice (see `docs/context/STATUS.md`).
