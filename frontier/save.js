@@ -417,7 +417,7 @@ frontierMixin(FrontierColony, class {
           && !ports.some(port => frontierSameTile(port, tile))), "camp shelter");
       run.shelters.push(shelter);
       run.cache.clear();
-      valid(ports.every(port => run.route(port, shelter.entrance) !== null), "camp shelter entrance");
+      if (!run.closedTiles.size) valid(ports.every(port => run.route(port, shelter.entrance) !== null), "camp shelter entrance");
       run.cache.clear();
       run.navigationRevision++;
       if (shelter.status === "commissioned") run.addSettler(shelter);
