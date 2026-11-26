@@ -32,6 +32,8 @@ assert.equal(off.moraleEffort(off.workers[0]), 1);
 // On: one record per worker, starting at 70.
 const colony = new Colony({ ...base, stakes: true });
 assert.equal(colony.configuration.stakes, true);
+// This suite is about morale alone: events (ticket 4, tests/frontier-events.js) are switched off here.
+colony.advanceStakes = () => {};
 const day = colony.dayTicks() * 60;
 assert.deepEqual(colony.moraleRecords().map(record => record.score), [70, 70, 70, 70]);
 
