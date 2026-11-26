@@ -1,0 +1,56 @@
+"use strict";
+
+// M5.6 ticket 1: the content registry. Every item is reachable, every recipe and building is
+// built from reachable items, every row says why it exists, and the counts are pinned so a new
+// chain has to add its rows here. No behaviour change: the registry only reads the rule constants.
+const assert = require("node:assert/strict");
+const { FRONTIER_ITEMS, FRONTIER_NODES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, contentCounts } = require("../frontier");
+
+const unique = (rows, label) => assert.equal(new Set(rows.map(row => row.id)).size, rows.length, `${label} ids repeat`);
+unique(CONTENT_ITEMS, "item"); unique(CONTENT_RECIPES, "recipe"); unique(CONTENT_BUILDINGS, "building");
+for (const row of [...CONTENT_ITEMS, ...CONTENT_RECIPES, ...CONTENT_BUILDINGS]) assert.ok(row.why && row.why.length > 10, `${row.id} needs a why`);
+
+// The registry and the item list the rules and saves use are the same set.
+assert.deepEqual(CONTENT_ITEMS.map(item => item.id).sort(), [...FRONTIER_ITEMS].sort());
+const tier = Object.fromEntries(CONTENT_ITEMS.map(item => [item.id, item.tier]));
+const known = item => assert.ok(item in tier, `${item} is not a registered item`);
+
+// Reachability: start stock, gathered nodes and farm yields first, then recipes whose inputs are reachable.
+const reachable = new Set();
+const nodeItems = new Set(FRONTIER_NODES.map(node => node[1]));
+const farmYields = new Set(CONTENT_BUILDINGS.filter(building => building.yields).map(building => building.yields));
+for (const item of CONTENT_ITEMS) {
+  if (item.source === "start") reachable.add(item.id);
+  if (item.source === "node") { assert.ok(nodeItems.has(item.id), `${item.id} has no deposit`); reachable.add(item.id); }
+  if (item.source === "farm") { assert.ok(farmYields.has(item.id), `${item.id} has no farm`); reachable.add(item.id); }
+  assert.ok(["start", "node", "farm", "recipe"].includes(item.source), `${item.id} source`);
+}
+for (let changed = true; changed;) {
+  changed = false;
+  for (const recipe of CONTENT_RECIPES) {
+    if (!reachable.has(recipe.output) && Object.keys(recipe.inputs).every(item => reachable.has(item))) { reachable.add(recipe.output); changed = true; }
+  }
+}
+for (const item of CONTENT_ITEMS) assert.ok(reachable.has(item.id), `${item.id} is unreachable`);
+
+// Recipes: known items, made at a registered station, and never a tier below an input.
+const buildingIds = new Set(CONTENT_BUILDINGS.map(building => building.id));
+for (const recipe of CONTENT_RECIPES) {
+  known(recipe.output);
+  assert.ok(recipe.count > 0, `${recipe.id} count`);
+  assert.ok(buildingIds.has(recipe.station), `${recipe.id} station ${recipe.station} is not a building`);
+  assert.equal(CONTENT_ITEMS.find(item => item.id === recipe.output).source, "recipe", `${recipe.output} source`);
+  for (const [item, count] of Object.entries(recipe.inputs)) { known(item); assert.ok(count > 0); assert.ok(tier[recipe.output] >= tier[item], `${recipe.id} tier`); }
+}
+for (const item of CONTENT_ITEMS.filter(item => item.source === "recipe")) assert.ok(CONTENT_RECIPES.some(recipe => recipe.output === item.id), `${item.id} has no recipe`);
+
+// Buildings: paid for with reachable items, never cheaper in tier than the parts, and what they say they make matches a recipe.
+for (const building of CONTENT_BUILDINGS) {
+  for (const item of Object.keys(building.cost)) { known(item); assert.ok(reachable.has(item)); assert.ok(building.tier >= tier[item], `${building.id} tier`); }
+  for (const item of building.makes ?? []) assert.ok(CONTENT_RECIPES.some(recipe => recipe.output === item && recipe.station === building.id), `${building.id} cannot make ${item}`);
+}
+for (const recipe of CONTENT_RECIPES) assert.ok(CONTENT_BUILDINGS.find(building => building.id === recipe.station).makes?.includes(recipe.output), `${recipe.station} does not list ${recipe.output}`);
+
+// Counts today (M5.6 ticket 1, no new content). Raise them in the ticket that adds a chain.
+assert.deepEqual(contentCounts(), { items: 15, recipes: 7, buildings: 15 });
+console.log("frontier-content ok", JSON.stringify(contentCounts()));
