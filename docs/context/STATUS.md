@@ -17,7 +17,7 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
 
-- PR #39 (`ticket/look-machine-states`, opened by Paperclip): hover-card reasons only; needs finishing before merge (see visuals.md).
+- PR #39 (Paperclip's thin look-machine-states) is replaced by the finished ticket and closed.
 - `ticket/fix-known-bugs` on GitHub is identical to `main`. Paperclip's fix commits for it (b4f35b0, f5fad5f, its "MAB-6") were never pushed; they exist only on chef's PC, if at all. Nothing from them is in the repo.
 - Many merged `claude/project-thread-*` and `ticket/*` branches are still on GitHub (including the one from #35). Check each against the merged PR list, then delete them.
 - If several agents work at once, they all touch AGENTS.md and the Pickup: merge `main` in and resolve conflicts before merging.
@@ -36,7 +36,7 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 
-Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. **Next up: look-machine-states** (not started): replace the coarse `machineStates()` dots with real per-machine reasons (display only). See [visuals.md](visuals.md).
+Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. Ticket 2 look-machine-states done 2026-11-27: state badges with a progress ring and glyph, a reason per machine on hover, and an always-on alert (even with the state layer hidden) for a blocked or unpowered machine. **Next up: look-foundation** (crisp canvas, palette table, art sheet). See [visuals.md](visuals.md).
 
 ## Open decisions for chef
 
