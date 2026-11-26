@@ -19,6 +19,15 @@ Current state, bugs and next steps: [docs/context/STATUS.md](../context/STATUS.m
 
 chef saw the crew build one of each building and stop. Part 1 (done 2026-11-26): the `camp` goal builds a stockpile when storage runs low and fields beside the farm when the crew eats nearly every crop (`node tests/frontier-camp-growth.js`). Part 2 (done 2026-11-26): shelters, and a settler joins with each while food is plentiful (`node tests/frontier-settlers.js`). Next: a second furnace or pit when one is the bottleneck.
 
+## Current tickets — Operator voice (chef picked 2026-11-26)
+
+From the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN), built beside M5 as small tickets, one at a time. Gate: on the default map the crew asks at least one real question per sim day after the drive, and the player's answer shows in the Goals pane.
+
+1. **`ticket/crew-questions` (done 2026-11-26):** crew questions on a card with 2 or 3 answers, the crew's pick recommended, and a deadline (a quarter sim day). Asked when a tool-kit, clear-land, camp or growth-target goal opens (after 120 ticks, so goals that close at once are not asked about), and once a day by midday as a check-in on a long goal or, on a quiet day, whether to start a resting goal early. At most one open question, a quarter day apart. Answers: go ahead; another goal first (steers the crew to that kind for half a sim day); hold off (rests that kind half a day, camp a day). The answer is kept on the goal as `answer` and shown beside its why. Evidence: `node tests/frontier-questions.js` (v7 seed 197: a question every sim day from the drive, day 2, to day 13; unanswered saves identical to before to 200,000 ticks).
+2. **Pin a priority:** pick from food, alloy, timber, power, growth, trade; the pin becomes a goal ranked below emergencies, with the reason "Operator asked", and says why it can't yet when it can't.
+3. **Idle crew at the campfire:** idle workers gather at a campfire and chat or nap instead of standing still.
+4. **First-run tour and sound:** a five-step first-run tour, and a basic Web Audio sound pass with a mute.
+
 ## Current tickets — M5 credits, orders and trade (approved 2026-11-26)
 
 Plan: https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx . Brandon chose a visiting caravan as the counterparty, the crew trading on its own within a budget (the operator can cancel any colony order), and 0 starting credits. Spec: [10 Economy](systems/10-economy.md).
@@ -91,6 +100,18 @@ The user named these while the pit work was in flight. They are not tickets. Do 
 **Self-organizing colony.** The crew should want jobs and organize themselves and work together like a colony without operator instruction. The operator provides tools, recipes, buildings, and items; they do whatever they like. Many goals, goals change, goals depend on each individual personality/trait/strengths. This is the aim of [continuous colony goals](systems/28-continuous-colony.md) and is not yet built.
 
 **Trade between workers.** M5 covers a buyer, a seller, and escrow for district trade. Peer-to-peer buying/selling/trading between workers is not yet scoped.
+
+**From the growth brainstorm (2026-11-26).** Full doc: https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN . Not tickets unless named. Its suggested slotting: Operator voice now (see Current tickets), caravan contracts as an M5 ticket 5, a new M5.5 Stakes, M6 research picked by the player, a new M6.5 relay arc with an ending.
+- *Talk and steer:* standing policies (ration size, work day length, trade budget, spare kits, whether settlers may join); ask a worker to keep a focus (hauling, the furnace).
+- *Shape:* choose caravan contracts ("8 alloy in 3 days for 40 credits"; the best fix for the idle crew); spend the treasury on a ration drop, spare part, survey or blueprint; place blueprints for the next field, shelter or stockpile; pick the next research project.
+- *Join:* take over one worker (or an operator avatar) as a resident who works by the same rules.
+- *Player goals:* scenarios with a start, target and result screen; colony milestones with the day each was reached; personal requests from workers that raise morale.
+- *Stakes (missing):* morale per worker (hunger, cold, overwork, no shelter), a settler who leaves when it stays bad, a soft fail at 0 crew; seeded, forecast events (dust storm closes routes, cold nights burn charcoal, pit fire, breakdown, blight, collapsing stand); needs beyond food (warmth, rest, comfort); difficulty presets.
+- *Direction (missing):* restore the old relay in 3 or 4 stages (power, parts, signal) that need research, trade and growth, ending in a finish screen and endless play; a visible tech tree.
+- *People:* skills that improve with practice; friendships and quarrels that change shared work; choose between two settler candidates.
+- *Production:* new chains from the map (sand to glass, clay to bricks, ruin salvage to radio parts); upgrades instead of copies; upkeep and slow decay; goods people consume (furniture, clothing, lamp oil).
+- *World:* day, night and seasons; fog and scouts that find ruins and caches; caravans with personalities and reputation; districts that grow into second camps linked by a road.
+- *Visual and UX:* thought bubbles over workers; night lighting and weather overlays; construction stages; small animations (smoke, sparks, moving belts, crops growing); an event feed with Locate buttons; overlays (power, reach, traffic, idle); colony charts; a mini-map; a follow camera; skip to next event; one card style for every crew question; fewer words and more icons in the HUD; keyboard shortcuts; named save slots and a settings panel.
 
 **Own engine.** The live game is plain JS and Canvas, opened by double-clicking `index.html`, with Node for tests. Aftervolt on an engine it owns is a later goal. Superseded 2026-11-25: stay on JavaScript and allow a build step after the module split. Reconsider an engine only if the M4 performance check fails. See `AGENTS.md`, Tech direction.
 

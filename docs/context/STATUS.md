@@ -10,11 +10,11 @@
 | Camp growth | Done: fields, stockpiles, shelters, settlers (crew 4 to 8) |
 | Forestry | Done 2026-11-26 (#30): felled stands leave seeds, the `replant` goal plants them, they regrow into 4-wood stands |
 | M5 | Plan tickets 1–5 done, gate met (market, post and caravan, trade goal, failed shipments, goods) |
+| Operator voice | Ticket 1 done (#28): crew questions with a recommended answer and a deadline. Next: pin a priority |
 | M6, M7 | Planned: research and tiers; memory, model adapter, polish. M6 needs a plan chef approves |
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
 
-- **#28** Operator voice 1: crew questions (branch `claude/project-thread-lwh2f4`). See [operator-voice.md](operator-voice.md).
 - Many threads touch AGENTS.md and the Pickup at once: merge `main` in and resolve conflicts before merging.
 
 ## Known bugs and gaps
@@ -32,4 +32,4 @@ Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VP
 ## Baselines worth knowing
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 47 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 48 suites, about 10 minutes, runs in CI.

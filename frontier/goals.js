@@ -163,6 +163,17 @@ frontierMixin(FrontierColony, class {
     ];
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
+    // Operator voice: a "hold off" answer rests a goal kind, and a "do this first" answer steers
+    // the crew to one kind for a while (frontier/questions.js). With no answers given, neither is
+    // set and the choices below are exactly as before.
+    const held = kind => this.questionHeld(kind);
+    // `early` ignores the rest a goal kind takes after it closes (the quiet-day question asks about it).
+    const canOpen = (kind, early = false) => !held(kind) && !blocked && !urgent && (kind === "pressure"
+      ? kitsPossible && !yieldWait && food.margin >= 5 && (early || this.tick >= (state.pressureCooldown ?? 0))
+      : kind === "space" ? dry && clearLand && food.margin >= 5
+        : kind === "camp" ? Boolean(campPlan) && !yieldTarget && !yieldWait && (early || this.tick >= (state.campCooldown ?? 0))
+          : kind === "ambition" && !yieldTarget && !yieldWait && food.margin >= 5
+            && (early || this.tick >= (state.ambitionCooldown ?? 0)) && this.growthWorkAvailable());
     const setDecision = (chosen, why) => {
       state.decision = { tick: this.tick, trigger, chosen, why, evidence, choices };
       // Pitch step 4: a goal keeps the reason it was opened with, and a growth goal also the
@@ -171,10 +182,13 @@ frontierMixin(FrontierColony, class {
       if (goal && goal.startedTick === this.tick && goal.why === undefined) {
         goal.why = why;
         if (GROWTH_GOALS.includes(goal.kind)) goal.basis = this.growthBasis();
+        if (goal.answer === undefined) this.askAboutGoal(goal, canOpen);
       }
+      this.askDaily(canOpen, chosen === "wait" && !dry);
     };
     const start = kind => {
       state.active = { id: state.nextId++, kind, startedTick: this.tick, targetPile: null, delivered: 0, evidence, choices };
+      this.takeSteer(state.active);
     };
 
     if (state.active?.kind === "food" && carried >= 4 && !hungry) this.finishFollowOn("Replenished the crew's carried food reserve.");
@@ -311,8 +325,7 @@ frontierMixin(FrontierColony, class {
       state.pressureCooldown = this.tick + this.dayTicks() * 60;
       this.finishFollowOn(dry ? PRESSURE_DRY : "Tool kits restocked. The pressure goal closed.");
     }
-    if (!state.active && kitsPossible && !yieldWait && food.margin >= 5 && !blocked && !urgent
-      && this.tick >= (state.pressureCooldown ?? 0)) {
+    if (!state.active && canOpen("pressure")) {
       start("pressure");
       setDecision("pressure", pressureWhy);
       return;
@@ -326,7 +339,7 @@ frontierMixin(FrontierColony, class {
       }
       this.finishFollowOn(dry ? PRESSURE_DRY : "Cleared land covers the kits owed. The space goal closed.");
     }
-    if (!state.active && dry && clearLand && food.margin >= 5 && !blocked && !urgent) {
+    if (!state.active && canOpen("space")) {
       start("space");
       setDecision("space", this.spaceWhy(space));
       return;
@@ -411,8 +424,7 @@ frontierMixin(FrontierColony, class {
     }
     // Camp growth: with nothing wrong and spare hands, build what the camp is short of.
     // It ranks above a growth target, so an open ambition goal steps aside for it.
-    if ((!state.active || state.active.kind === "ambition") && campPlan && !yieldTarget && !yieldWait && !blocked && !urgent
-      && this.tick >= (state.campCooldown ?? 0)) {
+    if ((!state.active || state.active.kind === "ambition") && canOpen("camp")) {
       const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
       const id = sponsor ? this.proposeCamp(sponsor, campPlan) : null;
       if (id) {
@@ -439,8 +451,7 @@ frontierMixin(FrontierColony, class {
     // Only open a growth target when it hands the crew something to do. A target that opens
     // with no work behind it closes again within a couple of ticks and only fills the goal
     // history, which is exactly the stall this replaced.
-    if (!state.active && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent
-      && this.tick >= (state.ambitionCooldown ?? 0) && this.growthWorkAvailable()) {
+    if (!state.active && canOpen("ambition")) {
       start("ambition");
       setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
       return;
