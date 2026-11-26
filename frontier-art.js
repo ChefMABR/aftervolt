@@ -58,7 +58,7 @@ let groundCache = null;
 // Ground props, crates, deposits' foliage and building details drop to flat blocks; cables and
 // pole coverage stay drawn so the power network still reads. Display only.
 const FAR_ZOOM = 0.5;
-const FAR_COLORS = Object.freeze({ hut: LOOK.roof, shed: LOOK.thatch, works: LOOK.metal, industry: LOOK.rock, yard: LOOK.plank });
+const FAR_COLORS = Object.freeze({ hut: LOOK.roof, shed: LOOK.thatch, works: LOOK.metal, industry: LOOK.rock, yard: LOOK.plank, stall: LOOK.copper });
 function farView() {
   return camera.zoom < FAR_ZOOM;
 }
@@ -202,6 +202,42 @@ function drawFrontierStockpile(project) {
   });
   for (const [u, v] of [[0.02, 0.02], [1.84, 0.02], [0.02, 1.84], [1.84, 1.84]]) {
     frameBlock(frame, u, v, 0.14, 0.14, 1, 7, LOOK.plank);
+  }
+}
+
+// Look-trade: an open trade post is a market stall at the back of a trodden yard: a plank counter
+// under a striped awning, goods on show, a pennant, and a lantern that lights at dusk. While the
+// caravan camps a covered wagon stands beside the pad. A post still being staged keeps the kit yard.
+const POST_HEIGHT = 26;
+function tradePostLit(camped = colony.market?.caravan?.status === "camped") {
+  return camped || nightDepth() > 0.5;
+}
+function drawFrontierTradePost(post) {
+  if (post.status !== "commissioned") return drawFrontierStockpile(post);
+  const frame = structureFrame(post, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  const camped = colony.market?.caravan?.status === "camped";
+  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, "#8a7658", "#c9ad7e");
+  const pad = frame.pad();
+  frameFloor(frame, pad.u, pad.v, 0.66, 0.66, 1, "#d4bc7e66", "#ffe0a8");
+  // The stall: a plank deck, a counter with boards and alloy on show, four posts, a striped awning.
+  frameFloor(frame, 0.1, 0.1, 1.8, 0.95, 2, LOOK.plank[0], LOOK.plank[2]);
+  frameBlock(frame, 0.25, 0.62, 1.5, 0.28, 2, 8, LOOK.plank);
+  if (!farView()) {
+    frameBlock(frame, 0.4, 0.66, 0.36, 0.2, 10, 5, frontierItemColor.Boards);
+    frameBlock(frame, 1.2, 0.66, 0.32, 0.2, 10, 4, frontierItemColor.Alloy);
+  }
+  for (const [u, v] of [[0.14, 0.14], [1.76, 0.14], [0.14, 0.9], [1.76, 0.9]]) frameBlock(frame, u, v, 0.1, 0.1, 2, 20, LOOK.plank);
+  for (let i = 0; i < 4; i++) frameBlock(frame, 0.1 + i * 0.45, 0.1, 0.45, 0.95, 22, 2, i % 2 ? LOOK.thatch : LOOK.roof);
+  const lantern = tradePostLit(camped) ? SHELTER_LIT : LOOK.metal;
+  frameBlock(frame, 0.9, 0.5, 0.12, 0.12, 16, 5, lantern);
+  // A pennant on a tall post at the yard's corner.
+  frameBlock(frame, 1.82, 1.8, 0.08, 0.08, 1, 34, LOOK.plank);
+  frameBlock(frame, 1.5, 1.82, 0.32, 0.04, 28, 6, LOOK.roof);
+  if (camped) {
+    // The caravan's wagon: a plank bed, a thatch cover and two dark wheels, clear of the pad.
+    frameBlock(frame, 0.95, 1.2, 0.8, 0.55, 3, 5, LOOK.plank);
+    frameBlock(frame, 1.0, 1.25, 0.7, 0.45, 8, 9, LOOK.thatch);
+    for (const u of [1.0, 1.55]) frameBlock(frame, u, 1.15, 0.16, 0.06, 1, 6, [LOOK.ink, LOOK.ink, LOOK.ink]);
   }
 }
 
@@ -751,8 +787,9 @@ function drawFrontierObjects(selectedWorker) {
   if (colony.market?.post) {
     const post = colony.market.post;
     const box = structureFrame(post, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    const shown = post.status === "commissioned" ? { ...post, staged: {} } : post;
-    objects.push({ bounds: box, paint: () => drawFrontierStockpile(shown) });
+    const open = post.status === "commissioned";
+    objects.push({ bounds: box, paint: () => drawFrontierTradePost(post), height: open ? POST_HEIGHT : 14,
+      far: open ? { colors: FAR_COLORS.stall, height: POST_HEIGHT } : null });
   }
   if (colony.bench) {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
@@ -796,7 +833,7 @@ function drawFrontierObjects(selectedWorker) {
   if (colony.logistics?.leg) {
     const leg = colony.logistics.leg;
     const [x, y] = leg.tile;
-    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg), height: 10 });
+    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg), height: 12 });
   }
   if (colony.workshop) {
     const workshop = colony.workshop;
@@ -925,15 +962,26 @@ function tileOnScreen(x, y, margin = 48) {
   return sx > -margin && sy > -margin && sx < canvasW() + margin && sy < canvasH() + margin;
 }
 
+// Is the fuel belt running? Shared by the art and its night glow.
+function fuelLegPowered(leg) {
+  return leg.status === "commissioned" && colony.legInsideSupply() && (colony.power.reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
+}
+
+// Look-trade: the belt is a timber-railed conveyor: plank side rails, earth ties, steel rollers
+// (dull when idle, bright when running), and an inserter on a post with a copper arm and a lamp.
 function drawFrontierFuelLeg(leg) {
-  const powered = leg.status === "commissioned" && colony.legInsideSupply() && (colony.power.reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
+  const powered = fuelLegPowered(leg);
   const blocked = leg.inserter.state === "blocked";
   const held = leg.status === "commissioned" && (leg.inserter.cargo || leg.belt.some(Boolean));
-  const roller = !powered && held ? "#3a3532" : blocked ? "#8a3a32" : powered && held ? "#c4a15a" : "#5c6560";
-  // Batched: one path for the rollers and one per cargo face, so a long, loaded belt costs a
-  // handful of fills instead of four per tile.
+  const roller = !powered && held ? "#3a3532" : blocked ? "#8a3a32" : powered && held ? "#c4a15a" : LOOK.metal[2];
+  // Batched: one path per part and per cargo face, so a long, loaded belt costs a handful of fills.
   const shown = leg.tiles.map(([x, y]) => tileOnScreen(x, y));
-  polygonBatch(leg.tiles.filter((tile, index) => shown[index]).map(([x, y]) => floorPoints(x + 0.08, y + 0.38, 0.84, 0.24, 2)),
+  const onScreen = leg.tiles.filter((tile, index) => shown[index]);
+  if (!farView()) {
+    polygonBatch(onScreen.map(([x, y]) => floorPoints(x + 0.4, y + 0.26, 0.2, 0.48, 1)), LOOK.earth[1]);
+    polygonBatch(onScreen.flatMap(([x, y]) => [floorPoints(x, y + 0.28, 1, 0.1, 3), floorPoints(x, y + 0.62, 1, 0.1, 3)]), LOOK.plank[1], LOOK.plank[2]);
+  }
+  polygonBatch(onScreen.map(([x, y]) => floorPoints(x + 0.08, y + 0.38, 0.84, 0.24, 2)),
     roller, powered ? "#f0d7a4" : "#9aa39c");
   const faces = [[], [], []];
   leg.belt.forEach((slot, index) => {
@@ -948,9 +996,32 @@ function drawFrontierFuelLeg(leg) {
   const [x, y] = leg.tile;
   const arm = ["picking", "carrying", "dropping", "blocked"].includes(leg.inserter.state);
   floor(x + 0.2, y + 0.2, 0.6, 0.6, 1, powered ? "#6e6248" : "#4a463f", powered ? "#e7c98a" : "#b0a898");
-  block(x + 0.42, y + 0.42, 0.16, 0.16, 0, arm ? 22 : 12, powered ? ["#f0d7a4", "#c4a15a", "#6e5430"] : ["#8d877c", "#5c574e", "#3c3832"]);
+  // The inserter: a steel post, a copper arm that lifts to move cargo, and a lamp that lights while it runs.
+  block(x + 0.42, y + 0.42, 0.16, 0.16, 1, arm ? 21 : 11, powered ? LOOK.metal : LOOK.rock);
+  if (!farView()) {
+    block(x + 0.36, y + 0.36, 0.28, 0.12, arm ? 22 : 12, 3, powered ? LOOK.copper : LOOK.earth);
+    block(x + 0.6, y + 0.6, 0.1, 0.1, 1, 9, LOOK.plank);
+    block(x + 0.58, y + 0.58, 0.14, 0.14, 10, 3, powered ? SHELTER_LIT : LOOK.metal);
+  }
   if (leg.inserter.cargo) block(x + 0.3, y + 0.18, 0.28, 0.18, arm ? 20 : 8, 5, frontierItemColor.Charcoal);
   if (leg.status !== "commissioned") block(x + 0.22, y + 0.55, 0.4, 0.22, 2, 6, frontierItemColor.Fittings);
+}
+
+// Night glow for the display: a lamp at the inserter while the belt runs, and a soft pool at
+// intervals along it where charcoal is moving (capped, so a long belt stays cheap).
+const LEG_GLOW_EVERY = 6;
+const LEG_GLOW_MAX = 12;
+function fuelLegLights() {
+  const leg = colony.logistics?.leg;
+  if (!leg || !fuelLegPowered(leg)) return [];
+  const [x, y] = leg.tile;
+  const lights = [{ at: iso(x + 0.65, y + 0.65, 12), radius: 44, warmth: 0.5 }];
+  for (let i = 0; i < leg.tiles.length && lights.length <= LEG_GLOW_MAX; i += LEG_GLOW_EVERY) {
+    if (!leg.belt.slice(i, i + LEG_GLOW_EVERY).some(Boolean)) continue;
+    const [tx, ty] = leg.tiles[i];
+    lights.push({ at: iso(tx + 0.5, ty + 0.5, 6), radius: 30, warmth: 0.45 });
+  }
+  return lights;
 }
 
 // Look-power: the map is clean by default. Hovering a site explains it; the view panel turns
@@ -970,7 +1041,7 @@ function frontierSites() {
     ["workshop", colony.workshop, 3, 2, 40],
     ["generator", colony.power?.generator, 2, 2, 40],
     ...Object.entries(colony.industry).map(([key, site]) => [key, site, 2, 2, key === "furnace" ? 52 : 30]),
-    ["post", colony.market?.post, STOCKPILE_SIZE, STOCKPILE_SIZE, 14],
+    ["post", colony.market?.post, STOCKPILE_SIZE, STOCKPILE_SIZE, colony.market?.post?.status === "commissioned" ? POST_HEIGHT : 14],
     ["leg", colony.logistics?.leg, 1, 1, 10],
     ...poles.map(pole => [pole.id, pole, 1, 1, 40]),
   ].filter(([, site]) => site?.tile);

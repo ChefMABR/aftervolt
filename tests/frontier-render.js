@@ -616,4 +616,42 @@ const cableCalls = far => farRun(far, "mapView.power = false; drawPowerOverlay(0
 if (vm.runInContext("frontierCables().length", context)) assert.ok(cableCalls(true) > cableCalls(false), "cables show in the far view even with the Power layer off");
 assert.equal(farRun(true, "drawWaterGlints(1000)").length, 0, "no glints in the far view");
 
+// --- 14. Look-trade: the trade post is a market stall, the fuel belt a timber-railed conveyor, both glow at night ---
+const postSite = status => `{ id: "post", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "${status}", staged: { Wood: 2 } }`;
+const postFills = (status, caravan, depth = 0) => campFills(`(() => {
+  const real = nightDepth, was = colony.market.caravan.status;
+  nightDepth = () => ${depth}; colony.market.caravan.status = "${caravan}";
+  try { drawFrontierTradePost(${postSite(status)}); } finally { nightDepth = real; colony.market.caravan.status = was; }
+})()`);
+const stall = postFills("commissioned", "away");
+assert.ok(stall.includes(lookCamp.roof[0]) && stall.includes(lookCamp.thatch[0]) && stall.includes(lookCamp.plank[1]), "an open trade post is a plank stall under a striped awning");
+assert.ok(!stall.includes(lookCamp.thatch[1]) || stall.filter(c => c === lookCamp.thatch[1]).length < postFills("commissioned", "camped").filter(c => c === lookCamp.thatch[1]).length, "the wagon appears only while the caravan camps");
+assert.ok(postFills("commissioned", "camped").includes(lookCamp.lamp), "the lantern is lit while the caravan camps");
+assert.ok(!postFills("commissioned", "away", 0).includes(lookCamp.lamp), "the lantern is out by day with no caravan");
+assert.ok(postFills("commissioned", "away", 1).includes(lookCamp.lamp), "the lantern is lit at night");
+assert.ok(!postFills("planned", "away").includes(lookCamp.roof[0]), "a post still being staged has no awning");
+assert.ok(vm.runInContext("FAR_COLORS.stall", context), "the far view has a colour for the post");
+const postObject = far => farRun(far, "(() => { colony.market.post = " + postSite("commissioned") + "; drawFrontierObjects(null); })()").length;
+assert.ok(postObject(true) < postObject(false), "the far view paints the open post as a flat block");
+
+const legState = (powered, items) => `(() => {
+  const realP = fuelLegPowered;
+  fuelLegPowered = () => ${powered};
+  const leg = { status: "commissioned", tile: [30, 30], tiles: [[31, 30], [32, 30], [33, 30], [34, 30], [35, 30], [36, 30], [37, 30]],
+    belt: [${items}], inserter: { state: "idle", cargo: null } };
+  const was = colony.logistics;
+  colony.logistics = { ...(was || {}), leg };
+  try { %CODE% } finally { fuelLegPowered = realP; colony.logistics = was; }
+})()`;
+const legFills = (powered, items) => campFills(legState(powered, items).replace("%CODE%", "drawFrontierFuelLeg(colony.logistics.leg);"));
+const idleBelt = legFills(false, "null, null, null, null, null, null, null");
+assert.ok(idleBelt.includes(lookCamp.plank[1]) && idleBelt.includes(lookCamp.earth[1]), "the belt has plank rails on earth ties");
+assert.ok(idleBelt.includes(lookCamp.metal[2]), "an idle belt has dull steel rollers");
+assert.ok(!idleBelt.includes(lookCamp.lamp) && legFills(true, "null, null, null, null, null, null, null").includes(lookCamp.lamp), "the inserter lamp is lit only while the belt runs");
+const legLights = (powered, items) => vm.runInContext(legState(powered, items).replace("%CODE%", "return fuelLegLights();"), context);
+assert.equal(legLights(false, "1, 1, 1, 1, 1, 1, 1").length, 0, "an idle belt throws no light");
+assert.equal(legLights(true, "null, null, null, null, null, null, null").length, 1, "a running, empty belt glows only at the inserter");
+assert.equal(legLights(true, "1, null, null, null, null, null, 1").length, 3, "a running belt glows where charcoal moves");
+assert.ok(farRun(true, legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFrontierFuelLeg(colony.logistics.leg);")).length < farRun(false, legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFrontierFuelLeg(colony.logistics.leg);")).length, "the far view drops belt ties, rails and the lamp");
+
 console.log("frontier render: ok");

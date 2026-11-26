@@ -512,6 +512,14 @@ function nightLights() {
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 8), radius: 48, warmth: 0.5 });
   }
+  // The trade post's lantern burns at night, and brighter while the caravan camps there.
+  const post = colony.market?.post;
+  if (post?.status === "commissioned") {
+    const box = structureFrame(post, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 14), radius: colony.market.caravan?.status === "camped" ? 85 : 52, warmth: 0.5 });
+  }
+  // The fuel belt glows where charcoal moves while it runs.
+  lights.push(...fuelLegLights());
   for (const site of Object.values(colony.industry)) {
     if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;
     const box = structureFrame(site, 2, 2).box;
