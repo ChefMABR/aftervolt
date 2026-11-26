@@ -90,7 +90,7 @@ frontierMixin(FrontierColony, class {
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
-    if (job.purpose === "post-supply") return job.stage === "pickup" ? this.pile(job.pileId).entrance : this.market.post.entrance;
+    if (job.purpose === "post-supply" && job.stage !== "gather") return job.stage === "pickup" ? this.pile(job.pileId).entrance : this.market.post.entrance;
     if (job.purpose === "post-build") return this.market.post.entrance;
     if (job.purpose === "trade-out") return job.stage === "pickup" ? this.project.entrance : this.market.post.entrance;
     if (job.purpose === "trade-in") return job.stage === "pickup" ? this.market.post.entrance : this.pile(job.pileId).entrance;

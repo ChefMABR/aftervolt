@@ -283,7 +283,11 @@ frontierMixin(FrontierColony, class {
         if (missing <= 0) continue;
         const pile = this.piles().find(entry => entry.inventory && this.freeStock(item, entry.id) > 0
           && this.route(worker.tile, entry.entrance) && this.route(entry.entrance, post.entrance));
-        if (!pile) continue;
+        // Nothing in storage: gather it from a deposit and carry it straight to the post.
+        if (!pile) {
+          if (this.chooseGather(worker, item, Math.min(missing, SHIPMENT_LOAD), "post-supply")) return true;
+          continue;
+        }
         const count = Math.min(missing, SHIPMENT_LOAD, this.freeStock(item, pile.id), FRONTIER_CAPACITY - countSlots(worker.cargo));
         if (count <= 0) continue;
         worker.job = { stage: "pickup", purpose: "post-supply", item, count, work: 0, ...this.pileRef(pile) };

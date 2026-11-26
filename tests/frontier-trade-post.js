@@ -158,4 +158,27 @@ for (const type of ["post-commissioned", "caravan-arrived", "shipment-picked", "
   assert.deepEqual(loaded.market.shipments, []);
 }
 
+// 9. A post asked for late, with no wood or stone in storage, is built from gathered materials
+// (review on PR #23).
+{
+  const late = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+    size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
+  while (late.tick < 84000) late.step();
+  assert.equal(late.freeStock("Wood") + late.freeStock("Stone"), 0, "storage holds no wood or stone");
+  const latePost = late.requestTradePost();
+  let gathered = false;
+  while (latePost.status !== "commissioned") {
+    late.step();
+    assert.ok(late.tick < 94000, "the late post is built within about a day");
+    if (late.workers.some(worker => worker.job?.purpose === "post-supply" && worker.job.stage === "gather")) {
+      if (!gathered) {
+        const text = late.exportSave();
+        assert.equal(Colony.fromSave(text).exportSave(), text, "a gathering trip for the post saves");
+      }
+      gathered = true;
+    }
+  }
+  assert.ok(gathered, "the crew gathered for the post");
+}
+
 console.log("frontier-trade-post ok");

@@ -629,8 +629,11 @@ frontierMixin(FrontierColony, class {
             && Object.keys(job).length === 7, "land clearing job");
         } else if (job.purpose === "post-supply") {
           const post = run.market.post;
-          valid(post?.status === "supplying" && Object.hasOwn(TRADE_POST_COST, job.item) && !job.node && whole(job.count) && job.count > 0
-            && job.count <= SHIPMENT_LOAD && ["pickup", "deliver"].includes(job.stage) && job.work === 0
+          valid(post?.status === "supplying" && Object.hasOwn(TRADE_POST_COST, job.item) && whole(job.count) && job.count > 0
+            && job.count <= SHIPMENT_LOAD
+            && (job.node ? run.nodes.some(node => node.id === job.node && node.item === job.item) && ["gather", "deliver"].includes(job.stage)
+              && (job.stage === "gather" ? between(job.work, 0, gatherWork(job)) && job.work < gatherWork(job) : job.work === 0)
+              : ["pickup", "deliver"].includes(job.stage) && job.work === 0)
             && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY)
             && post.staged[job.item] + job.count <= TRADE_POST_COST[job.item], "trade post haul");
         } else if (job.purpose === "trade-out" || job.purpose === "trade-in") {
