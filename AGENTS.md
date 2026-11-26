@@ -71,7 +71,7 @@ Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`,
 - **Nothing in normal play asks for a post yet** (the trade goal does, ticket 3), so play is unchanged: v5 197, v6 4242 and v7 197 to 84,000 ticks give saves identical to `main` apart from the `market` block.
 - Observer: the Market section adds a line on the post and the caravan and a list of open shipments with their carriers; the map draws the post as a yard labelled "Trade post staging", "Trade post" or "Trade post · caravan here"; crew cards name the trade jobs.
 - Save: `market` gains `wantPost`, `post`, `caravan`, `nextShipment`, `shipments`, `shipped` (ticket 1 saves load with defaults). Checked: the post site and its staged kit (material accounting counts it), the caravan's state, that caravan orders expire when it leaves once the post stands, shipment fields, escrow and crate still matching open orders plus accepted shipments, each shipment carried by at most one worker, and every in-transit load held by its carrier. New events `post-proposed`, `post-delivered`, `post-commissioned`, `shipment-picked`, `shipment-settled`, `caravan-arrived`, `caravan-left`.
-- Tests: new `tests/frontier-trade-post.js` (~12 s; also a post asked for late, built from gathered wood and stone). Updated: `m01` (post line). 41 suites.
+- Tests: new `tests/frontier-trade-post.js` (~12 s; also a post asked for late, built from gathered wood and stone, and a post built at batch duration 0.5 that saves and loads). Updated: `m01` (post line). 41 suites.
 
 Earlier, camp growth part 1:
 

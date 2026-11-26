@@ -181,4 +181,22 @@ for (const type of ["post-commissioned", "caravan-arrived", "shipment-picked", "
   assert.ok(gathered, "the crew gathered for the post");
 }
 
+// 10. A post built at batch duration 0.5 has half the work of one built at 1, and its saves load
+// (review on PR #23).
+{
+  const quick = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+    size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
+  while (quick.tick < 4000) quick.step();
+  const quickPost = quick.requestTradePost();
+  while (quickPost.status === "supplying") quick.step();
+  quick.setPace({ batchDuration: 0.5 });
+  while (quickPost.status !== "commissioned") {
+    quick.step();
+    assert.ok(quick.tick < 20000, "the quick post is built");
+  }
+  assert.ok(quickPost.work < 180, "the post took less than batch-1 work");
+  const text = quick.exportSave();
+  assert.equal(Colony.fromSave(text).exportSave(), text, "a post built at batch 0.5 saves and loads");
+}
+
 console.log("frontier-trade-post ok");
