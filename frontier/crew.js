@@ -327,6 +327,7 @@ frontierMixin(FrontierColony, class {
     if (job.stage === "craft") {
       const bench = this.bench;
       if (!job.started) {
+        this.countGoodsBatch("bench");
         bench.input -= WOOD_PER_BATCH;
         job.started = true;
       }
@@ -360,6 +361,7 @@ frontierMixin(FrontierColony, class {
       const site = this.industry[job.machine];
       const recipe = INDUSTRY[job.machine];
       if (!job.started) {
+        this.countGoodsBatch(job.machine);
         site.input -= 3;
         site.fuel -= recipe.fuel;
         job.started = true;

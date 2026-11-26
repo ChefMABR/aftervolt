@@ -5,7 +5,7 @@ const Colony = require("../simulation");
 const fillPrimary = require("./fixtures/frontier-capacity");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
+const configuration = { terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 
 function until(colony, predicate, budget = 60000) {

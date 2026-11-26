@@ -96,6 +96,19 @@ frontierMixin(FrontierColony, class {
     // Camp growth: what the camp is short of, once the drive is stored.
     const campBuilding = this.campBuilding();
     const campPlan = state.startedTick !== null && food.margin >= 5 ? this.campPlan(food) : null;
+    // Trade (M5 ticket 3): sell surplus above reserves, buy what the crew needs new land for.
+    const market = this.market;
+    const wantTrade = space?.recommended === "trade";
+    const surplus = state.startedTick !== null ? this.tradeSurplus() : [];
+    const surplusText = surplus.map(entry => this.tradeUnits(entry.count, entry.item)).join(", ");
+    const tradeFresh = market.caravan.visits !== (state.tradeVisit ?? 0);
+    const tradePlan = state.startedTick !== null && tradeFresh ? this.tradePlan(dry && space ? space.short : []) : null;
+    const tradeOrders = tradePlan ? [...tradePlan.sells, ...tradePlan.buys] : [];
+    const wantPost = !market.post && surplus.length > 0 && this.campAffordable(TRADE_POST_COST);
+    // Trade goods (M5 ticket 5): spare hands make boards and alloy to sell while deposits last.
+    const goods = this.updateTradeGoods(state.startedTick !== null && !urgent && !blocked && food.margin >= 5
+      && (!state.active || GOODS_GOALS.includes(state.active.kind)));
+    const goodsText = Object.keys(goods).filter(item => goods[item]).map(item => item.toLowerCase()).join(" and ");
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -123,12 +136,23 @@ frontierMixin(FrontierColony, class {
         reason: !wantDistrict ? (dry ? "Clearing land near camp covers the shortfall." : "Land is not short.")
           : district ? `A ${district.edge} edge district is ${SPACE_DISTRICT_STATES[district.status]}.`
             : `Clearing gives no ${districtItem}. Stage a waystation kit and ask the operator.` },
+      { action: "Trade with the caravan", feasible: (wantPost || tradeOrders.length > 0) && !blocked && !urgent,
+        reason: market.post?.status !== "commissioned"
+          ? (wantPost ? `${surplusText} above reserves to sell. Build a trade post at the map edge.`
+            : market.post ? "The trade post is going up." : surplus.length ? "No wood and stone to spare for a trade post."
+              : "Nothing in storage is above its reserves to sell.")
+          : market.caravan.status !== "camped" ? "The caravan is away."
+            : !tradeFresh ? "The crew has traded with this caravan already."
+              : tradeOrders.length ? tradeOrders.map(entry => entry.why).join(" ")
+                : "Nothing is above its reserves to sell, and nothing short fits the budget." },
       { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && this.tick >= (state.campCooldown ?? 0),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
-      { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
+      { action: "Keep up routine work", feasible: true, reason: goodsText
+        ? `Tend the farm, hold materials for known demand, and make ${goodsText} to sell to the caravan.`
+        : "Tend the farm and hold materials for known demand." },
     ];
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
@@ -169,14 +193,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure", "space", "district", "camp"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space", "district", "camp", "trade"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -298,6 +322,8 @@ frontierMixin(FrontierColony, class {
     // District: stage the waystation kit at the edge, then wait for the operator. The goal is
     // open only while the crew is staging; awaiting, declined and approved are waits, so the
     // pressure goal can still take over whenever kits become makeable again.
+    const kitPayable = () => this.district?.status !== "staging" || this.campAffordable(Object.fromEntries(Object.entries(WAYSTATION_COST)
+      .map(([item, count]) => [item, Math.max(0, count - this.district.site.staged[item] - this.districtClaims(item))])));
     const stagingWhy = () => `Stage the waystation kit on the ${this.district.edge} edge (${this.districtCard().kit}). ${this.district.reason}`;
     if (state.active?.kind === "district") {
       if (this.districtStaged() && food.ready) {
@@ -305,12 +331,18 @@ frontierMixin(FrontierColony, class {
         this.note("district-ready", this.districtSponsor(), { edge: this.district.edge });
         this.say(this.district.site.sponsor, `The waystation kit is staged on the ${this.district.edge} edge. We are ready to open a new district when you approve.`);
         this.finishFollowOn("Staged the waystation kit. The proposal waits for the operator.");
+      } else if (wantTrade) {
+        // M5 ticket 5: credits earned from goods buy the shortfall, so staging steps aside.
+        this.finishFollowOn("Set aside: buying from the caravan covers the shortfall. The waystation kit stays where it is.");
+      } else if (!kitPayable()) {
+        // Nothing in storage or reach pays the rest of the kit, so staging would hold the crew forever.
+        this.finishFollowOn("Paused: nothing in storage or reach pays the rest of the waystation kit. It stays where it is.");
       } else if (wantDistrict || this.district.status === "staging" && dry) {
         setDecision("district", stagingWhy());
         return;
       } else this.finishFollowOn("Land is no longer short. The waystation kit stays where it is.");
     }
-    if (!state.active && wantDistrict && food.margin >= 5 && !blocked && !urgent) {
+    if (!state.active && wantDistrict && food.margin >= 5 && !blocked && !urgent && (this.district?.status !== "staging" || kitPayable())) {
       if (district?.status === "declined" && this.tick >= district.restUntil) {
         Object.assign(district, { status: this.districtStaged() ? "awaiting" : "staging", decidedTick: null, restUntil: null });
         if (district.status === "awaiting") this.say(district.site.sponsor, `Land is still short. The ${district.edge} edge waystation kit is staged; we ask again to open a new district.`);
@@ -319,6 +351,49 @@ frontierMixin(FrontierColony, class {
         `No ${districtItem} is left in reach, and clearing land near camp gives none.`) || this.district?.status === "staging") {
         start("district");
         setDecision("district", stagingWhy());
+        return;
+      }
+    }
+    // Trade (M5 ticket 3): first the post, then once per caravan visit the orders. The goal stays
+    // open until its orders have closed and their shipments are hauled. The orders themselves
+    // stand on the book and can be cancelled by the operator at any time.
+    if (state.active?.kind === "trade") {
+      const goal = state.active;
+      if (goal.stage === "post") {
+        if (market.post?.status === "commissioned") this.finishFollowOn("Built the trade post. A caravan can camp there now.");
+        else if (!market.post) this.finishFollowOn("No edge site was found for a trade post.");
+        else {
+          setDecision("trade", goal.why ?? "Build the trade post.");
+          return;
+        }
+      } else if (market.orders.some(order => goal.orders.includes(order.id)) || market.shipments.length > 0) {
+        setDecision("trade", goal.why ?? "Trade with the caravan.");
+        return;
+      } else this.finishFollowOn(this.tradeOutcome(goal.orders));
+    }
+    // Since M5 ticket 5 it ranks above a growth target, like camp growth, so goods made to sell
+    // are sold: an open ambition goal steps aside for it.
+    if ((!state.active || state.active.kind === "ambition") && (wantPost || tradeOrders.length > 0)
+      && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent) {
+      const setAside = () => {
+        if (state.active) this.finishFollowOn("Set aside: there are goods to sell to the caravan first.");
+      };
+      if (wantPost) {
+        const why = `${surplusText} above reserves to sell. A trade post at the map edge lets the caravan buy it.`;
+        if (this.requestTradePost(why)) {
+          setAside();
+          start("trade");
+          Object.assign(state.active, { stage: "post", orders: [] });
+          setDecision("trade", why);
+          return;
+        }
+      } else {
+        const why = tradeOrders.map(entry => entry.why).join(" ").slice(0, 600);
+        setAside();
+        start("trade");
+        state.tradeVisit = market.caravan.visits;
+        Object.assign(state.active, { stage: "orders", orders: this.placeTradeOrders(tradePlan) });
+        setDecision("trade", why);
         return;
       }
     }
@@ -352,7 +427,7 @@ frontierMixin(FrontierColony, class {
       return;
     }
     const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED, open: DISTRICT_OPEN_DRY }[this.district?.status];
-    setDecision("wait", dry ? districtWait ?? PRESSURE_DRY
+    setDecision("wait", dry ? (wantTrade ? TRADE_WAITING : districtWait ?? PRESSURE_DRY)
       : "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
   }
 
@@ -402,6 +477,24 @@ frontierMixin(FrontierColony, class {
     return true;
   }
 
+  // True when the station this operator holds has more work queued than the batch on it now.
+  slotQueued(operator) {
+    const { job } = operator;
+    // kitDemand() already leaves out a started kit, so one owed then is a kit queued behind it.
+    if (job.stage === "fabricate") return job.recipe === "replacement" ? this.kitDemand() > (job.started === true ? 0 : 1)
+      : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < FITTINGS_BATCH_TARGET;
+    if (job.stage === "craft") return this.bench.batches + 1 < this.boardBatchTarget();
+    return this.industry[job.machine].batches + 1 < this.industryBatchTarget(job.machine);
+  }
+
+  // Every commissioned bench, pit and furnace has made what it was asked for and no kit is owed:
+  // the crew is idle for want of demand, not for want of a machine.
+  stationsAtTarget() {
+    const stations = [["bench", this.bench], ...Object.entries(this.industry)].filter(([, site]) => site?.status === "commissioned");
+    return stations.length > 0 && !this.kitDemand() && stations.every(([kind, site]) => site.batches
+      >= (kind === "bench" ? this.boardBatchTarget() : this.industryBatchTarget(kind)));
+  }
+
   waitStatus(worker) {
     if (worker.job) {
       if (this.route(worker.nextTile || worker.tile, this.jobTile(worker)) !== null) return null;
@@ -410,8 +503,10 @@ frontierMixin(FrontierColony, class {
     if (this.farm && !this.farmAccess(worker)) return { reason: "blocked-route", label: "Farm route blocked" };
     const farmOperator = this.workers.find(({ job }) => FARM_JOBS.includes(job?.stage));
     if (farmOperator) return { reason: "reserved-workstation", label: `${farmOperator.name} holds the farm slot`, holder: farmOperator.name };
-    const operator = this.fabricationOperator("workshop") || this.benchOperator()
-      || this.industryOperator("furnace") || this.industryOperator("charcoal");
+    // Only a held slot with more work queued behind it is a reason to wait. A station that has met
+    // its target is not, or every idle worker read "X holds the operator slot" while nothing was owed.
+    const operator = [this.fabricationOperator("workshop"), this.benchOperator(), this.industryOperator("furnace"),
+      this.industryOperator("charcoal")].find(holder => holder && this.slotQueued(holder));
     if (operator) return { reason: "reserved-workstation", label: `${operator.name} holds the operator slot`, holder: operator.name };
     const full = this.storage && this.piles().every(pile => this.stockpileFree(pile.id) <= 0);
     const output = this.bench?.output || this.industry.furnace?.output || this.farm?.food
@@ -421,14 +516,16 @@ frontierMixin(FrontierColony, class {
     if (worker.energy < 48 && !frontierFood(worker)) return { reason: "food", label: "Waiting for reachable food" };
     if (this.continuity.startedTick !== null || this.goalComplete()) {
       const decision = this.continuity.decision;
-      if (this.continuity.active) return { reason: "follow-on-goal", label: decision?.why ?? "Waiting for follow-on work" };
+      // An open growth target with nothing left to make says so, instead of only naming the target.
+      if (this.continuity.active) return { reason: "follow-on-goal", label: this.continuity.active.kind === "ambition"
+        && this.stationsAtTarget() ? `${decision?.why} ${STATIONS_AT_TARGET}` : decision?.why ?? "Waiting for follow-on work" };
       if (!worker.cargo.Tools) return { reason: "tool-kit", label: this.stored("Tool kits")
         ? "Fetching a fresh tool kit" : "Tools worn out. Waiting for a fresh kit from the bench" };
       if (this.fabrication.spareRequested && !this.stored("Tool kits") && !this.fabrication.kitsUsed)
         return { reason: "workshop-demand", label: "Waiting for the requested spare hand-tool kit" };
       if (decision?.chosen === "wait" && (decision.why === PRESSURE_DRY || DISTRICT_WAITS.includes(decision.why)))
         return { reason: "resource-pressure", label: decision.why };
-      return { reason: "routine-upkeep", label: "Routine upkeep" };
+      return { reason: "routine-upkeep", label: this.stationsAtTarget() ? `Routine upkeep. ${STATIONS_AT_TARGET}` : "Routine upkeep" };
     }
     if (this.farm?.crop === "growing") {
       const seconds = Math.max(0, Math.ceil((this.farm.readyTick - this.tick) / 60));

@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const colony = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+const colony = new Colony({ scenario: "frontier", tradeGoods: false, terrain: "frontier-generated", generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
 while (colony.tick < 4000) colony.step();
 const roundTrip = label => {
@@ -161,7 +161,7 @@ for (const type of ["post-commissioned", "caravan-arrived", "shipment-picked", "
 // 9. A post asked for late, with no wood or stone in storage, is built from gathered materials
 // (review on PR #23).
 {
-  const late = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+  const late = new Colony({ scenario: "frontier", tradeGoods: false, terrain: "frontier-generated", generatorVersion: 5,
     size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
   while (late.tick < 84000) late.step();
   assert.equal(late.freeStock("Wood") + late.freeStock("Stone"), 0, "storage holds no wood or stone");
@@ -184,7 +184,7 @@ for (const type of ["post-commissioned", "caravan-arrived", "shipment-picked", "
 // 10. A post built at batch duration 0.5 has half the work of one built at 1, and its saves load
 // (review on PR #23).
 {
-  const quick = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+  const quick = new Colony({ scenario: "frontier", tradeGoods: false, terrain: "frontier-generated", generatorVersion: 5,
     size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
   while (quick.tick < 4000) quick.step();
   const quickPost = quick.requestTradePost();

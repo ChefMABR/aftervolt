@@ -610,6 +610,7 @@ frontierMixin(FrontierColony, class {
       return;
     }
     if (!powered || pit.input < 3 || pit.output + 2 > INDUSTRY_OUTPUT || pit.batches >= PIT_BATCH_CAP) return;
+    this.countGoodsBatch("charcoal");
     pit.input -= 3;
     pit.autoFed = true;
     pit.autoWork = 0;

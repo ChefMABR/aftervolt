@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS, SPACE_CLEAR_RADIUS } = require("../frontier");
 
-const config = (generatorVersion, seed) => ({ terrain: "frontier-generated", scenario: "frontier", generatorVersion,
+const config = (generatorVersion, seed) => ({ terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion,
   size: "standard", seed, patchSettings: FRONTIER_PATCH_DEFAULTS });
 const dry = "No reachable wood or ore for kits. The crew needs new land.";
 
@@ -40,7 +40,7 @@ const idle = early.spaceSurvey();
 assert.equal(idle.active, false);
 assert.equal(idle.recommended, null);
 assert.match(idle.summary, /Land is not short/);
-assert.deepEqual(idle.options.map(option => option.id), ["compact", "clear", "district"]);
+assert.deepEqual(idle.options.map(option => option.id), ["compact", "clear", "trade", "district"]);
 
 // v6 seed 4242: wood runs out with timber verge still standing, so the crew would clear land.
 const wood = new Colony(config(6, 4242));

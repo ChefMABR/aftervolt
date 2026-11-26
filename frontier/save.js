@@ -87,10 +87,15 @@ frontierMixin(FrontierColony, class {
     const worn = Number.isInteger(save.fabrication?.toolsWorn) && save.fabrication.toolsWorn > 0 ? save.fabrication.toolsWorn : 0;
     // A met growth target adds at most one spare-floor kit per worker (pressure ticket 3).
     const kits = worn + ([1, 2].includes(save.continuity?.growthLevel) ? FRONTIER_ROSTER.length : 0);
-    const boardCap = spare => kits + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
+    // Batches started to make trade goods (M5 ticket 5) are allowed on top; the market check below validates the counts.
+    const goodsMade = kind => {
+      const count = save.market?.goods?.batches?.[kind];
+      return Number.isInteger(count) && count > 0 ? count : 0;
+    };
+    const boardCap = spare => kits + goodsMade("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
     // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
     const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
-    const industryCap = (usesFuel, workshopOpen, spare) => kits + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
+    const industryCap = (usesFuel, workshopOpen, spare, kind) => kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
       : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
     // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
     // change mid-task, so work in progress is checked against the longest target it could have and a
@@ -195,7 +200,7 @@ frontierMixin(FrontierColony, class {
         "industry footprint");
         valid(whole(site.input) && site.input <= INDUSTRY_INPUT && whole(site.output) && site.output <= INDUSTRY_OUTPUT
           && whole(site.fuel) && site.fuel <= (recipe.fuel ? FURNACE_FUEL : 0)
-          && whole(site.batches) && site.batches <= industryCap(Boolean(recipe.fuel), Boolean(save.workshop), save.fabrication?.spareRequested === true)
+          && whole(site.batches) && site.batches <= industryCap(Boolean(recipe.fuel), Boolean(save.workshop), save.fabrication?.spareRequested === true, kind)
           && (site.status === "commissioned" || !(site.input || site.output || site.fuel || site.batches))
           && (kind !== "furnace" || run.industry.charcoal?.status === "commissioned"), "industry buffers");
         run.industry[kind] = site;
@@ -457,9 +462,16 @@ frontierMixin(FrontierColony, class {
         && Array.isArray(market.fills) && market.fills.length <= MARKET_FILL_LOG && market.fills.every((fill, index) => record(fill)
           && whole(fill.id) && fill.id < market.nextFill && fill.id > (market.fills[index - 1]?.id ?? 0)
           && MARKET_ITEMS.includes(fill.item) && whole(fill.quantity) && fill.quantity >= 1 && whole(fill.price) && fill.price >= 1
-          && whole(fill.buy) && whole(fill.sell) && whole(fill.tick) && fill.tick <= tick && ["settled", "shipping"].includes(fill.status)), "market orders");
+          && whole(fill.buy) && whole(fill.sell) && whole(fill.tick) && fill.tick <= tick && ["settled", "shipping", "failed"].includes(fill.status)
+          // M5 ticket 4: a fill still shipping remembers that one of its loads failed.
+          && (fill.failed === undefined || fill.failed === true && fill.status === "shipping")), "market orders");
       // Trade post, caravan and shipments (M5 ticket 2).
       valid(typeof market.wantPost === "boolean" && (market.post === null || market.wantPost), "trade post request");
+      const goods = market.goods;
+      valid(record(goods) && Object.keys(goods).length === 2 && record(goods.open) && Object.keys(goods.open).length === 2
+        && typeof goods.open.Boards === "boolean" && typeof goods.open.Alloy === "boolean"
+        && record(goods.batches) && Object.keys(goods.batches).length === GOODS_KINDS.length
+        && GOODS_KINDS.every(kind => whole(goods.batches[kind])), "trade goods");
       validateSite(market.post, run.spaceEdgeSites(), TRADE_POST_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "trade post");
       const caravan = market.caravan;
       const live = market.post?.status === "commissioned";
@@ -477,7 +489,10 @@ frontierMixin(FrontierColony, class {
         && whole(entry.price) && entry.price >= 1 && whole(entry.escrowPrice)
         && (entry.direction === "in" ? entry.escrowPrice >= entry.price : entry.escrowPrice <= entry.price)
         && whole(entry.fill) && entry.fill < market.nextFill && whole(entry.acceptedTick) && entry.acceptedTick <= tick
-        && (open ? ["accepted", "in-transit"].includes(entry.status) : entry.status === "settled" && whole(entry.settledTick));
+        && (open ? ["accepted", "in-transit"].includes(entry.status) : entry.status === "settled" && whole(entry.settledTick)
+          || entry.status === "failed" && whole(entry.failedTick) && entry.failedTick <= tick && Object.hasOwn(SHIPMENT_FAILURES, entry.cause)
+            && entry.reason === SHIPMENT_FAILURES[entry.cause] && typeof entry.recovery === "string" && entry.recovery.length <= 300
+            && (entry.recoveredBy === "Camp" || FRONTIER_ROSTER.some(([name]) => name === entry.recoveredBy)));
       valid(whole(market.nextShipment) && market.nextShipment >= 1
         && Array.isArray(market.shipments) && market.shipments.every((entry, index) => shipment(entry, true)
           && entry.id > (market.shipments[index - 1]?.id ?? 0))
@@ -613,7 +628,7 @@ frontierMixin(FrontierColony, class {
           const site = run.industry[job.machine];
           const recipe = INDUSTRY[job.machine];
           valid(job.purpose === "industry" && site?.status === "commissioned"
-            && site.batches < industryCap(Boolean(recipe.fuel), Boolean(run.workshop), run.fabrication.spareRequested) && typeof job.started === "boolean"
+            && site.batches < industryCap(Boolean(recipe.fuel), Boolean(run.workshop), run.fabrication.spareRequested, job.machine) && typeof job.started === "boolean"
             && between(job.work, 0, paced(recipe.work)) && job.work < paced(recipe.work)
             && (job.started ? job.work > 0 && frontierSameTile(tile, site.entrance) && nextTile === null
               : job.work === 0), "industry batch");
@@ -710,6 +725,11 @@ frontierMixin(FrontierColony, class {
               : job.stage === "deliver" && entry.status === "in-transit" && entry.carrier === saved.name && saved.cargo[job.item] === job.count)
             && !shipmentsCarried.has(job.shipment), "shipment haul");
           shipmentsCarried.add(job.shipment);
+        } else if (job.purpose === "trade-return") {
+          // A sale whose shipment failed on the road, carried back to a pile (M5 ticket 4).
+          valid(job.stage === "deliver" && MARKET_ITEMS.includes(job.item) && whole(job.count) && job.count >= 1
+            && job.count <= SHIPMENT_LOAD && job.work === 0 && !job.node && !job.shipment
+            && saved.cargo[job.item] === job.count && run.pile(job.pileId)?.inventory, "trade return");
         } else if (job.purpose === "district-supply") {
           const site = run.district?.site;
           valid(run.district?.status === "staging" && Object.hasOwn(WAYSTATION_COST, job.item) && whole(job.count) && job.count > 0 && job.count <= 3
@@ -917,8 +937,9 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived"].includes(event.type)
-        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-"))
+          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived"].includes(event.type)
+        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-")
+          || event.type === "shipment-failed")
           || FRONTIER_ROSTER.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
@@ -929,8 +950,13 @@ frontierMixin(FrontierColony, class {
       const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
         record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
       const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
-        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp"].includes(value.kind) && clock(value.startedTick)
+        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade"].includes(value.kind) && clock(value.startedTick)
         && (value.kind === "camp" ? typeof value.site === "string" && /^(field|stockpile|shelter)-\d+$/.test(value.site) : value.site === undefined)
+        // Trade goals (M5 ticket 3): building the post, or the orders placed with one caravan visit.
+        && (value.kind === "trade" ? ["post", "orders"].includes(value.stage) && Array.isArray(value.orders)
+          && value.orders.length <= MARKET_ITEMS.length * 2 && value.orders.every(id => whole(id) && id > 0 && id < run.market.nextOrder)
+          && (value.stage === "orders" || !value.orders.length)
+          : value.stage === undefined && value.orders === undefined)
         && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
           pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
         && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices))
@@ -949,7 +975,8 @@ frontierMixin(FrontierColony, class {
         && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY
         && (state.growthLevel === undefined || [0, 1, 2].includes(state.growthLevel) && (!state.growthLevel || state.startedTick !== null))
         && (state.pressureCooldown === undefined || whole(state.pressureCooldown))
-        && (state.campCooldown === undefined || whole(state.campCooldown)),
+        && (state.campCooldown === undefined || whole(state.campCooldown))
+        && (state.tradeVisit === undefined || whole(state.tradeVisit) && state.tradeVisit <= run.market.caravan.visits),
         "continuous colony");
       valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
         && entry.finishedTick >= entry.startedTick && entry.id > (state.history[index - 1]?.id ?? 0)
@@ -959,7 +986,7 @@ frontierMixin(FrontierColony, class {
       valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
         : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
           && record(state.decision) && state.decision.tick === state.lastCheck
-          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition", "camp"].includes(state.decision.chosen)
+          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade"].includes(state.decision.chosen)
           && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
           && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
       valid(state.questions === undefined || run.validQuestions(state.questions, state, tick), "crew questions");

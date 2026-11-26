@@ -14,7 +14,7 @@ assert.equal(FRONTIER_POWER.ratedWatts, 100);
 assert.equal(FRONTIER_POWER.refillBelow, 1);
 
 // Allocation rules on their own.
-const probe = new Colony({ terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5, size: "standard", seed: 197,
+const probe = new Colony({ terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5, size: "standard", seed: 197,
   patchSettings: D });
 const share = (supply, demand) => probe.allocatePower(supply, { leg: 0, splitter: 0, workshop: 0, pit: 0, ...demand });
 assert.deepEqual(share(100, { leg: 20, splitter: 5, workshop: 60, pit: 40 }),
@@ -35,7 +35,7 @@ assert.deepEqual(share(15, { leg: 20, pit: 40 }),
 // The fuel-line suites' map (seed 197, Ore richness 200), where the automated pit and the
 // workshop's kits run together late in the run.
 const rich = { ...D, Ore: { ...D.Ore, richness: 200 } };
-const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
+const configuration = { terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: rich };
 const colony = new Colony(configuration);
 const kitOperator = run => run.workers.find(({ job }) => job?.stage === "fabricate" && job.station === "workshop" && job.started);

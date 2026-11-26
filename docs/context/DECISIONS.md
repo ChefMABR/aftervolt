@@ -1,0 +1,18 @@
+# Decisions — chef's choices
+
+Newest last. Do not reopen one without asking chef.
+
+| Date | Decision |
+| --- | --- |
+| 2026-11-25 | Stay on plain JS and Canvas. A build step is allowed only after the module split. No Godot, Unity or Rust. Revisit only if a performance check fails (it passed). |
+| 2026-11-25 | GitHub is the main copy. One squash-merged PR per ticket. No new top-level folders. |
+| 2026-11-25 | Default map is generator v7, seed 197. v5 and v6 stay frozen so old saves load. |
+| 2026-11-25 | Growth pitch approved in order: ambition, pressure (tool wear as the sink), space (clear land, then a district chef approves), observer "why". |
+| 2026-11-26 | Camp growth: "do both, bottleneck first". Fields and stockpiles first, then shelters and settlers. |
+| 2026-11-26 | Second machines wait for demand: fix idle labels now, revisit after M5 trade. |
+| 2026-11-26 | M5: a visiting caravan is the counterparty, the crew trades on its own within a budget (operator can cancel), 0 starting credits. |
+| 2026-11-26 | M5 ticket 5: spare hands make boards and alloy to sell while deposits last. |
+| 2026-11-26 | Growth brainstorm: Operator voice quick wins go first. |
+| 2026-11-26 | Forestry: crew plants trees from seeds felled stands drop. |
+| 2026-11-26 | Threads squash-merge their own PRs once CI is green and review is clean, and merge `main` in to fix conflicts. |
+| 2026-11-26 | Keep token use low: a fresh thread per ticket, cheaper models for routine work, state kept in `docs/context/`, not in chats. |

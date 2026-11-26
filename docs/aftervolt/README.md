@@ -6,9 +6,39 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (operator voice 1: crew questions)
 
-Start with `AGENTS.md`. chef picked "Operator voice quick wins" from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN); its ideas are now in the roadmap backlog. Ticket 1 is built: when the crew opens a tool-kit, clear-land, camp or growth-target goal it asks the operator (radio line plus a "Crew question" card at the top of the Goals pane) with 2 or 3 answers: go ahead (its pick, started at once), another goal first, or hold off. Unanswered after a quarter day it keeps its pick, so unanswered play is identical to before. The answer is stored on the goal (`answer`) and shown beside its why. Rules in `frontier/questions.js`; new suite `tests/frontier-questions.js`. All 43 suites pass.
+Start with `AGENTS.md`. chef picked "Operator voice quick wins" from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN); its ideas are now in the roadmap backlog. Ticket 1 is built: when the crew opens a tool-kit, clear-land, camp or growth-target goal it asks the operator (radio line plus a "Crew question" card at the top of the Goals pane) with 2 or 3 answers: go ahead (its pick, started at once), another goal first, or hold off. Unanswered after a quarter day it keeps its pick, so unanswered play is identical to before. The answer is stored on the goal (`answer`) and shown beside its why. Rules in `frontier/questions.js`; new suite `tests/frontier-questions.js`. All 47 suites pass.
 
 **Next.** Operator voice ticket 2: pin a priority (food, alloy, timber, power, growth, trade) that becomes a goal ranked below emergencies. The steer in `questions.js` (`questionHeld`, `takeSteer`) is the hook a pin can reuse.
+## Pickup — 2026-11-26 (context moved to docs/context)
+
+Start with `AGENTS.md`, then `docs/context/STATUS.md`. Current state, known bugs, next steps and chef's decisions now live in `docs/context/` (one short note per system), not in AGENTS.md's old "Current state" log, which moved to `roadmap-archive.md`. Docs and CI only: no rule or save change. CI now fails a code PR that does not touch STATUS.md.
+
+**Next.** Nothing new is scheduled; see STATUS.md.
+
+## Pickup — 2026-11-26 (M5 ticket 5: spare hands make goods to sell)
+
+Start with `AGENTS.md`. Ticket 5 gives the crew something to sell: once the drive is stored, spare hands run extra board and alloy batches while the wood and ore left in reach stay above a small floor, until storage holds 6 boards and 4 alloy above the reserves. That surplus is what the trade goal sells. On v5 seed 197 the crew now builds a trade post, sells 6 boards and 2 alloy for 36 credits, and later buys wood and ore with the credits when the land runs dry. On the default v7 seed 197 wood runs out after one batch, so only one board is sold. The trade goal now ranks above a growth target, and a district stuck staging with nothing to pay its kit steps aside. `tradeGoods: false` in a colony's configuration turns goods off; older suites use it. New suite `tests/frontier-trade-goods.js`.
+
+**Next.** M5 tickets 1 to 5 are done. Wood limits goods on the default map (ore sits unused because charcoal needs wood); clearing land for goods wood would fix that, and needs a ticket from chef. The idle-label check (`stationsAtTarget`) reads the batch targets, so it already counts the goods batches.
+
+## Pickup — 2026-11-26 (idle labels)
+
+Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 45 suites pass.
+
+**Next.** M5 ticket 5 (spare hands make goods to sell) gives the crew demand; when it adds extra batches, `stationsAtTarget()` should count them. After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+
+## Pickup — 2026-11-26 (M5 ticket 4: failed shipments)
+
+Start with `AGENTS.md`. Ticket 4 makes shipments fail visibly when the road to the post is closed, the crate is missing the goods, or the caravan leaves early (it now waits at most half a day past its time). Each failure puts back what it held (crate goods to storage, a carried sale back to a pile by its carrier, escrowed credits to the treasury) and names who recovers it. The M5 gate test passes. New suite `tests/frontier-trade-failures.js`.
+
+**Next.** Ticket 5 (chef chose it 2026-11-26): spare hands make boards and alloy for the caravan while deposits last, so the crew has surplus to sell and credits for when the land runs dry.
+
+## Pickup — 2026-11-26 (M5 ticket 3: trade goal)
+
+Start with `AGENTS.md`. Ticket 3 adds the `trade` goal: with surplus above reserves the crew asks for a trade post, then once per caravan visit sells the surplus at the caravan's bid and buys what it needs new land for, within half of the credits held; every order says why. The space survey gains "Buy from the caravan" between clearing land and a district. On the standard seeds the reserves leave no surplus, so normal play is unchanged. New suite `tests/frontier-trade-goal.js`.
+
+**Next.** Ticket 4, `ticket/trade-failures`: a closed route, missing stock or a caravan leaving early fails the shipment visibly, returns escrow and cargo, and names who recovers it; then the full M5 gate test.
+
 ## Pickup — 2026-11-26 (M5 ticket 2: trade post and visiting caravan)
 
 Start with `AGENTS.md`. Ticket 2 adds the trade post and the caravan to `frontier/market.js`. `requestTradePost()` marks a post on an edge site; the crew stages 4 wood and 2 stone and builds it. The caravan then visits for a day every 3 days and posts standing orders. Colony orders placed while the post stands are filled as shipments of up to 3 that workers carry to or from the post, paid or charged when the load is handed over. Nothing in normal play asks for a post yet, so play is unchanged. New suite `tests/frontier-trade-post.js`. All 40 suites pass.

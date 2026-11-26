@@ -6,7 +6,7 @@ const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
 const patches = (frequency, size, richness) => Object.fromEntries(Object.keys(FRONTIER_PATCH_DEFAULTS)
   .map(item => [item, { frequency, size, richness }]));
-const config = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5 };
+const config = { terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5 };
 const until = (colony, goal, max = 80000) => {
   const end = colony.tick + max;
   while (!goal(colony) && colony.tick < end) {

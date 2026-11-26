@@ -2,7 +2,7 @@
 
 Aftervolt is a local, single-player colony observer. In Frontier, an autonomous crew builds up an industrial settlement from a campsite.
 
-**Agents: read [AGENTS.md](AGENTS.md) first.** The [systems handoff](docs/aftervolt/README.md) contains the implementation roadmap, tracker, and individual system specifications.
+**Agents: read [AGENTS.md](AGENTS.md) first, then [docs/context/STATUS.md](docs/context/STATUS.md) for current state.** The [systems handoff](docs/aftervolt/README.md) contains the implementation roadmap, tracker, and individual system specifications.
 
 ## Run it on Windows
 
