@@ -538,4 +538,28 @@ assert.ok(!hutAt(0).includes(lookCamp.lamp), "hut windows are plain glass by day
 const clock = vm.runInContext("(() => { const d = colony.dayTicks() * 60; return [nightDepth(0), nightDepth(d * 0.25), nightDepth(d * 0.75)]; })()", context);
 assert.ok(clock.every(v => v >= 0 && v <= 1), "nightDepth stays between 0 and 1");
 
+// --- 11. Look-workers: a head, cap and tunic in the camp palette -----------------------------
+const workerFills = (index, patch = "") => vm.runInContext(`(() => {
+  const worker = colony.workers[${index}];
+  const saved = { nextTile: worker.nextTile, facing: worker.facing, haul: worker.haul };
+  worker.nextTile = null; worker.facing = "south"; ${patch}
+  try {
+    const mark = pen.calls.length;
+    drawWorker(worker, false);
+    return pen.calls.slice(mark).filter(call => call.name === "fill").map(call => call.fillStyle);
+  } finally { Object.assign(worker, saved); }
+})()`, context);
+const lookWorker = vm.runInContext("LOOK", context);
+for (const index of [0, 1, 2, 3]) {
+  const fills = workerFills(index);
+  const colour = colony.workers[index].color;
+  assert.ok(fills.includes(lookWorker.skin[1]) && fills.includes(lookWorker.tunic[1]) && fills.includes(lookWorker.trousers[1]),
+    `worker ${index} has a face, a tunic and trousers`);
+  assert.ok(fills.includes(colour), `worker ${index}'s cap keeps their own colour (${colour})`);
+}
+assert.notDeepEqual(workerFills(0), workerFills(1), "each worker is told apart by cap colour");
+assert.ok(workerFills(0, "worker.facing = 'north';").includes(lookWorker.plank[1]), "a worker facing away shows the pack on the back");
+const cargoFills = workerFills(0, "worker.haul = { pickedUp: true, item: 'Ore' };");
+assert.ok(cargoFills.length > workerFills(0).length, "a carried load is still drawn");
+
 console.log("frontier render: ok");
