@@ -41,6 +41,7 @@ frontierMixin(FrontierColony, class {
       if (this.chooseIndustryWork(worker, food)) return;
       if (this.continuity.decision?.chosen !== "food" && (this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
       if (this.chooseClearing(worker)) return;
+      if (this.choosePlanting(worker)) return;
       if (this.chooseDistrictWork(worker)) return;
       if (this.chooseTradeWork(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no
@@ -86,7 +87,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -162,6 +163,7 @@ frontierMixin(FrontierColony, class {
         this.say("Camp", "A berry patch is ripe again.");
       }
     }
+    this.advanceForestry();
     this.reassessColony();
     for (const worker of this.workers) {
       // A set worn out before the drive was stored gives out at the worker's next idle moment.
@@ -242,6 +244,11 @@ frontierMixin(FrontierColony, class {
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);
       return;
     }
+    if (job.stage === "replant") {
+      job.work += effort;
+      if (job.work >= this.workTicks(TREE_PLANT_WORK)) this.finishPlanting(worker);
+      return;
+    }
     if (job.stage === "survey") {
       job.work += effort;
       if (job.work < this.workTicks(60)) return;
@@ -292,6 +299,7 @@ frontierMixin(FrontierColony, class {
       if (!node.remaining) {
         this.note("depleted", worker, { node: node.id, item: node.item });
         this.say(worker.name, node.item + " source depleted. " + (node.recovery ? "The patch can recover." : "Looking for another source."));
+        this.keepTreeSeeds(worker, node);
       }
       if (["Wood", "Ore"].includes(job.item)) this.wearTools(worker);
       if (job.purpose === "forage") worker.job = null;
