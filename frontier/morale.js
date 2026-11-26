@@ -24,6 +24,17 @@ const MORALE_EFFORT_FLOOR = 0.85;
 const SPIRITS_BREAK_DAYS = 0.08;
 const SPIRITS_MAX_DAYS = 1;
 const SPIRITS_REST_DAYS = 0.5;
+// Leaving (ticket 3): a settler who stays Miserable for LEAVE_WARN_DAYS asks the operator; if still
+// Miserable LEAVE_NOTICE_DAYS after asking they leave (founders never do). A day off from the operator
+// lifts them by LEAVE_REST_LIFT and rests them LEAVE_DAY_OFF of a day. An empty shelter takes a newcomer
+// after REFILL_DAYS once food is plentiful again. A shelter takes at most SETTLER_OCCUPANTS people over time.
+const LEAVE_WARN_DAYS = 1;
+const LEAVE_NOTICE_DAYS = 1;
+const LEAVE_REST_LIFT = 25;
+const LEAVE_DAY_OFF = 0.5;
+const REFILL_DAYS = 1;
+const SETTLER_OCCUPANTS = 3;
+const LEAVE_BELOW = 30;
 
 frontierMixin(FrontierColony, class {
   stakesOn() { return this.configuration.stakes === true; }
@@ -36,8 +47,34 @@ frontierMixin(FrontierColony, class {
   // break ends (null when not on one). Settlers get theirs when they arrive.
   moraleRecords() {
     if (!this.morale) this.morale = [];
-    while (this.morale.length < this.workers.length) this.morale.push({ score: MORALE_START, stretch: 0, breakUntil: null });
+    while (this.morale.length < this.workers.length) this.morale.push(this.newMoraleRecord());
     return this.morale;
+  }
+
+  newMoraleRecord() {
+    return { score: MORALE_START, stretch: 0, breakUntil: null, miserableSince: null, warnedAt: null };
+  }
+
+  // The name and colour of the k-th person (0-based) a shelter has housed: the settler, then newcomers.
+  settlerEntry(index, k) {
+    return k === 0 ? FRONTIER_SETTLERS[index] : FRONTIER_NEWCOMERS[(k - 1) * FRONTIER_SETTLERS.length + index];
+  }
+
+  // Who lives in shelter `index` now: null when it is empty (a settler left) or not built.
+  shelterSettler(index) {
+    const shelter = this.shelters[index];
+    if (shelter?.status !== "commissioned") return null;
+    return shelter.settler !== undefined ? shelter.settler : FRONTIER_SETTLERS[index][0];
+  }
+
+  // The shelter a worker lives in, or -1 for a founder.
+  shelterOf(worker) {
+    return this.shelters.findIndex((shelter, index) => this.shelterSettler(index) === worker.name);
+  }
+
+  // A commissioned shelter nobody lives in.
+  vacantShelter() {
+    return this.shelters.find(shelter => shelter.status === "commissioned" && shelter.settler === null) ?? null;
   }
 
   moraleStore(worker) {
@@ -68,9 +105,9 @@ frontierMixin(FrontierColony, class {
   // Shelter: founders count as housed (their huts are only drawn). A settler needs a
   // commissioned shelter, which is how they arrive today.
   moraleShelter(worker) {
-    const settler = FRONTIER_SETTLERS.findIndex(([name]) => name === worker.name);
-    if (settler < 0) return { id: "shelter", delta: 0, pull: 0, text: "housed in the camp huts" };
-    return this.shelters[settler]?.status === "commissioned"
+    if (FRONTIER_CREW.some(([name]) => name === worker.name)) return { id: "shelter", delta: 0, pull: 0, text: "housed in the camp huts" };
+    const settler = this.shelterOf(worker);
+    return settler >= 0
       ? { id: "shelter", delta: 0, pull: 0, text: `housed in shelter ${settler + 1}` }
       : { id: "shelter", delta: -10, pull: MORALE_PULL.unsheltered, text: "no shelter yet" };
   }
@@ -96,6 +133,88 @@ frontierMixin(FrontierColony, class {
       const pull = this.moraleReasons(worker, record).reduce((sum, reason) => sum + reason.pull, 0);
       record.score = Math.round(Math.max(0, Math.min(100, record.score + lift + pull / day)) * 1e4) / 1e4;
     });
+    this.advanceLeaving();
+  }
+
+  // Ticket 3. A settler (never a founder) who stays Miserable for a day asks the operator, and leaves a
+  // day later if still Miserable, once idle with nothing but Tools in hand (so every item stays counted).
+  // An empty shelter takes a newcomer once food is plentiful again.
+  advanceLeaving() {
+    const records = this.moraleRecords();
+    const day = this.dayTicks() * 60;
+    const questions = this.continuity.questions;
+    const leaving = questions?.open?.kind === "leaving" ? questions.open : null;
+    for (const [index, worker] of [...this.workers.entries()].reverse()) {
+      if (this.shelterOf(worker) < 0) continue;
+      const record = records[index];
+      if (record.score >= LEAVE_BELOW) {
+        record.miserableSince = null;
+        if (record.warnedAt !== null) {
+          record.warnedAt = null;
+          this.say(worker.name, "I feel better. I will stay.");
+          if (leaving?.from === worker.name) this.closeQuestion(leaving, 0, "crew");
+        }
+        continue;
+      }
+      record.miserableSince ??= this.tick;
+      if (record.warnedAt === null) {
+        if (this.tick - record.miserableSince >= LEAVE_WARN_DAYS * day && !questions?.open && !questions?.pending) this.askLeaving(worker, record);
+      } else if (this.tick - record.warnedAt >= LEAVE_NOTICE_DAYS * day && !worker.job && !worker.nextTile
+        && worker.cargo.Tools === 1 && FRONTIER_ITEMS.every(item => ["Tools", "Berries", "Crops"].includes(item) || worker.cargo[item] === 0)) this.settlerLeaves(worker, index);
+    }
+    if (this.tick % 60 === 0) this.refillShelter();
+  }
+
+  askLeaving(worker, record) {
+    const reason = this.moraleReasons(worker, record).filter(entry => entry.pull < 0).sort((a, b) => a.pull - b.pull)[0];
+    record.warnedAt = this.tick;
+    this.poseQuestion({ goal: null, kind: "leaving", from: worker.name, recommended: 0,
+      text: `I am thinking of leaving. I have been miserable for a day${reason ? ` (${reason.text})` : ""}. If nothing changes I will go in a day.`,
+      options: [{ action: "wait", label: `Let ${worker.name} decide` }, { action: "rest", label: `Give ${worker.name} half a day off` }] },
+      "Give me some time off, or I go.");
+    this.continuity.dirty = "settler thinking of leaving";
+  }
+
+  // The operator gave a settler time off: a lift now, and a break by the fire.
+  giveDayOff(name) {
+    const index = this.workers.findIndex(worker => worker.name === name);
+    if (index < 0) return;
+    const record = this.moraleRecords()[index];
+    record.score = Math.min(100, record.score + LEAVE_REST_LIFT);
+    record.stretch = 0;
+    record.breakUntil = this.tick + Math.round(LEAVE_DAY_OFF * this.dayTicks() * 60);
+    this.say(name, "Thank you. I will take the time.");
+  }
+
+  settlerLeaves(worker, index) {
+    const slot = this.shelterOf(worker);
+    const shelter = this.shelters[slot];
+    // Food in their hands is eaten on the way out, so berries and crops stay counted, and their meals stay in the tally.
+    this.berryMeals += worker.cargo.Berries;
+    this.cropMeals += worker.cargo.Crops;
+    this.departedMeals = (this.departedMeals ?? 0) + worker.meals + worker.cargo.Berries + worker.cargo.Crops;
+    this.note("settler-left", worker, { site: shelter.id });
+    this.workers.splice(index, 1);
+    this.morale.splice(index, 1);
+    Object.assign(shelter, { occupants: shelter.occupants ?? 1, settler: null, vacantSince: this.tick });
+    this.cache.clear();
+    this.say("Camp", `${worker.name} packed up and left shelter ${slot + 1}. The crew is ${this.workers.length}.`);
+    this.continuity.dirty = "settler left";
+  }
+
+  // A newcomer for an empty shelter, when it has stood empty a day, food is plentiful and no kit is owed.
+  refillShelter() {
+    const shelter = this.vacantShelter();
+    if (!shelter || this.tick - shelter.vacantSince < REFILL_DAYS * this.dayTicks() * 60 || shelter.occupants >= SETTLER_OCCUPANTS
+      || this.farm?.status !== "commissioned" || this.kitDemand()) return;
+    const food = this.foodReserve();
+    if (!food.ready || food.stock + food.farmFood < this.workers.length * SHELTER_CROPS_PER_WORKER) return;
+    const slot = this.shelters.indexOf(shelter);
+    Object.assign(shelter, { occupants: shelter.occupants + 1, settler: this.settlerEntry(slot, shelter.occupants)[0], vacantSince: null });
+    const settler = this.addSettler(shelter);
+    this.note("settler-arrived", settler, { site: shelter.id });
+    this.say("Camp", `${settler.name} arrived with a set of hand tools and moved into shelter ${slot + 1}.`);
+    this.continuity.dirty = "settler arrived";
   }
 
   // Called from eatCarried: a meal lifts the eater's morale.

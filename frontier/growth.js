@@ -70,8 +70,9 @@ frontierMixin(FrontierColony, class {
     // A shelter only while food is plentiful and no tool kit is owed: a newcomer is another mouth
     // and another set of tools to keep up.
     const plenty = this.workers.length * SHELTER_CROPS_PER_WORKER;
+    // Stakes: a shelter that a settler left is filled again before another is built.
     if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && food.ready && crops >= plenty
-      && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
+      && !this.vacantShelter() && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];
       return { kind: "shelter", why: `Food is plentiful: ${crops} crops stored for ${this.workers.length} workers, and no tool kit is owed. `
         + `A shelter near camp lets ${name} join the crew (shelter ${this.shelters.length + 1} of ${SHELTER_CAP}).` };
@@ -175,12 +176,17 @@ frontierMixin(FrontierColony, class {
 
   // The settler a commissioned shelter brings, in FRONTIER_SETTLERS order, standing at its door.
   // A loaded save rebuilds the same entry before it checks the saved crew.
+  // Stakes ticket 3: a shelter holds at most SETTLER_OCCUPANTS settlers over time, each with their own name
+  // (`settlerEntry`); the crew stays in shelter order, so a newcomer is slotted in, not pushed on the end.
   addSettler(shelter) {
-    const [name, color] = FRONTIER_SETTLERS[this.shelters.indexOf(shelter)];
+    const index = this.shelters.indexOf(shelter);
+    const [name, color] = this.settlerEntry(index, (shelter.occupants ?? 1) - 1);
     const [x, y] = shelter.entrance;
     const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job: null, nextTile: null,
       facing: "south", cargo: { ...frontierCounts(), Tools: 1 } };
-    this.workers.push(settler);
+    const at = FRONTIER_CREW.length + this.workers.filter(worker => this.shelterOf(worker) >= 0 && this.shelterOf(worker) < index).length;
+    if (this.stakesOn()) this.moraleRecords().splice(at, 0, this.newMoraleRecord());
+    this.workers.splice(at, 0, settler);
     return settler;
   }
 });
