@@ -29,4 +29,19 @@ assert.equal(reloaded.dayTicks(), 302, "day length survives save/load");
 assert.equal(reloaded.workTicks(240), 720, "batch duration survives save/load");
 assert.equal(reloaded.urgencyTicks(600), 1200, "urgency survives save/load");
 
+// Saves at any batch duration load (review on PR #23): built sites, crafting, smelting, farming
+// and fabrication all scale with it, and the operator may change it mid-task. Played to tick 30,000
+// at batch 2 and at batch 0.5, then switched, saving every 97 ticks.
+for (const [first, second] of [[2, 0.5], [0.5, 2]]) {
+  const paced = new Colony(config);
+  paced.setPace({ batchDuration: first });
+  while (paced.tick < 40000) {
+    for (let index = 0; index < 97; index++) paced.step();
+    if (paced.tick >= 30000 && paced.pace.batchDuration === first) paced.setPace({ batchDuration: second });
+    const text = paced.exportSave();
+    assert.equal(Colony.fromSave(text).exportSave(), text, `batch ${first} then ${second}, tick ${paced.tick}`);
+  }
+  assert.equal(paced.project.status, "commissioned");
+}
+
 console.log(`Frontier pacing: dayTicks=${slow.dayTicks()}, workTicks(240)=${slow.workTicks(240)}, urgencyTicks(600)=${slow.urgencyTicks(600)}.`);

@@ -99,9 +99,10 @@ const loaded = Colony.fromSave(JSON.stringify(legacy));
 assert.equal(loaded.workshop.input.Boards, 0);
 assert.ok(Object.hasOwn(loaded.workshop.output, "Tool kits"));
 
-// Forged: a kit job at the workshop cannot claim more work than the shop recipe allows.
+// Forged: a kit job at the workshop cannot claim more work than the shop recipe allows at the
+// slowest batch duration (3).
 const forged = JSON.parse(shopKitSave);
-forged.workers.find(worker => worker.job?.stage === "fabricate").job.work = 240 * 5;
+forged.workers.find(worker => worker.job?.stage === "fabricate").job.work = 240 * 5 * 3;
 assert.throws(() => Colony.fromSave(JSON.stringify(forged)), /fabrication batch/);
 console.log("Workshop kits passed: kits move to the workshop after the drive, power is drawn, save replay, "
   + "bench fallback without power, legacy workshops load, and forged work rejected.");
