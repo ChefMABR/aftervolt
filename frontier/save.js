@@ -8,7 +8,9 @@ frontierMixin(FrontierColony, class {
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
     return JSON.stringify({ kind: "frontier", schemaVersion: 8, configuration, tick, project, bench, farm, storage, workers,
-      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, forestry, closedTiles: [...this.closedTiles] }, null, 2);
+      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, forestry,
+      // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
+      ...(this.stakesOn() ? { morale: this.moraleRecords() } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -970,7 +972,7 @@ frontierMixin(FrontierColony, class {
       const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
         record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
       const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
-        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade", "replant"].includes(value.kind) && clock(value.startedTick)
+        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade", "replant", "spirits"].includes(value.kind) && clock(value.startedTick)
         && (value.kind === "camp" ? typeof value.site === "string" && /^(field|stockpile|shelter)-\d+$/.test(value.site) : value.site === undefined)
         // Trade goals (M5 ticket 3): building the post, or the orders placed with one caravan visit.
         && (value.kind === "trade" ? ["post", "orders"].includes(value.stage) && Array.isArray(value.orders)
@@ -997,6 +999,7 @@ frontierMixin(FrontierColony, class {
         && (state.pressureCooldown === undefined || whole(state.pressureCooldown))
         && (state.campCooldown === undefined || whole(state.campCooldown))
         && (state.replantCooldown === undefined || whole(state.replantCooldown))
+        && (state.spiritsCooldown === undefined || whole(state.spiritsCooldown) && run.stakesOn())
         && (state.tradeVisit === undefined || whole(state.tradeVisit) && state.tradeVisit <= run.market.caravan.visits),
         "continuous colony");
       valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
@@ -1007,7 +1010,7 @@ frontierMixin(FrontierColony, class {
       valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
         : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
           && record(state.decision) && state.decision.tick === state.lastCheck
-          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade", "replant"].includes(state.decision.chosen)
+          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade", "replant", "spirits"].includes(state.decision.chosen)
           && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
           && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
       valid(state.questions === undefined || run.validQuestions(state.questions, state, tick), "crew questions");
@@ -1023,6 +1026,16 @@ frontierMixin(FrontierColony, class {
       && groves.length <= GROVE_CAP
       && new Set(planting.map(worker => frontierKey(worker.job.tile))).size === planting.length, "tree seeds");
     run.forestry = { seeds: forestry.seeds, dropped: forestry.dropped };
+    // Stakes ticket 2: one morale record per worker, in crew order, only with stakes on.
+    if (run.stakesOn()) {
+      // A break is set with the day length when it starts, and the pace can change mid-break, so
+      // bound it by the longest day setPace allows (3), not the current one.
+      const breakTicks = Math.round(SPIRITS_BREAK_DAYS * 151 * 3 * 60);
+      valid(Array.isArray(save.morale) && save.morale.length === run.workers.length && save.morale.every(entry => record(entry)
+        && Object.keys(entry).length === 3 && between(entry.score, 0, 100) && whole(entry.stretch) && entry.stretch <= tick
+        && (entry.breakUntil === null || whole(entry.breakUntil) && entry.breakUntil <= tick + breakTicks)), "morale");
+      run.morale = save.morale.map(({ score, stretch, breakUntil }) => ({ score, stretch, breakUntil }));
+    } else valid(save.morale === undefined, "morale");
     Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
     return run;
   }

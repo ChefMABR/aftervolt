@@ -56,6 +56,8 @@ class FrontierColony {
       ...(configuration.pace ? { pace: Object.freeze({ ...FRONTIER_PACE, ...configuration.pace }) } : { pace: FRONTIER_PACE }),
       // M5 ticket 5: tradeGoods false keeps spare hands from making goods to sell (older suites pin play before it).
       ...(configuration.tradeGoods === false ? { tradeGoods: false } : {}),
+      // Stakes ticket 2: stakes true turns morale on (frontier/morale.js). Off unless asked for.
+      ...(configuration.stakes === true ? { stakes: true } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);

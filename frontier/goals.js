@@ -161,6 +161,11 @@ frontierMixin(FrontierColony, class {
         ? `Tend the farm, hold materials for known demand, and make ${goodsText} to sell to the caravan.`
         : "Tend the farm and hold materials for known demand." },
     ];
+    // Stakes ticket 2: Lift spirits (frontier/morale.js). Only with stakes on, so older decisions keep their choices.
+    const spirits = this.spiritsPlan();
+    if (this.stakesOn()) choices.splice(choices.findIndex(choice => choice.action === "Trade with the caravan"), 0,
+      { action: "Lift spirits", feasible: Boolean(spirits) && !blocked && !urgent && this.tick >= (state.spiritsCooldown ?? 0),
+        reason: spirits ? spirits.why : "Everyone is content." });
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
     // Operator voice: a "hold off" answer rests a goal kind, and a "do this first" answer steers
@@ -208,14 +213,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade", "replant"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade", "replant", "spirits"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure", "space", "district", "camp", "trade", "replant"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space", "district", "camp", "trade", "replant", "spirits"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -283,6 +288,24 @@ frontierMixin(FrontierColony, class {
     if (!state.active && yieldTarget) {
       start("wood-yield");
       setDecision("wood-yield", `The stand being cut is nearly exhausted (${shortWood.remaining} left). Move to ${yieldTarget.tile.join(",")} (${yieldTarget.remaining} wood).`);
+      return;
+    }
+    // Lift spirits (Stakes ticket 2): ranks below food, a blocked delivery and a short wood stand, above
+    // the growth goals: an open growth target steps aside, and other goals open only once it closes.
+    // It closes when everyone is Content again, or after SPIRITS_MAX_DAYS, then rests.
+    if (state.active?.kind === "spirits") {
+      if (spirits && this.tick - state.active.startedTick < SPIRITS_MAX_DAYS * this.dayTicks() * 60) {
+        setDecision("spirits", spirits.why);
+        return;
+      }
+      state.spiritsCooldown = this.tick + Math.round(SPIRITS_REST_DAYS * this.dayTicks() * 60);
+      this.finishFollowOn(spirits ? `Spirits are still low (${spirits.names.join(", ")}). The crew carries on and tries again later.`
+        : "Spirits lifted. Everyone is content again.");
+    }
+    if ((!state.active || state.active.kind === "ambition") && spirits && this.tick >= (state.spiritsCooldown ?? 0)) {
+      if (state.active) this.finishFollowOn("Set aside: the crew needs a lift first.");
+      start("spirits");
+      setDecision("spirits", spirits.why);
       return;
     }
     // Camp growth: the goal stays open while its building goes up. Tool kits, cleared land and a
@@ -542,6 +565,9 @@ frontierMixin(FrontierColony, class {
       if (this.route(worker.nextTile || worker.tile, this.jobTile(worker)) !== null) return null;
       return { reason: "blocked-route", label: worker.job.purpose.startsWith("farm") ? "Farm route blocked" : "Route blocked" };
     }
+    // Stakes ticket 2: a break the Lift spirits goal gave (frontier/morale.js).
+    if (this.stakesOn() && this.moraleRecords()[this.workers.indexOf(worker)].breakUntil > this.tick)
+      return { reason: "resting", label: "Taking a break by the fire to lift spirits" };
     if (this.farm && !this.farmAccess(worker)) return { reason: "blocked-route", label: "Farm route blocked" };
     const farmOperator = this.workers.find(({ job }) => FARM_JOBS.includes(job?.stage));
     if (farmOperator) return { reason: "reserved-workstation", label: `${farmOperator.name} holds the farm slot`, holder: farmOperator.name };

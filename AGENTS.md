@@ -71,7 +71,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/forestry.js` | Forestry: felled stands leave tree seeds (`treeSeedsFrom`, `keepTreeSeeds`, `colony.forestry`), `plantSites`, `plantGround`, `forestryPlan` (the replant goal's reason), `choosePlanting` / `finishPlanting` (job stage `replant`), `advanceForestry`, `groveStage`, `forestryLine`. The `replant` goal is in `goals.js`. |
 | `frontier/questions.js` | Operator voice: crew questions (`askAboutGoal`, `askDaily`, `advanceQuestions`, `answerQuestion`, `questionCard`), the hold and steer an answer sets (`questionHeld`, `takeSteer`), pins (`pinPriority`, `pinGoalKind`, `pinCard`, `ambitionWhy`), and their save check (`validQuestions`). Loaded last. |
 | `frontier/pressure.js` | Read-only resource pressure ledger: `pressureLedger()` reports wood, ore and power, each with what is owed to known targets, what is on hand, what is left in reach (or the power runway in days), and a state. Changes no state and is never saved. |
-| `frontier/morale.js` | Stakes ticket 1: read-only morale ledger, `moraleLedger()` gives each worker a score (start 70) with food, rest and shelter reasons, and a state (Content, Low, Miserable). Changes no state, never saved. Shown in the Crew pane under the worker detail. |
+| `frontier/morale.js` | Stakes morale. `moraleLedger()` gives each worker a score (start 70), food/rest/shelter reasons and a state (Content, Low, Miserable), shown in the Crew pane. With stakes off it is a read-only preview. With `stakes: true` (ticket 2): saved records (`moraleRecords`), `advanceMorale`, `moraleMeal`, `moraleEffort` (slow-down), and the Lift spirits goal's plan and work (`spiritsPlan`, `liftSpirits`). |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
@@ -86,7 +86,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 
 ## Running tests
 
-`node tests/run-all.js` runs all 52 suites two at a time (~10 min) and prints `N/52 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+`node tests/run-all.js` runs all 54 suites two at a time (~10 min) and prints `N/54 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.

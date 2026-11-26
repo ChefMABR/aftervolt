@@ -1299,7 +1299,8 @@ function refreshDistrict() {
 
 const GOAL_KIND_LABELS = { food: "Replenish food", logistics: "Clear delivery backlog", workshop: "Build the workshop",
   "wood-yield": "Move to the next wood stand", pressure: "Relieve resource pressure", space: "Clear land",
-  district: "Propose a new district", ambition: "Set a growth target", camp: "Grow the camp", trade: "Trade with the caravan" };
+  district: "Propose a new district", ambition: "Set a growth target", camp: "Grow the camp", trade: "Trade with the caravan",
+  replant: "Replant felled stands", spirits: "Lift spirits" };
 
 // "Day 3 14:00 · Relieve resource pressure, 0.6 days. Why: 2 tool kits owed ... Resources then: ... Result: ..."
 function goalHistoryLine(goal) {
@@ -1381,7 +1382,8 @@ function refreshColonyGoals() {
     : decision.chosen === "district" ? "Propose a new district"
     : decision.chosen === "camp" ? "Grow the camp"
     : decision.chosen === "trade" ? "Trade with the caravan"
-    : decision.chosen === "replant" ? "Replant felled stands" : "Routine upkeep";
+    : decision.chosen === "replant" ? "Replant felled stands"
+    : decision.chosen === "spirits" ? "Lift spirits" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
   // A growth choice rests on wood, ore and power, not on meals and storage slots.
