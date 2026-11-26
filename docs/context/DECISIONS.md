@@ -16,3 +16,4 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Forestry: crew plants trees from seeds felled stands drop. |
 | 2026-11-26 | Threads squash-merge their own PRs once CI is green and review is clean, and merge `main` in to fix conflicts. |
 | 2026-11-26 | Keep token use low: a fresh thread per ticket, cheaper models for routine work, state kept in `docs/context/`, not in chats. |
+| 2026-11-26 | Visual overhaul: clean code-drawn diorama in the current Canvas renderer, warm overgrown frontier mood (chef liked the concept renders). Info such as power ranges and names shows on hover, with a small view panel of toggles. See [visuals.md](visuals.md). |
