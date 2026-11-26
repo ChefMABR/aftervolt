@@ -87,10 +87,15 @@ frontierMixin(FrontierColony, class {
     const worn = Number.isInteger(save.fabrication?.toolsWorn) && save.fabrication.toolsWorn > 0 ? save.fabrication.toolsWorn : 0;
     // A met growth target adds at most one spare-floor kit per worker (pressure ticket 3).
     const kits = worn + ([1, 2].includes(save.continuity?.growthLevel) ? FRONTIER_ROSTER.length : 0);
-    const boardCap = spare => kits + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
+    // Batches started to make trade goods (M5 ticket 5) are allowed on top; the market check below validates the counts.
+    const goodsMade = kind => {
+      const count = save.market?.goods?.batches?.[kind];
+      return Number.isInteger(count) && count > 0 ? count : 0;
+    };
+    const boardCap = spare => kits + goodsMade("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
     // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
     const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
-    const industryCap = (usesFuel, workshopOpen, spare) => kits + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
+    const industryCap = (usesFuel, workshopOpen, spare, kind) => kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
       : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
     // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
     // change mid-task, so work in progress is checked against the longest target it could have and a
@@ -195,7 +200,7 @@ frontierMixin(FrontierColony, class {
         "industry footprint");
         valid(whole(site.input) && site.input <= INDUSTRY_INPUT && whole(site.output) && site.output <= INDUSTRY_OUTPUT
           && whole(site.fuel) && site.fuel <= (recipe.fuel ? FURNACE_FUEL : 0)
-          && whole(site.batches) && site.batches <= industryCap(Boolean(recipe.fuel), Boolean(save.workshop), save.fabrication?.spareRequested === true)
+          && whole(site.batches) && site.batches <= industryCap(Boolean(recipe.fuel), Boolean(save.workshop), save.fabrication?.spareRequested === true, kind)
           && (site.status === "commissioned" || !(site.input || site.output || site.fuel || site.batches))
           && (kind !== "furnace" || run.industry.charcoal?.status === "commissioned"), "industry buffers");
         run.industry[kind] = site;
@@ -462,6 +467,11 @@ frontierMixin(FrontierColony, class {
           && (fill.failed === undefined || fill.failed === true && fill.status === "shipping")), "market orders");
       // Trade post, caravan and shipments (M5 ticket 2).
       valid(typeof market.wantPost === "boolean" && (market.post === null || market.wantPost), "trade post request");
+      const goods = market.goods;
+      valid(record(goods) && Object.keys(goods).length === 2 && record(goods.open) && Object.keys(goods.open).length === 2
+        && typeof goods.open.Boards === "boolean" && typeof goods.open.Alloy === "boolean"
+        && record(goods.batches) && Object.keys(goods.batches).length === GOODS_KINDS.length
+        && GOODS_KINDS.every(kind => whole(goods.batches[kind])), "trade goods");
       validateSite(market.post, run.spaceEdgeSites(), TRADE_POST_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "trade post");
       const caravan = market.caravan;
       const live = market.post?.status === "commissioned";
@@ -633,7 +643,7 @@ frontierMixin(FrontierColony, class {
           const site = run.industry[job.machine];
           const recipe = INDUSTRY[job.machine];
           valid(job.purpose === "industry" && site?.status === "commissioned"
-            && site.batches < industryCap(Boolean(recipe.fuel), Boolean(run.workshop), run.fabrication.spareRequested) && typeof job.started === "boolean"
+            && site.batches < industryCap(Boolean(recipe.fuel), Boolean(run.workshop), run.fabrication.spareRequested, job.machine) && typeof job.started === "boolean"
             && between(job.work, 0, paced(recipe.work)) && job.work < paced(recipe.work)
             && (job.started ? job.work > 0 && frontierSameTile(tile, site.entrance) && nextTile === null
               : job.work === 0), "industry batch");

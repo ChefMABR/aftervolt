@@ -953,7 +953,8 @@ function refreshMarket() {
   if (!view.active) return;
   const held = Object.entries(view.crate).filter(([, count]) => count).map(([item, count]) => `${count} ${item.toLowerCase()}`);
   byId("frontier-market-summary").textContent = `Treasury ${view.treasury} credits, ${view.escrow} held for buy orders.`
-    + ` Earned ${view.earned}, spent ${view.spent}.${held.length ? ` Set aside to sell: ${held.join(", ")}.` : ""}`;
+    + ` Earned ${view.earned}, spent ${view.spent}.${held.length ? ` Set aside to sell: ${held.join(", ")}.` : ""}`
+    + `${view.goods.length ? ` Spare hands are making ${view.goods.map(item => item.toLowerCase()).join(" and ")} to sell.` : ""}`;
   byId("frontier-market-post").textContent = marketPostLine(view);
   // Open loads, then the last few that failed with what went wrong and who recovers it (M5 ticket 4).
   const failed = view.shipped.filter(entry => entry.status === "failed").slice(-3);

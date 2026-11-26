@@ -371,7 +371,7 @@ async function checkSaveControls() {
   assert.equal(evaluate("colony.exportSave()"), generatedProgress);
   console.log("Generated Frontier handlers passed: draft and Escape isolation, independent patch controls, limit display, reroll, exact preview launch, restart, and load.");
 
-  evaluate(`replaceColony(new Colony({ ...FRONTIER_MAP_DEFAULTS, terrain:"frontier-generated", scenario:"frontier",
+  evaluate(`replaceColony(new Colony({ ...FRONTIER_MAP_DEFAULTS, terrain:"frontier-generated", scenario:"frontier", tradeGoods:false,
     generatorVersion:4, seed:9001, forageAbundance:100 }));
     while (!colony.industryOperator("furnace")?.job.started && colony.tick<10000) colony.step();
     refresh(); render();`);
@@ -441,6 +441,10 @@ async function checkSaveControls() {
     colony.placeOrder({ side: "buy", item: "Ore", quantity: 2, price: 3, why: "Ore for the furnace." }); refresh();`);
   assert.equal(elements.get("frontier-market").hidden, false);
   assert.match(elements.get("frontier-market-summary").textContent, /^Treasury 4 credits, 6 held for buy orders\. Earned 10, spent 0\.$/);
+  // Ticket 5: the summary says when spare hands are making goods to sell.
+  evaluate(`colony.market.goods.open = { Boards: true, Alloy: false }; refresh();`);
+  assert.match(elements.get("frontier-market-summary").textContent, / Spare hands are making boards to sell\.$/);
+  evaluate(`colony.market.goods.open = { Boards: false, Alloy: false }; refresh();`);
   const marketRow = elements.get("frontier-market-orders").children[0];
   assert.match(marketRow.textContent, /^Colony buys 2 of 2 ore at 3 each\. Ore for the furnace\. $/);
   marketRow.children[0].onclick();
@@ -456,7 +460,7 @@ async function checkSaveControls() {
 
 
   sandbox.fillPrimary = require("./fixtures/frontier-capacity");
-  evaluate(`replaceColony(new Colony({ terrain:"frontier-generated", scenario:"frontier", generatorVersion:5,
+  evaluate(`replaceColony(new Colony({ terrain:"frontier-generated", scenario:"frontier", tradeGoods:false, generatorVersion:5,
     size:"standard", seed:197, patchSettings:FRONTIER_PATCH_DEFAULTS }));
     while(colony.continuity.startedTick === null && colony.tick < 16000) colony.step();
     // This drill-down tests the storage jam, so start it on fresh tools (tool wear has its own suite).

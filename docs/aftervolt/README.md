@@ -10,6 +10,12 @@ Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the
 
 **Next.** The charcoal wood feed has no save checks (see AGENTS.md "Seen, not changed"); fix that before letting planted stands feed the pit. Planted stands could also count in the pressure ledger as wood on the way.
 
+## Pickup — 2026-11-26 (M5 ticket 5: spare hands make goods to sell)
+
+Start with `AGENTS.md`. Ticket 5 gives the crew something to sell: once the drive is stored, spare hands run extra board and alloy batches while the wood and ore left in reach stay above a small floor, until storage holds 6 boards and 4 alloy above the reserves. That surplus is what the trade goal sells. On v5 seed 197 the crew now builds a trade post, sells 6 boards and 2 alloy for 36 credits, and later buys wood and ore with the credits when the land runs dry. On the default v7 seed 197 wood runs out after one batch, so only one board is sold. The trade goal now ranks above a growth target, and a district stuck staging with nothing to pay its kit steps aside. `tradeGoods: false` in a colony's configuration turns goods off; older suites use it. New suite `tests/frontier-trade-goods.js`.
+
+**Next.** M5 tickets 1 to 5 are done. Wood limits goods on the default map (ore sits unused because charcoal needs wood); clearing land for goods wood would fix that, and needs a ticket from chef. The idle-label check (`stationsAtTarget`) reads the batch targets, so it already counts the goods batches.
+
 ## Pickup — 2026-11-26 (idle labels)
 
 Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 45 suites pass.

@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const colony = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 5,
+const colony = new Colony({ scenario: "frontier", tradeGoods: false, terrain: "frontier-generated", generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
 const opened = new Map();
 while (colony.tick < 80000) {

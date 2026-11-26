@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
+const configuration = { terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 const landShort = why => why === "No reachable wood or ore for kits. The crew needs new land."
   || ["The waystation kit is staged", "You declined", "District approved", "The new district"].some(text => why?.startsWith(text));

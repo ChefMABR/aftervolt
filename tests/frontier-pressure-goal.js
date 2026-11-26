@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
+const configuration = { terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 const dry = "No reachable wood or ore for kits. The crew needs new land.";
 // Planted stands (forestry) keep the kits supplied longer, so the deposits run dry later than

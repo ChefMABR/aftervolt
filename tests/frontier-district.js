@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 
-const config = (generatorVersion, seed) => ({ terrain: "frontier-generated", scenario: "frontier", generatorVersion,
+const config = (generatorVersion, seed) => ({ terrain: "frontier-generated", scenario: "frontier", tradeGoods: false, generatorVersion,
   size: "standard", seed, patchSettings: FRONTIER_PATCH_DEFAULTS });
 const waiting = "The waystation kit is staged. Waiting for your approval to open a new district.";
 const resting = "You declined the district. The crew waits before asking again.";
