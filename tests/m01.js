@@ -393,8 +393,9 @@ async function checkSaveControls() {
   // A growth goal shows the wood, ore and power behind it (pitch step 4); upkeep shows meals and slots.
   assert.match(elements.get("frontier-goal-evidence").textContent, /meals carried.*reachable storage slots|Wood .* in reach.*Ore .*Power /);
   // Six choices plus "Relieve resource pressure" (pressure ticket 3), "Clear land" (space ticket 2)
-  // "Propose a new district" (space ticket 3) and "Grow the camp" (camp growth).
-  assert.equal(elements.get("frontier-goal-choices").children.length, 10);
+  // "Propose a new district" (space ticket 3), "Grow the camp" (camp growth) and "Trade with
+  // the caravan" (M5 ticket 3).
+  assert.equal(elements.get("frontier-goal-choices").children.length, 11);
   assert.equal(elements.get("frontier-district").hidden, true);
   assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
   elements.get("request-tool-kit").onclick();
@@ -427,10 +428,12 @@ async function checkSaveControls() {
   const [spaceHidden, spaceSummary, spaceLines] = evaluate("spaceShown");
   assert.equal(spaceHidden, false);
   assert.ok(spaceSummary.length > 0);
-  assert.equal(spaceLines.length, 3);
+  assert.equal(spaceLines.length, 4);
   assert.match(spaceLines[0], /^Compact the layout · /);
   assert.match(spaceLines[1], /^Clear land · .*tiles within 20 of camp/);
-  assert.match(spaceLines[2], /^Propose a new district · .*\(needs your approval\)/);
+  // M5 ticket 3: buying from the caravan sits between clearing land and a district.
+  assert.match(spaceLines[2], /^Buy from the caravan · .*No trade post stands/);
+  assert.match(spaceLines[3], /^Propose a new district · .*\(needs your approval\)/);
   assert.equal(elements.get("frontier-space").hidden, true);
   // Market (M5 ticket 1): hidden until the colony trades; a colony order has a Cancel button.
   assert.equal(elements.get("frontier-market").hidden, true);

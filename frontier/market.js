@@ -51,6 +51,20 @@ const CARAVAN_OFFERS = Object.freeze([
 const SHIPMENT_LOAD = 3;
 const SHIPMENT_LOG = 24;
 
+// M5 ticket 3: the trade goal. The crew trades for a reason, within a budget:
+//   - It sells only what storage holds above its reserves: every tool kit is kept for a full
+//     set of spares (one per worker), and boards and alloy are kept for the kits owed plus
+//     TRADE_KEEP for upkeep. The caravan buys boards, alloy and tool kits.
+//   - It buys only what the crew is waiting on new land for (the space survey's shortfall), and
+//     commits at most half of the credits it holds (treasury plus escrow) to open buy orders.
+//   - A colony with surplus and no post asks for one, if storage and deposits can pay for it.
+//   - It trades once per caravan visit; every order records why it was placed.
+// The space survey lists "Buy from the caravan" between clearing land and a district: it is
+// the crew's choice when the post stands, the caravan sells what is short, and half the
+// credits cover it.
+const TRADE_KEEP = Object.freeze({ Boards: 2, Alloy: 2 });
+const TRADE_WAITING = "Buying from the caravan covers the shortfall. Waiting for its next visit to the trade post.";
+
 function frontierMarket() {
   return { treasury: 0, escrow: 0, earned: 0, spent: 0, nextOrder: 1, nextFill: 1,
     crate: {}, received: {}, imported: {}, exported: {}, orders: [], done: [], fills: [],
@@ -376,6 +390,103 @@ frontierMixin(FrontierColony, class {
     const fill = market.fills.find(entry => entry.id === shipment.fill);
     if (fill && !market.shipments.some(entry => entry.fill === fill.id)) fill.status = "settled";
     this.note("shipment-settled", worker, { shipment: shipment.id, item: shipment.item, count: shipment.quantity });
+  }
+
+  // ---- Trade goal (M5 ticket 3) ----
+
+  // "1 tool kit", "3 boards", "2 ore".
+  tradeUnits(count, item) {
+    return `${count} ${count === 1 && item === "Tool kits" ? "tool kit" : item.toLowerCase()}`;
+  }
+
+  // What the crew keeps back from sale.
+  tradeReserve(item) {
+    if (item === "Tool kits") return this.workers.length;
+    return (FABRICATION.replacement.inputs[item] ?? 0) * this.kitDemand(true) + (TRADE_KEEP[item] ?? 0);
+  }
+
+  // Items the caravan buys that storage holds above the reserve.
+  tradeSurplus() {
+    return CARAVAN_OFFERS.filter(offer => offer.side === "buy").flatMap(({ item }) => {
+      const free = this.freeStock(item);
+      const reserve = this.tradeReserve(item);
+      return free > reserve ? [{ item, free, reserve, count: free - reserve }] : [];
+    });
+  }
+
+  // Credits the crew may still commit to buy orders: half of what it holds, less what is escrowed.
+  tradeBudget() {
+    const market = this.market;
+    return Math.max(0, Math.floor((market.treasury + market.escrow) / 2) - market.escrow);
+  }
+
+  caravanOrder(side, item) {
+    return this.market.orders.find(order => order.owner === "caravan" && order.side === side && order.item === item && this.orderLeft(order) > 0) ?? null;
+  }
+
+  // The orders the crew would place with the camped caravan now: surplus to sell, and the
+  // shortfall to buy within the budget. Null unless the post stands and the caravan is camped.
+  tradePlan(short = []) {
+    const market = this.market;
+    if (market.post?.status !== "commissioned" || market.caravan.status !== "camped") return null;
+    const expires = market.caravan.leaveTick > this.tick ? market.caravan.leaveTick : null;
+    const sells = this.tradeSurplus().flatMap(({ item, free, reserve, count }) => {
+      const bid = this.caravanOrder("buy", item);
+      const quantity = bid ? Math.min(count, this.orderLeft(bid)) : 0;
+      return quantity > 0 ? [{ side: "sell", item, quantity, price: bid.price, expires,
+        why: `${this.tradeUnits(free, item)} in storage and ${reserve} kept for kits and upkeep. Selling ${quantity} at ${bid.price} credits each.` }] : [];
+    });
+    let budget = this.tradeBudget();
+    const held = market.treasury + market.escrow;
+    const buys = short.flatMap(({ item, missing }) => {
+      const ask = this.caravanOrder("sell", item);
+      const quantity = ask ? Math.min(missing, this.orderLeft(ask), Math.floor(budget / ask.price)) : 0;
+      if (quantity <= 0) return [];
+      budget -= quantity * ask.price;
+      return [{ side: "buy", item, quantity, price: ask.price, expires,
+        why: `${this.tradeUnits(missing, item)} short for tool kits and none left in reach. Buying ${quantity} at ${ask.price} credits each, within half of the ${held} credits held.` }];
+    });
+    return { sells, buys };
+  }
+
+  // The space survey's trade option: buy the shortfall from the caravan.
+  spaceTrade(short) {
+    const market = this.market;
+    const live = market.post?.status === "commissioned";
+    const prices = short.map(entry => ({ ...entry, offer: CARAVAN_OFFERS.find(offer => offer.side === "sell" && offer.item === entry.item) }));
+    const sold = prices.every(entry => entry.offer && entry.offer.quantity >= entry.missing);
+    const cost = prices.reduce((sum, entry) => sum + (entry.offer ? entry.offer.price * entry.missing : 0), 0);
+    const budget = this.tradeBudget();
+    const covers = short.length > 0 && live && sold && cost <= budget;
+    const reason = !live ? "No trade post stands, so no caravan comes to buy from."
+      : !short.length ? "Nothing is short to buy."
+      : !sold ? "The caravan does not sell enough of what is short."
+      : covers ? `The caravan sells it for ${cost} credits, within half of the ${market.treasury + market.escrow} credits held.`
+      : `It costs ${cost} credits; half of the ${market.treasury + market.escrow} credits held is ${budget}.`;
+    return spaceOption("trade", "Buy from the caravan", covers ? "possible" : "declined", { covers, needsOperator: false, cost }, reason);
+  }
+
+  // Place the planned orders; returns their ids. An order that cannot be placed any more (stock
+  // moved since the plan) is skipped.
+  placeTradeOrders(plan) {
+    const ids = [];
+    for (const entry of [...plan.sells, ...plan.buys]) {
+      try {
+        ids.push(this.placeOrder({ owner: "colony", ...entry }).id);
+      } catch {
+        // The plan was made a moment ago; skip what no longer fits.
+      }
+    }
+    return ids;
+  }
+
+  // "Sold 3 boards for 12 credits. Bought 2 ore for 10 credits." from the goal's orders.
+  tradeOutcome(ids) {
+    const orders = this.market.done.filter(order => ids.includes(order.id));
+    const parts = orders.filter(order => order.filled > 0).map(order =>
+      `${order.side === "sell" ? "Sold" : "Bought"} ${this.tradeUnits(order.filled, order.item)} for ${order.filled * order.price} credits.`);
+    return parts.length ? `${parts.join(" ")} The treasury holds ${this.market.treasury} credits.`
+      : "The caravan took none of our orders.";
   }
 
   commissionTradePost(worker) {
