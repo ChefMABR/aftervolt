@@ -674,6 +674,7 @@ function showInventory() {
 
 byId("map-inventory").onclick = () => showInventory();
 byId("map-plan").onclick = () => {
+  crewSelected = true;
   showInspector("crew");
   setPlanTab(true);
   byId("plan-diagram").focus();

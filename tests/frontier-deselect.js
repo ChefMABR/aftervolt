@@ -18,5 +18,6 @@ assert.match(world, /index === selected\) \{ deselectCrew\(\)/, "clicking the se
 const up = world.slice(world.indexOf('canvas.addEventListener("pointerup"'), world.indexOf('canvas.addEventListener("lostpointercapture"'));
 assert.match(up, /deselectCrew\(\);\r?\n\s*\} else deselectCrew\(\)/, "a click on empty ground deselects");
 assert.match(world, /crewSelected \? colony\.workers\[selected\]/, "the map highlights no worker when deselected");
+assert.match(world, /byId\("map-plan"\)\.onclick = \(\) => \{\r?\n  crewSelected = true/, "the map Plan button re-selects");
 assert.match(world, /No worker selected/, "the card says nothing is selected");
 console.log("frontier-deselect: ok");
