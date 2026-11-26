@@ -35,7 +35,7 @@ Today: 16 items (`FRONTIER_ITEMS`), about 15 building types. Spec 14's full-game
 | 10 | **O1 Off-world** (late game, placement approved 2026-11-26) | Launch pad and lander, an outpost world made by the v8 generator, volunteers, scheduled cargo both ways | [offworld.md](offworld.md) |
 | 11 | **M7 Memory and polish** | Richer memory, optional local model adapter, resident role, operator chat and worker chat, peer trade, sandbox add and remove, settings, save slots, difficulty | old M7, backlog |
 
-Map generator v8 lane (proposed 2026-11-26, awaiting approval): beside M5.7 and M5.8, one ticket at a time, done before M6. Tickets in [map-generation.md](map-generation.md).
+Map generator v8 lane (approved 2026-11-26): beside M5.7 and M5.8, one ticket at a time, done before M6. Tickets in [map-generation.md](map-generation.md).
 
 Display-only "Look 2" lane, beside any milestone: thought bubbles, construction stages, sparks and moving belts, crops growing, overlays (reach, traffic, idle), mini-map, follow camera, event feed with Locate, one card style. Each new building gets its art in the ticket that adds it.
 

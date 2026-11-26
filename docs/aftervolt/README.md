@@ -6,7 +6,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (plan: map generator v8 and off-world)
 
-Docs only. Proposed v8 generator lane (7 tickets) in `docs/context/map-generation.md` and milestone O1 Off-world (after I4) in `docs/context/offworld.md`; chef wants long, grindy progression. Nothing is built until chef approves.
+Docs only. Proposed v8 generator lane (7 tickets) in `docs/context/map-generation.md` and milestone O1 Off-world (after I4) in `docs/context/offworld.md`; chef wants long, grindy progression. chef approved both 2026-11-26; next is v8 ticket 1 `mapgen-settings`.
 
 ## Pickup — 2026-11-27 (stakes-gate)
 

@@ -8,7 +8,7 @@
 - **Gotchas:** on v7 197 the fuel belt is never built (`logistics.skipped`), so the perf benchmark uses v5 197. Suites that measure v5 197 pass an explicit configuration.
 - **Tests:** `frontier-terrain` (~7 s), `frontier-biomes`, `frontier-patches`.
 
-## Map generator v8 plan (proposed 2026-11-26, awaiting chef's approval)
+## Map generator v8 plan (approved by chef 2026-11-26)
 
 chef wants a generator that plays like the big factory games' worlds (2026-11-26). We design our own from general techniques; no code, data, art or text is taken from any other game.
 
