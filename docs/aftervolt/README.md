@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - Stakes ticket 2: with `stakes: true`, morale is saved (`save.morale`), moves with meals, hunger, rest and long stretches without a break, slows low workers (85% floor), and opens the `spirits` goal ("Lift spirits"). Off by default until ticket 6. `tests/frontier-morale-effects.js`. Next: ticket 3, stakes-leaving.
 
+## Pickup — 2026-11-27 (deselect-worker)
+
+- `crewSelected` in `world.js` (display only): Close button, Esc, empty-ground click or a second click on the selected worker clears the selection; `frontier-art.js` skips the worker badge when it is false. The map's Plan button re-selects. Test: `tests/frontier-deselect.js`.
+
 ## Pickup — 2026-11-27 (stakes-morale-ledger)
 
 - Stakes ticket 1: `frontier/morale.js` `moraleLedger()` is read-only (score, state, food/rest/shelter reasons per worker) and shows under the worker detail in the Crew pane. `tests/frontier-morale.js` checks it and that saves match a run that never reads it. Next: ticket 2, stakes-morale-effects.

@@ -23,6 +23,8 @@ const iso = (x, y, z = 0) => [500 + (x - y) * 31, 145 + (x + y) * 16 - z];
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let selected = 0;
+// False after the operator deselects the worker: the card closes and the map stops highlighting one.
+let crewSelected = true;
 let paused = false;
 let dockView = "crew";
 let frontierSite = "farm";
@@ -51,7 +53,7 @@ for (const view of Object.keys(dockViews)) byId(`dock-${view}`).onclick = () => 
 
 function refreshInspectorHeading() {
   byId("inspector-heading").textContent = dockViews[dockView];
-  byId("inspector-context").textContent = dockView === "crew" ? colony.workers[selected].name
+  byId("inspector-context").textContent = dockView === "crew" ? (crewSelected ? colony.workers[selected].name : "None selected")
     : dockView === "site" ? frontierLocations().find(([key]) => key === frontierSite)?.[1] ?? "Frontier" : "";
 }
 
@@ -85,13 +87,24 @@ function inspectFrontierSite(key, locate = false) {
   }
 }
 
+// Clicking the selected worker again (map or crew list) deselects them.
 function selectCrew(index, locate = false) {
+  if (!locate && crewSelected && index === selected) { deselectCrew(); return; }
+  crewSelected = true;
   selected = index;
   showInspector("crew");
   refresh();
   if (locate) moveCamera(...iso(...drawnPosition(colony.workers[index])));
   else render();
 }
+
+function deselectCrew() {
+  if (!crewSelected) return;
+  crewSelected = false;
+  refresh();
+  render();
+}
+byId("deselect-worker").onclick = deselectCrew;
 
 const camera = { x: 560, y: 370, zoom: 1 };
 const terrainLayer = document.createElement("canvas");
@@ -223,6 +236,11 @@ if (matchMedia("(max-width: 520px)").matches) byId("map-view").open = false;
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   if (event.target.closest?.("input, select, textarea, dialog[open]")) return;
+  if (event.key === "Escape" && crewSelected) {
+    deselectCrew();
+    event.preventDefault();
+    return;
+  }
   const layer = LAYER_KEYS[event.key.toLowerCase()];
   if (!layer) return;
   setLayer(layer, !mapView[layer]);
@@ -385,8 +403,10 @@ canvas.addEventListener("pointerup", event => {
     if (node) {
       inspectFrontierSite("resources");
       byId("frontier-resources").children[colony.nodes.indexOf(node)]?.focus();
+      return;
     }
-  }
+    deselectCrew();
+  } else deselectCrew();
 });
 canvas.addEventListener("lostpointercapture", event => {
   if (drag?.id === event.pointerId) drag = undefined;
@@ -443,14 +463,14 @@ function render() {
   ctx.drawImage(terrainLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   applyCamera(ctx);
-  const worker = colony.workers[selected];
-  const path = colony.workerRoute(worker);
+  const worker = crewSelected ? colony.workers[selected] : undefined;
+  const path = worker ? colony.workerRoute(worker) : [];
   for (const key of colony.closedTiles) {
     const [x, y] = key.split(",").map(Number);
     floor(x + 0.08, y + 0.08, 0.84, 0.84, 2, "#c35e4870", "#f29d72");
   }
   drawMapUnderlay(worker);
-  if (path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
+  if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawWaterGlints(Date.now());
   drawFrontierObjects(worker);
   drawPowerOverlay(Date.now());
@@ -654,6 +674,7 @@ function showInventory() {
 
 byId("map-inventory").onclick = () => showInventory();
 byId("map-plan").onclick = () => {
+  crewSelected = true;
   showInspector("crew");
   setPlanTab(true);
   byId("plan-diagram").focus();
@@ -868,7 +889,7 @@ function refreshFrontier() {
   if (rows.length !== colony.workers.length) syncCrewRows();
   rows.forEach((row, index) => {
     const worker = colony.workers[index];
-    row.setAttribute("aria-pressed", String(index === selected));
+    row.setAttribute("aria-pressed", String(crewSelected && index === selected));
     row.children[2].textContent = `${Math.round(worker.energy)}% energy`;
     // The job line gets its own block and the bar a line under it, so a long job name cannot
     // push the bar sideways over the neighbouring worker.
@@ -881,15 +902,20 @@ function refreshFrontier() {
     row.children[3].innerHTML = `${label}<span class="bar">${jobProgressBar(worker)}</span>`;
   });
   const worker = colony.workers[selected];
+  byId("worker-inspector-tabs").hidden = !crewSelected;
+  byId("deselect-worker").hidden = !crewSelected;
+  byId("worker-plan").hidden = !crewSelected || !planTabOpen;
   const goods = Object.entries(worker.cargo).filter(([, count]) => count)
     .map(([item, count]) => `${count} ${item === "Tools" ? "hand-tool kit" : item}`).join(", ");
-  byId("detail").textContent = `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}`;
+  byId("detail").textContent = crewSelected
+    ? `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}`
+    : "No worker selected. Click a crew member to inspect them.";
   const mood = colony.moraleLedger()[selected];
-  byId("worker-morale").textContent = `Morale ${mood.score} (${mood.stateLabel}): ${mood.reasons.map(reason => reason.text).join(", ")}.`;
+  byId("worker-morale").textContent = crewSelected ? `Morale ${mood.score} (${mood.stateLabel}): ${mood.reasons.map(reason => reason.text).join(", ")}.` : "";
   byId("access-status").textContent = "";
   byId("last-cargo-event").textContent = "";
   const job = worker.job;
-  byId("inspect-destination").hidden = !job || !(INTO_PILE.includes(job.purpose) || job.targetPile || job.station || job.machine
+  byId("inspect-destination").hidden = !crewSelected || !job || !(INTO_PILE.includes(job.purpose) || job.targetPile || job.station || job.machine
     || job.purpose.startsWith("farm") || job.purpose.startsWith("bench") || job.purpose === "project");
   const { bench, farm } = colony;
   const piles = colony.piles();
