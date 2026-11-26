@@ -12,6 +12,12 @@ frameClock.onStep = stepped => fuelLedger.observe(stepped);
 const byId = id => document.getElementById(id);
 const canvas = byId("map");
 const ctx = canvas.getContext("2d");
+// The map is laid out on a fixed 1120 by 740 grid ("view" units). The pixel buffer is a multiple
+// of that grid (see fitCanvas), so lines stay sharp on high-density and scaled-down screens.
+canvas.viewW = 1120;
+canvas.viewH = 740;
+const view = { scale: 1 };
+const MAX_VIEW_SCALE = 2;
 let pen = ctx;
 const iso = (x, y, z = 0) => [500 + (x - y) * 31, 145 + (x + y) * 16 - z];
 
@@ -89,8 +95,6 @@ function selectCrew(index, locate = false) {
 
 const camera = { x: 560, y: 370, zoom: 1 };
 const terrainLayer = document.createElement("canvas");
-terrainLayer.width = canvas.width;
-terrainLayer.height = canvas.height;
 const terrainCtx = terrainLayer.getContext("2d");
 let terrainView;
 let structureSprites;
@@ -118,11 +122,11 @@ function moveCamera(x, y) {
   render();
 }
 
-function zoomAt(factor, x = canvas.width / 2, y = canvas.height / 2) {
+function zoomAt(factor, x = canvas.viewW / 2, y = canvas.viewH / 2) {
   const previous = camera.zoom;
   camera.zoom = Math.min(maxZoom, Math.max(minZoom, previous * factor));
   const shift = 1 / previous - 1 / camera.zoom;
-  moveCamera(camera.x + (x - canvas.width / 2) * shift, camera.y + (y - canvas.height / 2) * shift);
+  moveCamera(camera.x + (x - canvas.viewW / 2) * shift, camera.y + (y - canvas.viewH / 2) * shift);
 }
 
 function home() {
@@ -132,16 +136,16 @@ function home() {
 
 function pointerPosition(event) {
   const rect = canvas.getBoundingClientRect();
-  return [(event.clientX - rect.left) * canvas.width / rect.width,
-    (event.clientY - rect.top) * canvas.height / rect.height];
+  return [(event.clientX - rect.left) * canvas.viewW / rect.width,
+    (event.clientY - rect.top) * canvas.viewH / rect.height];
 }
 
 function mapPoint([x, y]) {
-  return [camera.x + (x - canvas.width / 2) / camera.zoom, camera.y + (y - canvas.height / 2) / camera.zoom];
+  return [camera.x + (x - canvas.viewW / 2) / camera.zoom, camera.y + (y - canvas.viewH / 2) / camera.zoom];
 }
 
 function screenPoint([x, y]) {
-  return [canvas.width / 2 + (x - camera.x) * camera.zoom, canvas.height / 2 + (y - camera.y) * camera.zoom];
+  return [canvas.viewW / 2 + (x - camera.x) * camera.zoom, canvas.viewH / 2 + (y - camera.y) * camera.zoom];
 }
 
 // The map is drawn at a fixed 1120 x 740 backing size and scaled by CSS. On a narrow window
@@ -412,14 +416,16 @@ byId("zoom-in").onclick = () => zoomAt(1.25);
 byId("home").onclick = home;
 
 function applyCamera(context) {
-  context.translate(canvas.width / 2, canvas.height / 2);
+  context.translate(canvas.viewW / 2, canvas.viewH / 2);
   context.scale(camera.zoom, camera.zoom);
   context.translate(-camera.x, -camera.y);
 }
 
 function refreshTerrain() {
   if (terrainView?.x === camera.x && terrainView.y === camera.y && terrainView.zoom === camera.zoom) return;
-  terrainCtx.clearRect(0, 0, canvas.width, canvas.height);
+  terrainCtx.setTransform(1, 0, 0, 1, 0, 0);
+  terrainCtx.clearRect(0, 0, terrainLayer.width, terrainLayer.height);
+  terrainCtx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
   terrainCtx.save();
   applyCamera(terrainCtx);
   pen = terrainCtx;
@@ -431,8 +437,10 @@ function refreshTerrain() {
 function render() {
   refreshTerrain();
   pen = ctx;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(terrainLayer, 0, 0);
+  ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+  ctx.drawImage(terrainLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   applyCamera(ctx);
   const worker = colony.workers[selected];
@@ -455,9 +463,31 @@ function render() {
 // places (the camp, a burning generator, a working pit or furnace) cut warm pools out of the
 // dark. Labels are drawn after this so they stay readable.
 const nightLayer = document.createElement("canvas");
-nightLayer.width = canvas.width;
-nightLayer.height = canvas.height;
 const nightCtx = nightLayer.getContext("2d");
+
+// Size the pixel buffers to the screen: view units on screen times the display's pixel ratio,
+// in half steps between 1 and MAX_VIEW_SCALE (the cap keeps fill cost in check). Layers rebuild
+// only when the step changes.
+function viewScaleFor(cssWidth, ratio) {
+  const wanted = (cssWidth / canvas.viewW) * ratio;
+  return Math.min(MAX_VIEW_SCALE, Math.max(1, Math.ceil(wanted * 2 - 0.05) / 2));
+}
+
+function fitCanvas(redraw = true) {
+  const scale = viewScaleFor(canvas.getBoundingClientRect().width || canvas.viewW, globalThis.devicePixelRatio || 1);
+  const wide = Math.round(canvas.viewW * scale);
+  if (scale === view.scale && canvas.width === wide && terrainLayer.width === wide && nightLayer.width === wide) return;
+  view.scale = scale;
+  for (const layer of [canvas, terrainLayer, nightLayer]) {
+    layer.width = Math.round(canvas.viewW * scale);
+    layer.height = Math.round(canvas.viewH * scale);
+  }
+  ctx.imageSmoothingQuality = terrainCtx.imageSmoothingQuality = nightCtx.imageSmoothingQuality = "high";
+  terrainView = undefined;
+  if (redraw) render();
+}
+fitCanvas(false);
+globalThis.addEventListener?.("resize", () => fitCanvas());
 
 function nightDepth(tick = colony.tick) {
   const seconds = tick / 60;
@@ -498,9 +528,11 @@ function drawNight() {
   const depth = nightDepth();
   if (!depth) return;
   nightCtx.globalCompositeOperation = "source-over";
-  nightCtx.clearRect(0, 0, canvas.width, canvas.height);
+  nightCtx.setTransform(1, 0, 0, 1, 0, 0);
+  nightCtx.clearRect(0, 0, nightLayer.width, nightLayer.height);
+  nightCtx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
   nightCtx.fillStyle = `rgba(8, 14, 34, ${0.58 * depth})`;
-  nightCtx.fillRect(0, 0, canvas.width, canvas.height);
+  nightCtx.fillRect(0, 0, canvas.viewW, canvas.viewH);
   const lights = nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
   nightCtx.globalCompositeOperation = "destination-out";
   for (const { at: [x, y], radius } of lights) {
@@ -511,7 +543,7 @@ function drawNight() {
     nightCtx.fillStyle = glow;
     nightCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
-  ctx.drawImage(nightLayer, 0, 0);
+  ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   for (const { at: [x, y], radius, warmth } of lights) {
@@ -539,10 +571,10 @@ function createMapBadges() {
     && left + width + gap > box.left && top < box.top + height + gap && top + height + gap > box.top);
   return (value, anchor, ink, accent, minor = false) => {
     const [ax, ay] = screenPoint(anchor);
-    if (ax < 0 || ax > canvas.width || ay < 12 || ay > canvas.height - 6) return;
+    if (ax < 0 || ax > canvas.viewW || ay < 12 || ay > canvas.viewH - 6) return;
     const width = ctx.measureText(value).width + 18 * scale;
-    if (width > canvas.width - 8) return;
-    const clampLeft = x => Math.max(4, Math.min(canvas.width - width - 4, x));
+    if (width > canvas.viewW - 8) return;
+    const clampLeft = x => Math.max(4, Math.min(canvas.viewW - width - 4, x));
     const left = clampLeft(ax - width / 2);
     const top = ay - 15 * scale;
     const step = height + gap;
@@ -550,7 +582,7 @@ function createMapBadges() {
     const spots = [[left, top], [clampLeft(ax + 10 * scale), top], [clampLeft(ax - width - 10 * scale), top],
       [left, top - step], [clampLeft(ax + 10 * scale), top - step], [clampLeft(ax - width - 10 * scale), top - step]];
     if (!minor) spots.push([left, ay + 8 * scale], [clampLeft(ax - side), top - 2 * step], [clampLeft(ax + side - width), top - 2 * step]);
-    let spot = spots.find(([x, y]) => y >= 3 && y + height <= canvas.height - 2 && !clashes(x, y, width));
+    let spot = spots.find(([x, y]) => y >= 3 && y + height <= canvas.viewH - 2 && !clashes(x, y, width));
     if (!spot && minor) return;
     if (!spot) {
       let y = top;

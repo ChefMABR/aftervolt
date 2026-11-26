@@ -131,7 +131,7 @@ function drawGroundProp(x, y, { kind, u, v, size, count }) {
 
 function drawFrontierGround() {
   const [left, top] = mapPoint([0, 0]);
-  const [right, bottom] = mapPoint([canvas.width, canvas.height]);
+  const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   const visible = [];
   for (const tile of groundTiles()) {
     const [sx, sy] = iso(tile.x, tile.y);
@@ -539,7 +539,7 @@ function drawFrontierObjects(selectedWorker) {
   const fire = campfireTile();
   if (fire) objects.push({ bounds: { x: fire[0] + 0.25, y: fire[1] + 0.25, w: 0.5, d: 0.5 }, paint: drawCampfire });
   const [left, top] = mapPoint([0, 0]);
-  const [right, bottom] = mapPoint([canvas.width, canvas.height]);
+  const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   for (const node of colony.nodes) {
     // A district's deposits lie past the map edge; the waystation stands for them.
     if (node.district) continue;
@@ -706,7 +706,7 @@ function drawFrontierGenerator(generator) {
 // Is a tile's centre on the canvas (with a margin for its height)? Belt tiles off screen are skipped.
 function tileOnScreen(x, y, margin = 48) {
   const [sx, sy] = screenPoint(iso(x + 0.5, y + 0.5));
-  return sx > -margin && sy > -margin && sx < canvas.width + margin && sy < canvas.height + margin;
+  return sx > -margin && sy > -margin && sx < canvasW() + margin && sy < canvasH() + margin;
 }
 
 function drawFrontierFuelLeg(leg) {
@@ -874,7 +874,7 @@ function drawMapUnderlay(selectedWorker) {
 }
 
 function drawTileGrid() {
-  const corners = [[0, 0], [canvas.width, 0], [0, canvas.height], [canvas.width, canvas.height]]
+  const corners = [[0, 0], [canvasW(), 0], [0, canvasH()], [canvasW(), canvasH()]]
     .map(point => unprojectTile(...mapPoint(point)));
   const xs = corners.map(([x]) => x);
   const ys = corners.map(([, y]) => y);
@@ -1017,7 +1017,7 @@ function drawMachineBadge(x, y, state, progress) {
   }
 }
 
-const MACHINE_STATE_COLORS = { running: "#5fd38d", idle: "#c9d1d6", waiting: "#f2b84b", blocked: "#ef6a5a" };
+const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
 const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", leg: "Fuel belt" };
 
