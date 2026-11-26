@@ -19,3 +19,4 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Handoff: chef paused Claude work and gave the project to Paperclip AI. Docs are tool-neutral; the rules in AGENTS.md apply to any agent. |
 | 2026-11-27 | Paperclip trial ended: chef was unhappy with it. Claude threads take the project back and resume the roadmap. |
 | 2026-11-26 | Visual overhaul: clean code-drawn diorama in the current Canvas renderer, warm overgrown frontier mood (chef liked the concept renders). Info such as power ranges and names shows on hover, with a small view panel of toggles. Start now, beside Operator voice. See [visuals.md](visuals.md). |
+| 2026-11-26 | Stakes morale: settlers can leave when morale stays low (after a warning question); the 4 founders never leave, so there is no game over. See [stakes.md](stakes.md). |

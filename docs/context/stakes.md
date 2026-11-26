@@ -33,7 +33,7 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 
 1. **`ticket/stakes-morale-ledger`:** read-only morale per worker with reasons, in the Crew pane. Changes no state, never saved (like the pressure ledger). Evidence: `tests/frontier-morale.js`; saves identical to `main`.
 2. **`ticket/stakes-morale-effects`:** morale saved and checked, the inputs above, the slow-down, and the "Lift spirits" goal. Evidence: v7 197 morale dips and recovers; save round-trip.
-3. **`ticket/stakes-leaving`:** after a sim day Miserable, a settler asks a crew question ("Bram is thinking of leaving") with fixes as answers; a day later they leave, their shelter empties and can take a new settler when food is plentiful. What happens at zero crew depends on chef's answer below. Evidence: a no-response run loses a settler; a run that answers keeps them.
+3. **`ticket/stakes-leaving`:** after a sim day Miserable, a settler asks a crew question ("Bram is thinking of leaving") with fixes as answers; a day later they leave, their shelter empties and can take a new settler when food is plentiful. Founders never leave (chef, 2026-11-26), so the crew never reaches zero. Evidence: a no-response run loses a settler; a run that answers keeps them.
 4. **`ticket/stakes-events`:** the seeded event schedule, the forecast, save rules, and the first event (cold night). Evidence: the same seed gives the same nights; a crew that stocks charcoal keeps morale, a control without charcoal does not.
 5. **`ticket/stakes-more-events`:** dust storm, pit fire and blight, each with its own test.
 6. **`ticket/stakes-gate`:** gate test on v7 197 with stakes on: at least one event every 3 sim days after the drive, the crew recovers from each, morale shows the dip and the recovery, and a no-response control does worse. Then stakes on by default for New Colony.
@@ -42,7 +42,7 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 
 ## Open choices for chef (decision cards posted 2026-11-26)
 
-1. How harsh low morale is: settlers leave and founders stay (recommended), anyone can leave and the colony can end, or morale only slows work.
+1. **Decided 2026-11-26:** settlers leave, founders stay (no game over).
 2. How events arrive: forecast ahead (recommended), surprise, or forecast plus a Calm, Standard or Harsh setting in New Colony.
 3. Whether Stakes goes next or caravan contracts go first.
 4. (M5, separate) whether the crew may clear land for goods wood.
