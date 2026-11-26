@@ -2,12 +2,13 @@
 
 // Space survey (pitch step 3, ticket 1). Read-only: nothing here changes ticks, state or saves.
 // When the pressure goal waits on PRESSURE_DRY ("The crew needs new land"), the survey compares
-// the three responses to running out of land and says which one the crew would take:
+// the responses to running out of land and says which one the crew would take:
 //   compact   take down a structure that does nothing now and get part of its cost back
 //   clear     clear untouched land near camp; each biome gives a little of one item
+//   trade     buy what is short from the caravan at the trade post (M5 ticket 3, spaceTrade)
 //   district  propose a new district past the map edge, which needs the operator's approval
 // The crew tries the cheapest local response first. A district is the answer only when clearing
-// the land in reach cannot cover the item that ran dry.
+// the land in reach cannot cover the item that ran dry and the caravan cannot be paid for it.
 const SPACE_VERDICTS = Object.freeze({
   recommended: "recommended", possible: "possible", declined: "declined", waiting: "not needed yet",
 });
@@ -45,12 +46,13 @@ frontierMixin(FrontierColony, class {
     }).filter(entry => entry.missing > 0);
     const compact = this.spaceCompact(short);
     const clear = this.spaceClear(short);
-    const local = [compact, clear].find(option => option.covers) ?? null;
+    const trade = this.spaceTrade(short);
+    const local = [compact, clear, trade].find(option => option.covers) ?? null;
     const district = spaceOption("district", "Propose a new district", "possible", { covers: true, needsOperator: true },
       local ? `Not needed while ${local.label.toLowerCase()} covers the shortfall.`
         : `Fresh deposits past the map edge. Needs your approval before the crew opens it.`);
     const recommended = !active || !short.length ? null : local?.id ?? "district";
-    for (const option of [compact, clear, district]) {
+    for (const option of [compact, clear, trade, district]) {
       if (!active || !short.length) option.verdict = option.id === "district" || option.covers ? "waiting" : "declined";
       else if (option.id === recommended) option.verdict = "recommended";
       else if (option.id === "district") option.verdict = "declined";
@@ -59,14 +61,14 @@ frontierMixin(FrontierColony, class {
     const missing = short.map(entry => `${entry.missing} ${entry.item.toLowerCase()}`).join(" and ");
     const summary = !active ? "Land is not short. The survey runs when the crew needs new land."
       : !short.length ? "The crew is waiting on new land, but stock and deposits cover the kits owed."
-      : `${kits} tool kit${kits === 1 ? "" : "s"} owed and ${missing} short. ${[compact, clear, district].find(option => option.id === recommended).label}.`;
-    return { active, kits, short, options: [compact, clear, district], recommended, summary };
+      : `${kits} tool kit${kits === 1 ? "" : "s"} owed and ${missing} short. ${[compact, clear, trade, district].find(option => option.id === recommended).label}.`;
+    return { active, kits, short, options: [compact, clear, trade, district], recommended, summary };
   }
 
   spaceNeeded() {
     const decision = this.continuity.decision;
     return ["space", "district"].includes(this.continuity.active?.kind)
-      || decision?.chosen === "wait" && (decision.why === PRESSURE_DRY || DISTRICT_WAITS.includes(decision.why));
+      || decision?.chosen === "wait" && (decision.why === PRESSURE_DRY || decision.why === TRADE_WAITING || DISTRICT_WAITS.includes(decision.why));
   }
 
   // The space goal's reason: "1 wood short for 2 tool kits. Clearing timber verge near camp."

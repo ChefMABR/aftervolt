@@ -96,6 +96,15 @@ frontierMixin(FrontierColony, class {
     // Camp growth: what the camp is short of, once the drive is stored.
     const campBuilding = this.campBuilding();
     const campPlan = state.startedTick !== null && food.margin >= 5 ? this.campPlan(food) : null;
+    // Trade (M5 ticket 3): sell surplus above reserves, buy what the crew needs new land for.
+    const market = this.market;
+    const wantTrade = space?.recommended === "trade";
+    const surplus = state.startedTick !== null ? this.tradeSurplus() : [];
+    const surplusText = surplus.map(entry => this.tradeUnits(entry.count, entry.item)).join(", ");
+    const tradeFresh = market.caravan.visits !== (state.tradeVisit ?? 0);
+    const tradePlan = state.startedTick !== null && tradeFresh ? this.tradePlan(dry && space ? space.short : []) : null;
+    const tradeOrders = tradePlan ? [...tradePlan.sells, ...tradePlan.buys] : [];
+    const wantPost = !market.post && surplus.length > 0 && this.campAffordable(TRADE_POST_COST);
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -123,6 +132,15 @@ frontierMixin(FrontierColony, class {
         reason: !wantDistrict ? (dry ? "Clearing land near camp covers the shortfall." : "Land is not short.")
           : district ? `A ${district.edge} edge district is ${SPACE_DISTRICT_STATES[district.status]}.`
             : `Clearing gives no ${districtItem}. Stage a waystation kit and ask the operator.` },
+      { action: "Trade with the caravan", feasible: (wantPost || tradeOrders.length > 0) && !blocked && !urgent,
+        reason: market.post?.status !== "commissioned"
+          ? (wantPost ? `${surplusText} above reserves to sell. Build a trade post at the map edge.`
+            : market.post ? "The trade post is going up." : surplus.length ? "No wood and stone to spare for a trade post."
+              : "Nothing in storage is above its reserves to sell.")
+          : market.caravan.status !== "camped" ? "The caravan is away."
+            : !tradeFresh ? "The crew has traded with this caravan already."
+              : tradeOrders.length ? tradeOrders.map(entry => entry.why).join(" ")
+                : "Nothing is above its reserves to sell, and nothing short fits the budget." },
       { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && this.tick >= (state.campCooldown ?? 0),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
@@ -155,14 +173,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure", "space", "district", "camp"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space", "district", "camp", "trade"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -309,6 +327,41 @@ frontierMixin(FrontierColony, class {
         return;
       }
     }
+    // Trade (M5 ticket 3): first the post, then once per caravan visit the orders. The goal stays
+    // open until its orders have closed and their shipments are hauled. The orders themselves
+    // stand on the book and can be cancelled by the operator at any time.
+    if (state.active?.kind === "trade") {
+      const goal = state.active;
+      if (goal.stage === "post") {
+        if (market.post?.status === "commissioned") this.finishFollowOn("Built the trade post. A caravan can camp there now.");
+        else if (!market.post) this.finishFollowOn("No edge site was found for a trade post.");
+        else {
+          setDecision("trade", goal.why ?? "Build the trade post.");
+          return;
+        }
+      } else if (market.orders.some(order => goal.orders.includes(order.id)) || market.shipments.length > 0) {
+        setDecision("trade", goal.why ?? "Trade with the caravan.");
+        return;
+      } else this.finishFollowOn(this.tradeOutcome(goal.orders));
+    }
+    if (!state.active && (wantPost || tradeOrders.length > 0) && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent) {
+      if (wantPost) {
+        const why = `${surplusText} above reserves to sell. A trade post at the map edge lets the caravan buy it.`;
+        if (this.requestTradePost(why)) {
+          start("trade");
+          Object.assign(state.active, { stage: "post", orders: [] });
+          setDecision("trade", why);
+          return;
+        }
+      } else {
+        const why = tradeOrders.map(entry => entry.why).join(" ").slice(0, 600);
+        start("trade");
+        state.tradeVisit = market.caravan.visits;
+        Object.assign(state.active, { stage: "orders", orders: this.placeTradeOrders(tradePlan) });
+        setDecision("trade", why);
+        return;
+      }
+    }
     // Camp growth: with nothing wrong and spare hands, build what the camp is short of.
     // It ranks above a growth target, so an open ambition goal steps aside for it.
     if ((!state.active || state.active.kind === "ambition") && campPlan && !yieldTarget && !yieldWait && !blocked && !urgent
@@ -341,7 +394,7 @@ frontierMixin(FrontierColony, class {
       return;
     }
     const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED, open: DISTRICT_OPEN_DRY }[this.district?.status];
-    setDecision("wait", dry ? districtWait ?? PRESSURE_DRY
+    setDecision("wait", dry ? (wantTrade ? TRADE_WAITING : districtWait ?? PRESSURE_DRY)
       : "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
   }
 
