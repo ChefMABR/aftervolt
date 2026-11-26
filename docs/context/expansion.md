@@ -32,7 +32,7 @@ Today: 16 items (`FRONTIER_ITEMS`), about 15 building types. Spec 14's full-game
 | 7 | **I2 Freight and vehicles** | Handcart, roads, ground cargo vehicle with fuel, second district grown into a camp linked by road, canal barges and terminals, crossings and bridges (factory access) | specs 18, 19, 23 |
 | 8 | **I3 Controls, blueprints and robots** | Machine scheduling, threshold signals, standing policies, saved blueprints the operator places, cargo and construction robots with chargers and docks | specs 15, 18 |
 | 9 | **I4 Advanced fabrication** | Precision cells, calibration, metrology, high-density power storage; two viable district strategies; the 150-250 item scale | spec 14 (old I3) |
-| 10 | **O1 Off-world** (proposed 2026-11-26, awaiting approval) | Launch pad and lander, an outpost world made by the v8 generator, volunteers, scheduled cargo both ways | [offworld.md](offworld.md) |
+| 10 | **O1 Off-world** (late game, placement approved 2026-11-26) | Launch pad and lander, an outpost world made by the v8 generator, volunteers, scheduled cargo both ways | [offworld.md](offworld.md) |
 | 11 | **M7 Memory and polish** | Richer memory, optional local model adapter, resident role, operator chat and worker chat, peer trade, sandbox add and remove, settings, save slots, difficulty | old M7, backlog |
 
 Map generator v8 lane (proposed 2026-11-26, awaiting approval): beside M5.7 and M5.8, one ticket at a time, done before M6. Tickets in [map-generation.md](map-generation.md).

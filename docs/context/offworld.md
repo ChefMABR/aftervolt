@@ -1,6 +1,7 @@
-# Off-world (proposed 2026-11-26, awaiting chef's approval)
+# Off-world (late game; placement approved by chef 2026-11-26)
 
 - **Why:** chef wants the colony to go off-world later, like the big factory games (2026-11-26). Our twist stays: the AI crew decides and builds; the operator approves and steers.
+- **Placement:** chef: "off world is later" (2026-11-26). Keep it after I4; ticket list still needs approval before code.
 - **Pacing:** progression is long and grindy (chef, 2026-11-26). Off-world is late game: it needs the relay restored (M6.5), freight (I2), robots (I3) and precision parts (I4). A first launch should take many in-game weeks of industry, not days.
 - **Original design only.** No code, data, art or text from any other game.
 

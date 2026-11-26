@@ -27,3 +27,4 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Expansion order approved as written in [expansion.md](expansion.md): M5.6 More to build starts now as a lane beside Stakes (one ticket at a time), then M5.7, M5.8, M6, I1, M6.5, I2, I3, I4, M7. |
 | 2026-11-26 | Progression should be long and grindy, like the big factory games. Pace milestones for that: richer resources far from camp, finite patches that push expansion, off-world as late game. |
 | 2026-11-26 | chef asked for a big-factory-game style map generator and an off-world phase. We design both ourselves; no code, data, art or text from another game is used (chef offered to ignore licensing; declined). Plans in [map-generation.md](map-generation.md) and [offworld.md](offworld.md), awaiting approval. |
+| 2026-11-26 | Off-world is late game (chef: "off world is later"): O1 sits after I4 Advanced fabrication, before M7 Polish. |
