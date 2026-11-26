@@ -4,6 +4,7 @@ const FRONTIER_GENERATOR_VERSION = 7;
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
+  stakes: true, // M5.5 ticket 6: New Colony plays with morale and events. Saves keep their own setting.
 });
 const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
@@ -1774,7 +1775,7 @@ function openSetup(action) {
 function draftConfiguration() {
   return {
     scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
-    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches,
+    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true,
   };
 }
 
