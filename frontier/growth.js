@@ -3,10 +3,16 @@
 // Camp growth: once the drive is stored and the crew has spare hands, it builds the next
 // building the camp is short of instead of standing idle on routine upkeep. Today that is a
 // stockpile when storage is nearly full, or a field beside the farm (up to FIELD_CAP) that
-// adds FIELD_YIELD crops to every harvest. The "camp" goal in goals.js opens and closes it.
+// adds FIELD_YIELD crops to every harvest, or (part 2) a shelter near camp that lets one more
+// worker join while food is plentiful. The "camp" goal in goals.js opens and closes it.
 frontierMixin(FrontierColony, class {
+  // The buildings camp growth stages itself (stockpiles go through construction.js).
+  campSites() {
+    return [...this.fields, ...this.shelters];
+  }
+
   campSite(id) {
-    return this.fields.find(field => field.id === id) ?? this.extraPiles.find(pile => pile.id === id) ?? null;
+    return this.campSites().find(site => site.id === id) ?? this.extraPiles.find(pile => pile.id === id) ?? null;
   }
 
   campClaims(site, item) {
@@ -31,7 +37,7 @@ frontierMixin(FrontierColony, class {
   }
 
   campBuilding() {
-    return this.fields.find(field => field.status !== "commissioned") ?? this.extraPiles.find(pile => !pile.inventory) ?? null;
+    return this.campSites().find(site => site.status !== "commissioned") ?? this.extraPiles.find(pile => !pile.inventory) ?? null;
   }
 
   // What the camp is short of right now, with the reason in plain words, or null. Storage
@@ -61,7 +67,29 @@ frontierMixin(FrontierColony, class {
         + `for ${this.workers.length} workers (it wants ${wanted}). Each harvest gives ${perHarvest}; a field beside the farm adds ${FIELD_YIELD} more `
         + `(field ${this.fields.length + 1} of ${FIELD_CAP}).` };
     }
+    // A shelter only while food is plentiful and no tool kit is owed: a newcomer is another mouth
+    // and another set of tools to keep up.
+    const plenty = this.workers.length * SHELTER_CROPS_PER_WORKER;
+    if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && food.ready && crops >= plenty
+      && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
+      const name = FRONTIER_SETTLERS[this.shelters.length][0];
+      return { kind: "shelter", why: `Food is plentiful: ${crops} crops stored for ${this.workers.length} workers, and no tool kit is owed. `
+        + `A shelter near camp lets ${name} join the crew (shelter ${this.shelters.length + 1} of ${SHELTER_CAP}).` };
+    }
     return null;
+  }
+
+  // Shelter sites: 2 x 2 land near camp that keeps every route open, nearest camp first.
+  campShelterSite() {
+    const [cx, cy] = this.map.camp;
+    const blocked = this.blockedTiles();
+    const candidates = [];
+    for (let y = cy - SHELTER_RADIUS; y <= cy + SHELTER_RADIUS; y++) {
+      for (let x = cx - SHELTER_RADIUS; x <= cx + SHELTER_RADIUS; x++) {
+        if (frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked))) candidates.push([x, y]);
+      }
+    }
+    return candidates.length ? this.chooseFootprint("shelter", [this.map.camp], candidates) : null;
   }
 
   // Waterside 2 x 2 beds near the farm that keep every route open, nearest the farm first.
@@ -95,40 +123,64 @@ frontierMixin(FrontierColony, class {
       this.pile(id).camp = true;
       return id;
     }
-    const site = this.campFieldSite();
+    const field = plan.kind === "field";
+    const site = field ? this.campFieldSite() : this.campShelterSite();
     if (!site) return null;
-    const id = `field-${this.fields.length + 1}`;
-    this.fields.push({ id, kind: "field", tile: site.tile, entrance: site.entrance, orientation: site.orientation,
+    const list = field ? this.fields : this.shelters;
+    const id = `${plan.kind}-${list.length + 1}`;
+    list.push({ id, kind: plan.kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation,
       sponsor: worker.name, reason: plan.why, proposedTick: this.tick, status: "supplying",
-      staged: Object.fromEntries(Object.keys(FIELD_COST).map(item => [item, 0])), work: 0, trips: 0, harvests: 0 });
+      staged: Object.fromEntries(Object.keys(CAMP_COST[plan.kind]).map(item => [item, 0])), work: 0, trips: 0,
+      ...(field ? { harvests: 0 } : {}) });
     this.cache.clear();
     this.navigationRevision++;
-    this.note("field-proposed", worker, { site: id, tile: [...site.tile] });
-    this.say(worker.name, `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`);
+    this.note(`${plan.kind}-proposed`, worker, { site: id, tile: [...site.tile] });
+    this.say(worker.name, field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`
+      : `We have food to spare. I marked a shelter near camp at ${site.tile.join(",")}: ${plan.why}`);
     return id;
   }
 
-  // Stage and build a field that is under way. Stockpiles use chooseExpansionWork.
+  // Stage and build a field or shelter that is under way. Stockpiles use chooseExpansionWork.
   chooseCampWork(worker) {
-    const field = this.fields.find(site => site.status === "supplying");
+    const field = this.campSites().find(site => site.status === "supplying");
     if (!field || this.route(worker.tile, field.entrance) === null) return false;
     const target = { id: field.id, entrance: field.entrance, campSite: true };
-    for (const [item, cost] of Object.entries(FIELD_COST)) {
+    const bill = CAMP_COST[field.kind];
+    for (const [item, cost] of Object.entries(bill)) {
       const missing = cost - field.staged[item] - this.campClaims(field, item);
       if (missing > 0 && (this.assignHaul(worker, "camp-supply", item, missing, target)
         || this.chooseGather(worker, item, missing, "camp-supply", null, target))) return true;
     }
-    if (!Object.entries(FIELD_COST).every(([item, cost]) => field.staged[item] === cost)) return false;
+    if (!Object.entries(bill).every(([item, cost]) => field.staged[item] === cost)) return false;
     field.status = "building";
     worker.job = { stage: "build", purpose: "camp-build", targetSite: field.id };
     return true;
   }
 
   finishCampBuilding(worker, site) {
+    if (site.kind === "shelter") {
+      const settler = this.addSettler(site);
+      this.note("shelter-commissioned", worker, { site: site.id, tile: [...site.tile] });
+      this.note("settler-arrived", settler, { site: site.id });
+      this.say("Camp", `${settler.name} arrived with a set of hand tools and moved into shelter ${site.id.split("-")[1]}.`);
+      if (this.continuity.startedTick !== null) this.continuity.dirty = "settler arrived";
+      return;
+    }
     // Start the next field's appetite count from here (campPlan).
     Object.assign(site, { grownAt: this.cropsGrown(), eatenAt: this.cropMeals, harvestsAt: this.farm.harvests });
     this.note("field-commissioned", worker, { site: site.id, tile: [...site.tile] });
     this.say(worker.name, `Field ${site.id.split("-")[1]} is dug. It grows with the farm crop and adds ${FIELD_YIELD} crops a harvest.`);
     if (this.continuity.startedTick !== null) this.continuity.dirty = "field commissioned";
+  }
+
+  // The settler a commissioned shelter brings, in FRONTIER_SETTLERS order, standing at its door.
+  // A loaded save rebuilds the same entry before it checks the saved crew.
+  addSettler(shelter) {
+    const [name, color] = FRONTIER_SETTLERS[this.shelters.indexOf(shelter)];
+    const [x, y] = shelter.entrance;
+    const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job: null, nextTile: null,
+      facing: "south", cargo: { ...frontierCounts(), Tools: 1 } };
+    this.workers.push(settler);
+    return settler;
   }
 });
