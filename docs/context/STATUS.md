@@ -10,7 +10,7 @@
 | Camp growth | Done: fields, stockpiles, shelters, settlers (crew 4 to 8) |
 | Forestry | Done 2026-11-26 (#30): felled stands leave seeds, the `replant` goal plants them, they regrow into 4-wood stands |
 | M5 | Plan tickets 1–5 done, gate met (market, post and caravan, trade goal, failed shipments, goods) |
-| Operator voice | Ticket 1 done (#28): crew questions with a recommended answer and a deadline. Next: pin a priority |
+| Operator voice | Tickets 1-2 done (#28 crew questions, pin a priority). Next: campfire idle, then tour and sound |
 | M6, M7 | Planned: research and tiers; memory, model adapter, polish. M6 needs a plan chef approves |
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
@@ -27,9 +27,9 @@
 
 ## Next (nothing is scheduled without chef)
 
-Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): Operator voice quick wins (pin a priority, campfire idle, tour and sound), caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
+Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): Operator voice quick wins (campfire idle, tour and sound left), caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 ## Baselines worth knowing
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 48 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 49 suites, about 10 minutes, runs in CI.

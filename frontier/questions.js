@@ -28,11 +28,71 @@ const QUESTION_HOLD = Object.freeze({ pressure: "Hold off half a day", space: "H
 const QUESTION_GOAL_NAMES = Object.freeze({ pressure: "making tool kits", space: "clearing land",
   camp: "growing the camp", ambition: "a growth target" });
 
+// Ticket 2: pin a priority. The operator names what the camp should put first; it stands for a couple of
+// days and then lapses. Each pin opens an existing goal kind (`goal`) ahead of the other growth goals and
+// ignores that goal's rest. Food, alloy and power all open the growth-target goal, which buys real batches
+// wherever the line still owes work; only its reason differs. It ranks below every shortage goal, and with
+// nothing to open it waits instead of starving the other growth goals.
+const PIN_DAYS = 2;
+// Goal kinds that can carry an answer: the ones the crew asks about, and the two a pin can open besides.
+const ANSWER_KINDS = Object.freeze([...QUESTION_KINDS, "trade", "replant"]);
+const PIN_OUTRANKED = Object.freeze(["ambition", "camp", "trade", "replant"]);
+const PINS = Object.freeze({
+  food: { goal: "ambition", label: "Food", why: "Raise food output." },
+  alloy: { goal: "ambition", label: "Alloy", why: "Raise alloy output." },
+  timber: { goal: "replant", label: "Timber" },
+  power: { goal: "ambition", label: "Power", why: "Keep charcoal coming for the generator." },
+  growth: { goal: "camp", label: "Growth" },
+  trade: { goal: "trade", label: "Trade" },
+});
+
 frontierMixin(FrontierColony, class {
   questionState() {
     const state = this.continuity;
-    state.questions ??= { open: null, pending: null, nextId: 1, restUntil: 0, lastAsked: null, log: [], holds: {}, steer: null };
+    state.questions ??= { open: null, pending: null, nextId: 1, restUntil: 0, lastAsked: null, log: [], holds: {}, steer: null, pin: null };
     return state.questions;
+  }
+
+  // The goal kind the operator's pin opens, or null with no pin (or once it has lapsed).
+  pinGoalKind() {
+    const pin = this.continuity.questions?.pin;
+    return pin && pin.until > this.tick ? PINS[pin.id].goal : null;
+  }
+
+  // The growth-target goal's reason: a pin on food, alloy or power names it; otherwise as before.
+  ambitionWhy() {
+    const pin = this.continuity.questions?.pin;
+    const own = this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.";
+    return pin && pin.until > this.tick && PINS[pin.id].goal === "ambition" ? `Pinned by the operator (${PINS[pin.id].label.toLowerCase()}). ${PINS[pin.id].why}` : own;
+  }
+
+  // Operator command: pin a priority (food, alloy, timber, power, growth, trade), or pass null to clear it.
+  pinPriority(id) {
+    const questions = this.questionState();
+    if (id !== null && !Object.hasOwn(PINS, id)) return false;
+    if (id === null) {
+      if (!questions.pin) return false;
+      questions.pin = null;
+      this.say("Operator", "No pinned priority. Back to your own picks.");
+    } else {
+      questions.pin = { id, until: this.tick + Math.round(this.dayTicks() * 60 * PIN_DAYS) };
+      this.say("Operator", `${PINS[id].label} first.`);
+      this.say(this.workers.find(worker => !worker.job)?.name ?? this.workers[0].name,
+        `${PINS[id].label} first, understood. Shortages still come before it, and we start on it when there is work for it.`);
+    }
+    this.continuity.dirty = "operator pinned a priority";
+    return true;
+  }
+
+  // The card's pin row: every pin, the one that stands, and whether its goal is open now.
+  pinCard() {
+    const pin = this.continuity.questions?.pin;
+    const live = pin && pin.until > this.tick ? pin : null;
+    return {
+      options: Object.entries(PINS).map(([id, entry]) => ({ id, label: entry.label })),
+      pinned: live && { id: live.id, label: PINS[live.id].label, until: live.until,
+        working: this.continuity.active?.kind === PINS[live.id].goal },
+    };
   }
 
   // A kind the operator held off, or any other growth kind while the operator asked for one first.
@@ -45,6 +105,8 @@ frontierMixin(FrontierColony, class {
 
   // A goal the operator asked for opens with that answer already on it, and is not asked about.
   takeSteer(goal) {
+    const pin = this.continuity.questions?.pin;
+    if (pin && pin.until > this.tick && PINS[pin.id].goal === goal.kind) goal.answer = `Operator pinned ${PINS[pin.id].label.toLowerCase()} first.`;
     const steer = this.continuity.questions?.steer;
     if (!steer || steer.kind !== goal.kind || steer.until <= this.tick) return;
     goal.answer = steer.answer;
@@ -112,6 +174,10 @@ frontierMixin(FrontierColony, class {
   advanceQuestions() {
     const questions = this.continuity.questions;
     if (!questions) return;
+    if (questions.pin && questions.pin.until <= this.tick) {
+      this.say("Camp", `The pinned priority (${PINS[questions.pin.id].label.toLowerCase()}) has lapsed, so the crew picks its own goals again.`);
+      questions.pin = null;
+    }
     if (questions.steer && questions.steer.until <= this.tick) {
       this.say("Camp", `Nothing came of ${QUESTION_GOAL_NAMES[questions.steer.kind]} in time, so the crew picks its own goals again.`);
       questions.steer = null;
@@ -212,7 +278,8 @@ frontierMixin(FrontierColony, class {
       || ["first", "early"].includes(value.action) && QUESTION_KINDS.includes(value.kind));
     const open = questions.open;
     const pending = questions.pending;
-    return record(questions) && whole(questions.nextId) && questions.nextId > 0 && whole(questions.restUntil)
+    return record(questions) && (questions.pin === undefined || questions.pin === null || record(questions.pin)
+        && Object.hasOwn(PINS, questions.pin.id) && whole(questions.pin.until)) && whole(questions.nextId) && questions.nextId > 0 && whole(questions.restUntil)
       && (questions.lastAsked === null || whole(questions.lastAsked) && questions.lastAsked <= tick)
       && record(questions.holds) && Object.entries(questions.holds).every(([kind, until]) => QUESTION_KINDS.includes(kind) && whole(until))
       && (questions.steer === null || record(questions.steer) && QUESTION_KINDS.includes(questions.steer.kind)
