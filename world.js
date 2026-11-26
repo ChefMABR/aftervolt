@@ -254,7 +254,7 @@ function mapTipContent(target) {
     return { title: poleName(site), rows };
   }
   const state = machineStates().find(entry => entry.key === key);
-  const stateRow = state ? [state.state === "none" ? "#1a2129" : MACHINE_STATE_COLORS[state.state], MACHINE_STATE_LABELS[state.state]] : null;
+  const stateRow = state ? [state.state === "none" ? "#1a2129" : MACHINE_STATE_COLORS[state.state], `${MACHINE_STATE_LABELS[state.state]} · ${state.reason}`] : null;
   const feeders = () => {
     const poles = colony.livePoles().filter(pole => hoverPoles().includes(pole));
     return poles.length ? `Powered by ${poles.map(pole => poleName(pole).toLowerCase()).join(", ")}` : "No live pole covers it";

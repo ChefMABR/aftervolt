@@ -61,6 +61,7 @@ function loadScene(colony) {
     // Sizes and rates the art reads, matching frontier.js.
     STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
     WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, INDUSTRY_OUTPUT: 4,
+    GENERATOR_WATTS: 100, FABRICATION,
     LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30,
     reduced: false, selected: 0,
     // The few world.js helpers the art reads, copied from their real definitions.
@@ -300,6 +301,69 @@ labels.length = 0;
 vm.runInContext("drawPowerOverlay(0); drawFrontierLabels()", labelContext);
 assert.ok(labels.some(entry => entry.text === fault), "the dead-pole alert shows with names off");
 colony.power.poles.pop();
+
+// --- Look-machine-states: a reason, a progress and a badge for each working building ----------
+const states = () => vm.runInContext("machineStates()", labelContext);
+const stateOf = key => states().find(entry => entry.key === key);
+const generatorBefore = states().find(entry => entry.key === "generator");
+assert.ok(generatorBefore, "a commissioned generator reports a state");
+const realReading = colony.power.reading;
+for (const [connection, state, reason] of [
+  ["burning", "running", /Burning charcoal/], ["underpowered", "waiting", /supplies only/],
+  ["fuel-starved", "blocked", /Out of charcoal/], ["idle", "idle", /nothing on the grid is drawing/],
+  ["disconnected", "idle", /No pole links it/],
+]) {
+  colony.power.reading = { ...realReading, connection };
+  const entry = stateOf("generator");
+  assert.equal(entry.state, state, `generator ${connection} is ${state}`);
+  assert.match(entry.reason, reason, `generator ${connection} says why`);
+}
+colony.power.reading = realReading;
+assert.doesNotMatch(stateOf("generator").reason, /Nothing is drawing power/, "a generator with no load is not blamed for idling");
+
+// A batch in hand shows its progress; a stalled one says what it lacks.
+const furnace = colony.industry.furnace;
+if (furnace?.status === "commissioned") {
+  const saved = { input: furnace.input, fuel: furnace.fuel, output: furnace.output };
+  const idle = (patch, state, reason) => {
+    Object.assign(furnace, { input: 0, fuel: 0, output: 0 }, patch);
+    if (colony.industryOperator("furnace")) return;
+    const entry = stateOf("furnace");
+    assert.equal(entry.state, state, `furnace ${JSON.stringify(patch)} is ${state}`);
+    assert.match(entry.reason, reason);
+    assert.equal(entry.progress, null, "an idle machine has no progress ring");
+  };
+  idle({ output: 4 }, "blocked", /waiting for a hauler/);
+  idle({ input: 1, fuel: 1 }, "waiting", /Needs 3 ore/);
+  idle({ input: 3, fuel: 0 }, "waiting", /Needs 1 charcoal/);
+  idle({ input: 3, fuel: 1 }, "idle", /Loaded and ready/);
+  Object.assign(furnace, saved);
+}
+const shop = colony.workshop;
+const operator = { name: "Test", job: { stage: "fabricate", recipe: "fittings", station: "workshop", started: true, work: 0 } };
+const realOperator = colony.fabricationOperator;
+colony.fabricationOperator = () => operator;
+colony.power.reading = { ...realReading, allocatedW: 60, throttle: 100 };
+operator.job.work = colony.workTicks(colony.fabricationWork(operator.job)) / 2;
+const halfway = stateOf("workshop");
+assert.equal(halfway.state, "running", "a started batch is running");
+assert.ok(Math.abs(halfway.progress - 0.5) < 0.01, "progress is the share of the batch worked");
+assert.match(halfway.reason, /Test is making .*, 50% done/, "the reason names the worker and the share done");
+colony.fabricationOperator = realOperator;
+colony.power.reading = realReading;
+assert.equal(stateOf("workshop").progress, null, "no batch, no progress");
+
+// The badge draws a ring only for a batch, and a stuck machine gets an alert with names off.
+for (const [state, progress] of [["running", 0.5], ["idle", null], ["waiting", null], ["blocked", null], ["none", null]]) {
+  assert.doesNotThrow(() => vm.runInContext(`drawMachineBadge(100, 100, ${JSON.stringify(state)}, ${progress})`, labelContext), `the ${state} badge paints`);
+}
+colony.power.reading = { ...realReading, connection: "fuel-starved" };
+labels.length = 0;
+vm.runInContext("mapView.names = false; mapView.machines = true; drawFrontierLabels()", labelContext);
+assert.ok(labels.some(entry => entry.text === "Generator: blocked"), "a blocked machine raises an alert with names off");
+vm.runInContext("mapView.machines = false; drawFrontierLabels()", labelContext);
+colony.power.reading = realReading;
+vm.runInContext("mapView.machines = true", labelContext);
 
 // --- Ground: no repeating grid, props keep off deposits ----------------------
 // The old ground hash drew its grass marks on an exact 4×4 grid (its low bits depended only on

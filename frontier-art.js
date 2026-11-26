@@ -945,53 +945,149 @@ function drawPowerOverlay(time = 0) {
     pen.lineWidth = 1;
   }
   if (mapView.machines) {
-    for (const { site, width, depth, height, state } of machineStates()) {
+    for (const { site, width, depth, height, state, progress } of machineStates()) {
       const box = structureFrame(site, width, depth).box;
       const [x, y] = iso(box.x + box.w / 2, box.y + box.d / 2, height);
-      pen.beginPath();
-      pen.arc(x, y, 5, 0, Math.PI * 2);
-      pen.fillStyle = state === "none" ? "#1a2129" : MACHINE_STATE_COLORS[state];
-      pen.fill();
-      pen.strokeStyle = state === "none" ? "#e3e8e7" : "#101820";
-      pen.lineWidth = 1.5;
-      pen.stroke();
-      pen.lineWidth = 1;
+      drawMachineBadge(x, y, state, progress);
     }
+  }
+}
+
+// A state badge: a dark disc, a ring that fills as the batch in hand progresses, and a glyph that
+// says the state without colour (play, pause, hourglass, cross, no power).
+function drawMachineBadge(x, y, state, progress) {
+  const color = state === "none" ? "#e3e8e7" : MACHINE_STATE_COLORS[state];
+  pen.beginPath();
+  pen.arc(x, y, 8, 0, Math.PI * 2);
+  pen.fillStyle = "#101820";
+  pen.fill();
+  pen.lineWidth = 2;
+  pen.strokeStyle = "#3a4650";
+  pen.stroke();
+  if (progress !== null) {
+    pen.beginPath();
+    pen.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, progress));
+    pen.strokeStyle = color;
+    pen.stroke();
+  } else {
+    pen.beginPath();
+    pen.arc(x, y, 8, 0, Math.PI * 2);
+    pen.strokeStyle = color;
+    pen.stroke();
+  }
+  pen.lineWidth = 1;
+  pen.fillStyle = color;
+  pen.strokeStyle = color;
+  pen.beginPath();
+  if (state === "running") {
+    pen.moveTo(x - 2.5, y - 3.5);
+    pen.lineTo(x + 3.5, y);
+    pen.lineTo(x - 2.5, y + 3.5);
+    pen.closePath();
+    pen.fill();
+  } else if (state === "idle") {
+    pen.rect(x - 3, y - 3.5, 2, 7);
+    pen.rect(x + 1, y - 3.5, 2, 7);
+    pen.fill();
+  } else if (state === "waiting") {
+    pen.moveTo(x - 3, y - 3.5);
+    pen.lineTo(x + 3, y - 3.5);
+    pen.lineTo(x - 3, y + 3.5);
+    pen.lineTo(x + 3, y + 3.5);
+    pen.closePath();
+    pen.fill();
+  } else if (state === "blocked") {
+    pen.lineWidth = 2;
+    pen.moveTo(x - 3, y - 3);
+    pen.lineTo(x + 3, y + 3);
+    pen.moveTo(x + 3, y - 3);
+    pen.lineTo(x - 3, y + 3);
+    pen.stroke();
+    pen.lineWidth = 1;
+  } else {
+    // No power: a bolt struck through.
+    pen.moveTo(x + 1.5, y - 4);
+    pen.lineTo(x - 2, y + 0.5);
+    pen.lineTo(x, y + 0.5);
+    pen.lineTo(x - 1.5, y + 4);
+    pen.lineTo(x + 2, y - 0.5);
+    pen.lineTo(x, y - 0.5);
+    pen.closePath();
+    pen.fill();
   }
 }
 
 const MACHINE_STATE_COLORS = { running: "#5fd38d", idle: "#c9d1d6", waiting: "#f2b84b", blocked: "#ef6a5a" };
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", leg: "Fuel belt" };
 
-// A coarse state for each working building, read from what the simulation already reports.
+// One entry per working building, read from what the simulation already reports. `state` picks the
+// badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
+// far the batch in hand has got. Display only: nothing here changes the colony.
 function machineStates() {
   const states = [];
   const reading = colony.power?.reading;
   const generator = colony.power?.generator;
+  const entry = (key, site, width, depth, height, state, reason, progress = null) =>
+    states.push({ key, site, width, depth, height, state, reason, progress });
+  const share = (done, total) => Math.max(0, Math.min(1, done / total));
+  const percent = value => `${Math.min(99, Math.floor(value * 100))}%`;
   if (generator?.status === "commissioned") {
-    const connection = reading?.connection;
-    states.push({ key: "generator", site: generator, width: 2, depth: 2, height: 48,
-      state: connection === "burning" ? "running" : connection === "underpowered" ? "waiting" : connection === "fuel-starved" ? "blocked" : "idle" });
+    const watts = `${reading?.supplyW ?? 0} of ${GENERATOR_WATTS} W`;
+    const reasons = {
+      burning: ["running", `Burning charcoal, ${watts} to ${reading?.demandW ?? 0} W asked`],
+      underpowered: ["waiting", `Asked for ${reading?.demandW ?? 0} W but supplies only ${reading?.supplyW ?? 0} W`],
+      "fuel-starved": ["blocked", "Out of charcoal: everything on the grid is waiting for fuel"],
+      idle: ["idle", "Fuelled, and nothing on the grid is drawing power right now"],
+      disconnected: ["idle", "No pole links it to a workshop, belt or pit, so it burns nothing"],
+    };
+    const [state, reason] = reasons[reading?.connection] ?? reasons.disconnected;
+    entry("generator", generator, 2, 2, 48, state, reason);
   }
   const workshop = colony.workshop;
   if (workshop?.status === "commissioned") {
-    const batch = Boolean(colony.fabricationOperator("workshop")?.job.started);
-    const dark = colony.workshopElectrified() && batch && (reading?.allocatedW ?? 0) < WORKSHOP_MIN_WATTS;
-    states.push({ key: "workshop", site: workshop, width: 3, depth: 2, height: 48, state: dark ? "none" : batch ? "running" : "idle" });
+    const operator = colony.fabricationOperator("workshop");
+    const batch = Boolean(operator?.job.started);
+    const electrified = colony.workshopElectrified();
+    const watts = reading?.allocatedW ?? 0;
+    const progress = batch ? share(operator.job.work, colony.workTicks(colony.fabricationWork(operator.job))) : null;
+    if (electrified && batch && watts < WORKSHOP_MIN_WATTS) {
+      entry("workshop", workshop, 3, 2, 48, "none", `A batch is paused: it gets ${watts} W and needs ${WORKSHOP_MIN_WATTS} W`, progress);
+    } else if (batch) {
+      const slow = electrified && (reading?.throttle ?? 100) < 100;
+      entry("workshop", workshop, 3, 2, 48, "running", `${operator.name} is making ${FABRICATION[operator.job.recipe].output.toLowerCase()}, ${percent(progress)} done${slow ? `, slowed to ${reading.throttle}% by a brownout` : ""}`, progress);
+    } else {
+      entry("workshop", workshop, 3, 2, 48, "idle", electrified ? "Powered and ready: no batch is wanted right now" : "Not on a live pole: batches are done by hand, slowly");
+    }
   }
   for (const [key, site] of Object.entries(colony.industry)) {
     if (site?.status !== "commissioned") continue;
-    const manned = Boolean(colony.industryOperator(key)?.job.started);
-    const auto = key === "charcoal" && (reading?.pitAllocatedW ?? 0) > 0;
-    states.push({ key, site, width: 2, depth: 2, height: key === "furnace" ? 60 : 36,
-      state: manned || auto ? "running" : site.output >= INDUSTRY_OUTPUT ? "blocked" : "idle" });
+    const recipe = INDUSTRY[key];
+    const operator = colony.industryOperator(key);
+    const auto = key === "charcoal" && site.autoFed && (reading?.pitAllocatedW ?? 0) > 0;
+    const height = key === "furnace" ? 60 : 36;
+    const out = recipe.output.toLowerCase();
+    if (operator?.job.started) {
+      const progress = share(operator.job.work, colony.workTicks(recipe.work));
+      entry(key, site, 2, 2, height, "running", `${operator.name} is making ${out}, ${percent(progress)} done`, progress);
+    } else if (auto) {
+      const progress = share(site.autoWork ?? 0, recipe.work);
+      entry(key, site, 2, 2, height, "running", `Cooking ${out} on pole power, ${percent(progress)} done`, progress);
+    } else if (site.output >= INDUSTRY_OUTPUT) {
+      entry(key, site, 2, 2, height, "blocked", `Holds ${site.output} ${out}: waiting for a hauler to clear it`);
+    } else if (site.input < 3) {
+      entry(key, site, 2, 2, height, "waiting", `Needs 3 ${recipe.input.toLowerCase()} for a batch, holds ${site.input}`);
+    } else if (recipe.fuel && site.fuel < recipe.fuel) {
+      entry(key, site, 2, 2, height, "waiting", `Needs ${recipe.fuel} charcoal as fuel, holds ${site.fuel}`);
+    } else {
+      entry(key, site, 2, 2, height, "idle", "Loaded and ready: no one has picked up the batch yet");
+    }
   }
   const leg = colony.logistics?.leg;
   if (leg?.status === "commissioned") {
-    const powered = colony.legInsideSupply() && (reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
-    const held = leg.inserter.cargo || leg.belt.some(Boolean);
-    states.push({ key: "leg", site: leg, width: 1, depth: 1, height: 26,
-      state: leg.inserter.state === "blocked" ? "blocked" : !colony.legInsideSupply() ? "none" : powered && held ? "running" : held ? "waiting" : "idle" });
+    const stage = colony.fuelLineStages().find(item => item.id === "belt");
+    const state = stage.state === "unpowered" ? "none" : stage.state === "room" || stage.state === "full" ? "idle" : stage.state;
+    entry("leg", leg, 1, 1, 26, state, stage.detail.replace(/\.$/, ""));
   }
   return states;
 }
@@ -1002,6 +1098,14 @@ function drawFrontierLabels() {
   for (const pole of colony.power?.poles ?? []) {
     const fault = poleFault(pole);
     if (fault) badge(fault, iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 50), "#ffe2dc", "#ef6a5a");
+  }
+  // A machine that is stuck says so even with names off; hovering it gives the reason.
+  if (mapView.machines) {
+    for (const { key, site, width, depth, height, state } of machineStates()) {
+      if (state !== "blocked" && state !== "none") continue;
+      const box = structureFrame(site, width, depth).box;
+      badge(`${MACHINE_NAMES[key]}: ${MACHINE_STATE_LABELS[state].toLowerCase()}`, iso(box.x + box.w / 2, box.y + box.d / 2, height + 12), "#ffe2dc", "#ef6a5a", true);
+    }
   }
   for (const { at, text } of powerChips) badge(text, [at[0], at[1] + 8], "#ffebcc", "#f2b84b", true);
   if (camera.zoom < 0.72) return;
