@@ -34,7 +34,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 | `frontier/farming.js` | Farm plots, farm work, food pickup, farm view |
 | `frontier/crafting.js` | Carpentry bench, workshop, fabrication, tool wear and replacement kits (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`), spare-kit floors (`spareKitFloor`, `kitDemand`) |
 | `frontier/industry.js` | Charcoal pit / stone furnace jobs, batch targets, fuel hauls |
-| `frontier/goals.js` | `reassessColony` (including the `pressure` goal and `pressureWhy`), goal completion, workshop surveys, wait status |
+| `frontier/goals.js` | `reassessColony` (including the `pressure` goal and `pressureWhy`), goal completion, workshop surveys, wait status; each goal's `why` and growth `basis` (`growthBasis`) |
 | `frontier/idle.js` | Idle trace and idle report |
 | `frontier/crew.js` | Tick loop: `decide`, `step`, `advance`, `work` |
 | `frontier/power.js` | Generator, poles, coverage, power settlement, brownout sharing (`allocatePower`) and generator refill batches (`generatorRefillBatches`) |
@@ -56,13 +56,22 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 37 suites two at a time (~10 min) and prints `N/37 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 38 suites two at a time (~10 min) and prints `N/38 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
 
-## Current state — 2026-11-25 (M4 performance check)
+## Current state — 2026-11-26 (growth choices explained)
+
+- **Pitch step 4 built: the observer shows why each growth choice was made.** Brandon said "continue" after the M4 performance check. When a goal opens, `reassessColony()` (`frontier/goals.js`, inside `setDecision`) stores the reason it opened with as `why` on the goal, and for a growth goal (`GROWTH_GOALS` in `constants.js`: ambition, wood-yield, pressure, space, district) also `basis`, a one-line summary of wood, ore and power from the pressure ledger (`growthBasis()`, e.g. "Wood 5 owed, 0 on hand, 49 in reach (needs gathering). Ore 3 owed, ... Power no load, 1 charcoal held."). Both go into the goal history when it closes.
+- **What the player sees (Goals pane, `world.js`):** the start line reads "Opened day 3 08:00 because: ... Resources then: ..."; while a growth goal (or a dry wait) is the decision, the evidence line shows the live wood, ore and power facts instead of meals and storage slots; each Goal history row now reads "Day 3 14:00 · Relieve resource pressure, 0.6 days. Why: ... Resources then: ... Result: ..." (`goalHistoryLine`). Entries from older saves, and the first workshop, show the outcome only, as before.
+- **No rule change:** v5 197, v6 4242 and v7 197 play to 84,000 ticks with saves identical to `main` once `why` and `basis` are removed.
+- Save: optional `why` (string, up to 600) and `basis` (string, up to 1,200, growth kinds only) on the active goal and history entries. Older saves load. Schema version unchanged.
+- **Seen, not changed:** on v5 seed 197 the district goal opens three times between ticks 73,782 and 77,242 ("Land is no longer short" closes it twice while the kit is staged) before it reaches "awaiting"; the new history makes this visible. An ambition goal opened as "Raise food output" can be shown later as "Raise alloy output" once the sixth harvest is in.
+- Tests: new `tests/frontier-growth-why.js` (~6 s). Updated: `m01` (the evidence line may show resources). 38 suites.
+
+Earlier, M4 performance check:
 
 - **M4 performance check done (Tech direction step 5): no engine change needed.** Benchmark: `node scenarios/frontier-perf.js [--browser]`. It takes v5 seed 197 at its fuel belt (tick 56,029), adds a camp stake every 5 tiles (118 poles, every tile powered) and stretches the fuel belt over all 2,816 tiles of the map with up to 2,700 charcoal on it. It never saves the stress layout.
 - **Found and fixed (no rule change):** a tick under that load took 26 ms (over a 16.7 ms frame), with spikes to 500 ms. Causes: `livePoles()` rebuilt the network (poles × poles) on every ask, `legInsideSupply()` checked every belt tile against every pole, and `walkable()` rebuilt every structure footprint for each tile a route search asked about. Now `livePoles()` (`frontier/power.js`, the work moved to `findLivePoles()`), `legInsideSupply()` (`belts.js`) and the new `blockedTiles()` (`colony.js`, used by `walkable()` and `route()`) keep their answer until a pole, the generator, the belt layout or a structure changes. Drawing: the belt's rollers and cargo are batched into a few paths (`polygonBatch`, `floorPoints`, `blockFaces` in `canvas-art.js`, 8 shapes a path; longer paths rasterize slower) and tiles off screen are skipped (`tileOnScreen`, `frontier-art.js`).
@@ -252,4 +261,4 @@ Rejected for now: rewriting in Godot, Unity, Unreal or Rust. That would redo ~40
 
 ## Next
 
-The Space step (pitch step 3) and the M4 performance check are done, so M4 is complete. Open: pitch step 4 (the observer shows why each growth choice was made); Brandon asked to pause before it (2026-11-25). A second district, compacting the layout as real salvage, and drawing the district as its own map are not scheduled; they need a ticket from Brandon. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.
+The Space step (pitch step 3) and the M4 performance check are done, so M4 is complete. Pitch step 4 (the observer shows why each growth choice was made) is built (2026-11-26), so the growth pitch is done. Nothing else is scheduled: the next milestone is M5 (contracts, credits and trade), which needs a plan Brandon approves. A second district, compacting the layout as real salvage, and drawing the district as its own map are not scheduled; they need a ticket from Brandon. Before coding, read the "Next" paragraph of the latest Pickup in `docs/aftervolt/README.md`.

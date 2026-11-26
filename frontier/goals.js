@@ -126,7 +126,16 @@ frontierMixin(FrontierColony, class {
     ];
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
-    const setDecision = (chosen, why) => { state.decision = { tick: this.tick, trigger, chosen, why, evidence, choices }; };
+    const setDecision = (chosen, why) => {
+      state.decision = { tick: this.tick, trigger, chosen, why, evidence, choices };
+      // Pitch step 4: a goal keeps the reason it was opened with, and a growth goal also the
+      // wood, ore and power facts behind it, so the history can say why each choice was made.
+      const goal = state.active;
+      if (goal && goal.startedTick === this.tick && goal.why === undefined) {
+        goal.why = why;
+        if (GROWTH_GOALS.includes(goal.kind)) goal.basis = this.growthBasis();
+      }
+    };
     const start = kind => {
       state.active = { id: state.nextId++, kind, startedTick: this.tick, targetPile: null, delivered: 0, evidence, choices };
     };
@@ -295,6 +304,20 @@ frontierMixin(FrontierColony, class {
     const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED, open: DISTRICT_OPEN_DRY }[this.district?.status];
     setDecision("wait", dry ? districtWait ?? PRESSURE_DRY
       : "Routine upkeep is sufficient. No sustained shortage or delivery bottleneck justifies a project.");
+  }
+
+  // The wood, ore and power facts a growth choice rests on, in one line, from the pressure ledger:
+  // "Wood 5 owed, 0 on hand, 49 in reach (needs gathering). Ore none owed, 0 on hand, 0 in reach. Power no load, 3 charcoal held."
+  growthBasis() {
+    return this.pressureLedger().map(row => {
+      if (row.id !== "power") {
+        return `${row.label} ${row.demand > 0 ? `${row.demand} owed` : "none owed"}, ${row.onHand} on hand, ${row.inReach} in reach${row.demand > 0 ? ` (${row.stateLabel})` : ""}.`;
+      }
+      const held = (this.power.generator?.fuel ?? 0) + row.spareCharcoal;
+      if (row.state === "absent") return "Power: no generator.";
+      if (row.state === "no-load") return `Power no load, ${held} charcoal held.`;
+      return `Power ${row.loadW} W, ${row.coverDays.toFixed(1)} days of fuel${row.state === "short" ? " (under a day)" : ""}.`;
+    }).join(" ");
   }
 
   // "2 kits owed (1 for worn tools, 1 under the spare floor of 2). Ore owed 3, 2 on hand, 9 in reach."
