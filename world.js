@@ -83,7 +83,7 @@ function selectCrew(index, locate = false) {
   selected = index;
   showInspector("crew");
   refresh();
-  if (locate) moveCamera(...iso(colony.workers[index].x, colony.workers[index].y));
+  if (locate) moveCamera(...iso(...drawnPosition(colony.workers[index])));
   else render();
 }
 
@@ -101,6 +101,12 @@ function unproject(sx, sy) {
   const horizontal = (sx - 500) / 31;
   const vertical = (sy - 145) / 16;
   return [(vertical + horizontal) / 2, (vertical - horizontal) / 2];
+}
+
+// Where a worker is drawn: the campfire may show an idle worker away from its real tile.
+function drawnPosition(worker) {
+  const shown = colony.frontier ? campfireView(worker) : worker;
+  return [shown.x, shown.y];
 }
 
 function moveCamera(x, y) {
@@ -151,7 +157,8 @@ function mapLabelScale() {
 function siteAt(x, y) {
   const worker = colony.workers.find(candidate => {
     if (colony.workerAway(candidate)) return false;
-    const [sx, sy] = iso(candidate.x, candidate.y, 13);
+    const shown = campfireView(candidate);
+    const [sx, sy] = iso(shown.x, shown.y, 13);
     return Math.hypot(x - sx, y - sy) < 12;
   });
   if (worker) return { key: `worker-${colony.workers.indexOf(worker)}`, worker };
@@ -347,7 +354,7 @@ canvas.addEventListener("pointerup", event => {
   if (drag?.id !== event.pointerId || drag.moved) return;
   const [x, y] = mapPoint(pointerPosition(event));
   const hit = colony.workers.map((candidate, index) => {
-    const [sx, sy] = iso(candidate.x, candidate.y, 13);
+    const [sx, sy] = iso(...drawnPosition(candidate), 13);
     return { index, distance: Math.hypot(x - sx, y - sy) };
   }).sort((a, b) => a.distance - b.distance)[0];
   if (hit.distance < 17) {
@@ -465,6 +472,11 @@ function nightDepth(tick = colony.tick) {
 
 function nightLights() {
   const lights = [{ at: iso(colony.map.camp[0] + 0.5, colony.map.camp[1] + 0.5, 8), radius: 95, warmth: 0.55 }];
+  // The campfire only burns while crew sit round it (frontier-art.js).
+  if (colony.frontier && campfireLit()) {
+    const [fx, fy] = campfireTile();
+    lights.push({ at: iso(fx + 0.5, fy + 0.5, 8), radius: 70, warmth: 0.6 });
+  }
   const generator = colony.power?.generator;
   if (generator?.status === "commissioned" && colony.power.reading?.connection === "burning") {
     const box = structureFrame(generator, 2, 2).box;
@@ -1238,7 +1250,33 @@ function refreshQuestion() {
   }));
 }
 
+// Operator voice ticket 2: pin a priority. One button per priority; pressing the pinned one clears it.
+let shownPin = null;
+function refreshPin() {
+  const card = colony.pinCard?.();
+  byId("frontier-pin").hidden = !card || colony.continuity.startedTick === null;
+  if (byId("frontier-pin").hidden) return;
+  const pinned = card.pinned;
+  byId("frontier-pin-text").textContent = pinned
+    ? `${pinned.label} first until ${dayClock(pinned.until).label.toLowerCase()}. ${pinned.working ? "The crew is on it." : "Shortages come first, and the crew starts when there is work for it."}`
+    : "Name what the camp puts first. Shortages still come before it, and it lapses after two days.";
+  const key = JSON.stringify(pinned?.id ?? null);
+  if (shownPin === key) return;
+  shownPin = key;
+  byId("frontier-pin-options").replaceChildren(...card.options.map(({ id, label }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(pinned?.id === id));
+    button.onclick = () => {
+      if (colony.frontier && colony.pinPriority(pinned?.id === id ? null : id)) refresh();
+    };
+    return button;
+  }));
+}
+
 function refreshColonyGoals() {
+  refreshPin();
   refreshQuestion();
   refreshPressure();
   refreshMarket();

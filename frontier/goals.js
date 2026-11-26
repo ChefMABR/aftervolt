@@ -166,14 +166,22 @@ frontierMixin(FrontierColony, class {
     // Operator voice: a "hold off" answer rests a goal kind, and a "do this first" answer steers
     // the crew to one kind for a while (frontier/questions.js). With no answers given, neither is
     // set and the choices below are exactly as before.
-    const held = kind => this.questionHeld(kind);
+    // Operator voice ticket 2: a pinned priority (frontier/questions.js) opens its goal ahead of the other growth goals and
+    // ignores that goal's rest. It ranks below every shortage goal (food, jams, wood, kits, land), which never wait for it.
+    // While the pinned goal has work to open with, the other growth goals wait; with none pinned, nothing changes.
+    const pin = this.pinGoalKind();
     // `early` ignores the rest a goal kind takes after it closes (the quiet-day question asks about it).
-    const canOpen = (kind, early = false) => !held(kind) && !blocked && !urgent && (kind === "pressure"
+    const openable = (kind, early) => !blocked && !urgent && (kind === "pressure"
       ? kitsPossible && !yieldWait && food.margin >= 5 && (early || this.tick >= (state.pressureCooldown ?? 0))
       : kind === "space" ? dry && clearLand && food.margin >= 5
         : kind === "camp" ? Boolean(campPlan) && !yieldTarget && !yieldWait && (early || this.tick >= (state.campCooldown ?? 0))
           : kind === "ambition" && !yieldTarget && !yieldWait && food.margin >= 5
             && (early || this.tick >= (state.ambitionCooldown ?? 0)) && this.growthWorkAvailable());
+    const pinHeld = kind => pinReady && pin !== kind && PIN_OUTRANKED.includes(kind);
+    const pinReady = pin === null || this.questionHeld(pin) ? false : pin === "trade" ? (wantPost || tradeOrders.length > 0) && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent
+      : pin === "replant" ? Boolean(replantPlan) && !yieldTarget && !yieldWait && !blocked && !urgent : openable(pin, true);
+    const held = kind => this.questionHeld(kind) || pinHeld(kind);
+    const canOpen = (kind, early = false) => !held(kind) && openable(kind, early || kind === pin);
     const setDecision = (chosen, why) => {
       state.decision = { tick: this.tick, trigger, chosen, why, evidence, choices };
       // Pitch step 4: a goal keeps the reason it was opened with, and a growth goal also the
@@ -301,7 +309,7 @@ frontierMixin(FrontierColony, class {
     // still planted.
     if (state.active?.kind === "replant") {
       const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict)
-        || campPlan && this.tick >= (state.campCooldown ?? 0) || wantPost || tradeOrders.length > 0;
+        || campPlan && this.tick >= (state.campCooldown ?? 0) && !pinHeld("camp") || (wantPost || tradeOrders.length > 0) && !pinHeld("trade");
       if (preempt || !planting && !replantPlan) {
         state.replantCooldown = this.tick + Math.round(this.dayTicks() * 60 * FORESTRY_REST_DAYS);
         const planted = this.groves().filter(node => node.planted >= state.active.startedTick).length;
@@ -398,7 +406,7 @@ frontierMixin(FrontierColony, class {
     }
     // Since M5 ticket 5 it ranks above a growth target, like camp growth, so goods made to sell
     // are sold: an open ambition goal steps aside for it.
-    if ((!state.active || state.active.kind === "ambition") && (wantPost || tradeOrders.length > 0)
+    if ((!state.active || state.active.kind === "ambition") && (wantPost || tradeOrders.length > 0) && !pinHeld("trade")
       && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent) {
       const setAside = () => {
         if (state.active) this.finishFollowOn("Set aside: there are goods to sell to the caravan first.");
@@ -438,7 +446,7 @@ frontierMixin(FrontierColony, class {
     // Replant: with nothing else to build, plant the tree seeds kept from felled stands. Like camp
     // growth it ranks above a growth target, so an open ambition goal steps aside for it.
     if ((!state.active || state.active.kind === "ambition") && replantPlan && !yieldTarget && !yieldWait && !blocked && !urgent
-      && this.tick >= (state.replantCooldown ?? 0)) {
+      && !pinHeld("replant") && (this.tick >= (state.replantCooldown ?? 0) || pin === "replant")) {
       if (state.active) this.finishFollowOn("Set aside: there are tree seeds to plant first.");
       start("replant");
       setDecision("replant", replantPlan.why);
@@ -453,11 +461,11 @@ frontierMixin(FrontierColony, class {
     // history, which is exactly the stall this replaced.
     if (!state.active && canOpen("ambition")) {
       start("ambition");
-      setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
+      setDecision("ambition", this.ambitionWhy());
       return;
     }
     if (state.active?.kind === "ambition") {
-      setDecision("ambition", this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output.");
+      setDecision("ambition", this.ambitionWhy());
       return;
     }
     const districtWait = { awaiting: DISTRICT_WAITING, declined: DISTRICT_RESTING, approved: DISTRICT_APPROVED, open: DISTRICT_OPEN_DRY }[this.district?.status];
