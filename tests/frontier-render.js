@@ -61,7 +61,7 @@ function loadScene(colony) {
     // Sizes and rates the art reads, matching frontier.js.
     STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
     WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, INDUSTRY_OUTPUT: 4,
-    GENERATOR_WATTS: 100, FABRICATION,
+    GENERATOR_WATTS: 100, PIT_MIN_WATTS: 30, FABRICATION,
     LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30,
     reduced: false, selected: 0,
     // The few world.js helpers the art reads, copied from their real definitions.
@@ -359,10 +359,22 @@ for (const [state, progress] of [["running", 0.5], ["idle", null], ["waiting", n
 }
 colony.power.reading = { ...realReading, connection: "fuel-starved" };
 labels.length = 0;
-vm.runInContext("mapView.names = false; mapView.machines = true; drawFrontierLabels()", labelContext);
-assert.ok(labels.some(entry => entry.text === "Generator: blocked"), "a blocked machine raises an alert with names off");
+vm.runInContext("mapView.names = false; mapView.machines = false; drawFrontierLabels()", labelContext);
+assert.ok(labels.some(entry => entry.text === "Generator: blocked"), "a blocked machine raises an alert with names and the state layer off");
 vm.runInContext("mapView.machines = false; drawFrontierLabels()", labelContext);
 colony.power.reading = realReading;
+const pit = colony.industry.charcoal;
+if (pit?.status === "commissioned" && !colony.industryOperator("charcoal")) {
+  const savedPit = { autoFed: pit.autoFed, autoWork: pit.autoWork, input: pit.input };
+  Object.assign(pit, { autoFed: true, autoWork: 120, input: 0 });
+  colony.power.reading = { ...realReading, pitAllocatedW: 0 };
+  const paused = stateOf("charcoal");
+  assert.equal(paused.state, "none", "a started pit batch without power is paused, not short of wood");
+  assert.match(paused.reason, /batch is paused/);
+  assert.ok(Math.abs(paused.progress - 0.5) < 0.01, "a paused batch keeps its progress");
+  Object.assign(pit, savedPit);
+  colony.power.reading = realReading;
+}
 vm.runInContext("mapView.machines = true", labelContext);
 
 // --- Ground: no repeating grid, props keep off deposits ----------------------

@@ -1064,7 +1064,8 @@ function machineStates() {
     if (site?.status !== "commissioned") continue;
     const recipe = INDUSTRY[key];
     const operator = colony.industryOperator(key);
-    const auto = key === "charcoal" && site.autoFed && (reading?.pitAllocatedW ?? 0) > 0;
+    const paused = key === "charcoal" && site.autoFed && (reading?.pitAllocatedW ?? 0) < PIT_MIN_WATTS;
+    const auto = key === "charcoal" && site.autoFed && !paused;
     const height = key === "furnace" ? 60 : 36;
     const out = recipe.output.toLowerCase();
     if (operator?.job.started) {
@@ -1073,6 +1074,8 @@ function machineStates() {
     } else if (auto) {
       const progress = share(site.autoWork ?? 0, recipe.work);
       entry(key, site, 2, 2, height, "running", `Cooking ${out} on pole power, ${percent(progress)} done`, progress);
+    } else if (paused) {
+      entry(key, site, 2, 2, height, "none", `A batch is paused: it gets ${reading?.pitAllocatedW ?? 0} W and needs ${PIT_MIN_WATTS} W`, share(site.autoWork ?? 0, recipe.work));
     } else if (site.output >= INDUSTRY_OUTPUT) {
       entry(key, site, 2, 2, height, "blocked", `Holds ${site.output} ${out}: waiting for a hauler to clear it`);
     } else if (site.input < 3) {
@@ -1099,13 +1102,12 @@ function drawFrontierLabels() {
     const fault = poleFault(pole);
     if (fault) badge(fault, iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 50), "#ffe2dc", "#ef6a5a");
   }
-  // A machine that is stuck says so even with names off; hovering it gives the reason.
-  if (mapView.machines) {
-    for (const { key, site, width, depth, height, state } of machineStates()) {
-      if (state !== "blocked" && state !== "none") continue;
-      const box = structureFrame(site, width, depth).box;
-      badge(`${MACHINE_NAMES[key]}: ${MACHINE_STATE_LABELS[state].toLowerCase()}`, iso(box.x + box.w / 2, box.y + box.d / 2, height + 12), "#ffe2dc", "#ef6a5a", true);
-    }
+  // A machine that is stuck says so even with names off or the state layer hidden; hovering it
+  // gives the reason.
+  for (const { key, site, width, depth, height, state } of machineStates()) {
+    if (state !== "blocked" && state !== "none") continue;
+    const box = structureFrame(site, width, depth).box;
+    badge(`${MACHINE_NAMES[key]}: ${MACHINE_STATE_LABELS[state].toLowerCase()}`, iso(box.x + box.w / 2, box.y + box.d / 2, height + 12), "#ffe2dc", "#ef6a5a", true);
   }
   for (const { at, text } of powerChips) badge(text, [at[0], at[1] + 8], "#ffebcc", "#f2b84b", true);
   if (camera.zoom < 0.72) return;

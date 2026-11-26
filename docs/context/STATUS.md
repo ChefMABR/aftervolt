@@ -36,7 +36,7 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 
-Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. Ticket 2 look-machine-states done 2026-11-27: state badges with a progress ring and glyph, a reason per machine on hover, and an always-on alert for a blocked or unpowered machine. **Next up: look-foundation** (crisp canvas, palette table, art sheet). See [visuals.md](visuals.md).
+Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. Ticket 2 look-machine-states done 2026-11-27: state badges with a progress ring and glyph, a reason per machine on hover, and an always-on alert (even with the state layer hidden) for a blocked or unpowered machine. **Next up: look-foundation** (crisp canvas, palette table, art sheet). See [visuals.md](visuals.md).
 
 ## Open decisions for chef
 
