@@ -5,7 +5,8 @@
 <title>Aftervolt · Colony simulator</title>
 <link rel="stylesheet" href="world.css">
 <body>
-<header><div class="brand"><span class="mark">◈</span> AFTERVOLT <span class="build-version" aria-label="M four build">M4 build</span> <small>Colony simulator</small></div><div class="controls"><output id="clock"></output><span id="simulation-lag" role="status" hidden>Simulation slowed</span><button id="pause" type="button">Pause</button><button id="sound-toggle" type="button" aria-pressed="true">Sound on</button><select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><select id="pace-day" aria-label="Day length"><option value="1">Normal day</option><option value="2">Longer day</option><option value="3">Much longer day</option></select><select id="pace-batch" aria-label="Batch duration"><option value="1">Normal crafting</option><option value="2">Slower crafting</option><option value="3">Much slower crafting</option></select><select id="pace-urgency" aria-label="Urgency"><option value="1">Normal urgency</option><option value="2">Less urgent</option><option value="3">Much less urgent</option></select><details id="session-menu" class="session-menu"><summary>Colony session</summary><section class="save-controls">
+<header><div class="brand"><span class="mark">◈</span> AFTERVOLT <span class="build-version" aria-label="M four build">M4 build</span> <small>Colony simulator</small></div><div class="controls"><output id="clock"></output><span id="simulation-lag" role="status" hidden>Simulation slowed</span><button id="pause" type="button">Pause</button><button id="sound-toggle" type="button" aria-pressed="true">Sound on</button><select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><details id="session-menu" class="session-menu"><summary>Colony session</summary><section class="save-controls">
+<div class="pace-controls" aria-label="Pace"><select id="pace-day" aria-label="Day length"><option value="1">Normal day</option><option value="2">Longer day</option><option value="3">Much longer day</option></select><select id="pace-batch" aria-label="Batch duration"><option value="1">Normal crafting</option><option value="2">Slower crafting</option><option value="3">Much slower crafting</option></select><select id="pace-urgency" aria-label="Urgency"><option value="1">Normal urgency</option><option value="2">Less urgent</option><option value="3">Much less urgent</option></select></div>
 
 <p id="session-map">Frontier · Generated terrain</p>
 <label for="active-setup">Active settings</label>
@@ -27,7 +28,7 @@
 <button id="hud-power" type="button"><span>Fuel and power</span><strong id="hud-power-value"></strong></button>
 </nav>
 <section id="fuel-line" class="fuel-line" aria-label="Fuel line diagnostics" hidden>
-<h2>Fuel line</h2>
+<h2 id="fuel-line-title">Fuel line</h2>
 <ol id="fuel-line-stages">
 <li><button id="fuel-stage-pit" type="button"><span>Charcoal pit</span><strong id="fuel-stage-pit-state"></strong><small id="fuel-stage-pit-detail"></small></button></li>
 <li><button id="fuel-stage-belt" type="button"><span>Fuel belt</span><strong id="fuel-stage-belt-state"></strong><small id="fuel-stage-belt-detail"></small></button></li>
