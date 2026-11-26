@@ -428,10 +428,12 @@ async function checkSaveControls() {
   const [spaceHidden, spaceSummary, spaceLines] = evaluate("spaceShown");
   assert.equal(spaceHidden, false);
   assert.ok(spaceSummary.length > 0);
-  assert.equal(spaceLines.length, 3);
+  assert.equal(spaceLines.length, 4);
   assert.match(spaceLines[0], /^Compact the layout · /);
   assert.match(spaceLines[1], /^Clear land · .*tiles within 20 of camp/);
-  assert.match(spaceLines[2], /^Propose a new district · .*\(needs your approval\)/);
+  // M5 ticket 3: buying from the caravan sits between clearing land and a district.
+  assert.match(spaceLines[2], /^Buy from the caravan · .*No trade post stands/);
+  assert.match(spaceLines[3], /^Propose a new district · .*\(needs your approval\)/);
   assert.equal(elements.get("frontier-space").hidden, true);
   // Market (M5 ticket 1): hidden until the colony trades; a colony order has a Cancel button.
   assert.equal(elements.get("frontier-market").hidden, true);
