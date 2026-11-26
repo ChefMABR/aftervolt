@@ -62,7 +62,8 @@ function element() {
         ? [element(), element(), element(), element()]
         : parts.length ? parts.map(([, , body]) => ({ textContent: text(body) })) : [{}, {}, {}, {}];
     },
-    setAttribute: noop,
+    setAttribute(name, value) { (this.attributes ??= {})[name] = String(value); },
+    getAttribute(name) { return this.attributes?.[name] ?? null; },
     focus: noop,
     getBoundingClientRect() { return { left: 0, top: 0, width: 1120, height: 740 }; },
     setPointerCapture: noop,
@@ -443,6 +444,20 @@ async function checkSaveControls() {
   marketRow.children[0].onclick();
   assert.equal(evaluate("colony.market.treasury"), 10);
   assert.equal(elements.get("frontier-market-orders").children.length, 0);
+  // Crew questions (operator voice ticket 1): a card with one button per answer, the crew's pick
+  // marked, and the answer on the open goal once given.
+  evaluate('while (!colony.continuity.questions?.open && colony.tick < 80000) colony.step(); refresh();');
+  assert.equal(elements.get("frontier-question").hidden, false);
+  assert.equal(elements.get("dock-goals").getAttribute("data-question"), "true");
+  assert.match(elements.get("frontier-question-text").textContent, /^\w+ asks: .+\?/);
+  assert.match(elements.get("frontier-question-status").textContent, /^Answer by day \d+ \d\d:00, or the crew goes with its recommendation\.$/);
+  const answers = elements.get("frontier-question-options").children;
+  assert.ok(answers.length >= 2 && answers.length <= 3);
+  assert.match(answers[0].textContent, / \(recommended\)$/);
+  answers[0].onclick();
+  assert.equal(elements.get("dock-goals").getAttribute("data-question"), "false");
+  assert.match(elements.get("frontier-goal-start").textContent, /Answer: Operator chose: .+\(The crew's own pick\.\)/);
+  assert.match(elements.get("frontier-question-text").textContent, /^Last question, day \d+ \d\d:00: .+ \(your answer\)\.$/);
   console.log("Industrial observer handlers passed: station recipes, fuel, reservations, active operator, map focus and alloy storage.");
 
 

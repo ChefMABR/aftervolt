@@ -987,10 +987,40 @@ function goalHistoryLine(goal) {
   const days = (goal.finishedTick - goal.startedTick) / 60 / colony.dayTicks();
   const head = `${dayClock(goal.finishedTick).label} · ${GOAL_KIND_LABELS[goal.kind] ?? goal.kind}, ${days < 0.05 ? "under an hour" : `${days.toFixed(1)} days`}.`;
   if (goal.why === undefined) return `${head} ${goal.outcome}`;
-  return `${head} Why: ${goal.why}${goal.basis ? ` Resources then: ${goal.basis}` : ""} Result: ${goal.outcome}`;
+  return `${head} Why: ${goal.why}${goal.answer ? ` Answer: ${goal.answer}` : ""}${goal.basis ? ` Resources then: ${goal.basis}` : ""} Result: ${goal.outcome}`;
+}
+
+// Operator voice ticket 1: the crew's open question, with one button per answer.
+let shownQuestion = null;
+function refreshQuestion() {
+  const card = colony.questionCard?.();
+  const open = card?.open;
+  byId("dock-goals").setAttribute("data-question", String(Boolean(open)));
+  byId("frontier-question").hidden = !card || !open && !card.steer && !card.last;
+  if (!card) return;
+  byId("frontier-question-text").textContent = open ? `${open.from} asks: ${open.text}`
+    : card.steer ? `You asked for ${card.steer.goal} first. The crew starts it when it can, until ${dayClock(card.steer.until).label.toLowerCase()}.`
+      : card.last ? `Last question, ${dayClock(card.last.answeredTick).label.toLowerCase()}: ${card.last.choice}${card.last.by === "operator" ? " (your answer)." : " (no answer, so the crew went with its own pick)."}` : "";
+  byId("frontier-question-status").textContent = open
+    ? `Answer by ${dayClock(open.deadline).label.toLowerCase()}, or the crew goes with its recommendation.` : "";
+  // Rebuild the buttons only for a new question, so a click is never lost to a redraw.
+  const key = open ? JSON.stringify([open.id, open.from, open.options]) : null;
+  if (shownQuestion === key) return;
+  shownQuestion = key;
+  byId("frontier-question-options").replaceChildren(...(open?.options ?? []).map((label, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = index === open.recommended ? `${label} (recommended)` : label;
+    button.setAttribute("data-recommended", String(index === open.recommended));
+    button.onclick = () => {
+      if (colony.frontier && colony.answerQuestion(index)) refresh();
+    };
+    return button;
+  }));
 }
 
 function refreshColonyGoals() {
+  refreshQuestion();
   refreshPressure();
   refreshMarket();
   refreshSpace();
@@ -1011,7 +1041,7 @@ function refreshColonyGoals() {
   const growth = GROWTH_GOALS.includes(decision.chosen) || decision.chosen === "wait" && colony.pressureLedger().some(row => row.state === "dry");
   byId("frontier-goal-evidence").textContent = growth ? `${dayClock(decision.tick).label} · ${decision.trigger}. ${colony.growthBasis()}`
     : `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;
-  const opened = active && `Opened ${dayClock(active.startedTick).label.toLowerCase()}${active.why !== undefined ? ` because: ${active.why}` : "."}`;
+  const opened = active && `Opened ${dayClock(active.startedTick).label.toLowerCase()}${active.why !== undefined ? ` because: ${active.why}` : "."}${active.answer ? ` Answer: ${active.answer}` : ""}`;
   byId("frontier-goal-start").textContent = !active ? "" : active.basis ? `${opened} Resources then: ${active.basis}`
     : `${opened} At the start: ${active.evidence.carried} meals carried, ${active.evidence.pending} items waiting and ${active.evidence.free} reachable storage slots.`;
   const rows = lines => lines.map(line => {

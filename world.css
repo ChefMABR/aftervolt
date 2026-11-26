@@ -225,3 +225,4 @@ header{min-height:58px;padding:9px clamp(10px,2vw,26px);background:#171e23;posit
    line in half. fitRadioFeed() in world.js now sets the height to whole messages; offsetTop is
    measured from the feed, so it is the positioned parent. */
 #feed{position:relative;height:auto;margin:0;overflow:auto;overscroll-behavior:contain}
+.crew-question{border:1px solid var(--amber);border-radius:4px;padding:8px 10px;margin-bottom:10px}.crew-question h3{margin-top:0}#frontier-question-options{display:flex;flex-wrap:wrap;gap:6px}#frontier-question-options button[data-recommended=true]{border-color:var(--teal)}.dock-tabs button[data-question=true]::after{content:" \2022";color:var(--amber)}
