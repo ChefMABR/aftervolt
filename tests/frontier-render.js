@@ -562,4 +562,43 @@ assert.ok(workerFills(0, "worker.facing = 'north';").includes(lookWorker.plank[1
 const cargoFills = workerFills(0, "worker.haul = { pickedUp: true, item: 'Ore' };");
 assert.ok(cargoFills.length > workerFills(0).length, "a carried load is still drawn");
 
+// --- 12. Look-motion: chimney smoke at dusk and water glints, both still under reduced motion ---
+const smokeCount = (depth, reducedMotion) => vm.runInContext(`(() => {
+  const real = nightDepth, was = reduced;
+  nightDepth = () => ${depth}; reduced = ${reducedMotion};
+  try {
+    return chimneySmoke({ tile: [20, 20] }, 4).length;
+  } finally { nightDepth = real; reduced = was; }
+})()`, context);
+assert.equal(smokeCount(0, false), 0, "a hut chimney is cold by day");
+assert.equal(smokeCount(1, false), 3, "a hut chimney lets up three puffs at night");
+assert.equal(smokeCount(1, true), 0, "no smoke moves under reduced motion");
+const puffs = vm.runInContext("(() => { const real = nightDepth; nightDepth = () => 1; try { return [0, 2.5, 5.1].map(t => chimneySmoke({ tile: [20, 20] }, t)); } finally { nightDepth = real; } })()", context);
+assert.notDeepEqual(puffs[0], puffs[1], "smoke puffs move with the clock");
+assert.ok(puffs.flat().every(puff => puff.phase >= 0 && puff.phase < 1 && puff.alpha >= 0 && puff.alpha <= 0.55), "puffs stay in range and fade as they rise");
+const smokeFills = (depth, reducedMotion) => campFills(`(() => { const real = nightDepth, was = reduced; nightDepth = () => ${depth}; reduced = ${reducedMotion}; try { drawFrontierShelter({ id: "shelter-1", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} }); } finally { nightDepth = real; reduced = was; } })()`);
+assert.ok(smokeFills(1, false).includes("#e4e1d8"), "the night hut paints its smoke");
+assert.ok(!smokeFills(1, true).includes("#e4e1d8") && !smokeFills(0, false).includes("#e4e1d8"), "no smoke by day or when reduced");
+const glintStats = vm.runInContext(`(() => {
+  const tiles = glintTiles();
+  const water = groundTiles().filter(tile => tile.water).length;
+  const levels = [];
+  for (let t = 0; t < 4000; t += 100) for (const tile of tiles) levels.push(glintLevel(tile, t * 1000 / 1000 + t));
+  return { glints: tiles.length, water, min: Math.min(...levels), max: Math.max(...levels) };
+})()`, context);
+assert.ok(glintStats.glints <= glintStats.water * 0.3, "only a share of the water tiles glint");
+if (glintStats.glints) assert.ok(glintStats.min === 0 && glintStats.max > 0.9 && glintStats.max <= 1, "glints swell and fade between 0 and 1");
+const glintPaints = reducedMotion => vm.runInContext(`(() => {
+  const was = reduced, from = { x: camera.x, y: camera.y }; reduced = ${reducedMotion};
+  try {
+    const tile = glintTiles()[0];
+    if (tile) [camera.x, camera.y] = iso(tile.x, tile.y);
+    const mark = pen.calls.length;
+    for (let t = 0; t < 4000; t += 250) drawWaterGlints(t);
+    return pen.calls.slice(mark).filter(call => call.name === "fill").length;
+  } finally { reduced = was; camera.x = from.x; camera.y = from.y; }
+})()`, context);
+assert.equal(glintPaints(true), 0, "no glints under reduced motion");
+if (glintStats.glints) assert.ok(glintPaints(false) > 0, "glints are painted over time");
+
 console.log("frontier render: ok");

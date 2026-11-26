@@ -451,6 +451,7 @@ function render() {
   }
   drawMapUnderlay(worker);
   if (path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
+  drawWaterGlints(Date.now());
   drawFrontierObjects(worker);
   drawPowerOverlay(Date.now());
   ctx.restore();
