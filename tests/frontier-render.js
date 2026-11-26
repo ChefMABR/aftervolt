@@ -466,4 +466,27 @@ assert.equal(shadowCalls.findIndex(call => call.name === "fill" && call.fillStyl
 const treeShadow = vm.runInContext("(() => { const node = colony.nodes.find(n => n.item === 'Wood' && n.remaining); return node && frontierNodeHeight(node); })()", context);
 assert.ok(treeShadow === null || treeShadow > 30, "a standing tree is tall enough to cast a long shadow");
 
+
+// --- 8. Look-camp-buildings: huts, sheds, yards and fields use the camp palette ----------
+const campFills = code => vm.runInContext(`(() => {
+  const mark = pen.calls.length;
+  ${code};
+  return pen.calls.slice(mark).filter(call => call.name === "fill").map(call => call.fillStyle);
+})()`, context);
+const lookCamp = vm.runInContext("LOOK", context);
+for (const orientation of [0, 1, 2, 3]) {
+  const site = `{ id: "shelter-1", tile: [20, 20], orientation: ${orientation}, entrance: [20, 22], status: "commissioned", staged: {} }`;
+  const hut = campFills(`drawFrontierShelter(${site})`);
+  assert.ok(hut.includes(lookCamp.roof[0]) && hut.includes(lookCamp.plank[1]), `a hut has timber walls and a red roof (facing ${orientation})`);
+  assert.ok(hut.includes(lookCamp.ink), "a hut has a door");
+}
+const shed = campFills(`drawFrontierWorkbench({ tile: [20, 20], orientation: 0, entrance: [20, 21], status: "commissioned", staged: {}, input: 0, output: 0 })`);
+assert.ok(shed.includes(lookCamp.thatch[0]) && shed.includes(lookCamp.plank[1]), "the workbench is an open shed: posts under a thatch roof");
+const yard = campFills(`drawFrontierStockpile({ id: "stockpile-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", inventory: { Wood: 2 } })`);
+assert.ok(yard.filter(color => color === lookCamp.plank[1]).length >= 4, "a stockpile yard has a post at each corner");
+const field = campFills(`drawFrontierFarm({ tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {}, crop: "growing", readyTick: colony.tick + 5000 })`);
+assert.ok(field.filter(color => color === lookCamp.plank[1]).length >= 4, "a field has a post at each corner");
+const unbuilt = campFills(`drawFrontierShelter({ id: "shelter-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "planned", staged: { Stone: 2 } })`);
+assert.ok(!unbuilt.includes(lookCamp.roof[0]), "a hut still being staged has no roof");
+
 console.log("frontier render: ok");
