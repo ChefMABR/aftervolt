@@ -392,6 +392,65 @@ function drawFrontierShelter(shelter) {
   frameBlock(frame, 0.3, 0.3, 1.4, 1.35, 18, 3, LOOK.roof);
   frameBlock(frame, 0.55, 0.45, 0.9, 1.05, 21, 3, LOOK.roof);
   frameBlock(frame, 1.35, 0.4, 0.22, 0.22, 20, 8, [LOOK.stone, "#6e695f", "#54504a"]);
+  drawChimneySmoke(frame, shelter);
+}
+
+// Look-motion: from dusk to dawn a built hut's chimney lets up three slow puffs that rise, drift
+// down-right with the light wind and fade. Still frame (no puffs) under prefers-reduced-motion.
+const SMOKE_START = 0.3;
+function chimneySmoke(shelter, clock) {
+  if (reduced || nightDepth() < SMOKE_START) return [];
+  const own = ((shelter.tile[0] * 7 + shelter.tile[1] * 13) % 10) / 10;
+  const puffs = [];
+  for (let i = 0; i < 3; i++) {
+    const phase = (clock * 0.12 + own + i / 3) % 1;
+    puffs.push({ phase, rise: phase * 26, drift: phase * 0.35, size: 0.16 + phase * 0.14, alpha: (1 - phase) * 0.55 });
+  }
+  return puffs;
+}
+function drawChimneySmoke(frame, shelter) {
+  for (const puff of chimneySmoke(shelter, colony.time)) {
+    pen.save();
+    pen.globalAlpha = puff.alpha;
+    frameBlock(frame, 1.4 + puff.drift - puff.size / 2 + 0.07, 0.45 + puff.drift - puff.size / 2 + 0.07, puff.size, puff.size, 29 + puff.rise, 3, ["#e4e1d8", "#c9c6bc", "#aeaba2"]);
+    pen.restore();
+  }
+}
+
+// Look-motion: pale glints wink on a share of the water tiles, each on its own beat, so a lake
+// is not a flat plate. Live on the map layer (the cached ground layer stays still). Nothing is
+// drawn under prefers-reduced-motion; the ground's static ripple marks remain.
+const GLINT_SHARE = 0.16;
+const GLINT_PERIOD = 3.4;
+let glintCache = null;
+function glintTiles() {
+  const map = colony.map;
+  if (glintCache?.map === map) return glintCache.tiles;
+  const seed = colony.configuration.seed >>> 0;
+  const tiles = groundTiles().filter(tile => tile.water && groundUnit(seed, tile.x, tile.y, 0x61) < GLINT_SHARE)
+    .map(tile => ({ x: tile.x, y: tile.y, phase: groundUnit(seed, tile.x, tile.y, 0x62), u: 0.2 + groundUnit(seed, tile.x, tile.y, 0x63) * 0.4, v: 0.2 + groundUnit(seed, tile.x, tile.y, 0x64) * 0.6 }));
+  glintCache = { map, tiles };
+  return tiles;
+}
+// Brightness 0 to 1 of a glint at a wall-clock time in milliseconds.
+function glintLevel(tile, time) {
+  const beat = ((time / 1000 / GLINT_PERIOD + tile.phase) % 1);
+  return beat > 0.4 ? 0 : Math.sin(beat / 0.4 * Math.PI);
+}
+function drawWaterGlints(time = 0) {
+  if (reduced) return;
+  const [left, top] = mapPoint([0, 0]);
+  const [right, bottom] = mapPoint([canvasW(), canvasH()]);
+  pen.save();
+  for (const tile of glintTiles()) {
+    const level = glintLevel(tile, time);
+    if (level <= 0.02) continue;
+    const [sx, sy] = iso(tile.x, tile.y);
+    if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
+    pen.globalAlpha = level * 0.7;
+    floor(tile.x + tile.u, tile.y + tile.v, 0.28, 0.04, -6, "#f2fffb");
+  }
+  pen.restore();
 }
 
 function drawFrontierMachine(site) {

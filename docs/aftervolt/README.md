@@ -6,7 +6,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-27 (look-workers)
 
-- Workers are redrawn as small figures (skin head, cap in their own colour, slate tunic, trousers, back pack); footprint and hit box unchanged. Display only (`canvas-art.js`). Next: look-motion.
+- Workers are redrawn as small figures (skin head, cap in their own colour, slate tunic, trousers, back pack); footprint and hit box unchanged. Display only (`canvas-art.js`). Water glints and dusk chimney smoke add gentle motion (still under reduced motion). Next: look-map-views.
 
 ## Pickup — 2026-11-27 (look-hud)
 
