@@ -444,6 +444,24 @@ frontierMixin(FrontierColony, class {
     return true;
   }
 
+  // True when the station this operator holds has more work queued than the batch on it now.
+  slotQueued(operator) {
+    const { job } = operator;
+    // kitDemand() already leaves out a started kit, so one owed then is a kit queued behind it.
+    if (job.stage === "fabricate") return job.recipe === "replacement" ? this.kitDemand() > (job.started === true ? 0 : 1)
+      : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < FITTINGS_BATCH_TARGET;
+    if (job.stage === "craft") return this.bench.batches + 1 < this.boardBatchTarget();
+    return this.industry[job.machine].batches + 1 < this.industryBatchTarget(job.machine);
+  }
+
+  // Every commissioned bench, pit and furnace has made what it was asked for and no kit is owed:
+  // the crew is idle for want of demand, not for want of a machine.
+  stationsAtTarget() {
+    const stations = [["bench", this.bench], ...Object.entries(this.industry)].filter(([, site]) => site?.status === "commissioned");
+    return stations.length > 0 && !this.kitDemand() && stations.every(([kind, site]) => site.batches
+      >= (kind === "bench" ? this.boardBatchTarget() : this.industryBatchTarget(kind)));
+  }
+
   waitStatus(worker) {
     if (worker.job) {
       if (this.route(worker.nextTile || worker.tile, this.jobTile(worker)) !== null) return null;
@@ -452,8 +470,10 @@ frontierMixin(FrontierColony, class {
     if (this.farm && !this.farmAccess(worker)) return { reason: "blocked-route", label: "Farm route blocked" };
     const farmOperator = this.workers.find(({ job }) => FARM_JOBS.includes(job?.stage));
     if (farmOperator) return { reason: "reserved-workstation", label: `${farmOperator.name} holds the farm slot`, holder: farmOperator.name };
-    const operator = this.fabricationOperator("workshop") || this.benchOperator()
-      || this.industryOperator("furnace") || this.industryOperator("charcoal");
+    // Only a held slot with more work queued behind it is a reason to wait. A station that has met
+    // its target is not, or every idle worker read "X holds the operator slot" while nothing was owed.
+    const operator = [this.fabricationOperator("workshop"), this.benchOperator(), this.industryOperator("furnace"),
+      this.industryOperator("charcoal")].find(holder => holder && this.slotQueued(holder));
     if (operator) return { reason: "reserved-workstation", label: `${operator.name} holds the operator slot`, holder: operator.name };
     const full = this.storage && this.piles().every(pile => this.stockpileFree(pile.id) <= 0);
     const output = this.bench?.output || this.industry.furnace?.output || this.farm?.food
@@ -463,14 +483,16 @@ frontierMixin(FrontierColony, class {
     if (worker.energy < 48 && !frontierFood(worker)) return { reason: "food", label: "Waiting for reachable food" };
     if (this.continuity.startedTick !== null || this.goalComplete()) {
       const decision = this.continuity.decision;
-      if (this.continuity.active) return { reason: "follow-on-goal", label: decision?.why ?? "Waiting for follow-on work" };
+      // An open growth target with nothing left to make says so, instead of only naming the target.
+      if (this.continuity.active) return { reason: "follow-on-goal", label: this.continuity.active.kind === "ambition"
+        && this.stationsAtTarget() ? `${decision?.why} ${STATIONS_AT_TARGET}` : decision?.why ?? "Waiting for follow-on work" };
       if (!worker.cargo.Tools) return { reason: "tool-kit", label: this.stored("Tool kits")
         ? "Fetching a fresh tool kit" : "Tools worn out. Waiting for a fresh kit from the bench" };
       if (this.fabrication.spareRequested && !this.stored("Tool kits") && !this.fabrication.kitsUsed)
         return { reason: "workshop-demand", label: "Waiting for the requested spare hand-tool kit" };
       if (decision?.chosen === "wait" && (decision.why === PRESSURE_DRY || DISTRICT_WAITS.includes(decision.why)))
         return { reason: "resource-pressure", label: decision.why };
-      return { reason: "routine-upkeep", label: "Routine upkeep" };
+      return { reason: "routine-upkeep", label: this.stationsAtTarget() ? `Routine upkeep. ${STATIONS_AT_TARGET}` : "Routine upkeep" };
     }
     if (this.farm?.crop === "growing") {
       const seconds = Math.max(0, Math.ceil((this.farm.readyTick - this.tick) / 60));
