@@ -8,7 +8,7 @@
 frontierMixin(FrontierColony, class {
   // The buildings camp growth stages itself (stockpiles go through construction.js).
   campSites() {
-    return [...this.fields, ...this.shelters];
+    return [...this.fields, ...this.shelters, ...this.cabins];
   }
 
   campSite(id) {
@@ -77,7 +77,8 @@ frontierMixin(FrontierColony, class {
       return { kind: "shelter", why: `Food is plentiful: ${crops} crops stored for ${this.workers.length} workers, and no tool kit is owed. `
         + `A shelter near camp lets ${name} join the crew (shelter ${this.shelters.length + 1} of ${SHELTER_CAP}).` };
     }
-    return null;
+    // A cabin (M5.6 ticket 2): bricks in store upgrade the next shelter in place.
+    return this.cabinPlan(food);
   }
 
   // Shelter sites: 2 x 2 land near camp that keeps every route open, nearest camp first.
@@ -125,9 +126,12 @@ frontierMixin(FrontierColony, class {
       return id;
     }
     const field = plan.kind === "field";
-    const site = field ? this.campFieldSite() : this.campShelterSite();
+    // A cabin stands where its shelter stands: same tiles, same door.
+    const shelter = plan.kind === "cabin" ? this.shelters[this.cabins.length] : null;
+    const site = plan.kind === "cabin" ? shelter && { tile: [...shelter.tile], entrance: [...shelter.entrance], orientation: shelter.orientation }
+      : field ? this.campFieldSite() : this.campShelterSite();
     if (!site) return null;
-    const list = field ? this.fields : this.shelters;
+    const list = field ? this.fields : plan.kind === "cabin" ? this.cabins : this.shelters;
     const id = `${plan.kind}-${list.length + 1}`;
     list.push({ id, kind: plan.kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation,
       sponsor: worker.name, reason: plan.why, proposedTick: this.tick, status: "supplying",
@@ -137,6 +141,7 @@ frontierMixin(FrontierColony, class {
     this.navigationRevision++;
     this.note(`${plan.kind}-proposed`, worker, { site: id, tile: [...site.tile] });
     this.say(worker.name, field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`
+      : plan.kind === "cabin" ? `We have bricks. I marked shelter ${list.length} for a cabin: ${plan.why}`
       : `We have food to spare. I marked a shelter near camp at ${site.tile.join(",")}: ${plan.why}`);
     return id;
   }
@@ -165,6 +170,12 @@ frontierMixin(FrontierColony, class {
       this.note("settler-arrived", settler, { site: site.id });
       this.say("Camp", `${settler.name} arrived with a set of hand tools and moved into shelter ${site.id.split("-")[1]}.`);
       if (this.continuity.startedTick !== null) this.continuity.dirty = "settler arrived";
+      return;
+    }
+    if (site.kind === "cabin") {
+      this.note("cabin-commissioned", worker, { site: site.id, tile: [...site.tile] });
+      this.say("Camp", `Shelter ${this.cabins.indexOf(site) + 1} is a brick cabin now. It is warmer and dry.`);
+      if (this.continuity.startedTick !== null) this.continuity.dirty = "cabin built";
       return;
     }
     // Start the next field's appetite count from here (campPlan).

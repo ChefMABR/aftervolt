@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -34,7 +34,15 @@ const SHELTER_CAP = 4;
 const SHELTER_RADIUS = 7;
 const SHELTER_CROPS_PER_WORKER = 2;
 // Bills for the buildings camp growth stages itself (stockpiles keep EXTRA_COST).
-const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST });
+// M5.6 ticket 2: with `bricks: true`, a brick kiln (an industry station beside the camp, Clay in,
+// Bricks out) fires 2 bricks per batch, and a cabin upgrades a commissioned shelter in place for
+// CABIN_COST bricks. The kiln fires 2 batches per commissioned shelter, one cabin's worth each.
+const CABIN_COST = Object.freeze({ Bricks: 4 });
+const KILN_RADIUS = 9;
+// ...and the clay banks silt back this many ticks after the last of a patch is dug (about 2/3 of a sim day), so
+// bricks have a lasting supply. Clay only recovers in a bricks run; every other run keeps its clay finite.
+const CLAY_RECOVERY = 6000;
+const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
@@ -44,6 +52,7 @@ const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal",
 const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
+  kiln: { label: "Brick kiln", cost: { Stone: 4, Clay: 2 }, input: "Clay", output: "Bricks", fuel: 0, work: 240 },
 });
 const INDUSTRY_INPUT = 8;
 const INDUSTRY_OUTPUT = 4;

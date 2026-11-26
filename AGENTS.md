@@ -88,7 +88,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 
 ## Running tests
 
-`node tests/run-all.js` runs all 57 suites two at a time (~10 min) and prints `N/57 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+`node tests/run-all.js` runs all 58 suites two at a time (~10 min) and prints `N/58 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.

@@ -12,11 +12,12 @@ frontierMixin(FrontierColony, class {
   }
 
   proposeIndustry(worker, kind) {
-    const site = this.chooseFootprint(kind);
+    const site = kind === "kiln" ? this.kilnSite() : this.chooseFootprint(kind);
     if (!site) return;
     const recipe = INDUSTRY[kind];
     this.industry[kind] = { kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name,
       reason: kind === "charcoal" ? "The future workshop needs alloy. Charcoal will fuel the furnace."
+        : kind === "kiln" ? "A shelter stands. Fired clay bricks can turn it into a cabin."
         : "The future workshop needs alloy for its metal fittings.",
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
       work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}) };
@@ -63,6 +64,7 @@ frontierMixin(FrontierColony, class {
   // per worker without Tools and per kit under the spare floor. Zero until a set wears out or a
   // growth target is met, so the targets are unchanged until then.
   kitBatches(kind) {
+    if (kind === "kiln") return 0;
     const short = this.kitDemand();
     if (!short) return 0;
     const kit = FABRICATION.replacement.inputs;
@@ -122,6 +124,7 @@ frontierMixin(FrontierColony, class {
   }
 
   plannedBatchTarget(kind) {
+    if (kind === "kiln") return this.kilnBatchTarget();
     const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
     let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
     // The generator's alloy stays in the furnace target after it is staged, or the drive's pair gets used and never replaced.
@@ -138,8 +141,11 @@ frontierMixin(FrontierColony, class {
 
   chooseAlloyStorage(worker) {
     const furnace = this.industry.furnace;
-    return furnace?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Alloy",
-      furnace.output - this.industryClaims("furnace", "industry-store", "Alloy", "pickup"), furnace);
+    const kiln = this.industry.kiln;
+    return Boolean(furnace?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Alloy",
+      furnace.output - this.industryClaims("furnace", "industry-store", "Alloy", "pickup"), furnace))
+      || Boolean(kiln?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Bricks",
+        kiln.output - this.industryClaims("kiln", "industry-store", "Bricks", "pickup"), kiln));
   }
 
   chooseIndustryWork(worker, food) {
@@ -147,6 +153,7 @@ frontierMixin(FrontierColony, class {
     if (!this.industry.charcoal && !this.industryFoodReady(food)) return false;
     if (!this.industry.charcoal) this.proposeIndustry(worker, "charcoal");
     if (this.industry.charcoal?.status === "commissioned" && !this.industry.furnace) this.proposeIndustry(worker, "furnace");
+    if (this.kilnWanted() && this.industry.furnace?.status === "commissioned") this.proposeIndustry(worker, "kiln");
     for (const [kind, site] of Object.entries(this.industry)) {
       if (!site || this.route(worker.tile, site.entrance) === null) continue;
       const recipe = INDUSTRY[kind];
@@ -202,7 +209,8 @@ frontierMixin(FrontierColony, class {
     const storageAvailable = () => this.piles().some(pile => pile.inventory && this.stockpileFree(pile.id) > 0
       && this.route(site.entrance, pile.entrance) !== null);
     let waiting;
-    if (!site) waiting = !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
+    if (!site) waiting = kind === "kiln" ? (this.brickOn() ? "Waiting for the first shelter, then a kiln site near camp." : "Bricks are off in this run.")
+      : !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
       : this.stored("Boards") < BOARD_GOAL ? "Store six boards for the future workshop first."
         : !food.ready || !this.industryFoodReady(food) ? "Build a reliable food reserve first."
           : kind === "furnace" && this.industry.charcoal?.status !== "commissioned" ? "Commission the charcoal pit first."

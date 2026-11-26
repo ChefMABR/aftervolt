@@ -163,7 +163,7 @@ frontierMixin(FrontierColony, class {
       if (node.recoveryTick === this.tick) {
         node.recoveryTick = null;
         node.remaining = node.capacity;
-        this.say("Camp", "A berry patch is ripe again.");
+        this.say("Camp", node.item === "Clay" ? "A clay bank has silted up again." : "A berry patch is ripe again.");
       }
     }
     this.advanceForestry();
@@ -319,7 +319,7 @@ frontierMixin(FrontierColony, class {
       }
       if (job.purpose === "fabrication-store") this.fabricationBuffers(job.station).output[job.item] -= job.count;
       else if (job.purpose === "industry-fuel" || job.purpose === "power-fuel") this.industry.charcoal.output -= job.count;
-      else if (job.purpose === "industry-store") this.industry.furnace.output -= job.count;
+      else if (job.purpose === "industry-store") this.industry[job.machine].output -= job.count;
       else if (job.purpose === "board-store") this.bench.output -= job.count;
       else if (["farm-stock", "farm-meal"].includes(job.purpose)) this.farm.food -= job.count;
       else this.pile(job.pileId).inventory[job.item] -= job.count;

@@ -6,7 +6,7 @@
 
 ## Content today and the targets
 
-Today: 15 items (`FRONTIER_ITEMS`), about 13 building types. Spec 14's full-game envelope: 150 to 250 items, 200 to 350 recipes, 50 to 90 building types, 40 to 70 technologies. Counts are tracked by the registry (`frontier/content.js`): 15 items, 7 recipes, 15 building types today.
+Today: 16 items (`FRONTIER_ITEMS`), about 15 building types. Spec 14's full-game envelope: 150 to 250 items, 200 to 350 recipes, 50 to 90 building types, 40 to 70 technologies. Counts are tracked by the registry (`frontier/content.js`): 16 items, 8 recipes, 17 building types today.
 
 | After | Items | Building types | Technologies |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Old I1 to I3 are I1, I2 + I3 (split: freight first, then controls and robots) an
 ## M5.6 More to build: tickets (approved 2026-11-26)
 
 1. `content-registry`: one registry of items, recipes and buildings (id, tier, why it exists); a test for reachability and counts. No behaviour change.
-2. `clay-bricks`: clay pit and brick kiln; bricks unlock the cabin (shelter upgrade).
+2. `clay-bricks` (done 2026-11-27): brick kiln (Clay 3 in, 2 Bricks out, no fuel) near camp once a shelter stands; clay banks silt back after 6,000 ticks (the "clay pit"); 4 bricks upgrade a shelter to a cabin in place (`frontier/bricks.js`). Opt-in with `bricks: true` like Stakes, so the page and older suites are unchanged until ticket 7. A cabin lifts its settler's morale with stakes on.
 3. `sand-glass`: sand from shore tiles, a glassworks; glass for lamps and windows.
 4. `salvage`: ruin tiles give scrap; a salvage bench makes radio parts (the relay arc uses them).
 5. `crew-goods`: furniture, clothing and lamp oil; using them lifts morale (needs Stakes ticket 2), so there is lasting demand.
