@@ -6,9 +6,15 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (idle labels)
 
-Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 44 suites pass.
+Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 45 suites pass.
 
-**Next.** M5 trade gives the crew demand (ticket 4, trade failures, is next in M5). After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+**Next.** M5 ticket 5 (spare hands make goods to sell) gives the crew demand; when it adds extra batches, `stationsAtTarget()` should count them. After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+
+## Pickup — 2026-11-26 (M5 ticket 4: failed shipments)
+
+Start with `AGENTS.md`. Ticket 4 makes shipments fail visibly when the road to the post is closed, the crate is missing the goods, or the caravan leaves early (it now waits at most half a day past its time). Each failure puts back what it held (crate goods to storage, a carried sale back to a pile by its carrier, escrowed credits to the treasury) and names who recovers it. The M5 gate test passes. New suite `tests/frontier-trade-failures.js`.
+
+**Next.** Ticket 5 (chef chose it 2026-11-26): spare hands make boards and alloy for the caravan while deposits last, so the crew has surplus to sell and credits for when the land runs dry.
 
 ## Pickup — 2026-11-26 (M5 ticket 3: trade goal)
 
