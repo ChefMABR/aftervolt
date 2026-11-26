@@ -26,6 +26,15 @@ const FIELD_EATEN_SHARE = 0.9;
 const CAMP_REST_DAYS = 0.5;
 // Storage counts as short when fewer than this share of the reachable slots are free.
 const CAMP_STORAGE_SHARE = 0.25;
+// Camp growth part 2: a shelter (2 x 2 near camp) lets one more worker join, at most
+// SHELTER_CAP. The crew builds one only while food is plentiful: at least
+// SHELTER_CROPS_PER_WORKER crops stored per worker and no tool kit owed.
+const SHELTER_COST = Object.freeze({ Stone: 3, Clay: 1 });
+const SHELTER_CAP = 4;
+const SHELTER_RADIUS = 7;
+const SHELTER_CROPS_PER_WORKER = 2;
+// Bills for the buildings camp growth stages itself (stockpiles keep EXTRA_COST).
+const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
@@ -149,6 +158,10 @@ const FRONTIER_CREW = [
   ["Morrow", "#77e9d0", 7, 8], ["Vesper", "#f5aa7a", 8, 7],
   ["Iona", "#c5a1fa", 8, 9], ["Kite", "#e0e58c", 7, 9],
 ];
+// Settlers who join as shelters go up (camp growth part 2), in this order.
+const FRONTIER_SETTLERS = [["Wren", "#8fd3f4"], ["Tamsin", "#f4a3c4"], ["Oriel", "#a9dc8f"], ["Bram", "#f2c27b"]];
+// Everyone who can be in a Frontier crew: the four founders, then the settlers.
+const FRONTIER_ROSTER = [...FRONTIER_CREW, ...FRONTIER_SETTLERS];
 const frontierCounts = () => Object.fromEntries(FRONTIER_ITEMS.map(item => [item, 0]));
 const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
 const frontierKey = ([x, y]) => x + "," + y;

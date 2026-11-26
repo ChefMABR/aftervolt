@@ -48,8 +48,8 @@ assert.ok(colony.stored("Crops") < 40, `crops stored ${colony.stored("Crops")}`)
 // Each camp goal says why it opened and what it built.
 const history = colony.continuity.history.filter(goal => goal.kind === "camp");
 for (const goal of history) {
-  assert.match(goal.why, /^(The crew ate \d+ of the last \d+ crops grown|Storage is nearly full)/);
-  assert.match(goal.outcome, /^(Dug field-\d|Commissioned stockpile-\d|Paused for)/);
+  assert.match(goal.why, /^(The crew ate \d+ of the last \d+ crops grown|Storage is nearly full|Food is plentiful)/);
+  assert.match(goal.outcome, /^(Dug field-\d|Commissioned stockpile-\d|Built shelter-\d|Paused for)/);
   assert.equal(typeof goal.basis, "string");
 }
 

@@ -397,16 +397,30 @@ function createMapBadges() {
   };
 }
 
-const rows = colony.workers.map((worker, index) => {
-  const button = document.createElement("button");
-  button.className = "worker";
-  button.style.setProperty("--worker", worker.color);
-  button.innerHTML = '<span class="dot"></span><b></b><span class="energy"></span><span class="task"></span>';
-  button.children[1].textContent = worker.name;
-  button.onclick = () => selectCrew(index);
-  byId("crew").append(button);
-  return button;
-});
+// One row per worker. Settlers join as shelters go up (camp growth part 2), and a loaded run
+// can have a different crew, so syncCrewRows() adds or drops rows to match the colony.
+const rows = [];
+function syncCrewRows() {
+  while (rows.length > colony.workers.length) rows.pop().remove();
+  rows.forEach((row, index) => {
+    row.style.setProperty("--worker", colony.workers[index].color);
+    row.children[1].textContent = colony.workers[index].name;
+  });
+  while (rows.length < colony.workers.length) {
+    const index = rows.length;
+    const worker = colony.workers[index];
+    const button = document.createElement("button");
+    button.className = "worker";
+    button.style.setProperty("--worker", worker.color);
+    button.innerHTML = '<span class="dot"></span><b></b><span class="energy"></span><span class="task"></span>';
+    button.children[1].textContent = worker.name;
+    button.onclick = () => selectCrew(index);
+    byId("crew").append(button);
+    rows.push(button);
+  }
+  if (selected >= colony.workers.length) selected = 0;
+}
+syncCrewRows();
 
 let lastMessage;
 
@@ -610,6 +624,7 @@ pilePicker.onchange = () => {
 };
 
 function refreshFrontier() {
+  if (rows.length !== colony.workers.length) syncCrewRows();
   rows.forEach((row, index) => {
     const worker = colony.workers[index];
     row.setAttribute("aria-pressed", String(index === selected));
@@ -1352,6 +1367,7 @@ function showConfiguration() {
 
 function replaceColony(replacement) {
   colony = replacement;
+  if (selected >= colony.workers.length) selected = 0;
   if (colony.configuration.terrain === "frontier-generated") {
     lastFrontierSize = colony.configuration.size;
     if (colony.configuration.patchSettings) lastPatchSettings = colony.configuration.patchSettings;
