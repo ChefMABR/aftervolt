@@ -93,6 +93,9 @@ frontierMixin(FrontierColony, class {
     const district = this.district;
     const wantDistrict = space?.recommended === "district";
     const districtItem = space?.short.map(entry => entry.item.toLowerCase()).join(" and ") ?? "";
+    // Camp growth: what the camp is short of, once the drive is stored.
+    const campBuilding = this.campBuilding();
+    const campPlan = state.startedTick !== null && food.margin >= 5 ? this.campPlan(food) : null;
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -120,6 +123,9 @@ frontierMixin(FrontierColony, class {
         reason: !wantDistrict ? (dry ? "Clearing land near camp covers the shortfall." : "Land is not short.")
           : district ? `A ${district.edge} edge district is ${SPACE_DISTRICT_STATES[district.status]}.`
             : `Clearing gives no ${districtItem}. Stage a waystation kit and ask the operator.` },
+      { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && this.tick >= (state.campCooldown ?? 0),
+        reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
+          : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room and the fields are at their cap or the farm has no harvest yet." },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
       { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
@@ -149,14 +155,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure", "space", "district"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure", "space", "district"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space", "district", "camp"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -226,6 +232,24 @@ frontierMixin(FrontierColony, class {
       setDecision("wood-yield", `The stand being cut is nearly exhausted (${shortWood.remaining} left). Move to ${yieldTarget.tile.join(",")} (${yieldTarget.remaining} wood).`);
       return;
     }
+    // Camp growth: the goal stays open while its building goes up. Tool kits, cleared land and a
+    // district still come first; the half-built site stays where it is and spare hands finish it.
+    if (state.active?.kind === "camp") {
+      const site = this.campSite(state.active.site);
+      const done = site && (site.status === "commissioned" && (site.kind === "field" || site.inventory));
+      const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict);
+      if (done || !site) {
+        state.campCooldown = this.tick + Math.round(this.dayTicks() * 60 * CAMP_REST_DAYS);
+        this.finishFollowOn(!site ? "No clear site was found. The camp waits." : site.kind === "field"
+          ? `Dug ${site.id}. Each harvest now gives ${FARM_YIELD + this.fieldYield()} crops.`
+          : `Commissioned ${site.id}. Storage now has ${this.piles().filter(pile => pile.inventory).length * STOCKPILE_CAPACITY} slots.`);
+      } else if (preempt) {
+        this.finishFollowOn(`Paused for ${dry ? "new land" : "tool kits"}. ${site.id} stays staged and spare hands finish it.`);
+      } else {
+        setDecision("camp", state.active.why ?? `Build ${site.id}.`);
+        return;
+      }
+    }
     // Pressure: keep the camp's tool kits stocked. It ranks below wood yield and above growth,
     // closes once no kit is owed, and then rests for a sim day so it opens at most once a day.
     // A shortage with nothing in reach to cover it does not open a goal: the crew needs new land.
@@ -281,6 +305,18 @@ frontierMixin(FrontierColony, class {
         `No ${districtItem} is left in reach, and clearing land near camp gives none.`) || this.district?.status === "staging") {
         start("district");
         setDecision("district", stagingWhy());
+        return;
+      }
+    }
+    // Camp growth: with nothing wrong and spare hands, build what the camp is short of.
+    if (!state.active && campPlan && !yieldTarget && !yieldWait && !blocked && !urgent
+      && this.tick >= (state.campCooldown ?? 0)) {
+      const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
+      const id = sponsor ? this.proposeCamp(sponsor, campPlan) : null;
+      if (id) {
+        start("camp");
+        state.active.site = id;
+        setDecision("camp", campPlan.why);
         return;
       }
     }

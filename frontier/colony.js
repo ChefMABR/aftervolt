@@ -19,6 +19,7 @@ class FrontierColony {
   surveys = {};
   storage = null;
   extraPiles = [];
+  fields = [];
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();
@@ -115,6 +116,7 @@ class FrontierColony {
       ...(this.power?.poles ?? []).map(pole => [pole, 1, 1]),
       ...this.extraPiles.map(pile => [pile, STOCKPILE_SIZE, STOCKPILE_SIZE]),
       [this.district?.site, STOCKPILE_SIZE, STOCKPILE_SIZE],
+      ...this.fields.map(field => [field, FARM_SIZE, FARM_SIZE]),
     ];
     return boxes.filter(([site]) => site?.tile).map(([site, width, depth]) =>
       ({ tile: site.tile, width, depth, orientation: frontierOrientation(site) }));
@@ -194,7 +196,7 @@ class FrontierColony {
     const locations = siteList || this.map.sites[kind];
     if (!locations?.length) return null;
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
-      ...this.extraPiles, ...Object.values(this.industry), this.district?.site].filter(Boolean);
+      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, ...this.fields].filter(Boolean);
     const score = (tile, orientation) => {
       const entrance = frontierEntrance(tile, width, depth, orientation);
       const footprint = frontierFootprint(tile, width, depth, orientation);

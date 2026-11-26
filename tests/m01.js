@@ -393,8 +393,8 @@ async function checkSaveControls() {
   // A growth goal shows the wood, ore and power behind it (pitch step 4); upkeep shows meals and slots.
   assert.match(elements.get("frontier-goal-evidence").textContent, /meals carried.*reachable storage slots|Wood .* in reach.*Ore .*Power /);
   // Six choices plus "Relieve resource pressure" (pressure ticket 3), "Clear land" (space ticket 2)
-  // and "Propose a new district" (space ticket 3).
-  assert.equal(elements.get("frontier-goal-choices").children.length, 9);
+  // "Propose a new district" (space ticket 3) and "Grow the camp" (camp growth).
+  assert.equal(elements.get("frontier-goal-choices").children.length, 10);
   assert.equal(elements.get("frontier-district").hidden, true);
   assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
   elements.get("request-tool-kit").onclick();
@@ -454,6 +454,8 @@ async function checkSaveControls() {
     // This drill-down tests the storage jam, so start it on fresh tools (tool wear has its own suite).
     for (const worker of colony.workers) worker.toolWear = 0;
     fillPrimary(colony);
+    // Camp growth would add a stockpile before the jam forms (frontier-camp-growth.js), so it rests here.
+    colony.continuity.campCooldown = Number.MAX_SAFE_INTEGER;
     while(colony.continuity.active?.kind !== "logistics" && colony.tick < 22000) colony.step();
     refresh();`);
   const jammed = evaluate("colony.exportSave()");
