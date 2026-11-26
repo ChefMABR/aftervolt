@@ -92,6 +92,13 @@ frontierMixin(FrontierColony, class {
     const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
     const industryCap = (usesFuel, workshopOpen, spare) => kits + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
       : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
+    // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
+    // change mid-task, so work in progress is checked against the longest target it could have and a
+    // commissioned site only needs some work done. Build work is 180 at batch duration 1.
+    const PACE_SLOWEST = 3;
+    const PACE_FASTEST = 0.25;
+    const paced = base => base * PACE_SLOWEST;
+    const BUILD_WORK_CAP = paced(180);
     const validateSite = (site, candidates, cost, width, depth, label) => {
       if (site === null) return;
       const required = Object.keys(cost);
@@ -102,11 +109,11 @@ frontierMixin(FrontierColony, class {
         && whole(site.proposedTick) && site.proposedTick <= tick
         && ["supplying", "building", "commissioned"].includes(site.status)
         && inventory(site.staged, required) && required.every(item => site.staged[item] <= cost[item])
-        && whole(site.trips) && site.trips <= countSlots(site.staged) && between(site.work, 0, 180), label);
+        && whole(site.trips) && site.trips <= countSlots(site.staged) && between(site.work, 0, BUILD_WORK_CAP), label);
       if (site.status !== "supplying") valid(required.every(item => site.staged[item] === cost[item]), "incomplete bill");
-      valid(site.status === "commissioned" ? site.work === 180 && whole(site.commissionedTick)
+      valid(site.status === "commissioned" ? site.work > 0 && whole(site.commissionedTick)
         && site.commissionedTick >= site.proposedTick && site.commissionedTick <= tick
-        : site.work < 180 && (site.status !== "supplying" || site.work === 0), "construction progress");
+        : site.work < BUILD_WORK_CAP && (site.status !== "supplying" || site.work === 0), "construction progress");
     };
     validateSite(project, run.map.sites.stockpile, STOCKPILE_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "stockpile project");
     valid(project?.status === "commissioned" ? inventory(storage, FRONTIER_ITEMS)
@@ -138,7 +145,7 @@ frontierMixin(FrontierColony, class {
         : whole(farm.plantedTick) && farm.plantedTick >= farm.commissionedTick && farm.plantedTick <= tick
           && !farm.seed && ["planting", "growing", "ready"].includes(phase), "planted seed");
       valid(["growing", "ready"].includes(phase) ? whole(farm.readyTick) && whole(farm.plantedTick)
-        && farm.readyTick >= farm.plantedTick + FARM_GROW_TICKS && farm.readyTick <= tick + FARM_GROW_TICKS
+        && farm.readyTick >= farm.plantedTick + FARM_GROW_TICKS * PACE_FASTEST && farm.readyTick <= tick + paced(FARM_GROW_TICKS)
         && (phase === "growing" ? tick < farm.readyTick : tick >= farm.readyTick)
         : farm.readyTick === null, "crop schedule");
     }
@@ -260,11 +267,11 @@ frontierMixin(FrontierColony, class {
           && inventory(generator.staged, Object.keys(GENERATOR_COST))
           && bill.every(([item, count]) => generator.staged[item] <= count)
           && whole(generator.trips) && generator.trips <= countSlots(generator.staged)
-          && between(generator.work, 0, 180) && whole(generator.fuel) && generator.fuel <= GENERATOR_FUEL, "generator");
+          && between(generator.work, 0, BUILD_WORK_CAP) && whole(generator.fuel) && generator.fuel <= GENERATOR_FUEL, "generator");
         valid(generator.status === "supplying" || bill.every(([item, count]) => generator.staged[item] === count), "generator bill");
-        valid(generator.status === "commissioned" ? generator.work === 180 && whole(generator.commissionedTick)
+        valid(generator.status === "commissioned" ? generator.work > 0 && whole(generator.commissionedTick)
           && generator.commissionedTick >= generator.proposedTick && generator.commissionedTick <= tick
-          : generator.work < 180 && generator.fuel === 0 && generator.commissionedTick === null
+          : generator.work < BUILD_WORK_CAP && generator.fuel === 0 && generator.commissionedTick === null
             && (generator.status !== "supplying" || generator.work === 0), "generator progress");
         const [gx, gy] = generator.tile;
         const footprint = [[gx, gy], [gx + 1, gy], [gx, gy + 1], [gx + 1, gy + 1]];
@@ -280,11 +287,11 @@ frontierMixin(FrontierColony, class {
             && FRONTIER_CREW.some(([name]) => name === pole.sponsor) && typeof pole.reason === "string"
             && ["supplying", "building", "commissioned"].includes(pole.status)
             && inventory(pole.staged, Object.keys(POLE_COST)) && cost.every(([item, count]) => pole.staged[item] <= count)
-            && whole(pole.trips) && pole.trips <= countSlots(pole.staged) && between(pole.work, 0, 180), "camp stake");
+            && whole(pole.trips) && pole.trips <= countSlots(pole.staged) && between(pole.work, 0, BUILD_WORK_CAP), "camp stake");
           valid(pole.status === "supplying" || cost.every(([item, count]) => pole.staged[item] === count), "camp stake bill");
-          valid(pole.status === "commissioned" ? pole.work === 180 && whole(pole.commissionedTick)
+          valid(pole.status === "commissioned" ? pole.work > 0 && whole(pole.commissionedTick)
             && pole.commissionedTick >= pole.proposedTick && pole.commissionedTick <= tick
-            : pole.work < 180 && pole.commissionedTick === null && (pole.status !== "supplying" || pole.work === 0), "camp stake progress");
+            : pole.work < BUILD_WORK_CAP && pole.commissionedTick === null && (pole.status !== "supplying" || pole.work === 0), "camp stake progress");
           valid(run.walkable(pole.tile) && run.walkable(pole.entrance) && !taken.has(frontierKey(pole.tile)), "camp stake footprint");
           taken.add(frontierKey(pole.tile));
           valid(!taken.has(frontierKey(pole.entrance)), "camp stake entrance");
@@ -314,7 +321,7 @@ frontierMixin(FrontierColony, class {
           && ["supplying", "building", "commissioned"].includes(leg.status)
           && inventory(leg.staged, ["Fittings"]) && leg.staged.Fittings <= LEG_COST.Fittings
           && whole(leg.trips) && leg.trips <= leg.staged.Fittings
-          && between(leg.work, 0, 180) && pair(leg.pickup)
+          && between(leg.work, 0, BUILD_WORK_CAP) && pair(leg.pickup)
           && Array.isArray(leg.tiles) && leg.tiles.length >= 1 && leg.tiles.length <= 8
           && Array.isArray(leg.belt) && leg.belt.length === leg.tiles.length
           && between(leg.beltWork, 0, LEG_BELT_TICKS) && leg.beltWork < LEG_BELT_TICKS
@@ -329,9 +336,9 @@ frontierMixin(FrontierColony, class {
         valid(run.power.generator?.status === "commissioned"
           && frontierSameTile(leg.tiles.at(-1), run.power.generator.entrance), "fuel leg end");
         valid(leg.status === "supplying" || leg.staged.Fittings === LEG_COST.Fittings, "fuel leg bill");
-        valid(leg.status === "commissioned" ? leg.work === 180 && whole(leg.commissionedTick)
+        valid(leg.status === "commissioned" ? leg.work > 0 && whole(leg.commissionedTick)
           && leg.commissionedTick >= leg.proposedTick && leg.commissionedTick <= tick
-          : leg.work < 180 && leg.commissionedTick === null && !leg.belt.some(Boolean) && !leg.inserter.cargo
+          : leg.work < BUILD_WORK_CAP && leg.commissionedTick === null && !leg.belt.some(Boolean) && !leg.inserter.cargo
             && leg.inserter.state === "idle" && leg.beltWork === 0 && leg.inserter.work === 0
             && (leg.status !== "supplying" || leg.work === 0), "fuel leg progress");
         if (!run.closedTiles.size) valid(run.route(project.entrance, leg.tile) !== null, "fuel leg route");
@@ -343,13 +350,13 @@ frontierMixin(FrontierColony, class {
           && typeof splitter.reason === "string" && whole(splitter.proposedTick) && splitter.proposedTick <= tick
           && ["supplying", "building", "commissioned"].includes(splitter.status)
           && inventory(splitter.staged, Object.keys(SPLITTER_COST)) && Object.entries(SPLITTER_COST).every(([item, count]) => splitter.staged[item] <= count)
-          && whole(splitter.work) && splitter.work <= 180 && between(splitter.divertWork, 0, SPLITTER_DIVERT_TICKS)
+          && whole(splitter.work) && splitter.work <= BUILD_WORK_CAP && between(splitter.divertWork, 0, SPLITTER_DIVERT_TICKS)
           && whole(splitter.diverted) && whole(splitter.tileIndex) && splitter.tileIndex >= 0
           && splitter.tileIndex < (leg?.tiles?.length ?? 0), "splitter record");
         valid(splitter.status === "supplying" || Object.entries(SPLITTER_COST).every(([item, count]) => splitter.staged[item] === count), "splitter bill");
-        valid(splitter.status === "commissioned" ? splitter.work === 180 && whole(splitter.commissionedTick)
+        valid(splitter.status === "commissioned" ? splitter.work > 0 && whole(splitter.commissionedTick)
           && splitter.commissionedTick >= splitter.proposedTick && splitter.commissionedTick <= tick
-          : splitter.work < 180 && splitter.commissionedTick === null, "splitter progress");
+          : splitter.work < BUILD_WORK_CAP && splitter.commissionedTick === null, "splitter progress");
         if (!run.closedTiles.size) valid(run.route(project.entrance, splitter.tile) !== null, "splitter route");
       }
       run.logistics = logistics;
@@ -451,7 +458,7 @@ frontierMixin(FrontierColony, class {
         recovery: 0, recoveryTick: null, gathered: saved.gathered, biome, cleared: saved.cleared });
     }
     valid(districtNodes.every(entry => run.nodes.some(node => node.id === entry.id)), "district deposits");
-    const gatherWork = job => run.gatherWork(run.nodes.find(node => node.id === job.node));
+    const gatherWork = job => paced(105) + (run.nodes.find(node => node.id === job.node)?.district ? SPACE_DISTRICT_TRIP : 0);
     valid(Array.isArray(workers) && workers.length === run.workers.length, "crew");
     run.workers.forEach((worker, index) => {
       const saved = workers[index];
@@ -499,7 +506,7 @@ frontierMixin(FrontierColony, class {
             && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET
               : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + kits : 1)
             && (job.recipe !== "replacement" || run.fabrication.spareRequested || kits > 0)
-            && typeof job.started === "boolean" && between(job.work, 0, run.fabricationWork(job)) && job.work < run.fabricationWork(job)
+            && typeof job.started === "boolean" && between(job.work, 0, paced(run.fabricationWork(job))) && job.work < paced(run.fabricationWork(job))
             // Power is settled before jobs start, so a workshop batch can take its inputs on a tick with
             // no power allocated yet and still have zero work when saved.
             && (job.started ? (job.work > 0 || job.station === "workshop") && nextTile === null && frontierSameTile(tile, run[job.station].entrance) : job.work === 0),
@@ -526,7 +533,7 @@ frontierMixin(FrontierColony, class {
           const recipe = INDUSTRY[job.machine];
           valid(job.purpose === "industry" && site?.status === "commissioned"
             && site.batches < industryCap(Boolean(recipe.fuel), Boolean(run.workshop), run.fabrication.spareRequested) && typeof job.started === "boolean"
-            && between(job.work, 0, recipe.work) && job.work < recipe.work
+            && between(job.work, 0, paced(recipe.work)) && job.work < paced(recipe.work)
             && (job.started ? job.work > 0 && frontierSameTile(tile, site.entrance) && nextTile === null
               : job.work === 0), "industry batch");
         } else if (industrial) {
@@ -547,16 +554,16 @@ frontierMixin(FrontierColony, class {
             && (job.stage === "deliver" ? saved.cargo[job.item] === job.count
               : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY), "industry haul");
         } else if (FARM_JOBS.includes(job.stage)) {
-          valid(job.purpose === "farm" && farm?.status === "commissioned" && between(job.work, 0, 120) && job.work < 120
+          valid(job.purpose === "farm" && farm?.status === "commissioned" && between(job.work, 0, paced(120)) && job.work < paced(120)
             && (job.stage === "harvest" ? farm.crop === "ready" && !farm.food : farm.crop === "planting"
               && (job.stage === "plant" ? farm.plantedTick === null && farm.seed === 1 : farm.plantedTick !== null)), "crop job");
         } else if (job.stage === "survey") {
           valid(job.purpose === "workshop" && run.nodes.some(node => node.id === job.node && WORKSHOP_SURVEYS.includes(node.item))
-            && between(job.work, 0, 60) && job.work < 60, "survey job");
+            && between(job.work, 0, paced(60)) && job.work < paced(60), "survey job");
         } else if (job.stage === "craft") {
           valid(job.purpose === "bench" && bench?.status === "commissioned"
             && bench.batches < boardCap(run.fabrication.spareRequested) && typeof job.started === "boolean"
-            && between(job.work, 0, CRAFT_WORK) && job.work < CRAFT_WORK
+            && between(job.work, 0, paced(CRAFT_WORK)) && job.work < paced(CRAFT_WORK)
             && (job.started ? job.work > 0 && frontierSameTile(tile, bench.entrance) && nextTile === null
               : job.work === 0), "board craft");
         } else if (["bench-supply", "bench-input", "board-store", "farm-stock", "farm-supply", "farm-meal", "stock-meal", "pile-supply", "tool-kit"].includes(job.purpose)) {
@@ -592,7 +599,7 @@ frontierMixin(FrontierColony, class {
             ? run.spaceClearBiome(job.tile) : null;
           const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
           valid(job.purpose === "clear-land" && biome && job.biome === biome && job.item === item && job.count === count
-            && saved.cargo.Tools === 1 && between(job.work, 0, run.workTicks(SPACE_CLEAR_WORK)) && job.work < run.workTicks(SPACE_CLEAR_WORK)
+            && saved.cargo.Tools === 1 && between(job.work, 0, paced(SPACE_CLEAR_WORK)) && job.work < paced(SPACE_CLEAR_WORK)
             && Object.keys(job).length === 7, "land clearing job");
         } else if (job.purpose === "district-supply") {
           const site = run.district?.site;
