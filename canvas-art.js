@@ -175,15 +175,31 @@ function sidePanel(x, y, width, base, height, color) {
     iso(x, y, base + height)], color);
 }
 
+// Workers (look-workers): small timber-and-cloth figures like the concept. A skin-toned head under
+// a cap in the worker's own colour (the colour the crew pane and route lines use), a slate tunic,
+// dark trousers, a bedroll pack on the back, and a bright front on the side that faces the viewer.
+// The footprint, height and hit box are unchanged; display only.
+LOOK.skin = ["#f0c9a2", "#d9a77c", "#b88660"];
+LOOK.tunic = ["#8793ab", "#66738f", "#4c5871"];
+LOOK.trousers = ["#5b6476", "#434b5d", "#323949"];
+LOOK.workerShadow = "rgba(30, 24, 18, 0.22)";
+
+// Face triple [top, near, side] for a worker's cap from their colour: lit top, mid near, dark side.
+function capFaces(color) {
+  const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const tone = k => "#" + rgb.map(v => Math.round(v * k).toString(16).padStart(2, "0")).join("");
+  return [tone(1), tone(0.82), tone(0.62)];
+}
+
 function drawWorker(worker, active) {
   const { x, y } = worker;
   const { facing, dx, dy, facesViewer } = workerPose(worker);
   const [sx, sy] = iso(x, y);
   const stride = worker.nextTile && !reduced ? Math.sin(colony.time * 18) * 0.08 : 0;
-  const lift = Math.abs(stride) * 12;
+  const lift = Math.abs(stride) * 10;
   pen.beginPath();
   pen.ellipse(sx, sy + 2, active ? 15 : 11, active ? 7 : 5, 0, 0, Math.PI * 2);
-  pen.fillStyle = "#090f18b0";
+  pen.fillStyle = LOOK.workerShadow;
   pen.fill();
   if (active) {
     pen.strokeStyle = worker.color;
@@ -199,29 +215,26 @@ function drawWorker(worker, active) {
     const cy = y + dy * 0.27;
     block(cx - 0.19, cy - 0.16, 0.38, 0.32, 8 + lift, 11, colors);
     const strap = dx ? [0.29, 0.07] : [0.07, 0.28];
-    floor(cx - strap[0] / 2, cy - strap[1] / 2, ...strap, 20 + lift, "#f9f4de");
+    floor(cx - strap[0] / 2, cy - strap[1] / 2, ...strap, 20 + lift, LOOK.paper);
   };
+  const drawPack = () => block(x - dx * 0.2 - 0.1, y - dy * 0.2 - 0.1, 0.2, 0.2, 8 + lift, 9, LOOK.plank);
   if (!facesViewer) drawCargo();
-  const suit = ["#596671", "#394653", "#293543"];
-  block(x - 0.08 - dy * 0.11 + dx * stride, y - 0.08 + dx * 0.11 + dy * stride, 0.14, 0.17, 0, 6, steel);
-  block(x - 0.08 + dy * 0.11 - dx * stride, y - 0.08 - dx * 0.11 - dy * stride, 0.14, 0.17, 0, 6, steel);
-  block(x - 0.19, y - 0.16, 0.38, 0.30, 6 + lift, 13, suit);
-  for (const shoulder of [-0.22, 0.22]) {
-    const ax = x - dy * shoulder + dx * 0.07;
-    const ay = y + dx * shoulder + dy * 0.07;
-    block(ax - 0.07, ay - 0.08, 0.14, 0.16, 8 + lift, 9, steel);
+  if (facesViewer) drawPack();
+  block(x - 0.08 - dy * 0.1 + dx * stride, y - 0.08 + dx * 0.1 + dy * stride, 0.14, 0.15, 0, 6, LOOK.trousers);
+  block(x - 0.08 + dy * 0.1 - dx * stride, y - 0.08 - dx * 0.1 - dy * stride, 0.14, 0.15, 0, 6, LOOK.trousers);
+  block(x - 0.17, y - 0.14, 0.34, 0.28, 6 + lift, 11, LOOK.tunic);
+  for (const side of [-0.2, 0.2]) {
+    block(x - dy * side - 0.05, y + dx * side - 0.06, 0.1, 0.12, 8 + lift - Math.sign(side) * stride * 20, 8, LOOK.skin);
   }
-  block(x - 0.14, y - 0.145, 0.29, 0.27, 19 + lift, 9, [worker.color, "#5e727a", "#303f4f"]);
+  // Head and cap.
+  block(x - 0.11, y - 0.1, 0.22, 0.2, 17 + lift, 7, LOOK.skin);
   if (facing === "south") {
-    frontPanel(x - 0.11, y + 0.13, 0.23, 21 + lift, 3, "#dcfff6");
+    frontPanel(x - 0.07, y + 0.1, 0.14, 20 + lift, 1.5, LOOK.ink);
   } else if (facing === "east") {
-    sidePanel(x + 0.154, y - 0.11, 0.21, 21 + lift, 3, "#dcfff6");
-  } else if (facing === "north") {
-    frontPanel(x - 0.10, y + 0.13, 0.2, 20 + lift, 3, "#81949b");
-  } else {
-    sidePanel(x + 0.154, y - 0.10, 0.19, 20 + lift, 3, "#81949b");
+    sidePanel(x + 0.11, y - 0.07, 0.14, 20 + lift, 1.5, LOOK.ink);
   }
-  floor(x + dx * 0.105 - 0.045, y + dy * 0.105 - 0.045, 0.09, 0.09, 29 + lift,
-    facesViewer ? "#ecfff9" : "#233741");
+  block(x - 0.13, y - 0.12, 0.26, 0.24, 24 + lift, 3, capFaces(worker.color));
+  if (!facesViewer) drawPack();
   if (facesViewer) drawCargo();
 }
+

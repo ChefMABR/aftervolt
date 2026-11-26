@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (look-workers)
+
+- Workers are redrawn as small figures (skin head, cap in their own colour, slate tunic, trousers, back pack); footprint and hit box unchanged. Display only (`canvas-art.js`). Next: look-motion.
+
 ## Pickup — 2026-11-27 (look-hud)
 
 - The top of the page is slimmer: pace selects (day, crafting, urgency) moved into the Colony session menu, the overview strip is one thin line (full text in titles), the fuel line is one row of chips (detail and "charcoal moved" in titles). Display only (`index.html`, `world.css`, `world.js`). Next: look-workers.
