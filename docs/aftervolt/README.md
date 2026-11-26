@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (operator voice 4: first-run tour and sound)
+
+Start with `AGENTS.md`, then `docs/context/operator-voice.md`. New `tour.js` (skippable once-only tour, replay from Colony session) and `sound.js` (Web Audio clicks, radio blips, machine hum, day and night ambience, saved mute, header Sound button). Display only. `world.js` starts both only when the scripts are present. Test `tests/operator-tour-sound.js`.
+
+**Next.** Operator voice is done. When the view panel and hover cards (#35) are on `main`, the tour's matching steps appear on their own.
+
 ## Pickup — 2026-11-26 (operator voice 3: campfire)
 
 Start with `AGENTS.md`. chef picked "Operator voice quick wins" from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN); its ideas are now in the roadmap backlog. Ticket 1 is built: when the crew opens a tool-kit, clear-land, camp or growth-target goal it asks the operator (radio line plus a "Crew question" card at the top of the Goals pane) with 2 or 3 answers: go ahead (its pick, started at once), another goal first, or hold off. Unanswered after a quarter day it keeps its pick, so unanswered play is identical to before. The answer is stored on the goal (`answer`) and shown beside its why. Rules in `frontier/questions.js`; new suite `tests/frontier-questions.js`. All 48 suites pass.
@@ -12,7 +18,7 @@ Ticket 2 is built: a "Pin a priority" row in the Goals pane (Food, Alloy, Timber
 
 Ticket 3 is built (view only): idle workers (no job for 240 ticks) are drawn at a campfire near the camp, napping or chatting, and walk back when a job opens. No simulation change. See `docs/context/operator-voice.md`.
 
-**Next.** Operator voice ticket 4: first-run tour and Web Audio sound with mute.
+**Next.** Operator voice is done (see the tour and sound pickup above).
 ## Pickup — 2026-11-26 (forestry)
 
 Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the drive the `replant` goal plants them near the old stands (`frontier/forestry.js`), and each grows in 2 sim days into a 4-wood stand the crew cuts again. Drawn as seedling, sapling, young tree. New suite `tests/frontier-forestry.js`. All 48 suites pass.

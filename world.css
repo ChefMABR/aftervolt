@@ -226,3 +226,13 @@ header{min-height:58px;padding:9px clamp(10px,2vw,26px);background:#171e23;posit
    measured from the feed, so it is the positioned parent. */
 #feed{position:relative;height:auto;margin:0;overflow:auto;overscroll-behavior:contain}
 .crew-question{border:1px solid var(--amber);border-radius:4px;padding:8px 10px;margin-bottom:10px}.crew-question h3{margin-top:0}#frontier-question-options{display:flex;flex-wrap:wrap;gap:6px}#frontier-question-options button[data-recommended=true]{border-color:var(--teal)}#frontier-pin-options{display:flex;flex-wrap:wrap;gap:6px}#frontier-pin-options button[aria-pressed=true]{border-color:var(--teal)}.dock-tabs button[data-question=true]::after{content:" \2022";color:var(--amber)}
+#sound-toggle[aria-pressed=false]{color:var(--muted)}
+.tour{position:fixed;z-index:60;width:min(320px,calc(100vw - 24px));padding:14px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--amber);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.tour[hidden]{display:none}
+.tour h3{margin:2px 0 6px;font-size:16px;color:var(--amber)}
+.tour p{margin:0 0 12px;color:var(--ink);font-size:14px;line-height:1.45}
+.tour-count{display:block;margin:0;color:var(--muted);font-size:12px}
+.tour-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.tour-actions button:first-child{margin-right:auto;border-color:transparent;background:none;color:var(--muted)}
+.tour-actions button:last-child{border-color:var(--teal);color:var(--teal)}
+.tour-focus{outline:2px solid var(--amber);outline-offset:3px;box-shadow:0 0 0 7px rgba(255,208,140,.18)}

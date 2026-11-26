@@ -434,6 +434,10 @@ function syncCrewRows() {
 syncCrewRows();
 
 let lastMessage;
+// Sound and the first-run tour live in sound.js and tour.js. Both stay null where those scripts are
+// absent (the node test harness), so nothing here may assume them.
+let sound = null;
+let tour = null;
 
 function showInventory() {
   inspectFrontierSite(colony.pile(selectedPile) ? selectedPile : "farm");
@@ -479,6 +483,19 @@ function refresh() {
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();
+  refreshSound(hour);
+}
+
+// Ambient sound follows the colony: night or day, how many machines are running, and the
+// generator. Display only; it reads the colony and changes nothing.
+function refreshSound(hour) {
+  if (!sound) return;
+  const running = ["charcoal", "furnace"].filter(kind => colony.industryOperator?.(kind)?.job?.started).length
+    + Number(Boolean(colony.fabricationOperator?.("workshop")?.job?.started));
+  sound.update({
+    night: hour < 6 || hour >= 18, machines: running,
+    powered: colony.power?.reading?.connection === "burning", paused: paused || setupDialog.open,
+  });
 }
 
 function refreshRadio() {
@@ -487,6 +504,7 @@ function refreshRadio() {
   const top = colony.messages[0];
   const stamp = top ? `${top.tick}|${top.count ?? 1}` : null;
   if (lastMessage !== stamp) {
+    if (lastMessage !== undefined) sound?.blip();
     lastMessage = stamp;
     byId("feed").replaceChildren(...colony.messages.map(({ from, message, tick, count }) => {
       const li = document.createElement("li");
@@ -1723,6 +1741,22 @@ function frame(now) {
     nextRefresh = now + 220;
   }
   requestAnimationFrame(frame);
+}
+if (typeof startSound === "function") {
+  sound = startSound({
+    document, storage, AudioContextClass: globalThis.AudioContext ?? globalThis.webkitAudioContext,
+    setTimer: (callback, ms) => setTimeout(callback, ms), clearTimer: id => clearTimeout(id),
+  });
+}
+if (typeof startTour === "function") {
+  tour = startTour({
+    document, storage, view: () => ({ width: innerWidth, height: innerHeight }),
+    setTimer: (callback, ms) => setTimeout(callback, ms),
+  });
+  byId("replay-tour").onclick = () => {
+    byId("session-menu").open = false;
+    tour.replay();
+  };
 }
 showConfiguration();
 // Every run starts framed on its camp, fresh or resumed.
