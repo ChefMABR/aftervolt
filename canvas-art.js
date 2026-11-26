@@ -66,6 +66,29 @@ function line(points, color, width = 1) {
   pen.lineWidth = 1;
 }
 
+// A power cable hangs between two screen points: the sag grows with the span.
+function cableSag(a, b) {
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + Math.min(18, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.12)];
+}
+
+// A point part way along the hanging cable (t from 0 to 1), for the pulse and distance chips.
+function cablePoint(a, b, t) {
+  const c = cableSag(a, b);
+  const u = 1 - t;
+  return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+}
+
+function cable(a, b, color, width = 1) {
+  const c = cableSag(a, b);
+  pen.beginPath();
+  pen.moveTo(a[0], a[1]);
+  pen.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+  pen.strokeStyle = color;
+  pen.lineWidth = width;
+  pen.stroke();
+  pen.lineWidth = 1;
+}
+
 function frontPanel(x, y, width, base, height, color, edge) {
   polygon([iso(x, y, base), iso(x + width, y, base), iso(x + width, y, base + height),
     iso(x, y, base + height)], color, edge);

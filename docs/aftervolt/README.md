@@ -4,6 +4,11 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (look-power: power on hover)
+
+- Hovering a pole, generator, workshop, belt or pit shows a card and lights the pole squares and cables that matter; a small View panel (N, P, M, R, G) toggles names, power, machine states, routes and grid. Names are off by default.
+- Cables sag and carry a pulse while the generator burns; poles have lamps; a dead pole gets a red ring and an always-on alert. Display only, no rule or save change. Notes in `docs/context/visuals.md`.
+
 ## Pickup — 2026-11-26 (operator voice 4: first-run tour and sound)
 
 Start with `AGENTS.md`, then `docs/context/operator-voice.md`. New `tour.js` (skippable once-only tour, replay from Colony session) and `sound.js` (Web Audio clicks, radio blips, machine hum, day and night ambience, saved mute, header Sound button). Display only. `world.js` starts both only when the scripts are present. Test `tests/operator-tour-sound.js`.

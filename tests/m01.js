@@ -80,6 +80,7 @@ elements.get("speed").value = "1";
 
 let nextFrame;
 let visibilityChanged;
+let layerKeys;
 const document = {
   hidden: false,
   createElement: element,
@@ -88,9 +89,16 @@ const document = {
     return elements.get(id);
   },
   addEventListener(type, handler) {
+    // The view panel's layer keys (N, P, M, R, G) listen on the page.
+    if (type === "keydown") {
+      layerKeys = handler;
+      return;
+    }
     assert.equal(type, "visibilitychange");
     visibilityChanged = handler;
   },
+  querySelector: () => null,
+  querySelectorAll: () => [],
 };
 const sandbox = vm.createContext({
   document,
@@ -116,6 +124,11 @@ assert.deepEqual(pageScripts.filter(file => file.startsWith("frontier/")), [...F
 for (const file of ["simulation.js", ...FRONTIER_MODULES, "canvas-art.js", "frontier-art.js", "world.js"]) {
   evaluate(fs.readFileSync(path.join(__dirname, "..", file), "utf8"));
 }
+// Names are a view layer, off by default. The N key turns them on, as the player would, so the
+// map-label checks below can read them.
+assert.equal(evaluate("mapView.names"), false, "names are off until the player asks for them");
+layerKeys({ key: "n", target: {}, preventDefault() {} });
+assert.equal(evaluate("mapView.names"), true, "the N key turns names on");
 const tick = () => evaluate("colony.tick");
 const pause = elements.get("pause");
 const speed = elements.get("speed");
