@@ -83,7 +83,7 @@ function selectCrew(index, locate = false) {
   selected = index;
   showInspector("crew");
   refresh();
-  if (locate) moveCamera(...iso(colony.workers[index].x, colony.workers[index].y));
+  if (locate) moveCamera(...iso(...drawnPosition(colony.workers[index])));
   else render();
 }
 
@@ -101,6 +101,12 @@ function unproject(sx, sy) {
   const horizontal = (sx - 500) / 31;
   const vertical = (sy - 145) / 16;
   return [(vertical + horizontal) / 2, (vertical - horizontal) / 2];
+}
+
+// Where a worker is drawn: the campfire may show an idle worker away from its real tile.
+function drawnPosition(worker) {
+  const shown = colony.frontier ? campfireView(worker) : worker;
+  return [shown.x, shown.y];
 }
 
 function moveCamera(x, y) {
@@ -181,7 +187,7 @@ canvas.addEventListener("pointerup", event => {
   if (drag?.id !== event.pointerId || drag.moved) return;
   const [x, y] = mapPoint(pointerPosition(event));
   const hit = colony.workers.map((candidate, index) => {
-    const [sx, sy] = iso(candidate.x, candidate.y, 13);
+    const [sx, sy] = iso(...drawnPosition(candidate), 13);
     return { index, distance: Math.hypot(x - sx, y - sy) };
   }).sort((a, b) => a.distance - b.distance)[0];
   if (hit.distance < 17) {
@@ -297,6 +303,11 @@ function nightDepth(tick = colony.tick) {
 
 function nightLights() {
   const lights = [{ at: iso(colony.map.camp[0] + 0.5, colony.map.camp[1] + 0.5, 8), radius: 95, warmth: 0.55 }];
+  // The campfire only burns while crew sit round it (frontier-art.js).
+  if (colony.frontier && campfireLit()) {
+    const [fx, fy] = campfireTile();
+    lights.push({ at: iso(fx + 0.5, fy + 0.5, 8), radius: 70, warmth: 0.6 });
+  }
   const generator = colony.power?.generator;
   if (generator?.status === "commissioned" && colony.power.reading?.connection === "burning") {
     const box = structureFrame(generator, 2, 2).box;
