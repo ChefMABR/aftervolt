@@ -7,3 +7,25 @@
 - **Ground art** (display only, no rules or saves): hashed tone variation, softened biome edges, scattered props.
 - **Gotchas:** on v7 197 the fuel belt is never built (`logistics.skipped`), so the perf benchmark uses v5 197. Suites that measure v5 197 pass an explicit configuration.
 - **Tests:** `frontier-terrain` (~7 s), `frontier-biomes`, `frontier-patches`.
+
+## Map generator v8 plan (proposed 2026-11-26, awaiting chef's approval)
+
+chef wants a generator that plays like the big factory games' worlds (2026-11-26). We design our own from general techniques; no code, data, art or text is taken from any other game.
+
+- **Goal:** big seeded worlds where what you need is near camp in small amounts and richer further out, so the crew must expand, scout and haul (long, grindy progression; see DECISIONS.md).
+- **Approach:** three noise fields (elevation, moisture, temperature) choose the biome per tile; water is low elevation under a coverage slider; cliffs follow elevation contours with gaps; a guaranteed starting area; patch count and richness rise with distance from camp; patch shapes come from a noise mask, not a flood.
+- **Frozen rule holds:** v8 is a new `generatorVersion`. v1 to v7 do not change; v7 197 stays the default until the gate ticket.
+- **Player controls (New Colony):** presets (Standard, Rich start, Sparse and long, Islands), per-resource frequency, size and richness (kept from v7), water coverage and lake size, trees, cliffs, starting area size, terrain roughness, a map code to copy or paste settings plus seed, and a live whole-map preview.
+
+| # | Ticket | What it does |
+| --- | --- | --- |
+| 1 | `mapgen-settings` | One validated settings object (seed, size, terrain, water, cliffs, start, per-resource sliders), presets, map code, stored in the configuration. No new terrain |
+| 2 | `mapgen-v8-climate` | v8 elevation, moisture and temperature fields; biomes from climate (adds dry sand and marsh); water coverage and lake size. Fingerprint test |
+| 3 | `mapgen-v8-resources` | Starting area guarantees every starter item in reach; outer patches grow in count and richness with distance; ruins and clay placed by distance; noise-mask patch shapes |
+| 4 | `mapgen-v8-cliffs-rivers` | Cliffs (impassable, with gaps) and rivers from high ground to lakes; routing and camp-reach tests. Crossings come in I2 |
+| 5 | `mapgen-setup-ui` | New Colony dialog: preset picker, grouped sliders, live preview with resource overlay and camp marker, map code box. Display only |
+| 6 | `mapgen-large-maps` | Large (128 x 88) and Huge (192 x 132) sizes; measure routing, drawing and save size; cache ground drawing by chunk; budget like the M4 perf check |
+| 7 | `mapgen-gate` | 20 seeds per preset all build a valid camp, the crew reaches the workshop on each, richness rises with distance, perf in budget; then v8 becomes the New Colony default |
+
+- **Later, only if ticket 6 shows room:** endless maps generated chunk by chunk as scouts explore (after M6 fog and I2 vehicles). Ask chef first.
+- **Placement:** a lane beside M5.7 and M5.8, one ticket at a time, finished before M6 (fog, scouts and the second biome build on it).

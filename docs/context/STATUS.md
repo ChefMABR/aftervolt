@@ -15,6 +15,7 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 | Operator voice | Done 2026-11-26: #28 crew questions, #33 pin a priority, campfire for idle crew (view only), first-run tour and Web Audio sound |
 | M5.5 Stakes | Done 2026-11-27: morale, effects, settlers leaving, cold night, dust storm / pit fire / blight, and the gate (`tests/frontier-stakes-gate.js`). New Colony plays with stakes on |
 | M5.6 More to build | Started 2026-11-27 beside Stakes: tickets 1 `content-registry` and 2 `clay-bricks` done (`frontier/content.js`: 16 items, 8 recipes, 17 buildings; brick kiln and cabin behind `bricks: true`). Next: ticket 3 `sand-glass`. |
+| Map gen v8, O1 Off-world | Proposed 2026-11-26, awaiting chef: v8 lane beside M5.7/M5.8 ([map-generation.md](map-generation.md)); O1 Off-world after I4 ([offworld.md](offworld.md)) |
 | M5.7 to M7 | Order approved 2026-11-26: M5.7 Contracts, M5.8 Households and people, M6 Research and world, I1 Process industry, M6.5 The relay, I2 Freight and vehicles, I3 Controls and robots, I4 Advanced fabrication, M7 Polish. See [expansion.md](expansion.md) |
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
@@ -47,6 +48,7 @@ M5.6 More to build (chef chose to start it now, 2026-11-26): ticket 1 content re
 
 ## Open decisions for chef
 
+- Map generator v8 plan and O1 Off-world placement: proposed 2026-11-26, awaiting approval.
 
 - Clear land for goods wood: approved 2026-11-26 as a small M5 ticket, not started.
 - M5.5 Stakes plan: approved, choices answered 2026-11-26; all 6 tickets built (see above).

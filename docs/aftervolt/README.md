@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (plan: map generator v8 and off-world)
+
+Docs only. Proposed v8 generator lane (7 tickets) in `docs/context/map-generation.md` and milestone O1 Off-world (after I4) in `docs/context/offworld.md`; chef wants long, grindy progression. Nothing is built until chef approves.
+
 ## Pickup — 2026-11-27 (stakes-gate)
 
 - Stakes ticket 6 (the gate): `tests/frontier-stakes-gate.js` plays v7 197 for 16 days, crew against a no-response control. Gate met (events at most 3 days apart, every fire put out, crew Content at the end; the control gets cold nights and a pit that burns for 10 days). New Colony now starts with `stakes: true` in `world.js`; existing saves keep their own setting. Details in `docs/context/stakes.md`. M5.5 is done; the next step needs chef's choice (see `docs/context/STATUS.md`).
