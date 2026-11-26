@@ -29,7 +29,7 @@
 
 Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): Operator voice quick wins (pin a priority, campfire idle, tour and sound), caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
-Visual "Look" step: planned 2026-11-26, style and mood chosen, 13 display-only tickets starting with making power and machine states readable. chef said start now (2026-11-26), in a lane beside Operator voice: first ticket `ticket/look-power`. See [visuals.md](visuals.md).
+Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. Next: look-machine-states. See [visuals.md](visuals.md).
 
 ## Baselines worth knowing
 

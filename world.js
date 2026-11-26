@@ -56,7 +56,7 @@ function frontierLocations() {
     ...Object.values(colony.industry).filter(Boolean).map(site => [site.kind, INDUSTRY[site.kind].label]),
     ...(colony.workshop ? [["workshop", "Workshop"]] : []),
     ...(colony.power?.generator ? [["generator", "Generator"]] : []),
-    ...(colony.power?.poles ?? []).map((pole, index) => [pole.id, `Camp stake ${index + 1}`]),
+    ...(colony.power?.poles ?? []).map((pole, index) => [pole.id, `Power pole ${index + 1}`]),
     ["resources", "Resource nodes"],
   ];
 }
@@ -105,6 +105,8 @@ function unproject(sx, sy) {
 
 function moveCamera(x, y) {
   hoveredSite = undefined;
+  mapHover = null;
+  if (typeof mapTip !== "undefined") mapTip.hidden = true;
   const [cx, cy] = unproject(x, y);
   [camera.x, camera.y] = iso(Math.max(0, Math.min(colony.map.width, cx)), Math.max(0, Math.min(colony.map.height, cy)));
   render();
@@ -145,18 +147,171 @@ function mapLabelScale() {
   return Math.min(1.6, Math.max(1, camera.zoom));
 }
 
-function siteAt() {
-  return undefined;
+// What the pointer is over: a worker first (they stand in front), then a site.
+function siteAt(x, y) {
+  const worker = colony.workers.find(candidate => {
+    if (colony.workerAway(candidate)) return false;
+    const [sx, sy] = iso(candidate.x, candidate.y, 13);
+    return Math.hypot(x - sx, y - sy) < 12;
+  });
+  if (worker) return { key: `worker-${colony.workers.indexOf(worker)}`, worker };
+  return colony.frontier ? frontierSiteAt(x, y) ?? undefined : undefined;
 }
 
 let drag;
 let hoveredSite;
+let hoverPointer;
 
-function setHoveredSite(site) {
-  if (site === hoveredSite) return;
+function setHoveredSite(site, pointer) {
+  hoverPointer = pointer;
+  if (site?.key === hoveredSite?.key) {
+    placeMapTip();
+    return;
+  }
   hoveredSite = site;
+  mapHover = site?.worker ? null : site ?? null;
+  refreshMapTip();
   render();
 }
+// Look-power: the hover card and the view panel. The card explains the one thing under the
+// pointer; the panel's switches (also keys N, P, M, R, G) turn map layers on and off and are
+// remembered in this browser only.
+const mapTip = byId("map-tip");
+const LAYER_KEYS = { n: "names", p: "power", m: "machines", r: "routes", g: "grid" };
+
+function storedView() {
+  try {
+    return JSON.parse(localStorage.getItem("aftervolt-map-view") ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function setLayer(layer, on) {
+  mapView[layer] = on;
+  const input = document.querySelector(`#map-view input[data-layer="${layer}"]`);
+  if (input) input.checked = on;
+  byId("map-legend").hidden = !mapView.machines;
+  try {
+    localStorage.setItem("aftervolt-map-view", JSON.stringify(mapView));
+  } catch {
+    // Private windows can refuse storage; the switches still work for this visit.
+  }
+  render();
+}
+
+for (const [layer, on] of Object.entries(storedView())) {
+  if (Object.hasOwn(mapView, layer) && typeof on === "boolean") mapView[layer] = on;
+}
+for (const input of document.querySelectorAll("#map-view input[data-layer]")) {
+  input.checked = mapView[input.dataset.layer];
+  input.onchange = () => setLayer(input.dataset.layer, input.checked);
+}
+byId("map-legend").hidden = !mapView.machines;
+if (matchMedia("(max-width: 520px)").matches) byId("map-view").open = false;
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (event.target.closest?.("input, select, textarea, dialog[open]")) return;
+  const layer = LAYER_KEYS[event.key.toLowerCase()];
+  if (!layer) return;
+  setLayer(layer, !mapView[layer]);
+  event.preventDefault();
+});
+
+const POWER_WORDS = { disconnected: "No load", idle: "Idle", "fuel-starved": "Out of fuel", underpowered: "Underpowered", burning: "Burning" };
+
+// Title and rows for the card: each row is [dot colour or null, text].
+function mapTipContent(target) {
+  if (target.worker) return { title: target.worker.name, rows: [[target.worker.color, frontierJobLabel(target.worker)]] };
+  const { key, site } = target;
+  const reading = colony.power?.reading;
+  const built = site.status === "commissioned";
+  const status = built ? null : [null, `Being built · ${site.status}`];
+  if (key.startsWith("pole-")) {
+    const fault = poleFault(site);
+    const rows = [];
+    if (!built) rows.push(status);
+    else if (fault) rows.push([MACHINE_STATE_COLORS.blocked, fault.replace(`${poleName(site)} not connected: `, "Not connected · ")]);
+    else {
+      const onGenerator = colony.generatorTiles().some(tile => colony.poleCovers(site, tile));
+      const neighbours = colony.livePoles().filter(other => other !== site && colony.kingDistance(other.tile, site.tile) <= POLE_REACH)
+        .map(other => ({ other, tiles: colony.kingDistance(other.tile, site.tile) })).sort((a, b) => a.tiles - b.tiles);
+      rows.push([MACHINE_STATE_COLORS.running, onGenerator ? "Live · on the generator"
+        : `Live · chained to ${poleName(neighbours[0].other).toLowerCase()} (${neighbours[0].tiles} tiles)`]);
+    }
+    const loads = built ? poleLoads(site) : [];
+    rows.push([null, loads.length ? `Powers ${loads.map(load => `${load.name} (${load.watts} W, ${load.running ? "running" : "idle"})`).join(", ")}`
+      : "Powers nothing yet: no workshop, belt or pit in its square"]);
+    rows.push([null, `Supply area ${POLE_SUPPLY * 2 + 1} × ${POLE_SUPPLY * 2 + 1} tiles`]);
+    rows.push([null, `Wire reach ${POLE_REACH} tiles`]);
+    return { title: poleName(site), rows };
+  }
+  const state = machineStates().find(entry => entry.key === key);
+  const stateRow = state ? [state.state === "none" ? "#1a2129" : MACHINE_STATE_COLORS[state.state], MACHINE_STATE_LABELS[state.state]] : null;
+  const feeders = () => {
+    const poles = colony.livePoles().filter(pole => hoverPoles().includes(pole));
+    return poles.length ? `Powered by ${poles.map(pole => poleName(pole).toLowerCase()).join(", ")}` : "No live pole covers it";
+  };
+  if (key === "generator") {
+    const rows = built ? [stateRow, [null, `${POWER_WORDS[reading?.connection] ?? "Idle"} · ${reading?.supplyW ?? 0} of ${GENERATOR_WATTS} W, ${reading?.demandW ?? 0} W asked`],
+      [null, `Fuel ${reading?.fuel ?? 0} of ${reading?.fuelBuffer ?? 0} charcoal`],
+      [null, `Feeds ${colony.livePoles().length} live pole${colony.livePoles().length === 1 ? "" : "s"}`]] : [status];
+    return { title: "Generator", rows };
+  }
+  if (key === "workshop") {
+    return { title: "Workshop", rows: built ? [stateRow, [null, colony.workshopElectrified()
+      ? `${feeders()} · ${reading?.loadsW?.workshop ?? 0} of ${WORKSHOP_WATTS} W` : "Hand work: no live pole covers it"]] : [status] };
+  }
+  if (key === "leg") return { title: "Fuel belt", rows: built ? [stateRow, [null, feeders()], [null, `${LEG_WATTS} W while it moves`]] : [status] };
+  if (key === "charcoal" || key === "furnace") {
+    const rows = built ? [stateRow, [null, `Holds ${site.input} ${INDUSTRY[key].input.toLowerCase()}, ${site.output} ${INDUSTRY[key].output.toLowerCase()}`]] : [status];
+    if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
+    return { title: INDUSTRY[key].label, rows };
+  }
+  if (key.startsWith("stockpile-")) return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status] };
+  if (key.startsWith("shelter-")) return { title: `Shelter ${key.split("-")[1]}`, rows: [status ?? [null, "Sleeps settlers"]] };
+  if (key.startsWith("field-")) return { title: `Field ${key.split("-")[1]}`, rows: [status ?? [null, `Growing ${colony.farm?.crop ?? "crops"}`]] };
+  if (key === "farm") return { title: "Farm", rows: [status ?? [null, `Crop ${site.crop}`]] };
+  if (key === "bench") return { title: "Workbench", rows: [status ?? [null, "Saws wood into boards"]] };
+  if (key === "post") return { title: "Trade post", rows: [status ?? [null, colony.market?.caravan?.status === "camped" ? "Caravan here" : "Waiting for the caravan"]] };
+  return { title: key, rows: [] };
+}
+
+function refreshMapTip() {
+  if (!hoveredSite || drag) {
+    mapTip.hidden = true;
+    return;
+  }
+  const { title, rows } = mapTipContent(hoveredSite);
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  mapTip.replaceChildren(heading, ...rows.filter(Boolean).map(([dot, text]) => {
+    const row = document.createElement("span");
+    if (dot) {
+      const mark = document.createElement("i");
+      mark.style.background = dot;
+      row.append(mark);
+    }
+    row.append(text);
+    return row;
+  }));
+  mapTip.hidden = false;
+  placeMapTip();
+}
+
+function placeMapTip() {
+  if (mapTip.hidden || !hoverPointer) return;
+  const box = mapTip.parentElement.getBoundingClientRect();
+  const width = mapTip.offsetWidth;
+  const height = mapTip.offsetHeight;
+  let left = hoverPointer[0] - box.left + 16;
+  let top = hoverPointer[1] - box.top + 16;
+  if (left + width > box.width - 8) left = hoverPointer[0] - box.left - width - 16;
+  if (top + height > box.height - 8) top = hoverPointer[1] - box.top - height - 16;
+  mapTip.style.left = `${Math.max(8, left)}px`;
+  mapTip.style.top = `${Math.max(8, top)}px`;
+}
+
 canvas.addEventListener("pointerdown", event => {
   if (event.button !== 0 || drag) return;
   canvas.setPointerCapture(event.pointerId);
@@ -167,7 +322,7 @@ canvas.addEventListener("pointerdown", event => {
 canvas.addEventListener("pointermove", event => {
   const point = pointerPosition(event);
   if (!drag) {
-    setHoveredSite(siteAt(...mapPoint(point)));
+    setHoveredSite(siteAt(...mapPoint(point)), [event.clientX, event.clientY]);
     return;
   }
   if (drag.id !== event.pointerId) return;
@@ -268,8 +423,10 @@ function render() {
     const [x, y] = key.split(",").map(Number);
     floor(x + 0.08, y + 0.08, 0.84, 0.84, 2, "#c35e4870", "#f29d72");
   }
+  drawMapUnderlay(worker);
   if (path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawFrontierObjects(worker);
+  drawPowerOverlay(Date.now());
   ctx.restore();
   drawNight();
   drawFrontierLabels();
@@ -301,6 +458,10 @@ function nightLights() {
   if (generator?.status === "commissioned" && colony.power.reading?.connection === "burning") {
     const box = structureFrame(generator, 2, 2).box;
     lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 12), radius: 120, warmth: 0.6 });
+  }
+  // Pole lamps on the live network glow a little after dark.
+  for (const pole of colony.power ? colony.livePoles() : []) {
+    lights.push({ at: iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 38), radius: 34, warmth: 0.5 });
   }
   for (const site of Object.values(colony.industry)) {
     if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;
@@ -516,7 +677,7 @@ function pileLabel(id = PRIMARY_PILE) {
 function frontierDeliveryDestination(job) {
   if (job.purpose === "power-fuel") return "the generator";
   if (job.purpose === "logistics-supply") return "the fuel belt";
-  if (job.purpose === "power-supply") return job.powerSite === "generator" ? "generator staging" : "camp stake staging";
+  if (job.purpose === "power-supply") return job.powerSite === "generator" ? "generator staging" : "power pole staging";
   if (job.purpose === "workshop-supply") return "workshop staging";
   if (job.purpose === "fabrication-input") return job.station === "bench" ? "workbench input" : "workshop input";
   if (job.purpose === "industry-supply") return INDUSTRY[job.machine].label + " staging";
@@ -576,14 +737,14 @@ function frontierJobLabel(worker) {
   if (waiting && job?.stage === "deliver" && (job.machine || job.station || INTO_PILE.includes(job.purpose) || job.purpose === "pile-supply"))
     return `${waiting}. Holding ${job.count} ${job.item} for ${frontierDeliveryDestination(job)}`;
   if (waiting) return waiting;
-  if (job.purpose === "power-build") return job.powerSite === "generator" ? "Commissioning the generator" : "Commissioning a camp stake";
+  if (job.purpose === "power-build") return job.powerSite === "generator" ? "Commissioning the generator" : "Commissioning a power pole";
   if (job.purpose === "logistics-build") return "Commissioning the fuel belt";
   if (job.purpose === "logistics-supply" && job.stage === "pickup") return `Collecting ${job.count} fittings for the fuel belt`;
   if (job.purpose === "logistics-supply") return `Carrying ${job.count} fittings to the fuel belt`;
   if (job.purpose === "power-fuel" && job.stage === "pickup") return `Collecting ${job.count} charcoal from the pit`;
   if (job.purpose === "power-fuel") return `Carrying ${job.count} charcoal to the generator`;
   if (job.purpose === "power-supply" && job.stage !== "gather") {
-    const place = job.powerSite === "generator" ? "the generator" : "a camp stake";
+    const place = job.powerSite === "generator" ? "the generator" : "a power pole";
     return job.stage === "pickup" ? `Collecting ${job.count} ${job.item.toLowerCase()} for ${place}` : `Carrying ${job.count} ${job.item.toLowerCase()} to ${place}`;
   }
   // Trade post and caravan shipments (M5 ticket 2).
@@ -1167,7 +1328,7 @@ byId("locate-pole").onclick = () => {
 
 function frontierLegText() {
   const leg = colony.logistics?.leg;
-  if (!leg) return colony.logistics?.skipped ? " No fuel-belt path inside the stake square." : "";
+  if (!leg) return colony.logistics?.skipped ? " No fuel-belt path inside a pole square." : "";
   if (leg.status !== "commissioned") return ` Fuel belt ${leg.status}, fittings ${leg.staged.Fittings}/2.`;
   const cargo = leg.belt.filter(Boolean).length + (leg.inserter.cargo ? 1 : 0);
   const word = { idle: "idle", picking: "picking", carrying: "carrying", dropping: "dropping", blocked: "blocked", unpowered: "unpowered" }[leg.inserter.state];
@@ -1192,8 +1353,8 @@ function refreshPower() {
   const link = { disconnected: "Disconnected", idle: "Idle", "fuel-starved": "Fuel starved", underpowered: "Underpowered", burning: "Burning" }[reading.connection];
   const poles = colony.power.poles.length;
   byId("frontier-power").textContent = generator
-    ? `Generator at (${generator.tile.join(", ")}) · ${generator.status}. Fuel ${reading.fuel}/${reading.fuelBuffer}. Burn remainder ${reading.burnWt} watt-ticks. ${reading.supplyW} W supplied, ${reading.demandW} W demanded, ${reading.spareW} W spare when the workshop draws. ${link}.${powerBrownoutText(reading)} Runway ${Math.floor(reading.runwaySeconds)} sim s at 60 W.${reading.warn ? " Low fuel, under 6000 J." : ""} ${poles} camp stake${poles === 1 ? "" : "s"}.${frontierLegText()}`
-    : "No generator yet. The workshop stays on hand work until a camp stake covers it.";
+    ? `Generator at (${generator.tile.join(", ")}) · ${generator.status}. Fuel ${reading.fuel}/${reading.fuelBuffer}. Burn remainder ${reading.burnWt} watt-ticks. ${reading.supplyW} W supplied, ${reading.demandW} W demanded, ${reading.spareW} W spare when the workshop draws. ${link}.${powerBrownoutText(reading)} Runway ${Math.floor(reading.runwaySeconds)} sim s at 60 W.${reading.warn ? " Low fuel, under 6000 J." : ""} ${poles} power pole${poles === 1 ? "" : "s"}.${frontierLegText()}`
+    : "No generator yet. The workshop stays on hand work until a power pole covers it.";
   byId("locate-generator").hidden = !generator;
   byId("locate-pole").hidden = !poles;
 }
@@ -1425,6 +1586,7 @@ function replaceColony(replacement) {
   terrainView = undefined;
   structureSprites = undefined;
   hoveredSite = undefined;
+  mapHover = null;
   frontierNodeButtons = [];
   selectedPile = PRIMARY_PILE;
   listedPiles = "";
@@ -1683,6 +1845,7 @@ function frame(now) {
   }
   if (now >= nextRefresh) {
     refresh();
+    if (hoveredSite) refreshMapTip();
     nextRefresh = now + 220;
   }
   requestAnimationFrame(frame);

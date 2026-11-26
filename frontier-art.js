@@ -489,28 +489,50 @@ function drawFrontierObjects(selectedWorker) {
   }
 }
 
-function drawFrontierWires() {
+// Cables sag between posts and carry a moving pulse while the generator burns (look-power).
+// A hovered pole's own cables are drawn again, brighter, by drawPowerOverlay().
+function frontierCables() {
   const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
+  const live = new Set(colony.livePoles().map(pole => pole.id));
+  const top = pole => iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 36);
+  const cables = [];
   for (let i = 0; i < poles.length; i++) {
     for (let j = i + 1; j < poles.length; j++) {
-      if (colony.kingDistance(poles[i].tile, poles[j].tile) > POLE_REACH) continue;
-      line([iso(poles[i].tile[0] + 0.5, poles[i].tile[1] + 0.5, 36), iso(poles[j].tile[0] + 0.5, poles[j].tile[1] + 0.5, 36)], "#d5e4dc", 1.5);
+      const tiles = colony.kingDistance(poles[i].tile, poles[j].tile);
+      if (tiles > POLE_REACH) continue;
+      cables.push({ from: poles[i], to: poles[j], a: top(poles[i]), b: top(poles[j]), tiles, live: live.has(poles[i].id) && live.has(poles[j].id) });
     }
   }
   const generator = colony.power?.generator;
-  if (generator?.status !== "commissioned") return;
-  for (const pole of poles) {
-    if (!colony.generatorTiles().some(tile => colony.poleCovers(pole, tile))) continue;
-    line([iso(generator.tile[0] + 1, generator.tile[1] + 1, 28), iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 36)], "#d5e4dc", 1.5);
+  if (generator?.status === "commissioned") {
+    for (const pole of poles) {
+      if (!colony.generatorTiles().some(tile => colony.poleCovers(pole, tile))) continue;
+      cables.push({ from: generator, to: pole, a: iso(generator.tile[0] + 1, generator.tile[1] + 1, 28), b: top(pole),
+        tiles: Math.min(...colony.generatorTiles().map(tile => colony.kingDistance(tile, pole.tile))), live: true });
+    }
   }
+  return cables;
+}
+
+function drawFrontierWires() {
+  for (const { a, b, live } of frontierCables()) cable(a, b, live ? "#2a2723" : "#4a4440", 1.6);
 }
 
 function drawFrontierPole(pole) {
   const [x, y] = pole.tile;
   const live = pole.status === "commissioned" && colony.livePoles().some(other => other.id === pole.id);
-  floor(x, y, 1, 1, 1, live ? "#5d6a62" : "#4a514c", live ? "#d5e4dc" : "#9aa8a0");
-  block(x + 0.42, y + 0.42, 0.16, 0.16, 0, 36, live ? ["#d7e2dc", "#8ea49a", "#5d736b"] : ["#8d928e", "#5e6562", "#3e4542"]);
-  block(x + 0.16, y + 0.4, 0.68, 0.12, 30, 4, ["#c5d5cc", "#7f978e", "#556860"]);
+  const built = pole.status === "commissioned";
+  floor(x + 0.3, y + 0.3, 0.4, 0.4, 1, "#00000030");
+  block(x + 0.44, y + 0.44, 0.12, 0.12, 0, 36, built ? ["#a07a52", "#6e5034", "#4c3624"] : ["#8d877c", "#5c574e", "#3c3832"]);
+  block(x + 0.16, y + 0.42, 0.68, 0.1, 31, 3, ["#a07a52", "#6e5034", "#4c3624"]);
+  if (!built) {
+    Object.entries(pole.staged ?? {}).forEach(([item, count], index) => {
+      if (count) block(x + 0.12 + index * 0.4, y + 0.62, 0.3, 0.24, 1, 6, frontierItemColor[item] || steel);
+    });
+    return;
+  }
+  // The lamp on the crossarm: warm while the pole is on the live network, dark when it is not.
+  block(x + 0.44, y + 0.44, 0.12, 0.12, 36, 4, live ? ["#ffe7a6", "#f2b45a", "#c98a3c"] : ["#4a4440", "#2e2a28", "#221f1d"]);
 }
 
 function drawFrontierGenerator(generator) {
@@ -568,13 +590,286 @@ function drawFrontierFuelLeg(leg) {
   if (leg.status !== "commissioned") block(x + 0.22, y + 0.55, 0.4, 0.22, 2, 6, frontierItemColor.Fittings);
 }
 
+// Look-power: the map is clean by default. Hovering a site explains it; the view panel turns
+// layers on. world.js owns the panel and the pointer and writes these two; the art only reads.
+const mapView = { names: false, power: false, machines: true, routes: false, grid: false };
+let mapHover = null;
+
+// Every site a pointer can land on: [key, site, width, depth, roof height].
+function frontierSites() {
+  const poles = colony.power?.poles ?? [];
+  return [
+    ...colony.piles().map(pile => [pile.id, pile, STOCKPILE_SIZE, STOCKPILE_SIZE, 14]),
+    ["farm", colony.farm, FARM_SIZE, FARM_SIZE, 6],
+    ...(colony.fields ?? []).map(field => [field.id, field, FARM_SIZE, FARM_SIZE, 6]),
+    ...(colony.shelters ?? []).map(shelter => [shelter.id, shelter, STOCKPILE_SIZE, STOCKPILE_SIZE, 30]),
+    ["bench", colony.bench, BENCH_WIDTH, 1, 30],
+    ["workshop", colony.workshop, 3, 2, 40],
+    ["generator", colony.power?.generator, 2, 2, 40],
+    ...Object.entries(colony.industry).map(([key, site]) => [key, site, 2, 2, key === "furnace" ? 52 : 30]),
+    ["post", colony.market?.post, STOCKPILE_SIZE, STOCKPILE_SIZE, 14],
+    ["leg", colony.logistics?.leg, 1, 1, 10],
+    ...poles.map(pole => [pole.id, pole, 1, 1, 40]),
+  ].filter(([, site]) => site?.tile);
+}
+
+function poleName(pole) {
+  return `Power pole ${(colony.power?.poles ?? []).indexOf(pole) + 1}`;
+}
+
+// The site under a point on the map (in map space, before the camera). A building's walls and
+// roof count, not just its floor, and the frontmost footprint wins.
+function frontierSiteAt(mx, my) {
+  let best = null;
+  for (const [key, site, width, depth, height] of frontierSites()) {
+    const box = key.startsWith("pole-") ? { x: site.tile[0] + 0.2, y: site.tile[1] + 0.2, w: 0.6, d: 0.6 } : structureFrame(site, width, depth).box;
+    const { x, y, w, d } = box;
+    const hull = [iso(x, y, height), iso(x + w, y, height), iso(x + w, y, 0), iso(x + w, y + d, 0), iso(x, y + d, 0), iso(x, y + d, height)];
+    if (!pointInPolygon(mx, my, hull)) continue;
+    // A pole is thin and stands taller than most roofs, so a hit on it wins over the building behind.
+    const depthKey = x + w + y + d + (key.startsWith("pole-") ? 1000 : 0);
+    if (!best || depthKey > best.depthKey) best = { key, site, width, depth, depthKey };
+  }
+  return best && { key: best.key, site: best.site, width: best.width, depth: best.depth };
+}
+
+function pointInPolygon(px, py, points) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// What a pole's square reaches: the buildings that draw through poles.
+function poleLoads(pole) {
+  const reading = colony.power?.reading;
+  const loads = [];
+  const touches = tiles => tiles.some(tile => colony.poleCovers(pole, tile));
+  const workshop = colony.workshopTiles();
+  if (touches(workshop)) {
+    const watts = reading?.loadsW?.workshop ?? 0;
+    loads.push({ name: "Workshop", watts, running: watts > 0 });
+  }
+  const leg = colony.logistics?.leg;
+  if (leg?.status === "commissioned" && touches([leg.tile, ...leg.tiles])) {
+    const watts = reading?.loadsW?.leg ?? 0;
+    loads.push({ name: "Fuel belt", watts, running: watts > 0 });
+  }
+  const pit = colony.industry.charcoal;
+  if (pit?.status === "commissioned" && touches(colony.footprintTiles(pit.tile, 2, 2))) {
+    const watts = reading?.loadsW?.pit ?? 0;
+    loads.push({ name: "Charcoal pit", watts, running: watts > 0 });
+  }
+  return loads;
+}
+
+// Why a commissioned pole is dead, in the player's words. Null when it is live or unbuilt.
+function poleFault(pole) {
+  if (pole.status !== "commissioned") return null;
+  const live = colony.livePoles();
+  if (live.includes(pole)) return null;
+  const name = poleName(pole);
+  if (live.length) {
+    const nearest = Math.min(...live.map(other => colony.kingDistance(other.tile, pole.tile)));
+    return `${name} not connected: nearest live pole is ${nearest} tiles away (reach ${POLE_REACH})`;
+  }
+  const generator = colony.power?.generator;
+  if (generator?.status !== "commissioned") return `${name} not connected: no generator running yet`;
+  const gap = Math.min(...colony.generatorTiles().map(tile => colony.kingDistance(tile, pole.tile)));
+  return `${name} not connected: generator is ${gap} tiles away (its square reaches ${POLE_SUPPLY})`;
+}
+
+// Which poles a hover lights up: the pole itself, or the poles feeding a hovered building.
+function hoverPoles() {
+  if (!mapHover) return [];
+  const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
+  if (mapHover.key.startsWith("pole-")) return poles.filter(pole => pole === mapHover.site);
+  if (mapHover.key === "generator") return colony.livePoles();
+  if (!["workshop", "leg", "charcoal"].includes(mapHover.key) || mapHover.site.status !== "commissioned") return [];
+  const tiles = mapHover.key === "workshop" ? colony.workshopTiles()
+    : mapHover.key === "leg" ? [mapHover.site.tile, ...mapHover.site.tiles] : colony.footprintTiles(mapHover.site.tile, 2, 2);
+  return poles.filter(pole => tiles.some(tile => colony.poleCovers(pole, tile)));
+}
+
+function supplySquare(pole, fill, stroke, dashed = false) {
+  const [x, y] = pole.tile;
+  const pts = floorPoints(x - POLE_SUPPLY, y - POLE_SUPPLY, POLE_SUPPLY * 2 + 1, POLE_SUPPLY * 2 + 1, 1);
+  if (dashed) pen.setLineDash([6, 5]);
+  polygon(pts, fill, stroke);
+  if (dashed) pen.setLineDash([]);
+}
+
+// On the ground, under the buildings: the tile grid, everyone's routes, and supply squares.
+function drawMapUnderlay(selectedWorker) {
+  if (mapView.grid) drawTileGrid();
+  if (mapView.routes) {
+    for (const worker of colony.workers) {
+      if (worker === selectedWorker || colony.workerAway(worker)) continue;
+      const path = colony.workerRoute(worker);
+      if (!path.length) continue;
+      pen.setLineDash([4, 4]);
+      line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], worker.color + "c0", 1.5);
+      pen.setLineDash([]);
+    }
+  }
+  const lit = hoverPoles();
+  for (const pole of colony.power?.poles ?? []) {
+    if (pole.status !== "commissioned") continue;
+    const fault = poleFault(pole);
+    if (fault) supplySquare(pole, "#c3584810", "#e0705a", true);
+    else if (lit.includes(pole)) {
+      supplySquare(pole, "#83e6cc2e", "#9ff2da");
+      // Each tile of the square, faintly, so "5 by 5" can be counted.
+      const [x, y] = pole.tile;
+      for (let i = 1; i < POLE_SUPPLY * 2 + 1; i++) {
+        line([iso(x - POLE_SUPPLY + i, y - POLE_SUPPLY, 1), iso(x - POLE_SUPPLY + i, y + POLE_SUPPLY + 1, 1)], "#9ff2da40");
+        line([iso(x - POLE_SUPPLY, y - POLE_SUPPLY + i, 1), iso(x + POLE_SUPPLY + 1, y - POLE_SUPPLY + i, 1)], "#9ff2da40");
+      }
+    } else if (mapView.power) supplySquare(pole, "#83e6cc14", "#83e6cc70");
+  }
+}
+
+function drawTileGrid() {
+  const corners = [[0, 0], [canvas.width, 0], [0, canvas.height], [canvas.width, canvas.height]]
+    .map(point => unprojectTile(...mapPoint(point)));
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+  const x1 = Math.min(colony.map.width, Math.ceil(Math.max(...xs)));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+  const y1 = Math.min(colony.map.height, Math.ceil(Math.max(...ys)));
+  pen.beginPath();
+  for (let x = x0; x <= x1; x++) {
+    const [ax, ay] = iso(x, y0, 0);
+    const [bx, by] = iso(x, y1, 0);
+    pen.moveTo(ax, ay);
+    pen.lineTo(bx, by);
+  }
+  for (let y = y0; y <= y1; y++) {
+    const [ax, ay] = iso(x0, y, 0);
+    const [bx, by] = iso(x1, y, 0);
+    pen.moveTo(ax, ay);
+    pen.lineTo(bx, by);
+  }
+  pen.strokeStyle = "#ffffff22";
+  pen.lineWidth = 1;
+  pen.stroke();
+}
+
+// The inverse of iso() on the ground, in tiles.
+function unprojectTile(sx, sy) {
+  const horizontal = (sx - 500) / 31;
+  const vertical = (sy - 145) / 16;
+  return [(vertical + horizontal) / 2, (vertical - horizontal) / 2];
+}
+
+// Screen-space notes the overlay leaves for the label pass: distance chips on lit cables.
+let powerChips = [];
+
+// Over the buildings: the pulse on live cables, the hovered pole's cables, machine-state dots,
+// and a red ring on a dead pole's lamp.
+function drawPowerOverlay(time = 0) {
+  powerChips = [];
+  const cables = frontierCables();
+  const burning = colony.power?.reading?.connection === "burning";
+  const lit = new Set(hoverPoles());
+  for (const entry of cables) {
+    const hot = lit.has(entry.from) || lit.has(entry.to);
+    if (hot || mapView.power) {
+      cable(entry.a, entry.b, hot ? "#ffd08c" : "#ffd08c90", hot ? 2.2 : 1.4);
+      if (hot && mapHover?.key.startsWith("pole-")) powerChips.push({ at: cablePoint(entry.a, entry.b, 0.5), text: entry.from === colony.power.generator ? "generator link" : `${entry.tiles} tiles` });
+    }
+    if (!entry.live || !burning) continue;
+    // Two beads per cable travel toward the far pole, about one span a second.
+    for (const offset of [0, 0.5]) {
+      const t = reduced ? 0.25 + offset : ((time / 1000 + offset) % 1);
+      const [px, py] = cablePoint(entry.a, entry.b, t);
+      pen.beginPath();
+      pen.arc(px, py, hot ? 2.6 : 2, 0, Math.PI * 2);
+      pen.fillStyle = "#ffe08a";
+      pen.fill();
+    }
+  }
+  for (const pole of colony.power?.poles ?? []) {
+    if (!poleFault(pole)) continue;
+    const [x, y] = iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 44);
+    pen.beginPath();
+    pen.arc(x, y, 6, 0, Math.PI * 2);
+    pen.strokeStyle = "#ff6b5a";
+    pen.lineWidth = 2;
+    pen.stroke();
+    pen.lineWidth = 1;
+  }
+  if (mapView.machines) {
+    for (const { site, width, depth, height, state } of machineStates()) {
+      const box = structureFrame(site, width, depth).box;
+      const [x, y] = iso(box.x + box.w / 2, box.y + box.d / 2, height);
+      pen.beginPath();
+      pen.arc(x, y, 5, 0, Math.PI * 2);
+      pen.fillStyle = state === "none" ? "#1a2129" : MACHINE_STATE_COLORS[state];
+      pen.fill();
+      pen.strokeStyle = state === "none" ? "#e3e8e7" : "#101820";
+      pen.lineWidth = 1.5;
+      pen.stroke();
+      pen.lineWidth = 1;
+    }
+  }
+}
+
+const MACHINE_STATE_COLORS = { running: "#5fd38d", idle: "#c9d1d6", waiting: "#f2b84b", blocked: "#ef6a5a" };
+const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
+
+// A coarse state for each working building, read from what the simulation already reports.
+function machineStates() {
+  const states = [];
+  const reading = colony.power?.reading;
+  const generator = colony.power?.generator;
+  if (generator?.status === "commissioned") {
+    const connection = reading?.connection;
+    states.push({ key: "generator", site: generator, width: 2, depth: 2, height: 48,
+      state: connection === "burning" ? "running" : connection === "underpowered" ? "waiting" : connection === "fuel-starved" ? "blocked" : "idle" });
+  }
+  const workshop = colony.workshop;
+  if (workshop?.status === "commissioned") {
+    const batch = Boolean(colony.fabricationOperator("workshop")?.job.started);
+    const dark = colony.workshopElectrified() && batch && (reading?.allocatedW ?? 0) < WORKSHOP_MIN_WATTS;
+    states.push({ key: "workshop", site: workshop, width: 3, depth: 2, height: 48, state: dark ? "none" : batch ? "running" : "idle" });
+  }
+  for (const [key, site] of Object.entries(colony.industry)) {
+    if (site?.status !== "commissioned") continue;
+    const manned = Boolean(colony.industryOperator(key)?.job.started);
+    const auto = key === "charcoal" && (reading?.pitAllocatedW ?? 0) > 0;
+    states.push({ key, site, width: 2, depth: 2, height: key === "furnace" ? 60 : 36,
+      state: manned || auto ? "running" : site.output >= INDUSTRY_OUTPUT ? "blocked" : "idle" });
+  }
+  const leg = colony.logistics?.leg;
+  if (leg?.status === "commissioned") {
+    const powered = colony.legInsideSupply() && (reading?.legAllocatedW ?? 0) >= LEG_MIN_WATTS;
+    const held = leg.inserter.cargo || leg.belt.some(Boolean);
+    states.push({ key: "leg", site: leg, width: 1, depth: 1, height: 26,
+      state: leg.inserter.state === "blocked" ? "blocked" : !colony.legInsideSupply() ? "none" : powered && held ? "running" : held ? "waiting" : "idle" });
+  }
+  return states;
+}
+
 function drawFrontierLabels() {
-  if (camera.zoom < 0.72) return;
   const badge = createMapBadges();
+  // Alerts always show, at any zoom and with names off: a dead pole says why it is dead.
+  for (const pole of colony.power?.poles ?? []) {
+    const fault = poleFault(pole);
+    if (fault) badge(fault, iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 50), "#ffe2dc", "#ef6a5a");
+  }
+  for (const { at, text } of powerChips) badge(text, [at[0], at[1] + 8], "#ffebcc", "#f2b84b", true);
+  if (camera.zoom < 0.72) return;
   const worker = colony.workers[selected];
   const job = worker.job;
   const cargo = job?.stage === "deliver" ? `${job.count} ${job.item} → ${frontierDeliveryDestination(job)}` : worker.name;
   badge(cargo, iso(worker.x, worker.y, 38), "#eafff5", worker.color);
+  // Names are a view layer (off by default); hovering a site names it in the tooltip instead.
+  if (!mapView.names) return;
   // A label hangs over the middle of its structure, not over its first tile. A 3 by 2
   // workshop labelled at its corner sits a tile and a half away from the building.
   const centre = (site, width = 1, depth = 1) => {
@@ -602,7 +897,7 @@ function drawFrontierLabels() {
       ? colony.market.caravan.status === "camped" ? "Trade post · caravan here" : "Trade post"
       : "Trade post staging", centre(colony.market.post, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]] : []),
     ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16, true]] : []),
-    ...(colony.power?.poles ?? []).map(pole => ["Camp stake", centre(pole), 42, true]),
+    ...(colony.power?.poles ?? []).map(pole => [poleName(pole), centre(pole), 42, true]),
   ]) {
     badge(caption, iso(x, y, height), "#ffebcc", "#dcc398", minor);
   }

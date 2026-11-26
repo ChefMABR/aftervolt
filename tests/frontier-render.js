@@ -60,7 +60,7 @@ function loadScene(colony) {
     performance: { now: () => 0 },
     // Sizes and rates the art reads, matching frontier.js.
     STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
-    WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7,
+    WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, INDUSTRY_OUTPUT: 4,
     LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30,
     reduced: false, selected: 0,
     // The few world.js helpers the art reads, copied from their real definitions.
@@ -149,7 +149,8 @@ const labelContext = vm.createContext(labelSandbox);
 for (const file of ["canvas-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
-vm.runInContext("drawFrontierLabels()", labelContext);
+// Names are a view layer, off by default; turn it on to check where each name hangs.
+vm.runInContext("mapView.names = true; drawFrontierLabels()", labelContext);
 
 assert.ok(labels.length > 0, "labels are drawn");
 const workshopLabel = labels.find(entry => entry.text === "Workshop");
@@ -235,6 +236,60 @@ for (const [caption, site, width, depth, roof] of roofs) {
       `${caption} label does not cover the ${otherName}`);
   }
 }
+
+// --- 5. Look-power: hover, view layers, dead-pole alert ---------------------
+// Names are off by default: only the selected worker's badge (and alerts) are drawn.
+labels.length = 0;
+vm.runInContext("mapView.names = false; drawFrontierLabels()", labelContext);
+assert.equal(labels.length, 1, "with names off only the selected worker is labelled");
+assert.equal(vm.runInContext("mapView.machines", labelContext), true, "machine states are on by default");
+
+// Hovering hits the workshop through its roof, and a pole wins over the building behind it.
+const hit = vm.runInContext(`(() => {
+  const box = structureFrame(colony.workshop, 3, 2).box;
+  const roof = frontierSiteAt(...iso(box.x + box.w / 2, box.y + box.d / 2, 30));
+  const pole = colony.power.poles[0];
+  const top = frontierSiteAt(...iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 30));
+  const nothing = frontierSiteAt(-5000, -5000);
+  return { roof: roof?.key, top: top?.key, nothing };
+})()`, labelContext);
+assert.equal(hit.roof, "workshop", "the workshop roof is a hover target");
+assert.equal(hit.top, colony.power.poles[0].id, "the pole top is a hover target");
+assert.equal(hit.nothing, null, "empty ground is not a target");
+
+// Run on until the generator is up and the pole is live.
+for (let steps = 0; steps < 200000 && !colony.livePoles().length; steps++) colony.step();
+// A live pole over the workshop says it powers it, and hovering it lights its square and cables.
+const firstPole = colony.power.poles[0];
+assert.ok(colony.livePoles().includes(firstPole), "the first pole is live");
+const loads = vm.runInContext("poleLoads(colony.power.poles[0]).map(load => load.name)", labelContext);
+assert.ok(loads.includes("Workshop"), "the pole over the workshop powers it");
+assert.equal(vm.runInContext("poleFault(colony.power.poles[0])", labelContext), null, "a live pole has no fault");
+const lit = vm.runInContext(`(() => {
+  mapHover = { key: colony.power.poles[0].id, site: colony.power.poles[0], width: 1, depth: 1 };
+  const before = ctx.calls.length;
+  drawMapUnderlay(colony.workers[0]);
+  drawPowerOverlay(500);
+  const painted = ctx.calls.slice(before);
+  const lit = hoverPoles().map(pole => pole.id);
+  mapHover = { key: "workshop", site: colony.workshop, width: 3, depth: 2 };
+  const feeding = hoverPoles().map(pole => pole.id);
+  mapHover = null;
+  return { square: painted.some(call => call.name === "fill" && call.fillStyle === "#83e6cc2e"), lit, feeding };
+})()`, labelContext);
+assert.ok(lit.square, "hovering a pole paints its supply square");
+assert.deepEqual(lit.lit, [firstPole.id], "hovering a pole lights that pole");
+assert.ok(lit.feeding.includes(firstPole.id), "hovering the workshop lights the pole that feeds it");
+
+// A commissioned pole out of reach is dead: it gets an alert badge even with names off.
+const deadPole = { ...firstPole, id: "pole-9", tile: [firstPole.tile[0] + 3, firstPole.tile[1] + 13], staged: {} };
+colony.power.poles.push(deadPole);
+const fault = vm.runInContext("poleFault(colony.power.poles.at(-1))", labelContext);
+assert.match(fault, /not connected: nearest live pole is \d+ tiles away \(reach 7\)/, "a dead pole says why");
+labels.length = 0;
+vm.runInContext("drawPowerOverlay(0); drawFrontierLabels()", labelContext);
+assert.ok(labels.some(entry => entry.text === fault), "the dead-pole alert shows with names off");
+colony.power.poles.pop();
 
 // --- Ground: no repeating grid, props keep off deposits ----------------------
 // The old ground hash drew its grass marks on an exact 4×4 grid (its low bits depended only on
