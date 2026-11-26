@@ -1,6 +1,6 @@
-# Status — updated 2026-11-26 (handoff to a new agent tool)
+# Status — updated 2026-11-27 (Claude resumes after the Paperclip trial)
 
-chef paused all Claude work on 2026-11-26 and handed the repo to Paperclip AI. Everything needed to continue is in the repo: this file, `AGENTS.md`, the system notes and `DECISIONS.md`. Plan links below point to claude.ai documents you may not be able to open; the substance of each plan is in the system notes. `main` is green and has no open PRs or unmerged work.
+chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Claude threads run the project again under `AGENTS.md`. Everything needed to continue is in the repo: this file, `AGENTS.md`, the system notes and `DECISIONS.md`. Plan links point to claude.ai documents; the substance of each plan is in the system notes.
 
 ## Milestones
 
@@ -17,7 +17,8 @@ chef paused all Claude work on 2026-11-26 and handed the repo to Paperclip AI. E
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
 
-- Nothing in flight. No open PRs at handoff.
+- PR #39 (`ticket/look-machine-states`, opened by Paperclip): hover-card reasons only; needs finishing before merge (see visuals.md).
+- `ticket/fix-known-bugs` on GitHub is identical to `main`. Paperclip's fix commits for it (b4f35b0, f5fad5f, its "MAB-6") were never pushed; they exist only on chef's PC, if at all. Nothing from them is in the repo.
 - Many merged `claude/project-thread-*` and `ticket/*` branches are still on GitHub (including the one from #35). Check each against the merged PR list, then delete them.
 - If several agents work at once, they all touch AGENTS.md and the Pickup: merge `main` in and resolve conflicts before merging.
 - Files `frontier/*.js`, `frontier-art.js`, `canvas-art.js`, `tests/m01.js` and `tests/frontier-render.js` mostly use CRLF line endings (`world.js` is LF with a BOM). Use an editor that keeps them; a rewrite that normalises line endings makes whole-file conflicts.
