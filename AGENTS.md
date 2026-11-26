@@ -58,7 +58,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 45 suites two at a time (~10 min) and prints `N/45 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 46 suites two at a time (~10 min) and prints `N/46 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
@@ -71,9 +71,16 @@ Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`,
 - **Measured, 200,000 ticks.** v5 seed 197: goods open at the drive (13,702), post built 26,063, first sale 31,634 (6 boards and 2 alloy for 36 credits, then 2 boards for 8), goods close by about 60,000 as deposits run low, and the credits buy wood and ore from 104,615. Crew 6 (8 on main: the goods use deposits the camp later lacks). v7 seed 197 (page default): goods open 20,945 but wood runs out after one board batch; post 32,020, one board sold for 4 credits, crew 8. v6 seed 4242: too little wood at the drive, nothing to sell, crew 8.
 - **Settings.** A colony configured with `tradeGoods: false` never makes goods (saved with the configuration). Older suites that pin play on v5 seed 197 use it: `m01` (two colonies), `m3a6`, `frontier-brownout`, `-continuity`, `-district`, `-district-open`, `-fuel-line`, `-growth-why`, `-pressure-goal`, `-space`, `-trade-goal`, `-trade-post`.
 - Save: `market.goods` (`open` {Boards, Alloy} booleans, `batches` {bench, furnace, charcoal} counts; older saves load closed with 0). A batch counts as goods when it starts while the target without goods would not have run it (`countGoodsBatch`); the bench and industry batch caps add those counts. Schema version unchanged.
-- Tests: new `tests/frontier-trade-goods.js` (~25 s). Updated: `m01` (Market summary goods line). 45 suites.
+- Tests: new `tests/frontier-trade-goods.js` (~25 s). Updated: `m01` (Market summary goods line). 46 suites.
 
 **Next.** M5 tickets 1 to 5 are done. On the page default map (v7 197) wood, not ore, limits goods: about 17 ore sits unused because charcoal needs wood. Letting the crew clear land for goods wood, or burning less wood per charcoal, would make the caravan matter there; that needs a ticket from chef.
+
+Earlier, idle labels (no second machines yet):
+
+- **Checked: single machine slots are not the bottleneck.** Sampled every second from tick 100,000 to 200,000 on v7 197, v7 9001 and v6 4242 with 8 workers: about half the crew had no job, but in those moments the bench, pit and furnace were free and at their batch target 80-90% of the time, and busy with work still queued under 5%. The workshop was busy about half the time on replacement kits, and kits kept up. The crew is idle for want of demand, so a second furnace or pit would sit empty. chef chose (2026-11-26) to fix the label now and leave second machines until M5 trade adds demand.
+- **Built: honest idle labels** (`waitStatus`, `frontier/goals.js`). An idle worker names a held slot ("X holds the operator slot") only when `slotQueued(holder)` says that station has more work queued than the batch on it. `stationsAtTarget()` is true when every commissioned bench, pit and furnace met its target and no kit is owed; then routine upkeep and an open ambition goal append `STATIONS_AT_TARGET` ("Every station has made what it was asked for."). On v7 197 ticks 100,000-200,000 the held-slot label fell from ~1,700 idle samples to ~150. No rule change: only labels.
+- **Seen, not changed:** the ambition goal closes only when no worker has any job, which a crew of 8 never reaches, so "Raise alloy output." stays open for good. Closing it when no worker is on a pit or furnace job cut idle from 51% to 44% on v7 197 (the met target raises the spare-kit floor, so more kits are made), but broke `frontier-brownout`, `frontier-fuel-line`, `frontier-settlers`, and `frontier-pressure-goal` (a save refused with "fabrication batch"). Worth its own ticket.
+- Tests: new `tests/frontier-idle-label.js` (~7 s). 45 suites.
 
 Earlier, M5 ticket 4 (failed shipments; M5 gate):
 
