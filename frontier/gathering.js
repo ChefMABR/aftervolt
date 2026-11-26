@@ -9,7 +9,7 @@ frontierMixin(FrontierColony, class {
 
   closestPatchNode(worker, item, destination) {
     const [x, y] = worker.tile;
-    const options = this.nodes.filter(node => node.item === item && node.remaining > this.nodeClaims(node))
+    const options = this.nodes.filter(node => node.item === item && node.remaining > this.nodeClaims(node) && !(node.district && this.stormOn()))
       .map(node => ({ node, minimum: Math.abs(x - node.tile[0]) + Math.abs(y - node.tile[1]) }))
       .sort((a, b) => a.minimum - b.minimum);
     let best;
@@ -30,7 +30,7 @@ frontierMixin(FrontierColony, class {
     if (free === 0 || (["Wood", "Ore"].includes(item) && !worker.cargo.Tools)) return false;
     const node = this.configuration.generatorVersion >= 5
       ? this.closestPatchNode(worker, item, target || pile) : this.nodes.flatMap(node => {
-      if (node.item !== item || node.remaining <= this.nodeClaims(node)
+      if (node.item !== item || node.remaining <= this.nodeClaims(node) || node.district && this.stormOn()
         || (target || pile) && this.route(node.tile, (target || pile).entrance) === null) return [];
       const path = this.route(worker.tile, node.tile);
       return path === null ? [] : [{ node, distance: path.length

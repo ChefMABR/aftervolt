@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (stakes-more-events)
+
+- Stakes ticket 5 (stakes on only): a dust storm, a pit fire and a blight, each seeded, in `frontier/stakes.js` (state under `save.stakes.more`). The storm is forecast half a day ahead and closes new caravan shipments and district gathering for a quarter day. The pit fire has no warning: it loses the burning batch and stops the pit until the first free worker puts it out. The blight is forecast and halves one harvest. New job stage `extinguish`; save checks for each; test `tests/frontier-more-events.js`. Next: ticket 6 `stakes-gate`. Details in `docs/context/stakes.md`.
+
 ## Pickup — 2026-11-27 (stakes-events)
 
 - Stakes ticket 4 (stakes on only): `frontier/stakes.js` holds the seeded cold nights (same seed, same nights), the half-day forecast on the radio and in the Goals pane, extra pit batches to prepare, and the dusk burn: no charcoal in the pit means a cold night and a morale pull. Saved as `save.stakes`; `burned` joins the charcoal accounting. `tests/frontier-events.js` covers schedule, forecast, warm and cold nights and save checks. Next: ticket 5 `stakes-more-events` (dust storm, pit fire, blight), see `docs/context/stakes.md`.

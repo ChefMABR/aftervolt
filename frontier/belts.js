@@ -339,7 +339,7 @@ frontierMixin(FrontierColony, class {
 
   pitUnattendedReady() {
     const pit = this.industry.charcoal;
-    if (this.logistics.leg?.status !== "commissioned" || pit?.status !== "commissioned" || pit.autoFed) return false;
+    if (this.logistics.leg?.status !== "commissioned" || pit?.status !== "commissioned" || pit.autoFed || this.pitOnFire()) return false;
     if (this.industryOperator("charcoal") || !this.pitCovered()) return false;
     return pit.input >= 3 && pit.output + 2 <= INDUSTRY_OUTPUT && (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS;
   }
@@ -347,7 +347,7 @@ frontierMixin(FrontierColony, class {
   pitPowerDemand() {
     if (this.logistics.leg?.status !== "commissioned" || !this.pitCovered()) return 0;
     const pit = this.industry.charcoal;
-    if (pit?.status !== "commissioned" || this.industryOperator("charcoal")) return 0;
+    if (pit?.status !== "commissioned" || this.industryOperator("charcoal") || this.pitOnFire()) return 0;
     if (pit.output + 2 > INDUSTRY_OUTPUT) return 0;
     if (pit.autoFed || pit.input >= 3) return PIT_WATTS;
     const feed = this.logistics.wood;
@@ -598,7 +598,7 @@ frontierMixin(FrontierColony, class {
   advanceCharcoalPit() {
     const pit = this.industry.charcoal;
     if (this.logistics.leg?.status !== "commissioned" || pit?.status !== "commissioned") return;
-    if (this.industryOperator("charcoal") || !this.pitCovered()) return;
+    if (this.industryOperator("charcoal") || !this.pitCovered() || this.pitOnFire()) return;
     const allocated = this.power.reading?.pitAllocatedW ?? 0;
     const powered = allocated >= PIT_MIN_WATTS;
     if (pit.autoFed) {

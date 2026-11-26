@@ -816,6 +816,7 @@ function jobProgressBar(worker) {
   if (job.stage === "gather") return ` ${progressBar(job.work, colony.workTicks(105))}`;
   if (job.stage === "survey") return ` ${progressBar(job.work, colony.workTicks(60))}`;
   if (job.stage === "replant") return ` ${progressBar(job.work, colony.workTicks(TREE_PLANT_WORK))}`;
+  if (job.stage === "extinguish") return ` ${progressBar(job.work, colony.workTicks(FIRE_OUT_WORK))}`;
   if (["plant", "water", "harvest"].includes(job.stage)) return ` ${progressBar(job.work, colony.workTicks(120))}`;
   if (job.stage === "build") {
     let site;
@@ -871,6 +872,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "build") return `Commissioning ${{ bench: "workbench", farm: "farm", project: pileLabel(), pile: pileLabel(job.targetPile) }[job.purpose]}`;
   if (job.stage === "plant") return "Planting the protected seed";
   if (job.stage === "replant") return `Planting a tree seed at (${job.tile.join(", ")})`;
+  if (job.stage === "extinguish") return "Putting out the fire at the charcoal pit";
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";
