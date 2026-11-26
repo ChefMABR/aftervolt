@@ -408,4 +408,27 @@ vm.runInContext("canvas.viewW = 1120; canvas.viewH = 740; canvas.width = 2240", 
 assert.equal(vm.runInContext("canvasW()", context), 1120, "view width ignores a denser buffer");
 assert.equal(vm.runInContext("canvasH()", context), 740, "view height ignores a denser buffer");
 
+// --- 7. Shadows fall down-right, in one fill, before any object ------------
+const shadowRects = vm.runInContext(`frontierShadowRects([
+  { bounds: { x: 10, y: 10, w: 1, d: 1 }, height: 40 },
+  { bounds: { x: 20, y: 20, w: 1, d: 1 }, height: 2 },
+  { bounds: { x: 30, y: 30, w: 1, d: 1 } },
+])`, context);
+assert.equal(shadowRects.length, 1, "only objects that stand tall cast a shadow");
+assert.equal(shadowRects[0].x, 10, "a shadow starts at its footprint");
+assert.ok(shadowRects[0].w > 1 && shadowRects[0].w < 3, "a shadow is stretched along +x (down-right), taller means longer");
+assert.equal(shadowRects[0].y, 10, "a shadow keeps the footprint depth");
+const shadowCalls = vm.runInContext(`(() => {
+  const calls = pen.calls ?? [];
+  const mark = calls.length;
+  drawFrontierObjects(colony.workers[0]);
+  return calls.slice(mark);
+})()`, context);
+const shadowFills = shadowCalls.filter(call => call.name === "fill" && call.fillStyle === vm.runInContext("LOOK.shadow", context));
+assert.equal(shadowFills.length, 1, "all shadows are one fill, so they never stack darker");
+assert.equal(shadowCalls.findIndex(call => call.name === "fill" && call.fillStyle === shadowFills[0].fillStyle),
+  shadowCalls.findIndex(call => call.name === "fill"), "the shadow fill comes before any object paints");
+const treeShadow = vm.runInContext("(() => { const node = colony.nodes.find(n => n.item === 'Wood' && n.remaining); return node && frontierNodeHeight(node); })()", context);
+assert.ok(treeShadow === null || treeShadow > 30, "a standing tree is tall enough to cast a long shadow");
+
 console.log("frontier render: ok");
