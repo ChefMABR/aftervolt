@@ -137,6 +137,7 @@ assert.equal(evaluate("viewScaleFor(560, 2)"), 1, "a half-size map on a 2x scree
 assert.equal(evaluate("viewScaleFor(1120, 1.5)"), 1.5, "a 1.5x screen takes a 1.5x buffer");
 assert.equal(evaluate("viewScaleFor(3000, 3)"), 2, "the buffer is capped at 2x");
 assert.equal(evaluate("canvasW()"), 1120, "the art reads view units, not buffer pixels");
+assert.deepEqual(Array.from(evaluate("[terrainLayer.width, terrainLayer.height, nightLayer.width, nightLayer.height]")), [1120, 740, 1120, 740], "the offscreen layers are sized at 1x from the start");
 evaluate("globalThis.devicePixelRatio = 2; fitCanvas()");
 assert.deepEqual(
   [elements.get("map").width, elements.get("map").height, evaluate("canvasW()"), evaluate("canvasH()")],

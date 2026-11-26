@@ -475,7 +475,8 @@ function viewScaleFor(cssWidth, ratio) {
 
 function fitCanvas(redraw = true) {
   const scale = viewScaleFor(canvas.getBoundingClientRect().width || canvas.viewW, globalThis.devicePixelRatio || 1);
-  if (scale === view.scale && canvas.width === Math.round(canvas.viewW * scale)) return;
+  const wide = Math.round(canvas.viewW * scale);
+  if (scale === view.scale && canvas.width === wide && terrainLayer.width === wide && nightLayer.width === wide) return;
   view.scale = scale;
   for (const layer of [canvas, terrainLayer, nightLayer]) {
     layer.width = Math.round(canvas.viewW * scale);
