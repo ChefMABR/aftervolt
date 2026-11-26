@@ -1,6 +1,29 @@
 # AGENTS.md — read this first
 
-Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It is short on purpose.
+Any AI agent (Claude, Copilot, Codex, Cursor, ChatGPT) picking up Aftervolt starts here. `CLAUDE.md` and `.github/copilot-instructions.md` only point here, so rules live in one place.
+
+## Read order (stop as soon as you have what the ticket needs)
+
+1. This file (rules, file map).
+2. `docs/context/STATUS.md`: state, open PRs, known bugs, next steps (about 35 lines).
+3. The one note in `docs/context/` for your system (index in `docs/context/README.md`). `DECISIONS.md` only if a choice looks open.
+4. Source files: `grep -n` first, read a range. `docs/aftervolt/roadmap-archive.md` and `docs/aftervolt/systems/*` only when a ticket names them.
+
+## Who updates what
+
+| File | Updated by | When |
+| --- | --- | --- |
+| `docs/context/STATUS.md` | the agent that changes behaviour, known bugs or next steps | in the same PR, every PR that changes code |
+| `docs/context/<system>.md` | the agent that touches that system | same PR; replace stale lines |
+| `docs/context/DECISIONS.md` | whoever hears a choice from chef | the same turn, with the date |
+| `docs/aftervolt/README.md` Pickup | the ticket's agent | same PR, a few lines |
+| `AGENTS.md` | rarely: only for rule or file-map changes | same PR |
+
+CI fails a PR that changes code without touching `docs/context/STATUS.md`.
+
+## Security: never commit
+
+Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, personal data (emails, names beyond "chef"), save files from real play, or machine paths. `.gitignore` covers the common names; check `git status` before every commit and never `git add -A` blind. Docs must not contain credentials either. If a secret lands in a commit, tell chef at once; do not just delete it in a later commit. CI scans for obvious secret patterns.
 
 ## Standing rules (from Brandon)
 

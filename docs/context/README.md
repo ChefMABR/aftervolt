@@ -4,6 +4,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 
 | File | What it holds |
 | --- | --- |
+| [../../AGENTS.md](../../AGENTS.md) | Entry point and rules for every agent |
 | [STATUS.md](STATUS.md) | Milestones, work in flight, open PRs, known bugs, next steps |
 | [DECISIONS.md](DECISIONS.md) | What chef chose, with dates |
 | [map-generation.md](map-generation.md) | Terrain generators v1 to v7, ground art |
