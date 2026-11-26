@@ -533,9 +533,43 @@ function drawCampfireBubble(worker) {
   pen.restore();
 }
 
+// Soft ground shadows (look-shadows). Light comes from the upper left, so a shadow falls down-right,
+// which is the +x tile direction on screen. Each object gives its footprint and a height in view
+// units; the shadow is that footprint stretched along +x by height * SHADOW_REACH tiles. All the
+// shadows are one path filled once, before any object, so they never stack darker and never cover a neighbour.
+const SHADOW_REACH = 0.018;
+const SHADOW_MIN_HEIGHT = 4;
+function frontierShadowRects(objects) {
+  return objects.filter(object => (object.height ?? 0) >= SHADOW_MIN_HEIGHT).map(({ bounds, height }) => ({
+    x: bounds.x, y: bounds.y, w: bounds.w + height * SHADOW_REACH, d: bounds.d,
+  }));
+}
+
+function drawFrontierShadows(objects) {
+  const rects = frontierShadowRects(objects);
+  if (!rects.length) return;
+  pen.beginPath();
+  for (const { x, y, w, d } of rects) {
+    floorPoints(x, y, w, d, 0).forEach(([sx, sy], i) => i ? pen.lineTo(sx, sy) : pen.moveTo(sx, sy));
+    pen.closePath();
+  }
+  pen.fillStyle = LOOK.shadow;
+  pen.fill();
+}
+
+// How tall an object stands, for its shadow: a tree by stage, a ruined stump or ore pile low.
+function frontierNodeHeight(node) {
+  if (node.planted !== undefined && node.readyTick !== null) {
+    const stage = colony.groveStage(node);
+    return stage === "seedling" ? 6 : stage === "sapling" ? 24 : 36;
+  }
+  if (!node.remaining) return 5;
+  return node.item === "Wood" ? 46 : 8;
+}
+
 function drawFrontierObjects(selectedWorker) {
   const [x, y] = colony.map.camp;
-  const objects = [{ bounds: { x: x + 0.28, y: y + 0.33, w: 0.42, d: 0.15 }, paint: drawCampMarker }];
+  const objects = [{ bounds: { x: x + 0.28, y: y + 0.33, w: 0.42, d: 0.15 }, paint: drawCampMarker, height: 10 }];
   const fire = campfireTile();
   if (fire) objects.push({ bounds: { x: fire[0] + 0.25, y: fire[1] + 0.25, w: 0.5, d: 0.5 }, paint: drawCampfire });
   const [left, top] = mapPoint([0, 0]);
@@ -546,11 +580,11 @@ function drawFrontierObjects(selectedWorker) {
     const [nx, ny] = node.tile;
     const [sx, sy] = iso(nx, ny);
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
-    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => drawFrontierNode(node) });
+    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => drawFrontierNode(node), height: frontierNodeHeight(node) });
   }
   for (const pile of colony.piles()) {
     const box = structureFrame(pile, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierStockpile(pile) });
+    objects.push({ bounds: box, paint: () => drawFrontierStockpile(pile), height: 14 });
   }
   // The waystation site on the map edge (space ticket 3) shows its staged kit like a stockpile yard.
   if (colony.district) {
@@ -567,7 +601,7 @@ function drawFrontierObjects(selectedWorker) {
   if (colony.bench) {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
     const r = frame.rect(0, 0, BENCH_WIDTH, 1);
-    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench) });
+    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench), height: 20 });
   }
   if (colony.farm) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
@@ -575,7 +609,7 @@ function drawFrontierObjects(selectedWorker) {
   }
   for (const shelter of colony.shelters ?? []) {
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter) });
+    objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter), height: shelter.status === "commissioned" ? 30 : 8 });
   }
   // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
   for (const field of colony.fields ?? []) {
@@ -585,30 +619,30 @@ function drawFrontierObjects(selectedWorker) {
   }
   for (const site of Object.values(colony.industry).filter(Boolean)) {
     const box = structureFrame(site, 2, 2).box;
-    objects.push({ bounds: box, paint: () => drawFrontierMachine(site) });
+    objects.push({ bounds: box, paint: () => drawFrontierMachine(site), height: 40 });
   }
   if (colony.power?.generator) {
     const generator = colony.power.generator;
     const box = structureFrame(generator, 2, 2).box;
-    objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator) });
+    objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator), height: 36 });
   }
   for (const pole of colony.power?.poles ?? []) {
     const [x, y] = pole.tile;
     // The stake's post stands on the far half of its tile, so it sorts by that half. A stake
     // on the near edge of a stockpile or workshop must draw in front of the building's floor,
     // not under it, or its wire and post vanish beneath the pads.
-    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole) });
+    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole), height: 40 });
   }
   if (colony.logistics?.leg) {
     const leg = colony.logistics.leg;
     const [x, y] = leg.tile;
-    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg) });
+    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg), height: 10 });
   }
   if (colony.workshop) {
     const workshop = colony.workshop;
     const frame = structureFrame(workshop, 3, 2);
     const r = frame.rect(0, 0, 3, 2);
-    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => {
+    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, height: workshop.status === "commissioned" ? 38 : 8, paint: () => {
       frameFloor(frame, 0, 0, 3, 2, 1, "#535d53", "#a9af93");
       const pad = frame.pad();
       frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#87a07580", "#c1d6a0");
@@ -627,6 +661,7 @@ function drawFrontierObjects(selectedWorker) {
     } });
   }
   objects.sort(frontierStructureOrder);
+  drawFrontierShadows(objects);
   // A worker on a district trip is past the edge, out of sight.
   for (const entry of groundDrawOrder(objects, colony.workers.filter(worker => !colony.workerAway(worker)).map(campfireView))) {
     if (entry.worker) {
