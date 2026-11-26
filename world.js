@@ -900,6 +900,40 @@ function refreshPressure() {
   }));
 }
 
+// The market (M5) shows once the colony has traded or holds an order. The operator can cancel
+// any colony order; its escrow comes back at once.
+function refreshMarket() {
+  const view = colony.marketView();
+  byId("frontier-market").hidden = !view.active;
+  if (!view.active) return;
+  const held = Object.entries(view.crate).filter(([, count]) => count).map(([item, count]) => `${count} ${item.toLowerCase()}`);
+  byId("frontier-market-summary").textContent = `Treasury ${view.treasury} credits, ${view.escrow} held for buy orders.`
+    + ` Earned ${view.earned}, spent ${view.spent}.${held.length ? ` Set aside to sell: ${held.join(", ")}.` : ""}`;
+  byId("frontier-market-orders").replaceChildren(...view.orders.map(order => {
+    const row = document.createElement("li");
+    const who = order.owner === "colony" ? "Colony" : "Caravan";
+    row.textContent = `${who} ${order.side}s ${order.left} of ${order.quantity} ${order.item.toLowerCase()} at ${order.price} each`
+      + `${order.minFill > 1 ? `, at least ${order.minFill} a fill` : ""}${order.expires !== null ? `, until ${dayClock(order.expires).label.toLowerCase()}` : ""}.`
+      + `${order.why ? ` ${order.why}` : ""} `;
+    if (order.owner === "colony") {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Cancel order";
+      cancel.onclick = () => {
+        colony.cancelOrder(order.id);
+        refresh();
+      };
+      row.append(cancel);
+    }
+    return row;
+  }));
+  byId("frontier-market-fills").replaceChildren(...view.fills.slice().reverse().map(fill => {
+    const row = document.createElement("li");
+    row.textContent = `${dayClock(fill.tick).label} · ${fill.quantity} ${fill.item.toLowerCase()} at ${fill.price} (${fill.quantity * fill.price} credits), order ${fill.sell} to order ${fill.buy}.`;
+    return row;
+  }));
+}
+
 // The space survey shows only while the crew waits on new land.
 function refreshSpace() {
   const survey = colony.spaceSurvey();
@@ -943,6 +977,7 @@ function goalHistoryLine(goal) {
 
 function refreshColonyGoals() {
   refreshPressure();
+  refreshMarket();
   refreshSpace();
   refreshDistrict();
   const { active, decision, history } = colony.continuity;

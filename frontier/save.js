@@ -4,11 +4,11 @@
 frontierMixin(FrontierColony, class {
   exportSave() {
     const { configuration, tick, project, bench, farm, storage, workers, nodes, messages, events, sequence,
-      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, fields } = this;
+      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
     return JSON.stringify({ kind: "frontier", schemaVersion: 8, configuration, tick, project, bench, farm, storage, workers,
-      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, fields, closedTiles: [...this.closedTiles] }, null, 2);
+      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -399,6 +399,39 @@ frontierMixin(FrontierColony, class {
       run.cache.clear();
       run.navigationRevision++;
     }
+    // Market (M5 ticket 1). Older saves have none: an empty book and no credits.
+    if (save.market !== undefined) {
+      const market = save.market;
+      const items = value => record(value) && Object.entries(value).every(([item, count]) => MARKET_ITEMS.includes(item) && whole(count));
+      const order = (value, open) => record(value) && whole(value.id) && value.id > 0 && value.id < market.nextOrder
+        && MARKET_OWNERS.includes(value.owner) && ["buy", "sell"].includes(value.side) && MARKET_ITEMS.includes(value.item)
+        && whole(value.quantity) && value.quantity >= 1 && value.quantity <= MARKET_MAX_QUANTITY
+        && whole(value.filled) && value.filled <= value.quantity
+        && whole(value.price) && value.price >= 1 && value.price <= MARKET_MAX_PRICE
+        && whole(value.minFill) && value.minFill >= 1 && value.minFill <= value.quantity
+        && whole(value.placedTick) && value.placedTick <= tick && value.deliver === "depot"
+        && typeof value.why === "string" && value.why.length <= 300
+        && (open ? value.status === "open" && value.filled < value.quantity
+          && (value.expires === null || whole(value.expires) && value.expires > tick)
+          : ["filled", "cancelled", "expired"].includes(value.status) && whole(value.closedTick) && value.closedTick <= tick
+            && (value.expires === null || whole(value.expires)));
+      valid(record(market) && ["treasury", "escrow", "earned", "spent"].every(key => whole(market[key]))
+        && whole(market.nextOrder) && market.nextOrder >= 1 && whole(market.nextFill) && market.nextFill >= 1
+        && ["crate", "received", "imported", "exported"].every(key => items(market[key]))
+        && market.treasury + market.escrow === market.earned - market.spent, "market treasury");
+      valid(Array.isArray(market.orders) && market.orders.every((entry, index) => order(entry, true)
+        && entry.id > (market.orders[index - 1]?.id ?? 0))
+        && Array.isArray(market.done) && market.done.length <= MARKET_DONE_LOG && market.done.every(entry => order(entry, false))
+        && Array.isArray(market.fills) && market.fills.length <= MARKET_FILL_LOG && market.fills.every((fill, index) => record(fill)
+          && whole(fill.id) && fill.id < market.nextFill && fill.id > (market.fills[index - 1]?.id ?? 0)
+          && MARKET_ITEMS.includes(fill.item) && whole(fill.quantity) && fill.quantity >= 1 && whole(fill.price) && fill.price >= 1
+          && whole(fill.buy) && whole(fill.sell) && whole(fill.tick) && fill.tick <= tick && fill.status === "settled"), "market orders");
+      const colonyLeft = (side, item) => market.orders.filter(entry => entry.owner === "colony" && entry.side === side
+        && (!item || entry.item === item)).reduce((sum, entry) => sum + (entry.quantity - entry.filled) * (side === "buy" ? entry.price : 1), 0);
+      valid(market.escrow === colonyLeft("buy") && MARKET_ITEMS.every(item => (market.crate[item] ?? 0) === colonyLeft("sell", item)),
+        "market escrow");
+      run.market = market;
+    }
     const nodeCount = run.nodes.length - (save.schemaVersion < 3 ? 1 : 0);
     valid(Array.isArray(nodes) && nodes.length >= nodeCount, "resource nodes");
     run.nodes.forEach((node, index) => {
@@ -743,7 +776,7 @@ frontierMixin(FrontierColony, class {
       const physical = run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0)
         + (project?.staged[item] || 0) + (bench?.staged[item] || 0) + (farm?.staged[item] || 0) + run.stored(item) + run.extraPiles.reduce((sum, pile) => sum + (pile.staged[item] || 0), 0)
         + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
-        + (run.district?.site.staged[item] ?? 0) + run.fields.reduce((sum, field) => sum + (field.staged[item] || 0), 0)
+        + (run.district?.site.staged[item] ?? 0) + run.marketHeld(item) + run.fields.reduce((sum, field) => sum + (field.staged[item] || 0), 0)
         + (item === "Wood" ? (charcoal?.input ?? 0) + batchesUsed("charcoal") * 3 : 0)
         + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
         + (item === "Berries" ? berryMeals : 0)
@@ -763,10 +796,11 @@ frontierMixin(FrontierColony, class {
       return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
     }, 0);
     const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"]
-      + (run.workshop?.output["Tool kits"] ?? 0);
+      + (run.workshop?.output["Tool kits"] ?? 0) + run.marketHeld("Tool kits");
     const driveStock = run.stored("Drive assemblies") + inCargo("Drive assemblies") + (run.workshop?.output["Drive assemblies"] ?? 0);
     valid(!harvested.Alloy && (furnace?.batches ?? 0) * 2 === (furnace?.output ?? 0) + run.stored("Alloy") + inCargo("Alloy")
-      + run.fabrication.input.Alloy + (run.workshop?.input.Alloy ?? 0) + fabricatedInputs("Alloy") + run.powerStaged("Alloy"), "alloy accounting");
+      + run.fabrication.input.Alloy + (run.workshop?.input.Alloy ?? 0) + fabricatedInputs("Alloy") + run.powerStaged("Alloy")
+      + run.marketHeld("Alloy"), "alloy accounting");
     valid(!harvested.Fittings && run.fabrication.batches.fittings * FABRICATION.fittings.count === run.stored("Fittings")
       + inCargo("Fittings") + run.fabrication.output.Fittings + (run.workshop?.staged.Fittings ?? 0)
       + (run.workshop?.input.Fittings ?? 0) + fabricatedInputs("Fittings")
@@ -778,7 +812,7 @@ frontierMixin(FrontierColony, class {
       "tool accounting");
     const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
     valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
-      + fabricatedInputs("Boards") + run.powerStaged("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
+      + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
     const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals
       + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);
     valid(!harvested.Crops && crops === run.cropsGrown(), "crop accounting");
@@ -797,8 +831,9 @@ frontierMixin(FrontierColony, class {
           "logistics-proposed", "logistics-delivered", "logistics-commissioned",
           "splitter-commissioned", "splitter-diverted",
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
-          "district-approved", "district-declined", "district-opened", "field-proposed", "field-commissioned"].includes(event.type)
-        && (event.worker === null && event.type === "splitter-diverted"
+          "district-approved", "district-declined", "district-opened",
+          "order-placed", "order-filled", "order-cancelled", "order-expired", "field-proposed", "field-commissioned"].includes(event.type)
+        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-"))
           || FRONTIER_CREW.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
