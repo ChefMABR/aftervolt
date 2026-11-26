@@ -6,9 +6,15 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (idle labels)
 
-Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 43 suites pass.
+Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 44 suites pass.
 
-**Next.** M5 trade (caravan, ticket 3 next) gives the crew demand. After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+**Next.** M5 trade gives the crew demand (ticket 4, trade failures, is next in M5). After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+
+## Pickup — 2026-11-26 (M5 ticket 3: trade goal)
+
+Start with `AGENTS.md`. Ticket 3 adds the `trade` goal: with surplus above reserves the crew asks for a trade post, then once per caravan visit sells the surplus at the caravan's bid and buys what it needs new land for, within half of the credits held; every order says why. The space survey gains "Buy from the caravan" between clearing land and a district. On the standard seeds the reserves leave no surplus, so normal play is unchanged. New suite `tests/frontier-trade-goal.js`.
+
+**Next.** Ticket 4, `ticket/trade-failures`: a closed route, missing stock or a caravan leaving early fails the shipment visibly, returns escrow and cargo, and names who recovers it; then the full M5 gate test.
 
 ## Pickup — 2026-11-26 (M5 ticket 2: trade post and visiting caravan)
 
