@@ -521,6 +521,7 @@ frontierMixin(FrontierColony, class {
       market.orders = market.orders.filter(entry => entry !== order);
       this.closeOrder(order, "expired");
     }
+    this.settleContracts();
     caravan.status = "away";
     caravan.leaveTick = null;
     caravan.nextTick = this.tick + Math.round(CARAVAN_EVERY * this.dayTicks() * 60);
@@ -705,6 +706,7 @@ frontierMixin(FrontierColony, class {
         this.placeOrder({ owner: "caravan", ...offer, expires: caravan.leaveTick, why: "Caravan standing offer." });
       }
       this.note("caravan-arrived", null, { visit: caravan.visits });
+      this.offerContract();
       this.say("Camp", `A caravan has camped at the trade post until ${Math.round(CARAVAN_STAY * 24)} hours from now.`);
       return;
     }

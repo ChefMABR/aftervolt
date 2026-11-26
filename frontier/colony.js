@@ -62,6 +62,8 @@ class FrontierColony {
       ...(configuration.stakes === true ? { stakes: true } : {}),
       // M5.6 ticket 2: bricks true lets the crew build a brick kiln and upgrade shelters to cabins. Off unless asked for.
       ...(configuration.bricks === true ? { bricks: true } : {}),
+      // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
+      ...(configuration.contracts === true ? { contracts: true } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);
