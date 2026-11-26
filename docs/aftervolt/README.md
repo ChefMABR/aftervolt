@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (M5 ticket 4: failed shipments)
+
+Start with `AGENTS.md`. Ticket 4 makes shipments fail visibly when the road to the post is closed, the crate is missing the goods, or the caravan leaves early (it now waits at most half a day past its time). Each failure puts back what it held (crate goods to storage, a carried sale back to a pile by its carrier, escrowed credits to the treasury) and names who recovers it. The M5 gate test passes. New suite `tests/frontier-trade-failures.js`.
+
+**Next.** Ticket 5 (chef chose it 2026-11-26): spare hands make boards and alloy for the caravan while deposits last, so the crew has surplus to sell and credits for when the land runs dry.
+
 ## Pickup — 2026-11-26 (M5 ticket 3: trade goal)
 
 Start with `AGENTS.md`. Ticket 3 adds the `trade` goal: with surplus above reserves the crew asks for a trade post, then once per caravan visit sells the surplus at the caravan's bid and buys what it needs new land for, within half of the credits held; every order says why. The space survey gains "Buy from the caravan" between clearing land and a district. On the standard seeds the reserves leave no surplus, so normal play is unchanged. New suite `tests/frontier-trade-goal.js`.
