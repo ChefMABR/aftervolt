@@ -1161,8 +1161,10 @@ function drawFrontierLabels() {
   // Names are a view layer (off by default). With it off, hovering a site still names it on the
   // map; the tooltip carries the detail.
   const hovered = mapHover?.site;
+  // The primary stockpile is rebuilt on every call, so match by place and id, not identity.
+  const sameSite = (a, b) => a === b || (a?.tile && b?.tile && a.id === b.id && a.tile[0] === b.tile[0] && a.tile[1] === b.tile[1]);
   for (const { site, caption, at: [x, y], height, minor } of frontierLabelEntries()) {
-    if (!mapView.names && !(hovered && site === hovered)) continue;
+    if (!mapView.names && !(hovered && sameSite(site, hovered))) continue;
     badge(caption, iso(x, y, height), "#ffebcc", "#dcc398", minor && mapView.names);
   }
 }

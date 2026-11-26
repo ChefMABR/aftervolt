@@ -212,6 +212,9 @@ for (const [caption, site, width, depth] of [
   const hovered = names();
   assert.ok(hovered.includes("Workshop"), "hovering the workshop names it on the map with names off");
   assert.ok(!hovered.includes("Camp") && !hovered.includes("Generator"), "only the hovered site is named");
+  // The primary stockpile is a fresh object on every call; hover must still name it.
+  run("mapHover = { key: 'stockpile-1', site: colony.piles()[0] }; drawFrontierLabels()");
+  assert.ok(names().some(text => text.startsWith("Stockpile")), "a stockpile rebuilt on each call is still named on hover");
   run("mapHover = null; mapView.names = true; drawFrontierLabels()");
   assert.ok(names().includes("Workshop"), "the Names layer still names everything");
   run("mapView.names = false");
