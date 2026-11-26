@@ -1,6 +1,6 @@
 # Expansion plan: every dropped plan back on the roadmap
 
-- **Status:** written 2026-11-26, milestone order **awaiting chef's approval**. Nothing built. Each milestone still gets its own ticket plan that chef approves before code.
+- **Status:** written 2026-11-26, order **approved by chef 2026-11-26**; M5.6 starts now beside Stakes, one ticket at a time, beginning with `content-registry`. Later milestones still get their own ticket plan that chef approves before code.
 - **Why:** chef saw the short roadmap and said "i want all of it. especially more buildings and items so they can do more" (2026-11-26). The industry tracks, vehicles, controls, batteries, households and the content target had dropped out of the tracker (they lived only in `roadmap-archive.md` and the specs). Full inventory: https://claude.ai/artifact/NLyCfF4rC1mBQBhpeTVf6A
 - **Rule kept:** content is need-led. A new building or item lands only with a demand the crew can see (a goal, a shortage, a goods order), so more content means more work, not more idle. Each chain gets an off switch (like `tradeGoods: false`) so older suites keep their timings.
 
@@ -38,7 +38,7 @@ Display-only "Look 2" lane, beside any milestone: thought bubbles, construction 
 
 Old I1 to I3 are I1, I2 + I3 (split: freight first, then controls and robots) and I4 here.
 
-## M5.6 More to build: ticket sketch (plan needs chef's go)
+## M5.6 More to build: tickets (approved 2026-11-26)
 
 1. `content-registry`: one registry of items, recipes and buildings (id, tier, why it exists); a test for reachability and counts. No behaviour change.
 2. `clay-bricks`: clay pit and brick kiln; bricks unlock the cabin (shelter upgrade).
