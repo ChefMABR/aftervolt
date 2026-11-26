@@ -160,7 +160,7 @@ frontierMixin(FrontierColony, class {
       if (record.warnedAt === null) {
         if (this.tick - record.miserableSince >= LEAVE_WARN_DAYS * day && !questions?.open && !questions?.pending) this.askLeaving(worker, record);
       } else if (this.tick - record.warnedAt >= LEAVE_NOTICE_DAYS * day && !worker.job && !worker.nextTile
-        && FRONTIER_ITEMS.every(item => ["Tools", "Berries", "Crops"].includes(item) || worker.cargo[item] === 0)) this.settlerLeaves(worker, index);
+        && worker.cargo.Tools === 1 && FRONTIER_ITEMS.every(item => ["Tools", "Berries", "Crops"].includes(item) || worker.cargo[item] === 0)) this.settlerLeaves(worker, index);
     }
     if (this.tick % 60 === 0) this.refillShelter();
   }

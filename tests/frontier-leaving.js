@@ -103,6 +103,14 @@ assert.equal(asked.choice, `Give ${settlerName} half a day off`);
 assert.equal(asked.by, "operator");
 roundTrip(answered);
 
+// A day off set just before saving still loads (its break is longer than a spirits break), and so does a three-field record from ticket 2.
+const justAnswered = Colony.fromSave(roundTrip(answered));
+justAnswered.giveDayOff(settlerName);
+roundTrip(justAnswered);
+const oldShape = JSON.parse(start);
+oldShape.morale.forEach(entry => { delete entry.miserableSince; delete entry.warnedAt; });
+assert.equal(Colony.fromSave(JSON.stringify(oldShape)).exportSave(), start);
+
 // Forged saves are refused.
 const refused = (text, edit, pattern) => {
   const save = JSON.parse(text);

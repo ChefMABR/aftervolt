@@ -1041,8 +1041,11 @@ frontierMixin(FrontierColony, class {
     if (run.stakesOn()) {
       // A break is set with the day length when it starts, and the pace can change mid-break, so
       // bound it by the longest day setPace allows (3), not the current one.
-      const breakTicks = Math.round(SPIRITS_BREAK_DAYS * 151 * 3 * 60);
+      const breakTicks = Math.round(Math.max(SPIRITS_BREAK_DAYS, LEAVE_DAY_OFF) * 151 * 3 * 60);
       // miserableSince and warnedAt (ticket 3) are the clocks of a settler thinking of leaving.
+      // Saves from ticket 2 have three fields; the two clocks start empty for them.
+      if (Array.isArray(save.morale)) save.morale = save.morale.map(entry => record(entry) && Object.keys(entry).length === 3
+        ? { ...entry, miserableSince: null, warnedAt: null } : entry);
       valid(Array.isArray(save.morale) && save.morale.length === run.workers.length && save.morale.every((entry, index) => record(entry)
         && Object.keys(entry).length === 5 && between(entry.score, 0, 100) && whole(entry.stretch) && entry.stretch <= tick
         && (entry.breakUntil === null || whole(entry.breakUntil) && entry.breakUntil <= tick + breakTicks)
