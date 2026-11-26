@@ -1066,7 +1066,33 @@ function refreshQuestion() {
   }));
 }
 
+// Operator voice ticket 2: pin a priority. One button per priority; pressing the pinned one clears it.
+let shownPin = null;
+function refreshPin() {
+  const card = colony.pinCard?.();
+  byId("frontier-pin").hidden = !card || colony.continuity.startedTick === null;
+  if (byId("frontier-pin").hidden) return;
+  const pinned = card.pinned;
+  byId("frontier-pin-text").textContent = pinned
+    ? `${pinned.label} first until ${dayClock(pinned.until).label.toLowerCase()}. ${pinned.working ? "The crew is on it." : "Shortages come first, and the crew starts when there is work for it."}`
+    : "Name what the camp puts first. Shortages still come before it, and it lapses after two days.";
+  const key = JSON.stringify(pinned?.id ?? null);
+  if (shownPin === key) return;
+  shownPin = key;
+  byId("frontier-pin-options").replaceChildren(...card.options.map(({ id, label }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(pinned?.id === id));
+    button.onclick = () => {
+      if (colony.frontier && colony.pinPriority(pinned?.id === id ? null : id)) refresh();
+    };
+    return button;
+  }));
+}
+
 function refreshColonyGoals() {
+  refreshPin();
   refreshQuestion();
   refreshPressure();
   refreshMarket();

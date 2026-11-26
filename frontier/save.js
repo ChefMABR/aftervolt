@@ -984,9 +984,9 @@ frontierMixin(FrontierColony, class {
         && (value.why === undefined || typeof value.why === "string" && value.why.length <= 600)
         && (value.basis === undefined || typeof value.basis === "string" && value.basis.length <= 1200
           && GROWTH_GOALS.includes(value.kind))
-        // Optional since operator voice ticket 1: the operator's answer, or the crew's own pick.
+        // Optional since operator voice ticket 1: the operator's answer, or the crew's own pick (a pin also answers trade and replant goals).
         && (value.answer === undefined || typeof value.answer === "string" && value.answer.length <= 300
-          && QUESTION_KINDS.includes(value.kind));
+          && ANSWER_KINDS.includes(value.kind));
       valid(record(state) && optionalTick(state.startedTick) && optionalTick(state.lastCheck) && optionalTick(state.blockedSince)
         && whole(state.foodCooldown) && state.foodCooldown <= tick + EXPANSION_WAIT
         && whole(state.storageCooldown) && state.storageCooldown <= tick + CONTINUITY_COOLDOWN
