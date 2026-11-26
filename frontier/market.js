@@ -436,13 +436,26 @@ frontierMixin(FrontierColony, class {
     const goods = this.tradeUnits(shipment.quantity, shipment.item);
     let by = "Camp";
     let recovery;
+    // A carrier still walking to collect this load has nothing to collect now.
+    for (const member of this.workers) {
+      if (member.job?.shipment === shipment.id && member.job.stage === "pickup") member.job = null;
+    }
     if (shipment.status === "in-transit") {
-      // Only a sale is failed on the road: its carrier takes the goods back to a pile.
+      // Only a sale is failed on the road: its carrier takes the goods back to a pile with room,
+      // or, with storage full, sets them down with the trade goods waiting to come in.
       const carrier = this.workers.find(member => member.name === shipment.carrier);
-      const pile = this.piles().filter(entry => entry.inventory).sort((a, b) => this.stockpileFree(b.id) - this.stockpileFree(a.id))[0];
-      carrier.job = { stage: "deliver", purpose: "trade-return", item: shipment.item, count: shipment.quantity, work: 0, ...this.pileRef(pile) };
+      const pile = this.piles().filter(entry => entry.inventory && this.stockpileFree(entry.id) >= shipment.quantity)
+        .sort((a, b) => this.stockpileFree(b.id) - this.stockpileFree(a.id))[0];
       by = carrier.name;
-      recovery = `${carrier.name} carries the ${goods} back to ${pile.id === PRIMARY_PILE ? "the main stockpile" : pile.id}.`;
+      if (pile) {
+        carrier.job = { stage: "deliver", purpose: "trade-return", item: shipment.item, count: shipment.quantity, work: 0, ...this.pileRef(pile) };
+        recovery = `${carrier.name} carries the ${goods} back to ${pile.id === PRIMARY_PILE ? "the main stockpile" : pile.id}.`;
+      } else {
+        carrier.cargo[shipment.item] -= shipment.quantity;
+        carrier.job = null;
+        market.received[shipment.item] = (market.received[shipment.item] ?? 0) + shipment.quantity;
+        recovery = `Storage is full, so ${carrier.name} sets the ${goods} down with the goods waiting to come in.`;
+      }
     } else if (shipment.direction === "out") {
       this.uncrate(shipment.item, Math.min(shipment.quantity, market.crate[shipment.item] ?? 0));
       recovery = `The ${goods} go back from the trade crate to storage.`;
@@ -503,7 +516,8 @@ frontierMixin(FrontierColony, class {
 
   // "1 tool kit", "3 boards", "2 ore".
   tradeUnits(count, item) {
-    return `${count} ${count === 1 && item === "Tool kits" ? "tool kit" : item.toLowerCase()}`;
+    const single = { "Tool kits": "tool kit", Boards: "board" }[item];
+    return `${count} ${count === 1 && single ? single : item.toLowerCase()}`;
   }
 
   // What the crew keeps back from sale.

@@ -107,7 +107,7 @@ roundTrip(base, "caravan camped with credits");
   assert.equal(shipment.cause, "caravan");
   assert.equal(shipment.reason, "The caravan left before the load was handed over.");
   assert.equal(shipment.recoveredBy, carrier.name, "the carrier recovers it");
-  assert.match(shipment.recovery, new RegExp(`^${carrier.name} carries the 1 boards back to `));
+  assert.match(shipment.recovery, new RegExp(`^${carrier.name} carries the 1 board back to `));
   assert.equal(carrier.job.purpose, "trade-return");
   assert.equal(carrier.cargo.Boards, 1);
   roundTrip(colony, "board on its way back");
@@ -167,6 +167,43 @@ roundTrip(base, "caravan camped with credits");
   assert.equal(shipment.cause, "stock");
   assert.equal(shipment.reason, "The crate no longer holds the goods.");
   assert.ok(colony.events.some(event => event.type === "shipment-failed" && event.cause === "stock" && event.worker));
+}
+
+// 5b. A carrier walking to collect a load when it fails is released (review on PR #29).
+{
+  const colony = Colony.fromSave(camped);
+  colony.placeOrder({ side: "buy", item: "Ore", quantity: 3, price: 5 });
+  const shipment = colony.market.shipments[0];
+  while (!colony.workers.some(worker => worker.job?.shipment === shipment.id)) colony.step();
+  const walker = colony.workers.find(worker => worker.job?.shipment === shipment.id);
+  assert.equal(walker.job.stage, "pickup");
+  colony.caravanLeave();
+  assert.equal(walker.job, null, "the pickup is released");
+  roundTrip(colony, "released pickup saves");
+  for (let index = 0; index < 200; index++) colony.step();
+  books(colony);
+}
+
+// 5c. A sale on the road when storage is full is set down with the goods waiting to come in
+// (review on PR #29).
+{
+  const colony = Colony.fromSave(camped);
+  while (colony.freeStock("Boards") < 1) colony.step();
+  colony.placeOrder({ side: "sell", item: "Boards", quantity: 1, price: 4 });
+  const shipment = colony.market.shipments[0];
+  while (shipment.status !== "in-transit") colony.step();
+  const carrier = colony.workers.find(worker => worker.job?.shipment === shipment.id);
+  const received = colony.market.received.Boards ?? 0;
+  const free = colony.stockpileFree;
+  colony.stockpileFree = () => 0; // stand-in for full storage
+  colony.caravanLeave();
+  colony.stockpileFree = free;
+  assert.equal(carrier.job, null);
+  assert.equal(carrier.cargo.Boards, 0);
+  assert.equal(colony.market.received.Boards, received + 1);
+  assert.match(shipment.recovery, new RegExp(`^Storage is full, so ${carrier.name} sets the 1 board down`));
+  roundTrip(colony, "board set down");
+  books(colony);
 }
 
 // 6. Saves: a forged failed shipment is refused.
