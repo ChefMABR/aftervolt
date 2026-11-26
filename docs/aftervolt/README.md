@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (look-camp-buildings)
+
+- Huts, workbench shed, stockpile yards and fields redrawn in the concept's style with `LOOK.plank`, `LOOK.roof`, `LOOK.thatch`. Display only. Next: look-industry-buildings.
+
 ## Pickup — 2026-11-27 (look-labels)
 
 - Names are hover or the Names layer (N), not always on: `frontierLabelEntries()` lists them; hovering a site names it on the map with the layer off. Display only. Next: look-camp-buildings.

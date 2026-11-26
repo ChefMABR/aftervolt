@@ -159,16 +159,19 @@ function drawFrontierGround() {
 function drawCampMarker() {
   const [x, y] = colony.map.camp;
   floor(x + 0.18, y + 0.2, 0.66, 0.62, 1, "#a28a6460", "#dcc398");
-  block(x + 0.28, y + 0.33, 0.1, 0.1, 0, 30, steel);
-  frontPanel(x + 0.37, y + 0.44, 0.42, 17, 13, "#d8a264");
+  // A staked post with a pennant: the camp's mark.
+  block(x + 0.28, y + 0.33, 0.1, 0.1, 0, 30, LOOK.plank);
+  frontPanel(x + 0.37, y + 0.44, 0.42, 17, 13, LOOK.roof[0]);
 }
 
 function drawFrontierStockpile(project) {
   const frame = structureFrame(project, STOCKPILE_SIZE, STOCKPILE_SIZE);
   const r = frame.rect(0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE);
-  floor(r.x, r.y, r.w, r.d, 1, project.status === "commissioned" ? "#6a614d" : "#76664d90", "#e1c58c");
+  const built = project.status === "commissioned";
+  // A trodden dirt yard with raked lines, fenced by a post at each corner.
+  floor(r.x, r.y, r.w, r.d, 1, built ? "#8a7658" : "#76664d90", "#c9ad7e");
   for (let offset = 0.06; offset < STOCKPILE_SIZE - 0.09; offset += 0.23) {
-    frameFloor(frame, offset, 0.04, 0.09, STOCKPILE_SIZE - 0.08, 2, "#3b352d53");
+    frameFloor(frame, offset, 0.04, 0.09, STOCKPILE_SIZE - 0.08, 2, "#5a4b3a40");
   }
   const pad = frame.pad();
   frameFloor(frame, pad.u, pad.v, 0.66, 0.66, 1, project.id === selectedPile ? "#8ed9bd99" : "#d4bc7e66", "#ffe0a8");
@@ -177,22 +180,32 @@ function drawFrontierStockpile(project) {
     for (let i = 0; i < Math.min(3, count); i++) {
       const u = (index % 3) * 0.62 + 0.08 + i * 0.09;
       const v = Math.floor(index / 3) * 0.87 + 0.19 + i * 0.13;
-      frameBlock(frame, u, v, 0.38, 0.35, 2, 10, frontierItemColor[item] || steel);
+      const colors = frontierItemColor[item] || steel;
+      // A crate: the goods block with a lighter plank lid so a pile reads as stacked crates.
+      frameBlock(frame, u, v, 0.38, 0.35, 2, 10, colors);
+      frameBlock(frame, u + 0.03, v + 0.03, 0.32, 0.29, 12, 1, [colors[0], colors[0], colors[0]]);
     }
   });
+  for (const [u, v] of [[0.02, 0.02], [1.84, 0.02], [0.02, 1.84], [1.84, 1.84]]) {
+    frameBlock(frame, u, v, 0.14, 0.14, 1, 7, LOOK.plank);
+  }
 }
 
 function drawFrontierWorkbench(bench) {
   const frame = structureFrame(bench, BENCH_WIDTH, 1);
   const r = frame.rect(0, 0, BENCH_WIDTH, 1);
-  floor(r.x, r.y, r.w, r.d, 1, "#625441", "#dbbd88");
+  floor(r.x, r.y, r.w, r.d, 1, "#7a6648", "#dbbd88");
   const pad = frame.pad(0.18);
   frameFloor(frame, pad.u, pad.v, 0.64, 0.64, 1, "#d7b67e55", "#ddc093");
   if (bench.status === "commissioned") {
-    frameBlock(frame, 0.23, 0.22, 1.46, 0.5, 0, 19, frontierItemColor.Boards);
-    frameBlock(frame, 0.33, 0.25, 1.18, 0.07, 19, 12, frontierItemColor.Wood);
+    // An open shed: four timber posts under a flat thatch roof, a bench and its work in the shade.
+    frameBlock(frame, 0.3, 0.3, 1.4, 0.4, 1, 7, LOOK.plank);
+    frameBlock(frame, 0.4, 0.36, 1.2, 0.07, 8, 3, frontierItemColor.Wood);
     if (bench.input) frameBlock(frame, 0.12, 0.68, 0.37, 0.22, 1, 9, frontierItemColor.Wood);
     if (bench.output) frameBlock(frame, 1.53, 0.64, 0.35, 0.27, 1, 9, frontierItemColor.Boards);
+    for (const [u, v] of [[0.08, 0.08], [1.82, 0.08], [0.08, 0.82], [1.82, 0.82]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 22, LOOK.plank);
+    frameBlock(frame, 0.0, 0.0, 2.0, 1.0, 23, 2, LOOK.thatch);
+    frameBlock(frame, 0.1, 0.1, 1.8, 0.8, 25, 2, LOOK.thatch);
   } else {
     if (bench.staged.Wood) frameBlock(frame, 0.21, 0.24, 0.65, 0.36, 1, 8, frontierItemColor.Wood);
     if (bench.staged.Stone) frameBlock(frame, 1.14, 0.27, 0.42, 0.42, 1, 7, frontierItemColor.Stone);
@@ -243,7 +256,7 @@ function drawFrontierFarm(farm) {
   const growing = farm.crop === "growing";
   const ready = farm.crop === "ready";
   const harvested = farm.crop === "harvested";
-  const soil = farm.status !== "commissioned" ? "#76664d90" : ready ? "#5a5d38" : "#504738";
+  const soil = farm.status !== "commissioned" ? "#76664d90" : ready ? "#6b6a3c" : "#5e4a38";
   frameFloor(frame, 0, 0, FARM_SIZE, FARM_SIZE, 1, soil, ready ? "#e2d385" : "#ae996b");
   const pad = frame.pad();
   frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#608e9b70", "#9dd1cc");
@@ -252,18 +265,20 @@ function drawFrontierFarm(farm) {
     if (farm.staged.Stone) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 3 + 2 * farm.staged.Stone, frontierItemColor.Stone);
     return;
   }
-  // Crop rows run along the frame's width, so a turned farm still reads as rows.
+  // Crop rows run along the frame's width, so a turned farm still reads as rows: dark furrows,
+  // bright crops (green growing, gold ripe) and a post at each corner.
   for (let row = 0; row < 4; row++) {
     const u = 0.19 + row * 0.46;
-    frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#382f28");
+    frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#43342a");
     for (let column = 0; column < 5; column++) {
       const v = 0.23 + column * 0.32;
       if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, ready ? 11
         : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS),
-      ready ? frontierItemColor.Crops : ["#91a86a", "#657f46", "#4a603b"]);
+      ready ? frontierItemColor.Crops : ["#a9d084", "#7fa860", "#5a8044"]);
       else frameFloor(frame, u + 0.03, v, 0.14, 0.11, 3, harvested ? "#a48e58" : "#876650");
     }
   }
+  for (const [u, v] of [[0.0, 0.0], [1.9, 0.0], [0.0, 1.9], [1.9, 1.9]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 6, LOOK.plank);
 }
 
 // A structure's own frame. Local u runs along its width and v along its depth, both
@@ -353,18 +368,29 @@ function frameBlock(frame, u, v, uw, vd, z, h, colors) {
   block(r.x, r.y, r.w, r.d, z, h, colors);
 }
 
+const SHELTER_GLASS = ["#6d8c99", "#4a5f6b", "#3a4b55"];
+
 // A camp-growth shelter (part 2): a low hut with a pitched roof once it is up, staged stone before.
 function drawFrontierShelter(shelter) {
   const frame = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE);
-  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, shelter.status === "commissioned" ? "#5e5446" : "#76664d90", "#c9ad7e");
-  if (shelter.status !== "commissioned") {
+  const built = shelter.status === "commissioned";
+  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, built ? "#7a6a4c" : "#76664d90", "#c9ad7e");
+  if (!built) {
     const staged = Object.values(shelter.staged).reduce((sum, count) => sum + count, 0);
     if (staged) frameBlock(frame, 0.5, 0.5, 0.9, 0.7, 1, 3 + 2 * staged, frontierItemColor.Stone);
     return;
   }
-  frameBlock(frame, 0.25, 0.3, 1.5, 1.35, 1, 14, ["#b89566", "#8a6a45", "#6c5235"]);
-  frameBlock(frame, 0.15, 0.2, 1.7, 1.55, 15, 5, ["#a4503c", "#7e3b2c", "#652e22"]);
-  frameBlock(frame, 0.45, 0.4, 1.1, 1.15, 20, 4, ["#b85c45", "#8c4432", "#713526"]);
+  // Timber walls, a door and two windows on the entrance side, a stepped red roof and a stone chimney.
+  frameBlock(frame, 0.25, 0.3, 1.5, 1.35, 1, 14, LOOK.plank);
+  const entranceFar = frame.pad().v > STOCKPILE_SIZE / 2;
+  const faceV = entranceFar ? 1.65 : 0.3 - 0.04;
+  frameBlock(frame, 0.8, faceV, 0.32, 0.04, 1, 9, [LOOK.ink, LOOK.ink, LOOK.ink]);
+  frameBlock(frame, 1.3, faceV, 0.26, 0.04, 6, 5, SHELTER_GLASS);
+  frameBlock(frame, 0.4, faceV, 0.26, 0.04, 6, 5, SHELTER_GLASS);
+  frameBlock(frame, 0.15, 0.2, 1.7, 1.55, 15, 3, LOOK.roof);
+  frameBlock(frame, 0.3, 0.3, 1.4, 1.35, 18, 3, LOOK.roof);
+  frameBlock(frame, 0.55, 0.45, 0.9, 1.05, 21, 3, LOOK.roof);
+  frameBlock(frame, 1.35, 0.4, 0.22, 0.22, 20, 8, [LOOK.stone, "#6e695f", "#54504a"]);
 }
 
 function drawFrontierMachine(site) {
