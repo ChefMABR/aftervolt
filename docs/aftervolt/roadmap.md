@@ -17,7 +17,7 @@ All milestones are open. The prototype is the starting point. Estimates, thresho
 
 ## Current ticket — camp growth (chef approved 2026-11-26, "do both, bottleneck first")
 
-chef saw the crew build one of each building and stop. Part 1 (done 2026-11-26): the `camp` goal builds a stockpile when storage runs low and fields beside the farm when the crew eats nearly every crop (`node tests/frontier-camp-growth.js`). Part 2 (next): shelters and new workers arriving when food is plentiful. Later: a second furnace or pit when one is the bottleneck.
+chef saw the crew build one of each building and stop. Part 1 (done 2026-11-26): the `camp` goal builds a stockpile when storage runs low and fields beside the farm when the crew eats nearly every crop (`node tests/frontier-camp-growth.js`). Part 2 (done 2026-11-26): shelters, and a settler joins with each while food is plentiful (`node tests/frontier-settlers.js`). Next: a second furnace or pit when one is the bottleneck.
 
 ## Current tickets — M5 credits, orders and trade (approved 2026-11-26)
 

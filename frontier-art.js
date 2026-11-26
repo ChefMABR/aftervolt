@@ -327,6 +327,20 @@ function frameBlock(frame, u, v, uw, vd, z, h, colors) {
   block(r.x, r.y, r.w, r.d, z, h, colors);
 }
 
+// A camp-growth shelter (part 2): a low hut with a pitched roof once it is up, staged stone before.
+function drawFrontierShelter(shelter) {
+  const frame = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, shelter.status === "commissioned" ? "#5e5446" : "#76664d90", "#c9ad7e");
+  if (shelter.status !== "commissioned") {
+    const staged = Object.values(shelter.staged).reduce((sum, count) => sum + count, 0);
+    if (staged) frameBlock(frame, 0.5, 0.5, 0.9, 0.7, 1, 3 + 2 * staged, frontierItemColor.Stone);
+    return;
+  }
+  frameBlock(frame, 0.25, 0.3, 1.5, 1.35, 1, 14, ["#b89566", "#8a6a45", "#6c5235"]);
+  frameBlock(frame, 0.15, 0.2, 1.7, 1.55, 15, 5, ["#a4503c", "#7e3b2c", "#652e22"]);
+  frameBlock(frame, 0.45, 0.4, 1.1, 1.15, 20, 4, ["#b85c45", "#8c4432", "#713526"]);
+}
+
 function drawFrontierMachine(site) {
   const frame = structureFrame(site, 2, 2);
   // The ground plate and the entrance pad are drawn in the structure's own frame, so a
@@ -387,6 +401,10 @@ function drawFrontierObjects(selectedWorker) {
   if (colony.farm) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
     objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm) });
+  }
+  for (const shelter of colony.shelters ?? []) {
+    const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter) });
   }
   // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
   for (const field of colony.fields ?? []) {
@@ -551,6 +569,7 @@ function drawFrontierLabels() {
     ...colony.piles().map(pile => [`${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
     ...(colony.bench ? [[colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
     ...(colony.farm ? [[`Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
+    ...(colony.shelters ?? []).map(shelter => [`Shelter ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
     ...(colony.fields ?? []).map(field => [`Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
     ["Camp", centre({ tile: colony.map.camp }), 12],
     ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16, true]] : []),
