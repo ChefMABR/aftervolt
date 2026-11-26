@@ -10,13 +10,28 @@ const CONTINUITY_RECHECK = 120;
 const CONTINUITY_COOLDOWN = 1800;
 const CONTINUITY_HISTORY = 12;
 // Goal kinds that are growth choices (pitch steps 1-3): their history keeps the resource facts.
-const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district"]);
+const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district", "camp"]);
+// Camp growth: once the drive is stored, spare hands build the next building the camp is short
+// of. A field is a 2 x 2 bed beside water that grows with the farm's crop and adds FIELD_YIELD
+// crops to each harvest; at most FIELD_CAP of them. After a camp building is finished the goal
+// rests CAMP_REST_DAYS sim days so growth is steady, not a rush.
+const FIELD_COST = Object.freeze({ Stone: 3 });
+const FIELD_YIELD = 4;
+const FIELD_CAP = 3;
+const FIELD_RADIUS = 6;
+// The crop store the crew wants per worker before it digs another field.
+const FIELD_CROPS_PER_WORKER = 2;
+// ...and only while the crew has eaten at least this share of every crop grown.
+const FIELD_EATEN_SHARE = 0.9;
+const CAMP_REST_DAYS = 0.5;
+// Storage counts as short when fewer than this share of the reachable slots are free.
+const CAMP_STORAGE_SHARE = 0.25;
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
 const PRIMARY_PILE = "stockpile-1";
 const INTO_PILE = ["storage", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in"];
-const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "fabrication-input", "workshop-supply", "tool-kit", "district-supply", "post-supply"];
+const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "fabrication-input", "workshop-supply", "tool-kit", "district-supply", "post-supply", "camp-supply"];
 const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },

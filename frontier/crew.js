@@ -39,7 +39,7 @@ frontierMixin(FrontierColony, class {
       if ((this.power.generator || this.powerReady()) && this.choosePowerWork(worker)) return;
       if (this.chooseWorkshopWork(worker)) return;
       if (this.chooseIndustryWork(worker, food)) return;
-      if (this.continuity.decision?.chosen !== "food" && this.chooseExpansionWork(worker)) return;
+      if (this.continuity.decision?.chosen !== "food" && (this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
       if (this.chooseClearing(worker)) return;
       if (this.chooseDistrictWork(worker)) return;
       if (this.chooseTradeWork(worker)) return;
@@ -115,6 +115,8 @@ frontierMixin(FrontierColony, class {
     if (bench) return this.bench.entrance;
     if (job.purpose === "pile" || job.purpose === "pile-supply" && job.stage === "deliver")
       return this.pile(job.targetPile).entrance;
+    if (job.purpose === "camp-build" || job.purpose === "camp-supply" && job.stage === "deliver")
+      return this.campSite(job.targetSite).entrance;
     return this.pile(job.pileId).entrance;
   }
 
@@ -261,7 +263,10 @@ frontierMixin(FrontierColony, class {
         farm.crop = "growing";
         this.note("farm-watered", worker, { readyTick: farm.readyTick });
       } else {
-        farm.food += FARM_YIELD;
+        // Camp growth: each commissioned field ripens with the farm crop and adds to the harvest.
+        const fields = this.fields.filter(field => field.status === "commissioned");
+        for (const field of fields) field.harvests++;
+        farm.food += FARM_YIELD + fields.length * FIELD_YIELD;
         farm.seed++;
         farm.crop = "harvested";
         farm.plantedTick = null;
@@ -269,7 +274,7 @@ frontierMixin(FrontierColony, class {
         farm.harvestTick = this.tick;
         farm.harvests++;
         if (this.continuity.startedTick !== null) this.continuity.dirty = "harvest arrived";
-        this.note("farm-harvested", worker, { count: FARM_YIELD });
+        this.note("farm-harvested", worker, { count: FARM_YIELD + fields.length * FIELD_YIELD });
       }
       worker.job = null;
       return;
@@ -438,12 +443,18 @@ frontierMixin(FrontierColony, class {
       }
       const bench = job.purpose === "bench";
       const farm = job.purpose === "farm";
-      const site = job.station === "workshop" ? this.workshop : job.machine ? this.industry[job.machine] : farm ? this.farm : bench ? this.bench : job.purpose === "pile" ? this.pile(job.targetPile) : this.project;
+      const camp = job.purpose === "camp-build";
+      const site = job.station === "workshop" ? this.workshop : job.machine ? this.industry[job.machine] : farm ? this.farm : bench ? this.bench : job.purpose === "pile" ? this.pile(job.targetPile) : camp ? this.campSite(job.targetSite) : this.project;
       const buildTicks = this.workTicks(180);
       site.work = Math.min(buildTicks, site.work + effort);
       if (site.work < buildTicks) return;
       site.status = "commissioned";
       site.commissionedTick = this.tick;
+      if (camp) {
+        this.finishCampBuilding(worker, site);
+        worker.job = null;
+        return;
+      }
       if (job.purpose === "project") this.storage = frontierCounts();
       if (job.purpose === "pile") {
         site.inventory = frontierCounts();
@@ -511,6 +522,10 @@ frontierMixin(FrontierColony, class {
         const pile = this.pile(job.targetPile);
         pile.staged[job.item] += job.count;
         pile.trips++;
+      } else if (job.purpose === "camp-supply") {
+        const site = this.campSite(job.targetSite);
+        site.staged[job.item] += job.count;
+        site.trips++;
       } else {
         this.pile(job.pileId).inventory[job.item] += job.count;
         const goal = this.continuity.active;
@@ -522,7 +537,7 @@ frontierMixin(FrontierColony, class {
       if (!["power-supply", "power-fuel", "logistics-supply", "wood-supply", "district-supply", "post-supply", "trade-out", "trade-in"].includes(job.purpose)) {
         const event = { project: "staged", "bench-supply": "bench-staged", "bench-input": "bench-fed", "board-store": "boards-stored",
           "farm-supply": "farm-staged", "farm-seed": "seed-staged", "farm-stock": "crops-stored" }[job.purpose];
-        this.note(job.station ? "fabrication-delivered" : job.machine ? "industry-delivered" : event || (job.purpose === "pile-supply" ? "pile-staged" : "stored"), worker,
+        this.note(job.station ? "fabrication-delivered" : job.machine ? "industry-delivered" : event || (["pile-supply", "camp-supply"].includes(job.purpose) ? "pile-staged" : "stored"), worker,
           { item: job.item, count: job.count, pileId: job.targetPile ?? job.pileId, machine: job.machine, station: job.station, purpose: job.purpose });
       }
     }

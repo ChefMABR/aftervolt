@@ -10,6 +10,16 @@ Start with `AGENTS.md`. Ticket 2 adds the trade post and the caravan to `frontie
 
 **Next.** Ticket 3, `ticket/trade-goal`: a `trade` goal that asks for the post, sells surplus above reserves to the caravan, buys what the pressure ledger says is dry when credits allow, never commits more than half the treasury, records why on each order, and appears in the space survey.
 
+## Pickup — 2026-11-26 (fix: saves at any batch duration)
+
+Saves made at a batch duration other than 1 now load. They used to fail once anything was built, because the save check expected batch-1 work. The fix is in `frontier/save.js` only, and play is unchanged. `tests/frontier-pace.js` now plays and saves at batch 2 and 0.5, and switches between them. The "Next" steps are unchanged; see the Pickups below.
+
+## Pickup — 2026-11-26 (camp growth, part 1)
+
+Start with `AGENTS.md`. The crew used to stop at one of each building by day 2 because every building but stockpiles is a single slot and nothing asked for more. New `camp` goal in `frontier/growth.js`: with spare hands after the drive, the crew adds a stockpile when storage is under 25% free, or a field beside the farm (up to 3, +4 crops a harvest each) when it eats nearly every crop. New suite `tests/frontier-camp-growth.js`. All 40 suites pass.
+
+**Next.** Part 2 of camp growth (chef approved 2026-11-26): shelters, and new workers arriving when food is plentiful, so more mouths drive more fields, kits and storage. Then second copies of the busy machines (furnace, pit). Workers' names are checked against `FRONTIER_CREW` in saves and events, so the crew list has to grow first.
+
 ## Pickup — 2026-11-26 (M5 ticket 1: treasury and order book)
 
 Start with `AGENTS.md`. M5 is under way on the approved plan (https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx). Ticket 1 adds `frontier/market.js`: a treasury that starts at 0 credits, orders with escrow, matching by best price then oldest at the resting price, minimum and partial fills, cancel and expiry. Nothing in normal play places an order yet, so play is unchanged. New suite `tests/frontier-market.js`. All 39 suites pass.

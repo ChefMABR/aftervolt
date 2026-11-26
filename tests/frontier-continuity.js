@@ -55,6 +55,9 @@ assert.equal(food.extraPiles.length, 0);
 
 const capacity = Colony.fromSave(seed);
 fillPrimary(capacity);
+// This scenario tests the jam path. Camp growth would add a stockpile before the jam forms
+// (frontier-camp-growth.js covers that), so it rests here.
+capacity.continuity.campCooldown = Number.MAX_SAFE_INTEGER;
 assert.equal(Colony.fromSave(capacity.exportSave()).exportSave(), capacity.exportSave());
 until(capacity, colony => colony.continuity.active?.kind === "logistics");
 const jamTick = capacity.tick;

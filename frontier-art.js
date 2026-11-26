@@ -223,6 +223,7 @@ function drawFrontierFarm(farm) {
   frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#608e9b70", "#9dd1cc");
   if (farm.status !== "commissioned") {
     if (farm.staged.Wood) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 8, frontierItemColor.Wood);
+    if (farm.staged.Stone) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 3 + 2 * farm.staged.Stone, frontierItemColor.Stone);
     return;
   }
   // Crop rows run along the frame's width, so a turned farm still reads as rows.
@@ -394,6 +395,12 @@ function drawFrontierObjects(selectedWorker) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
     objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm) });
   }
+  // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
+  for (const field of colony.fields ?? []) {
+    const box = structureFrame(field, FARM_SIZE, FARM_SIZE).box;
+    const crop = field.status === "commissioned" ? colony.farm.crop : "fallow";
+    objects.push({ bounds: box, paint: () => drawFrontierFarm({ ...field, crop, readyTick: colony.farm.readyTick }) });
+  }
   for (const site of Object.values(colony.industry).filter(Boolean)) {
     const box = structureFrame(site, 2, 2).box;
     objects.push({ bounds: box, paint: () => drawFrontierMachine(site) });
@@ -551,6 +558,7 @@ function drawFrontierLabels() {
     ...colony.piles().map(pile => [`${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
     ...(colony.bench ? [[colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
     ...(colony.farm ? [[`Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
+    ...(colony.fields ?? []).map(field => [`Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
     ["Camp", centre({ tile: colony.map.camp }), 12],
     ...(colony.market?.post ? [[colony.market.post.status === "commissioned"
       ? colony.market.caravan.status === "camped" ? "Trade post · caravan here" : "Trade post"
