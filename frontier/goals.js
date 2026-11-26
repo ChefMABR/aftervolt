@@ -105,6 +105,10 @@ frontierMixin(FrontierColony, class {
     const tradePlan = state.startedTick !== null && tradeFresh ? this.tradePlan(dry && space ? space.short : []) : null;
     const tradeOrders = tradePlan ? [...tradePlan.sells, ...tradePlan.buys] : [];
     const wantPost = !market.post && surplus.length > 0 && this.campAffordable(TRADE_POST_COST);
+    // Trade goods (M5 ticket 5): spare hands make boards and alloy to sell while deposits last.
+    const goods = this.updateTradeGoods(state.startedTick !== null && !urgent && !blocked && food.margin >= 5
+      && (!state.active || GOODS_GOALS.includes(state.active.kind)));
+    const goodsText = Object.keys(goods).filter(item => goods[item]).map(item => item.toLowerCase()).join(" and ");
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -146,7 +150,9 @@ frontierMixin(FrontierColony, class {
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
-      { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
+      { action: "Keep up routine work", feasible: true, reason: goodsText
+        ? `Tend the farm, hold materials for known demand, and make ${goodsText} to sell to the caravan.`
+        : "Tend the farm and hold materials for known demand." },
     ];
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
@@ -303,6 +309,8 @@ frontierMixin(FrontierColony, class {
     // District: stage the waystation kit at the edge, then wait for the operator. The goal is
     // open only while the crew is staging; awaiting, declined and approved are waits, so the
     // pressure goal can still take over whenever kits become makeable again.
+    const kitPayable = () => this.district?.status !== "staging" || this.campAffordable(Object.fromEntries(Object.entries(WAYSTATION_COST)
+      .map(([item, count]) => [item, Math.max(0, count - this.district.site.staged[item] - this.districtClaims(item))])));
     const stagingWhy = () => `Stage the waystation kit on the ${this.district.edge} edge (${this.districtCard().kit}). ${this.district.reason}`;
     if (state.active?.kind === "district") {
       if (this.districtStaged() && food.ready) {
@@ -310,12 +318,18 @@ frontierMixin(FrontierColony, class {
         this.note("district-ready", this.districtSponsor(), { edge: this.district.edge });
         this.say(this.district.site.sponsor, `The waystation kit is staged on the ${this.district.edge} edge. We are ready to open a new district when you approve.`);
         this.finishFollowOn("Staged the waystation kit. The proposal waits for the operator.");
+      } else if (wantTrade) {
+        // M5 ticket 5: credits earned from goods buy the shortfall, so staging steps aside.
+        this.finishFollowOn("Set aside: buying from the caravan covers the shortfall. The waystation kit stays where it is.");
+      } else if (!kitPayable()) {
+        // Nothing in storage or reach pays the rest of the kit, so staging would hold the crew forever.
+        this.finishFollowOn("Paused: nothing in storage or reach pays the rest of the waystation kit. It stays where it is.");
       } else if (wantDistrict || this.district.status === "staging" && dry) {
         setDecision("district", stagingWhy());
         return;
       } else this.finishFollowOn("Land is no longer short. The waystation kit stays where it is.");
     }
-    if (!state.active && wantDistrict && food.margin >= 5 && !blocked && !urgent) {
+    if (!state.active && wantDistrict && food.margin >= 5 && !blocked && !urgent && (this.district?.status !== "staging" || kitPayable())) {
       if (district?.status === "declined" && this.tick >= district.restUntil) {
         Object.assign(district, { status: this.districtStaged() ? "awaiting" : "staging", decidedTick: null, restUntil: null });
         if (district.status === "awaiting") this.say(district.site.sponsor, `Land is still short. The ${district.edge} edge waystation kit is staged; we ask again to open a new district.`);
@@ -344,10 +358,17 @@ frontierMixin(FrontierColony, class {
         return;
       } else this.finishFollowOn(this.tradeOutcome(goal.orders));
     }
-    if (!state.active && (wantPost || tradeOrders.length > 0) && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent) {
+    // Since M5 ticket 5 it ranks above a growth target, like camp growth, so goods made to sell
+    // are sold: an open ambition goal steps aside for it.
+    if ((!state.active || state.active.kind === "ambition") && (wantPost || tradeOrders.length > 0)
+      && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent) {
+      const setAside = () => {
+        if (state.active) this.finishFollowOn("Set aside: there are goods to sell to the caravan first.");
+      };
       if (wantPost) {
         const why = `${surplusText} above reserves to sell. A trade post at the map edge lets the caravan buy it.`;
         if (this.requestTradePost(why)) {
+          setAside();
           start("trade");
           Object.assign(state.active, { stage: "post", orders: [] });
           setDecision("trade", why);
@@ -355,6 +376,7 @@ frontierMixin(FrontierColony, class {
         }
       } else {
         const why = tradeOrders.map(entry => entry.why).join(" ").slice(0, 600);
+        setAside();
         start("trade");
         state.tradeVisit = market.caravan.visits;
         Object.assign(state.active, { stage: "orders", orders: this.placeTradeOrders(tradePlan) });

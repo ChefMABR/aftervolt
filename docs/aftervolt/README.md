@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (M5 ticket 5: spare hands make goods to sell)
+
+Start with `AGENTS.md`. Ticket 5 gives the crew something to sell: once the drive is stored, spare hands run extra board and alloy batches while the wood and ore left in reach stay above a small floor, until storage holds 6 boards and 4 alloy above the reserves. That surplus is what the trade goal sells. On v5 seed 197 the crew now builds a trade post, sells 6 boards and 2 alloy for 36 credits, and later buys wood and ore with the credits when the land runs dry. On the default v7 seed 197 wood runs out after one batch, so only one board is sold. The trade goal now ranks above a growth target, and a district stuck staging with nothing to pay its kit steps aside. `tradeGoods: false` in a colony's configuration turns goods off; older suites use it. New suite `tests/frontier-trade-goods.js`.
+
+**Next.** M5 tickets 1 to 5 are done. Wood limits goods on the default map (ore sits unused because charcoal needs wood); clearing land for goods wood would fix that, and needs a ticket from chef.
+
 ## Pickup — 2026-11-26 (M5 ticket 4: failed shipments)
 
 Start with `AGENTS.md`. Ticket 4 makes shipments fail visibly when the road to the post is closed, the crate is missing the goods, or the caravan leaves early (it now waits at most half a day past its time). Each failure puts back what it held (crate goods to storage, a carried sale back to a pile by its carrier, escrowed credits to the treasury) and names who recovers it. The M5 gate test passes. New suite `tests/frontier-trade-failures.js`.

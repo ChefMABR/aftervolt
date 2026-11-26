@@ -64,6 +64,18 @@ const SHIPMENT_LOG = 24;
 // credits cover it.
 const TRADE_KEEP = Object.freeze({ Boards: 2, Alloy: 2 });
 
+// M5 ticket 5: trade goods. With 0 starting credits and the reserves above, storage never held
+// anything to sell, so the crew never traded. Now, once the drive is stored, while the crew has
+// spare hands (nothing wrong, food ahead, no building goal open) and the wood and ore left in
+// reach, after what is owed, are at least GOODS_FLOOR, the bench and furnace run extra batches
+// until storage holds TRADE_STOCK above the reserves (the caravan's bid sizes). That surplus is
+// what the trade goal sells. The check runs with each goal reassessment (updateTradeGoods);
+// batches started for goods are counted in market.goods.batches, which the save caps allow.
+const TRADE_STOCK = Object.freeze({ Boards: 6, Alloy: 4 });
+const GOODS_FLOOR = Object.freeze({ Wood: 6, Ore: 3 });
+const GOODS_GOALS = Object.freeze(["ambition", "trade"]);
+const GOODS_KINDS = Object.freeze(["bench", "furnace", "charcoal"]);
+
 // M5 ticket 4: failed shipments. A load fails, visibly and with its recovery named, when:
 //   - the road is closed: a load waiting for a carrier has no route between the depot (or a pile
 //     with room) and the post, checked every SHIPMENT_CHECK ticks;
@@ -86,7 +98,8 @@ function frontierMarket() {
   return { treasury: 0, escrow: 0, earned: 0, spent: 0, nextOrder: 1, nextFill: 1,
     crate: {}, received: {}, imported: {}, exported: {}, orders: [], done: [], fills: [],
     wantPost: false, post: null, caravan: { status: "away", nextTick: null, leaveTick: null, visits: 0 },
-    nextShipment: 1, shipments: [], shipped: [] };
+    nextShipment: 1, shipments: [], shipped: [],
+    goods: { open: { Boards: false, Alloy: false }, batches: { bench: 0, furnace: 0, charcoal: 0 } } };
 }
 
 frontierMixin(FrontierColony, class {
@@ -281,8 +294,9 @@ frontierMixin(FrontierColony, class {
       fills: market.fills.slice(), done: market.done.slice(),
       crate: { ...market.crate }, received: { ...market.received },
       post: market.post, caravan: { ...market.caravan }, shipments: market.shipments.slice(), shipped: market.shipped.slice(),
+      goods: Object.keys(market.goods.open).filter(item => market.goods.open[item]),
       active: market.orders.length > 0 || market.fills.length > 0 || market.done.length > 0 || market.treasury > 0
-        || Boolean(market.post) || market.wantPost };
+        || Boolean(market.post) || market.wantPost || market.goods.open.Boards || market.goods.open.Alloy };
   }
 
   // ---- Trade post (M5 ticket 2) ----
@@ -533,6 +547,52 @@ frontierMixin(FrontierColony, class {
       const reserve = this.tradeReserve(item);
       return free > reserve ? [{ item, free, reserve, count: free - reserve }] : [];
     });
+  }
+
+  // ---- Trade goods (M5 ticket 5) ----
+
+  // Open or close goods-making. spare: the drive is stored and the crew has spare hands. Wood and
+  // ore left are counted without the goods batches, so making goods cannot close itself.
+  updateTradeGoods(spare) {
+    const goods = this.market.goods;
+    const was = { ...goods.open };
+    goods.open = { Boards: false, Alloy: false };
+    const left = row => row.onHand + row.inReach - row.demand;
+    const wood = spare && this.configuration.tradeGoods !== false && left(this.woodPressure()) >= GOODS_FLOOR.Wood;
+    goods.open = { Boards: wood && this.bench?.status === "commissioned",
+      Alloy: wood && this.industry.furnace?.status === "commissioned" && left(this.orePressure()) >= GOODS_FLOOR.Ore };
+    // Said once per kind of goods, the first time it opens.
+    const opened = Object.keys(goods.open).filter(item => goods.open[item] && !was[item]);
+    const text = `We have spare hands, so we will make ${opened.map(item => item.toLowerCase()).join(" and ")} to sell to the caravan while the deposits last.`;
+    if (opened.length && GOODS_KINDS.every(kind => goods.batches[kind] === 0) && !this.messages.some(entry => entry.message === text)) {
+      this.say("Camp", text);
+    }
+    return goods.open;
+  }
+
+  // Extra batches that would bring storage to TRADE_STOCK above the reserve. Zero while closed.
+  goodsBatches(kind) {
+    const open = this.market.goods.open;
+    const crate = item => this.market.crate[item] ?? 0;
+    if (kind === "bench") {
+      if (!open.Boards) return 0;
+      const want = this.tradeReserve("Boards") + TRADE_STOCK.Boards;
+      return Math.ceil(Math.max(0, want - this.boardsMade() - crate("Boards")) / BOARDS_PER_BATCH);
+    }
+    if (!open.Alloy) return 0;
+    const want = this.tradeReserve("Alloy") + TRADE_STOCK.Alloy;
+    const alloyBatches = Math.ceil(Math.max(0, want - this.alloyMade() - crate("Alloy")) / 2);
+    if (kind === "furnace") return alloyBatches;
+    const fuelBatches = Math.max(alloyBatches, this.kitBatches("furnace"));
+    return Math.ceil(Math.max(0, fuelBatches * INDUSTRY.furnace.fuel - this.fuelMade()) / 2);
+  }
+
+  // A batch is starting: count it as goods when the target without goods would not have run it.
+  countGoodsBatch(kind) {
+    if (!this.goodsBatches(kind)) return;
+    const done = kind === "bench" ? this.bench.batches : this.industry[kind].batches;
+    const target = kind === "bench" ? this.boardBatchTarget(false) : this.industryBatchTarget(kind, false);
+    if (done >= target) this.market.goods.batches[kind]++;
   }
 
   // Credits the crew may still commit to buy orders: half of what it holds, less what is escrowed.

@@ -52,6 +52,8 @@ class FrontierColony {
         } : {}),
       } : {}),
       ...(configuration.pace ? { pace: Object.freeze({ ...FRONTIER_PACE, ...configuration.pace }) } : { pace: FRONTIER_PACE }),
+      // M5 ticket 5: tradeGoods false keeps spare hands from making goods to sell (older suites pin play before it).
+      ...(configuration.tradeGoods === false ? { tradeGoods: false } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);

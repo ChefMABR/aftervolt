@@ -56,7 +56,7 @@ frontierMixin(FrontierColony, class {
     const needed = Math.min(this.benchFeedDemand(), BENCH_INPUT - bench.input - countSlots(this.fabrication.input)
       - this.claimed("bench-input") - this.fabricationClaims("bench", "fabrication-input"));
     return this.assignHaul(worker, "bench-input", "Wood", needed)
-      || (this.spareProductionNeeded() || this.kitDemand() > 0)
+      || (this.spareProductionNeeded() || this.kitDemand() > 0 || this.market.goods.open.Boards)
         && this.chooseGather(worker, "Wood", needed, "bench-input", null, { ...bench, stationKey: "bench" });
   }
 
