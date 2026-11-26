@@ -4,7 +4,7 @@
 // that share one global scope, exactly as the browser loads them with <script> tags in
 // index.html. Keep FRONTIER_MODULES and the index.html script order the same (tests/m01.js checks).
 const FRONTIER_MODULES = Object.freeze(["constants", "map", "terrain", "preview", "colony", "gathering", "hauling",
-  "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "diagnostics", "pressure", "morale", "space", "market", "growth", "forestry", "questions", "content", "bricks"]
+  "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "diagnostics", "pressure", "morale", "space", "market", "growth", "forestry", "questions", "content", "bricks", "glass"]
   .map(name => "frontier/" + name + ".js"));
 
 if (typeof module !== "undefined") {
@@ -17,6 +17,6 @@ if (typeof module !== "undefined") {
   }
   module.exports = vm.runInThisContext(`({ FrontierColony, FRONTIER_CAPACITY, STOCKPILE_COST, STOCKPILE_CAPACITY, FRONTIER_CAMP, frontierMap, paintFrontierPreview, FRONTIER_DEFAULTS, FRONTIER_MAP_DEFAULTS, FRONTIER_SLIDERS, FRONTIER_PATCH_AXES, FRONTIER_PATCH_DEFAULTS, FRONTIER_PATCH_RESOURCES, FRONTIER_WORKSHOP_BUDGET, FRONTIER_POWER, FRONTIER_PACE, FRONTIER_BIOMES, FRONTIER_BIOME_OF, FRONTIER_STARTER_FLOORS,
   FRONTIER_ORIENTATIONS, frontierFootprint, frontierEntrance, frontierOrientation, FuelLineLedger, FUEL_LINE_STATES, PRESSURE_STATES, MORALE_STATES, MORALE_PULL, MORALE_STRETCH_DAYS, LEAVE_WARN_DAYS, LEAVE_NOTICE_DAYS, LEAVE_BELOW, SPACE_VERDICTS, SPACE_CLEAR_YIELD, SPACE_CLEAR_RADIUS,
-  FRONTIER_ITEMS, FRONTIER_NODES, CABIN_COST, INDUSTRY, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, contentCounts })`);
+  FRONTIER_ITEMS, FRONTIER_NODES, CABIN_COST, CABIN_GLASS, CABIN_GLAZED_COST, SAND_BARS, INDUSTRY, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, contentCounts })`);
   Object.defineProperty(module.exports, "FRONTIER_MODULES", { value: FRONTIER_MODULES });
 }

@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null };
   workshop = null;
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
@@ -62,6 +62,8 @@ class FrontierColony {
       ...(configuration.stakes === true ? { stakes: true } : {}),
       // M5.6 ticket 2: bricks true lets the crew build a brick kiln and upgrade shelters to cabins. Off unless asked for.
       ...(configuration.bricks === true ? { bricks: true } : {}),
+      // M5.6 ticket 3: glass true adds sand bars and a glassworks (needs bricks). Off unless asked for.
+      ...(configuration.glass === true ? { glass: true } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);
@@ -78,6 +80,8 @@ class FrontierColony {
     }));
     if (terrain === "frontier-fixed" && (!this.nodes.every(node => this.workers.every(worker => this.route(worker.tile, node.tile) !== null))
       || !this.chooseFootprint())) throw new Error("Frontier starter resources or stockpile site are unreachable.");
+    // Sand bars (M5.6 ticket 3) come after the map's own nodes, so a glass run keeps every other node's index.
+    this.nodes.push(...this.sandNodes());
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }

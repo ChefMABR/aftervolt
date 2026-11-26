@@ -163,7 +163,7 @@ frontierMixin(FrontierColony, class {
       if (node.recoveryTick === this.tick) {
         node.recoveryTick = null;
         node.remaining = node.capacity;
-        this.say("Camp", node.item === "Clay" ? "A clay bank has silted up again." : "A berry patch is ripe again.");
+        this.say("Camp", node.item === "Clay" ? "A clay bank has silted up again." : node.item === "Sand" ? "A sand bar has washed back." : "A berry patch is ripe again.");
       }
     }
     this.advanceForestry();
