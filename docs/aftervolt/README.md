@@ -4,9 +4,9 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
-## Pickup — 2026-11-26 (handoff to Paperclip AI)
+## Pickup — 2026-11-27 (Claude resumes after the Paperclip trial)
 
-Docs only. chef handed the repo to a new agent tool. Start with `AGENTS.md`, then `docs/context/STATUS.md`. State: M0 to M5, Operator voice, forestry and look-power are merged; no PRs open. Next ticket if chef agrees: look-machine-states (`docs/context/visuals.md`). Open decision: clearing land for goods wood.
+Docs only. chef ended the Paperclip AI trial; Claude threads run the project again. Start with `AGENTS.md`, then `docs/context/STATUS.md`. Paperclip left one PR (#39, look-machine-states, unfinished) and an empty `ticket/fix-known-bugs` branch; its other fix commits never reached GitHub. Next ticket: finish look-machine-states (`docs/context/visuals.md`). Open decision: clearing land for goods wood.
 
 ## Pickup — 2026-11-26 (look-power: power on hover)
 

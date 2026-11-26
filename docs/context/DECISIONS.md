@@ -17,4 +17,5 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Threads squash-merge their own PRs once CI is green and review is clean, and merge `main` in to fix conflicts. |
 | 2026-11-26 | Keep token use low: a fresh thread per ticket, cheaper models for routine work, state kept in `docs/context/`, not in chats. |
 | 2026-11-26 | Handoff: chef paused Claude work and gave the project to Paperclip AI. Docs are tool-neutral; the rules in AGENTS.md apply to any agent. |
+| 2026-11-27 | Paperclip trial ended: chef was unhappy with it. Claude threads take the project back and resume the roadmap. |
 | 2026-11-26 | Visual overhaul: clean code-drawn diorama in the current Canvas renderer, warm overgrown frontier mood (chef liked the concept renders). Info such as power ranges and names shows on hover, with a small view panel of toggles. Start now, beside Operator voice. See [visuals.md](visuals.md). |
