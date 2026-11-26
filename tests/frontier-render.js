@@ -489,4 +489,33 @@ assert.ok(field.filter(color => color === lookCamp.plank[1]).length >= 4, "a fie
 const unbuilt = campFills(`drawFrontierShelter({ id: "shelter-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "planned", staged: { Stone: 2 } })`);
 assert.ok(!unbuilt.includes(lookCamp.roof[0]), "a hut still being staged has no roof");
 
+// --- 9. Look-industry-buildings: pit, furnace, generator and workshop use the industry palette ----
+const industrySite = (kind, extra = "") => `{ id: "${kind}", kind: "${kind}", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {}, output: 0, job: {}${extra} }`;
+const industryFills = (code, active) => vm.runInContext(`(() => {
+  const real = colony.industryOperator;
+  colony.industryOperator = () => ({ job: { started: ${active} } });
+  try {
+    const mark = pen.calls.length;
+    ${code};
+    return pen.calls.slice(mark).filter(call => call.name === "fill").map(call => call.fillStyle);
+  } finally { colony.industryOperator = real; }
+})()`, context);
+for (const active of [false, true]) {
+  const furnace = industryFills(`drawFrontierMachine(${industrySite("furnace")})`, active);
+  assert.ok(furnace.includes(lookCamp.rock[1]) && furnace.includes(lookCamp.brick[1]), `a furnace is a cobble tower with a brick hood (${active ? "burning" : "cold"})`);
+  assert.equal(furnace.includes("#f09a3a"), active, "the furnace mouth glows only while it burns");
+  const pit = industryFills(`drawFrontierMachine(${industrySite("charcoal")})`, active);
+  assert.ok(pit.includes(lookCamp.rock[1]) && pit.includes(lookCamp.earth[1]), `a pit is a stone-ringed earth mound (${active ? "burning" : "cold"})`);
+  assert.equal(pit.includes("#f09a3a"), active, "the pit door glows only while it burns");
+}
+const shopFills = vm.runInContext(`(() => {
+  colony.workshop = { id: "workshop", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} };
+  const mark = pen.calls.length;
+  drawFrontierObjects(null);
+  return pen.calls.slice(mark).filter(call => call.name === "fill").map(call => call.fillStyle);
+})()`, context);
+assert.ok(shopFills.includes(lookCamp.metal[1]) && shopFills.includes(lookCamp.brick[1]) && shopFills.includes(lookCamp.plank[1]), "the workshop has plank walls, a steel roof and a brick chimney");
+const dynamo = campFills(`drawFrontierGenerator({ id: "generator", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} })`);
+assert.ok(dynamo.includes(lookCamp.metal[1]) && dynamo.includes(lookCamp.copper[1]), "the generator is a steel boiler with a copper band");
+
 console.log("frontier render: ok");
