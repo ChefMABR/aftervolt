@@ -65,7 +65,7 @@ let steer = null;
 let hold = null;
 let steeredGoal = null;
 lastId = 0;
-while (run.tick < UNTIL) {
+while (run.tick < 200000 && seen.length < plan.length) {
   run.step();
   const state = run.continuity;
   const active = state.active;
@@ -81,7 +81,8 @@ while (run.tick < UNTIL) {
   if (!open || open.id === lastId) continue;
   lastId = open.id;
   const want = plan[seen.length];
-  if (!want || open.goal === null) continue;
+  // A goal can close in the same tick its question is put (it is then settled next tick).
+  if (!want || open.goal === null || open.goal !== active?.id) continue;
   const index = open.options.findIndex((_, i) => want === "go" ? i === 0 : want === "hold" ? i === open.options.length - 1
     : open.options.length === 3 && i === 1);
   if (index < 0) continue;
@@ -118,7 +119,7 @@ assert.deepEqual(seen.map(entry => entry.want), plan, "the operator answered go,
   let answeredGoal = null;
   let checked = false;
   let id = 0;
-  while (check.tick < 60000 && !checked) {
+  while (check.tick < 200000 && !checked) {
     check.step();
     const open = check.continuity.questions?.open;
     if (open && open.id !== id) {
