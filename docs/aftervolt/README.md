@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (M5 ticket 1: treasury and order book)
+
+Start with `AGENTS.md`. M5 is under way on the approved plan (https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx). Ticket 1 adds `frontier/market.js`: a treasury that starts at 0 credits, orders with escrow, matching by best price then oldest at the resting price, minimum and partial fills, cancel and expiry. Nothing in normal play places an order yet, so play is unchanged. New suite `tests/frontier-market.js`. All 39 suites pass.
+
+**Next.** Ticket 2, `ticket/trade-post`: the crew builds a trade post on an edge site, a caravan visits every few sim days and posts standing orders, fills become shipments that workers haul to the post, and `received` goods are hauled into storage.
+
 ## Pickup — 2026-11-26 (growth choices explained)
 
 Start with `AGENTS.md`. Pitch step 4 is built: each goal keeps the reason it opened with, and a growth goal also the wood, ore and power facts behind it. The Goals pane shows them on the open goal and in every Goal history row ("Why: ... Resources then: ... Result: ..."). Observer only: play is unchanged tick for tick. New suite `tests/frontier-growth-why.js`. All 38 suites pass.

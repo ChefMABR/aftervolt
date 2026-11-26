@@ -142,6 +142,7 @@ frontierMixin(FrontierColony, class {
     this.advanceSplitter();
     this.advanceWoodFeed();
     this.advanceCharcoalPit();
+    this.advanceMarket();
     if (this.farm?.crop === "growing" && this.tick >= this.farm.readyTick) {
       this.farm.crop = "ready";
       if (this.continuity.startedTick !== null) this.continuity.dirty = "crop ripened";

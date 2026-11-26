@@ -20,6 +20,8 @@ class FrontierColony {
   storage = null;
   extraPiles = [];
   district = null;
+  // M5: treasury, order book and trade crate (frontier/market.js).
+  market = frontierMarket();
   pressureSince = null;
   lastExpansionCheck = -60;
   events = [];
