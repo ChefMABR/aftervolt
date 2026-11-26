@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - Stakes ticket 2: with `stakes: true`, morale is saved (`save.morale`), moves with meals, hunger, rest and long stretches without a break, slows low workers (85% floor), and opens the `spirits` goal ("Lift spirits"). Off by default until ticket 6. `tests/frontier-morale-effects.js`. Next: ticket 3, stakes-leaving.
 
+## Pickup — 2026-11-26 (expansion roadmap, docs only)
+
+chef asked for every dropped plan back on the roadmap, more buildings and items first. Proposed milestones M5.6 to M7 and I1 to I4 in `docs/context/expansion.md`, tracker rows and a backlog triage table in `roadmap.md`. Order awaits chef; nothing built.
+
 ## Pickup — 2026-11-27 (deselect-worker)
 
 - `crewSelected` in `world.js` (display only): Close button, Esc, empty-ground click or a second click on the selected worker clears the selection; `frontier-art.js` skips the worker badge when it is false. The map's Plan button re-selects. Test: `tests/frontier-deselect.js`.

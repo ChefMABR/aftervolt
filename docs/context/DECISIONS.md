@@ -23,3 +23,4 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Stakes events: seeded and forecast half a day ahead in the radio and Goals pane (no difficulty setting for now). Pit fire, an accident, is the one unforecast event in the plan; chef was asked to confirm. |
 | 2026-11-26 | Stakes (M5.5) goes next, before caravan contracts and research. |
 | 2026-11-26 | M5 follow-up approved: the crew may clear land near camp for goods wood (small ticket reusing land clearing), so the default map's spare ore becomes goods. |
+| 2026-11-26 | Roadmap: chef wants every dropped plan back as real milestones (industry tracks, vehicles, controls and blueprints, batteries, households and births, the 150-250 item scale, the backlog), "especially more buildings and items so they can do more". Order proposed in [expansion.md](expansion.md), awaiting approval. |
