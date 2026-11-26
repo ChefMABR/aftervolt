@@ -101,7 +101,7 @@ frontierMixin(FrontierColony, class {
     if (count <= 0) return false;
     const incoming = INTO_PILE.includes(purpose);
     const station = ({ "board-store": this.bench, "bench-input": this.bench, "bench-supply": this.bench,
-      "farm-supply": this.farm, "farm-stock": this.farm, "pile-supply": target,
+      "farm-supply": this.farm, "farm-stock": this.farm, "pile-supply": target, "camp-supply": target,
       "industry-supply": target, "industry-input": target, "industry-store": target,
       "fabrication-input": target, "fabrication-store": target, "workshop-supply": target })[purpose];
     const options = this.piles().flatMap(pile => {
@@ -117,7 +117,7 @@ frontierMixin(FrontierColony, class {
     if (!options.length) return false;
     const { pile, quantity } = options[0];
     worker.job = { stage: "pickup", purpose, item, count: quantity, work: 0, ...this.pileRef(pile),
-      ...(target?.stationKey ? { station: target.stationKey }
+      ...(target?.campSite ? { targetSite: target.id } : target?.stationKey ? { station: target.stationKey }
         : target?.kind ? { machine: target.kind } : target ? { targetPile: target.id } : {}) };
     return true;
   }

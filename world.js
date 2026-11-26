@@ -676,7 +676,7 @@ function refreshFrontier() {
   const { forecast, need } = colony.farmView();
   byId("frontier-food").textContent = `Next 150 sim s: about ${forecast.demand} meals needed. ${forecast.portions} carried, ${forecast.berries} reachable berries, ${forecast.stock} in storage, ${forecast.farmFood} at the farm, ${forecast.expected} expected from the next harvest. Margin ${forecast.margin}.`;
   byId("frontier-farm").textContent = farm
-    ? `Farm · ${farm.status === "commissioned" ? farm.crop : farm.status} · 2 × 2 at (${farm.tile.join(", ")}). ${farm.sponsor}: ${farm.reason} ${farm.staged.Wood}/${FARM_COST.Wood} wood staged, ${colony.claimed("farm-supply")} committed. Water bank at (${farm.entrance.join(", ")}). ${farm.food}/${FARM_YIELD} crop portions in output, ${farm.seed} protected seed${farm.plantedTick !== null ? " plus one planted" : ""}. ${farm.harvests} harvests. ${need}`
+    ? `Farm · ${farm.status === "commissioned" ? farm.crop : farm.status} · 2 × 2 at (${farm.tile.join(", ")}). ${farm.sponsor}: ${farm.reason} ${farm.staged.Wood}/${FARM_COST.Wood} wood staged, ${colony.claimed("farm-supply")} committed. Water bank at (${farm.entrance.join(", ")}). ${farm.food}/${FARM_YIELD + colony.fieldYield()} crop portions in output, ${farm.seed} protected seed${farm.plantedTick !== null ? " plus one planted" : ""}. ${farm.harvests} harvests. ${colony.fields.map(field => `Field ${field.id.split("-")[1]} at (${field.tile.join(", ")}) · ${field.status === "commissioned" ? `${field.harvests} harvests, +${FIELD_YIELD} crops each` : `${field.status}, ${Object.entries(FIELD_COST).map(([item, cost]) => `${field.staged[item]}/${cost} ${item.toLowerCase()}`).join(", ")}`}. ${field.sponsor}: ${field.reason}`).join(" ")}${colony.fields.length ? " " : ""}${need}`
     : need;
   byId("locate-farm").hidden = !farm;
   // Clearing land adds deposits, so the list is rebuilt when the count changes.
@@ -931,7 +931,7 @@ function refreshDistrict() {
 
 const GOAL_KIND_LABELS = { food: "Replenish food", logistics: "Clear delivery backlog", workshop: "Build the workshop",
   "wood-yield": "Move to the next wood stand", pressure: "Relieve resource pressure", space: "Clear land",
-  district: "Propose a new district", ambition: "Set a growth target" };
+  district: "Propose a new district", ambition: "Set a growth target", camp: "Grow the camp" };
 
 // "Day 3 14:00 · Relieve resource pressure, 0.6 days. Why: 2 tool kits owed ... Resources then: ... Result: ..."
 function goalHistoryLine(goal) {
@@ -953,7 +953,8 @@ function refreshColonyGoals() {
     : decision.chosen === "wood-yield" ? "Move to the next wood stand"
     : decision.chosen === "pressure" ? "Relieve resource pressure"
     : decision.chosen === "space" ? "Clear land"
-    : decision.chosen === "district" ? "Propose a new district" : "Routine upkeep";
+    : decision.chosen === "district" ? "Propose a new district"
+    : decision.chosen === "camp" ? "Grow the camp" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
   // A growth choice rests on wood, ore and power, not on meals and storage slots.

@@ -6,7 +6,11 @@ frontierMixin(FrontierColony, class {
     const pile = this.extraPiles.find(site => site.status === "supplying");
     if (!pile || this.route(worker.tile, pile.entrance) === null) return false;
     for (const [item, cost] of Object.entries(EXTRA_COST)) {
-      if (this.assignHaul(worker, "pile-supply", item, cost - pile.staged[item] - this.stagingClaims(pile, item), pile)) return true;
+      const missing = cost - pile.staged[item] - this.stagingClaims(pile, item);
+      if (this.assignHaul(worker, "pile-supply", item, missing, pile)) return true;
+      // A stockpile the camp-growth goal asked for (frontier/growth.js) gathers what storage lacks.
+      if (pile.camp && this.chooseGather(worker, item, missing, "pile-supply", null,
+        { pileTarget: true, id: pile.id, entrance: pile.entrance })) return true;
     }
     if (!Object.entries(EXTRA_COST).every(([item, cost]) => pile.staged[item] === cost)) return false;
     pile.status = "building";

@@ -39,7 +39,7 @@ frontierMixin(FrontierColony, class {
     if (!node) return false;
     const count = Math.min(max, free, node.remaining - this.nodeClaims(node), purpose === "forage" ? 2 : 3);
     if (count <= 0) return false;
-    worker.job = { stage: "gather", purpose, item, count, node: node.id, work: 0, ...this.pileRef(pile), ...(target?.stationKey ? { station: target.stationKey } : target ? { machine: target.kind } : {}) };
+    worker.job = { stage: "gather", purpose, item, count, node: node.id, work: 0, ...this.pileRef(pile), ...(target?.pileTarget ? { targetPile: target.id } : target?.campSite ? { targetSite: target.id } : target?.stationKey ? { station: target.stationKey } : target ? { machine: target.kind } : {}) };
     return true;
   }
 
