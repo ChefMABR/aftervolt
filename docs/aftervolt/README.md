@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (look-machine-states)
+
+- Machine badges show state by glyph and colour with a progress ring; hover gives the reason; a stuck machine raises an alert. Display only. Replaces Paperclip's PR #39. Next: look-foundation (`docs/context/visuals.md`).
+
 ## Pickup — 2026-11-27 (Claude resumes after the Paperclip trial)
 
 Docs only. chef ended the Paperclip AI trial; Claude threads run the project again. Start with `AGENTS.md`, then `docs/context/STATUS.md`. Paperclip left one PR (#39, look-machine-states, unfinished) and an empty `ticket/fix-known-bugs` branch; its other fix commits never reached GitHub. Next ticket: finish look-machine-states (`docs/context/visuals.md`). Open decision: clearing land for goods wood.
