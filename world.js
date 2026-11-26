@@ -240,7 +240,7 @@ function mapTipContent(target) {
         : `Live · chained to ${poleName(neighbours[0].other).toLowerCase()} (${neighbours[0].tiles} tiles)`]);
     }
     const loads = built ? poleLoads(site) : [];
-    rows.push([null, loads.length ? `Powers ${loads.map(load => `${load.name} (${load.watts} W, ${load.running ? "running" : "idle"})`).join(", ")}`
+    rows.push([null, loads.length ? `Powers ${loads.map(load => `${load.name} (${load.watts} W, ${load.starved ? "no power" : load.running ? "running" : "idle"})`).join(", ")}`
       : "Powers nothing yet: no workshop, belt or pit in its square"]);
     rows.push([null, `Supply area ${POLE_SUPPLY * 2 + 1} × ${POLE_SUPPLY * 2 + 1} tiles`]);
     rows.push([null, `Wire reach ${POLE_REACH} tiles`]);
@@ -281,6 +281,17 @@ function refreshMapTip() {
   if (!hoveredSite || drag) {
     mapTip.hidden = true;
     return;
+  }
+  // Some sites are fresh copies on every read (the first stockpile is), so look the hovered
+  // one up again by key: a card left open keeps up with construction and stock.
+  if (!hoveredSite.worker) {
+    const entry = frontierSites().find(([key]) => key === hoveredSite.key);
+    if (!entry) {
+      hoveredSite = mapHover = null;
+      mapTip.hidden = true;
+      return;
+    }
+    hoveredSite.site = entry[1];
   }
   const { title, rows } = mapTipContent(hoveredSite);
   const heading = document.createElement("strong");

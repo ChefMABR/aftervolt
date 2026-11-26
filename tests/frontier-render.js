@@ -265,6 +265,16 @@ assert.ok(colony.livePoles().includes(firstPole), "the first pole is live");
 const loads = vm.runInContext("poleLoads(colony.power.poles[0]).map(load => load.name)", labelContext);
 assert.ok(loads.includes("Workshop"), "the pole over the workshop powers it");
 assert.equal(vm.runInContext("poleFault(colony.power.poles[0])", labelContext), null, "a live pole has no fault");
+// A load that asks for power but gets none (no fuel, brownout) reads as starved, not running.
+const starved = vm.runInContext(`(() => {
+  const saved = colony.power.reading;
+  colony.power.reading = { ...saved, loadsW: { ...saved.loadsW, workshop: 60 }, allocatedW: 0 };
+  const shop = poleLoads(colony.power.poles[0]).find(load => load.name === "Workshop");
+  colony.power.reading = saved;
+  return shop;
+})()`, labelContext);
+assert.equal(starved.running, false, "an unpowered workshop is not reported running");
+assert.equal(starved.starved, true, "an unpowered workshop is reported starved");
 const lit = vm.runInContext(`(() => {
   mapHover = { key: colony.power.poles[0].id, site: colony.power.poles[0], width: 1, depth: 1 };
   const before = ctx.calls.length;

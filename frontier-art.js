@@ -648,21 +648,15 @@ function poleLoads(pole) {
   const reading = colony.power?.reading;
   const loads = [];
   const touches = tiles => tiles.some(tile => colony.poleCovers(pole, tile));
-  const workshop = colony.workshopTiles();
-  if (touches(workshop)) {
-    const watts = reading?.loadsW?.workshop ?? 0;
-    loads.push({ name: "Workshop", watts, running: watts > 0 });
-  }
+  // Watts actually delivered, not asked for: in a brownout or with no fuel a machine that
+  // asks for power but gets none reads as starved, not running.
+  const load = (name, asked, delivered) => loads.push({ name, watts: delivered ?? 0,
+    running: (delivered ?? 0) > 0, starved: (asked ?? 0) > 0 && !delivered });
+  if (touches(colony.workshopTiles())) load("Workshop", reading?.loadsW?.workshop, reading?.allocatedW);
   const leg = colony.logistics?.leg;
-  if (leg?.status === "commissioned" && touches([leg.tile, ...leg.tiles])) {
-    const watts = reading?.loadsW?.leg ?? 0;
-    loads.push({ name: "Fuel belt", watts, running: watts > 0 });
-  }
+  if (leg?.status === "commissioned" && touches([leg.tile, ...leg.tiles])) load("Fuel belt", reading?.loadsW?.leg, reading?.legAllocatedW);
   const pit = colony.industry.charcoal;
-  if (pit?.status === "commissioned" && touches(colony.footprintTiles(pit.tile, 2, 2))) {
-    const watts = reading?.loadsW?.pit ?? 0;
-    loads.push({ name: "Charcoal pit", watts, running: watts > 0 });
-  }
+  if (pit?.status === "commissioned" && touches(colony.footprintTiles(pit.tile, 2, 2))) load("Charcoal pit", reading?.loadsW?.pit, reading?.pitAllocatedW);
   return loads;
 }
 
