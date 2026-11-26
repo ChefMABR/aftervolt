@@ -1,0 +1,65 @@
+"use strict";
+
+// M5.6 More to build, ticket 1: the content registry. One list of every item, recipe and building
+// type the colony has, each with a tier and a one-line "why it exists" (the demand that makes the
+// crew want it). It changes no rules: costs and amounts are read from the constants the rules
+// already use, so the registry cannot drift from play. tests/frontier-content.js checks that
+// every item is reachable, every building is built from reachable items, and the counts.
+// New content (clay bricks, glass, salvage, goods, upgrades) adds a row here in the ticket that
+// adds it, and the test then insists it has a source, a use and a reason.
+// Tiers: 0 raw or start stock, 1 first crafts, 2 workshop and drive. Later chains add higher tiers.
+
+// source: how the item enters the colony. "start" (a worker's pack), "node" (gathered from a
+// deposit), "farm" (grown), "recipe" (made at a station, named in RECIPES).
+const CONTENT_ITEMS = Object.freeze([
+  { id: "Tools", tier: 0, source: "start", why: "Each worker's tool: needed to cut wood and work ore; wears out." },
+  { id: "Rations", tier: 0, source: "start", why: "Starting meals that carry the crew until the farm and berries feed it." },
+  { id: "Wood", tier: 0, source: "node", why: "Fuel and timber: boards, pit charcoal, buildings." },
+  { id: "Stone", tier: 0, source: "node", why: "Foundations for nearly every building." },
+  { id: "Clay", tier: 0, source: "node", why: "Lining for the pit and furnace, and shelter walls." },
+  { id: "Ore", tier: 0, source: "node", why: "Smelts to alloy." },
+  { id: "Berries", tier: 0, source: "node", why: "Wild food while the farm is young." },
+  { id: "Seed", tier: 0, source: "node", why: "Plants the farm and the camp fields." },
+  { id: "Crops", tier: 1, source: "farm", why: "Steady food; the store decides when the camp digs a field or shelter." },
+  { id: "Boards", tier: 1, source: "recipe", why: "Poles, the generator and the workshop need cut timber." },
+  { id: "Charcoal", tier: 1, source: "recipe", why: "Fuels the furnace and the generator." },
+  { id: "Alloy", tier: 1, source: "recipe", why: "Makes fittings and tool kits; sells to the caravan." },
+  { id: "Fittings", tier: 2, source: "recipe", why: "Fuel belt parts, the workshop and the drive." },
+  { id: "Tool kits", tier: 2, source: "recipe", why: "Replace worn Tools, so wear keeps demand alive." },
+  { id: "Drive assemblies", tier: 2, source: "recipe", why: "The workshop's goal item: the drive that ends the starter chain." },
+]);
+
+// station: the building or station kind that makes it. Amounts come from the rule constants.
+const CONTENT_RECIPES = Object.freeze([
+  { id: "boards", station: "bench", inputs: { Wood: WOOD_PER_BATCH }, output: "Boards", count: BOARDS_PER_BATCH, why: "Timber for poles, generator and workshop." },
+  { id: "charcoal", station: "charcoal", inputs: { Wood: PIT_BATCH_WOOD }, output: "Charcoal", count: 2, why: "Fuel for the furnace and the generator." },
+  { id: "alloy", station: "furnace", inputs: { Ore: 3, Charcoal: INDUSTRY.furnace.fuel }, output: "Alloy", count: 2, why: "Metal for fittings, kits and trade." },
+  { id: "fittings", station: "bench", inputs: FABRICATION.fittings.inputs, output: "Fittings", count: FABRICATION.fittings.count, why: "Parts for the belt, the workshop and the drive." },
+  { id: "replacement", station: "bench", inputs: FABRICATION.replacement.inputs, output: "Tool kits", count: FABRICATION.replacement.count, why: "A worn-out worker needs a kit to keep cutting and mining." },
+  { id: "shop-kit", station: "workshop", inputs: FABRICATION.replacement.inputs, output: "Tool kits", count: FABRICATION.replacement.count, why: "Powered, slower kits once the workshop stands." },
+  { id: "drive", station: "workshop", inputs: FABRICATION.drive.inputs, output: "Drive assemblies", count: FABRICATION.drive.count ?? 1, why: "The starter chain's goal." },
+]);
+
+// Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
+// what a farm-type building yields. cost is the bill the crew stages before building.
+const CONTENT_BUILDINGS = Object.freeze([
+  { id: "stockpile", label: "Stockpile", tier: 0, cost: STOCKPILE_COST, why: "Holds what the crew gathers; more when slots run short." },
+  { id: "farm", label: "Farm plot", tier: 0, cost: FARM_COST, yields: "Crops", why: "Steady food so the crew stops living on berries." },
+  { id: "bench", label: "Carpentry bench", tier: 1, cost: BENCH_COST, makes: ["Boards", "Fittings", "Tool kits"], why: "Boards for poles and the workshop; kits for worn tools." },
+  { id: "charcoal", label: INDUSTRY.charcoal.label, tier: 1, cost: INDUSTRY.charcoal.cost, makes: ["Charcoal"], why: "Turns wood into the fuel the power chain burns." },
+  { id: "furnace", label: INDUSTRY.furnace.label, tier: 1, cost: INDUSTRY.furnace.cost, makes: ["Alloy"], why: "Turns ore into alloy." },
+  { id: "generator", label: "Generator", tier: 2, cost: GENERATOR_COST, why: "Burns charcoal to power the workshop and belt." },
+  { id: "pole", label: "Power pole", tier: 2, cost: POLE_COST, why: "Carries power to machines out of the generator's reach." },
+  { id: "workshop", label: "Workshop", tier: 2, cost: WORKSHOP_COST, makes: ["Drive assemblies", "Tool kits"], why: "Makes the drive and slow, powered tool kits." },
+  { id: "fuel-belt", label: "Fuel belt and inserter", tier: 2, cost: LEG_COST, why: "Moves charcoal from the pit to the generator without hauling." },
+  { id: "splitter", label: "Splitter", tier: 2, cost: SPLITTER_COST, why: "Shares belt charcoal between the generator and the furnace." },
+  { id: "wood-feed", label: "Wood feed", tier: 2, cost: WOOD_FEED_COST, why: "Feeds wood to the pit by belt." },
+  { id: "field", label: "Field", tier: 1, cost: FIELD_COST, yields: "Crops", why: "Adds crops to each harvest when the crew eats nearly all it grows." },
+  { id: "shelter", label: "Shelter", tier: 1, cost: SHELTER_COST, why: "Lets one more settler join the crew." },
+  { id: "waystation", label: "Waystation", tier: 2, cost: WAYSTATION_COST, why: "Opens a district at the map edge when nearby land runs out." },
+  { id: "trade-post", label: "Trade post", tier: 2, cost: TRADE_POST_COST, why: "Where the visiting caravan buys and sells." },
+]);
+
+const contentCounts = () => ({
+  items: CONTENT_ITEMS.length, recipes: CONTENT_RECIPES.length, buildings: CONTENT_BUILDINGS.length,
+});

@@ -14,7 +14,8 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 | M5 | Plan tickets 1–5 done, gate met (market, post and caravan, trade goal, failed shipments, goods) |
 | Operator voice | Done 2026-11-26: #28 crew questions, #33 pin a priority, campfire for idle crew (view only), first-run tour and Web Audio sound |
 | M5.5 Stakes | In progress: tickets 1-3 of 6 done (morale, effects, settlers leaving) |
-| M5.6 to M7 | Approved 2026-11-26 (M5.6 starts now beside Stakes): M5.6 More to build (beside Stakes), M5.7 Contracts, M5.8 Households and people, M6 Research and world, I1 Process industry, M6.5 The relay, I2 Freight and vehicles, I3 Controls and robots, I4 Advanced fabrication, M7 Polish. See [expansion.md](expansion.md) |
+| M5.6 More to build | Started 2026-11-27 beside Stakes: ticket 1 `content-registry` done (`frontier/content.js`, 15 items, 7 recipes, 15 buildings). Next: ticket 2 `clay-bricks`. |
+| M5.7 to M7 | Order approved 2026-11-26: M5.7 Contracts, M5.8 Households and people, M6 Research and world, I1 Process industry, M6.5 The relay, I2 Freight and vehicles, I3 Controls and robots, I4 Advanced fabrication, M7 Polish. See [expansion.md](expansion.md) |
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
 
@@ -42,6 +43,8 @@ Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a 
 
 Stakes (M5.5, plan in [stakes.md](stakes.md)): ticket 1 (read-only morale ledger in the Crew pane) and ticket 2 stakes-morale-effects done 2026-11-27: with `stakes: true` morale is saved, moves with meals, hunger, rest and long stretches without a break, slows a low worker to 85% at worst, and opens a "Lift spirits" goal (eat or rest by the fire in turns). Stakes stays off unless a configuration asks, so the page and older suites are unchanged until ticket 6. Ticket 3 stakes-leaving done 2026-11-27: with stakes on, a settler Miserable for a day asks the operator ("thinking of leaving", answers: let them decide, or half a day off), and leaves a day later if still Miserable; founders never leave; an empty shelter takes a newcomer after a day once food is plentiful (`tests/frontier-leaving.js`). Next: ticket 4 stakes-events.
 
+M5.6 More to build (chef chose to start it now, 2026-11-26): ticket 1 content registry done 2026-11-27 (no behaviour change). Add a row to `frontier/content.js` with every new item, recipe or building; `tests/frontier-content.js` pins the counts. Plan and ticket sketch: [expansion.md](expansion.md).
+
 ## Open decisions for chef
 
 
@@ -51,4 +54,4 @@ Stakes (M5.5, plan in [stakes.md](stakes.md)): ticket 1 (read-only morale ledger
 ## Baselines worth knowing
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 55 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 56 suites, about 10 minutes, runs in CI.
