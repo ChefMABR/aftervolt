@@ -153,6 +153,10 @@ const speed = elements.get("speed");
 assert.equal(evaluate("colony.configuration.terrain"), "frontier-generated");
 assert.equal(evaluate("colony.configuration.generatorVersion"), 7);
 assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /food-pressure|Hydroponics|relay-power|setup-scenario/);
+// Look-hud: the pace selects live in the Colony session menu, not the header row.
+const pageHtml = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+assert(pageHtml.indexOf("pace-day") > pageHtml.indexOf("session-menu"), "pace selects sit inside the session menu");
+for (const id of ["sound-toggle", "pause", "speed"]) assert(pageHtml.indexOf(id) < pageHtml.indexOf("session-menu"), id + " stays in the header");
 nextFrame(0);
 nextFrame(250);
 assert.equal(tick(), 15);
@@ -441,6 +445,11 @@ async function checkSaveControls() {
   assert.equal(elements.get("fuel-stage-belt-state").textContent, "not built");
   assert.match(elements.get("fuel-stage-furnace-detail").textContent, /\d\/4 charcoal/);
   assert.match(elements.get("fuel-line-moved").textContent, /^Charcoal moved · day \d+: 0 delivered/);
+  // Look-hud: the strip stays one thin line, so the full text rides in titles.
+  assert.match(elements.get("fuel-stage-pit").title, /^Charcoal pit: /);
+  assert.match(elements.get("fuel-line-title").title, /^Charcoal moved/);
+  assert.match(elements.get("fuel-line").title, /^Charcoal moved/);
+  assert.match(elements.get("hud-power").title, /^.+: .+/);
   elements.get("fuel-stage-pit").onclick();
   assert.equal(evaluate("frontierSite"), "charcoal");
   // Pressure ledger rows in the Goals pane: wood, ore and power, each with its state.

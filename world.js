@@ -1120,6 +1120,10 @@ function refreshHud() {
   byId("hud-power-value").textContent = colony.power.generator
     ? `${power.fuel} charcoal · ${power.supplyW} W of ${power.demandW} W needed · ${link}${power.connection === "underpowered" ? ` · work at ${power.throttle}%` : ""} · ${Math.floor(power.runwaySeconds)} sim s`
     : "No generator yet · all work by hand";
+  // The strip is one thin line, so a long value is clipped on screen; the full text rides in the title.
+  for (const [id, label] of [["food", "Food runway"], ["goal", "Colony goal"], ["work", "Active work"], ["blocker", "Blockers"], ["power", "Fuel and power"]]) {
+    byId(`hud-${id}`).title = `${label}: ${byId(`hud-${id}-value`).textContent}`;
+  }
   refreshFuelLine();
   byId("hud-power").onclick = () => {
     if (colony.power.generator) inspectFrontierSite("generator", true);
@@ -1142,6 +1146,7 @@ function refreshFuelLine() {
     byId(`fuel-stage-${stage.id}-detail`).textContent = stage.detail;
     chip.setAttribute("data-state", stage.state);
     chip.setAttribute("aria-label", `${stage.label}: ${stage.stateLabel}. ${stage.detail}`);
+    chip.title = `${stage.label}: ${stage.stateLabel}. ${stage.detail}`;
     chip.onclick = () => inspectFrontierSite(fuelStageSites[stage.id], true);
   }
   const { today, yesterday, sinceDay } = fuelLedger.report(colony);
@@ -1149,6 +1154,7 @@ function refreshFuelLine() {
   byId("fuel-line-moved").textContent = `Charcoal moved · day ${today.day}: ${moved(today)}`
     + (yesterday ? ` · day ${yesterday.day}: ${moved(yesterday)}` : "")
     + (sinceDay === null ? " · counting starts on the next tick" : sinceDay > 1 ? ` · counted since day ${sinceDay}` : "");
+  byId("fuel-line").title = byId("fuel-line-title").title = byId("fuel-line-moved").textContent;
 }
 
 function refreshPressure() {

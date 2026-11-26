@@ -259,3 +259,32 @@ header{min-height:58px;padding:9px clamp(10px,2vw,26px);background:#171e23;posit
 .map-tip span{display:flex;align-items:baseline;gap:6px}
 @media (prefers-reduced-motion: reduce){.map-view input,.map-view input::after{transition:none}}
 @media(max-width:520px){.map-view{top:8px;right:8px;min-width:0;padding:6px 10px}}
+
+/* Look-hud: the top of the page gives the map the room. The three pace selects live in the
+   Colony session menu; the overview is one thin strip; the fuel line is one row of chips with
+   the detail on hover (title and aria-label carry it). */
+.save-controls .pace-controls{display:grid;grid-template-columns:1fr;gap:6px;margin-top:0}
+.save-controls .pace-controls select{width:100%}
+header{min-height:48px;padding-block:6px}
+.colony-hud button{display:flex;align-items:baseline;gap:8px;padding:6px clamp(10px,1.6vw,20px);white-space:nowrap}
+.colony-hud button span{flex:none}
+.colony-hud button strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.fuel-line{padding:3px clamp(10px,1.6vw,20px);gap:2px 10px}
+.fuel-line button{display:flex;align-items:baseline;gap:6px;padding:3px 8px}
+.fuel-line button small,#fuel-line-moved{display:none}
+@media(min-width:851px){#map{width:min(100%,max(280px,calc((100svh - 130px) * 1.5135)))}}
+@media(max-width:850px){.fuel-line{grid-template-columns:1fr}.fuel-line h2{display:none}.fuel-line ol{grid-template-columns:repeat(5,minmax(0,1fr))}.fuel-line button span{display:none}}
+@media(max-width:600px){
+  .build-version,.brand small{display:none}
+  header{padding:5px 9px;gap:4px}
+  output{font-size:11px;margin-right:0}
+  .colony-hud{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .colony-hud button{padding:4px 9px;gap:6px}
+  .colony-hud button span{font-size:10px}
+  .colony-hud button strong{font-size:12px}
+  .colony-hud #hud-power{grid-column:1/-1}
+  .fuel-line ol{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:600px){.colony-hud button{white-space:normal}.colony-hud button strong{overflow:visible;text-overflow:clip}}
+/* Narrow screens hide the fuel-line heading, so the charcoal-moved report shows as one clipped line (full text in the title). */
+@media(max-width:850px){#fuel-line-moved{display:block;grid-column:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}}
