@@ -82,6 +82,11 @@ paintFrontierPreview({
   fillStyle: "", fillRect() { fills++; }, beginPath() {}, arc() {}, fill() {}, strokeRect() {},
 }, map, 560);
 assert.ok(fills >= map.width * map.height, "preview left a tile unpainted");
+// Look-map-views: the preview wears the game map's sunlit colours and edges shores with sand and shallows.
+const previewInks = new Set();
+paintFrontierPreview({ set fillStyle(value) { previewInks.add(value); }, fillRect() {}, beginPath() {}, arc() {}, fill() {}, strokeRect() {} }, map, 560);
+assert.ok(previewInks.has("#93b068") && previewInks.has("#3f8591"), "preview uses the map's silt and water colours");
+assert.ok(previewInks.has("#dcc891") && previewInks.has("#7fc0b8"), "preview edges shores with sand and shallows");
 
 const version5 = frontierMap({ terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
