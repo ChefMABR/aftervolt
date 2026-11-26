@@ -1,51 +1,159 @@
 "use strict";
 
-// M5.5 Stakes, ticket 1: the read-only morale ledger. Each worker gets a morale score from facts
-// the sim already has, with a named reason per fact. Nothing here changes ticks, state or saves
-// (like the pressure ledger), so a run with it is identical to one without. Ticket 2 makes morale
-// real (saved, with effects). Until then this is a preview of what would count.
+// M5.5 Stakes: morale. Ticket 1 added the read-only ledger; ticket 2 makes it real when a
+// configuration has `stakes: true`: each worker's morale is saved, moves with what happens to
+// them (meals, hunger, long stretches without a break, rest, shelter), slows a low worker a
+// little, and opens the "Lift spirits" goal. With stakes off (every older suite, and the page
+// until the Stakes gate) nothing here changes ticks or saves, and the ledger stays a preview.
 //   Content 60+   Low 30 to 59   Miserable under 30
 const MORALE_START = 70;
 const MORALE_STATES = Object.freeze({ content: "Content", low: "Low", miserable: "Miserable" });
+// Pull on a worker's morale per sim day while a fact holds (stakes on).
+const MORALE_PULL = Object.freeze({ exhausted: -40, hungry: -20, emptyStore: -10, fed: 4,
+  overworked: -45, resting: 25, unsheltered: -15 });
+const MORALE_MEAL = 3; // a meal lifts morale at once
+const MORALE_BREAK_LIFT = 8; // so does a whole break by the fire (Lift spirits)
+// Work stretch: each tick on a job adds one, each tick off a job takes MORALE_REST_RECOVERY
+// away. A stretch past MORALE_STRETCH_DAYS of work without enough rest is "no break".
+const MORALE_STRETCH_DAYS = 0.6;
+const MORALE_REST_RECOVERY = 3;
+// Low morale slows work, down to this share of effort at 0 (on top of the energy floor).
+const MORALE_EFFORT_FLOOR = 0.85;
+// Lift spirits: a worker taking a break rests this share of a day; the goal gives up after
+// SPIRITS_MAX_DAYS and then rests SPIRITS_REST_DAYS before it may open again.
+const SPIRITS_BREAK_DAYS = 0.08;
+const SPIRITS_MAX_DAYS = 1;
+const SPIRITS_REST_DAYS = 0.5;
 
 frontierMixin(FrontierColony, class {
+  stakesOn() { return this.configuration.stakes === true; }
+
   moraleState(score) {
     return score >= 60 ? "content" : score >= 30 ? "low" : "miserable";
   }
 
-  // Food: a worker running on empty is miserable, an empty store makes everyone uneasy.
-  moraleFood(worker) {
-    const carried = FOOD_ITEMS.reduce((sum, item) => sum + worker.cargo[item], 0);
-    const storeEmpty = carried === 0 && FOOD_ITEMS.every(item => this.stored(item) === 0);
-    if (worker.energy < 24) return { id: "food", delta: -25, text: `exhausted (${Math.round(worker.energy)}% energy)` };
-    if (worker.energy < 48) return { id: "food", delta: -15, text: `running low (${Math.round(worker.energy)}% energy)` };
-    if (storeEmpty) return { id: "food", delta: -10, text: "no food in the store or in hand" };
-    if (worker.energy >= 60) return { id: "food", delta: 10, text: "well fed" };
-    return { id: "food", delta: 0, text: "fed enough" };
+  // One saved record per worker, in crew order: score, work stretch (ticks), and the tick a
+  // break ends (null when not on one). Settlers get theirs when they arrive.
+  moraleRecords() {
+    if (!this.morale) this.morale = [];
+    while (this.morale.length < this.workers.length) this.morale.push({ score: MORALE_START, stretch: 0, breakUntil: null });
+    return this.morale;
   }
 
-  // Rest: an idle worker is resting. How long the day has run without a break needs history,
-  // which waits for ticket 2.
-  moraleRest(worker) {
-    return worker.job ? { id: "rest", delta: 0, text: "working" } : { id: "rest", delta: 5, text: "resting" };
+  moraleStore(worker) {
+    const carried = FOOD_ITEMS.reduce((sum, item) => sum + worker.cargo[item], 0);
+    return carried === 0 && FOOD_ITEMS.every(item => this.stored(item) === 0);
+  }
+
+  // Food: a worker running on empty is miserable, an empty store makes everyone uneasy.
+  moraleFood(worker) {
+    const energy = Math.round(worker.energy);
+    if (worker.energy < 24) return { id: "food", delta: -25, pull: MORALE_PULL.exhausted, text: `exhausted (${energy}% energy)` };
+    if (worker.energy < 48) return { id: "food", delta: -15, pull: MORALE_PULL.hungry, text: `running low (${energy}% energy)` };
+    if (this.moraleStore(worker)) return { id: "food", delta: -10, pull: MORALE_PULL.emptyStore, text: "no food in the store or in hand" };
+    if (worker.energy >= 60) return { id: "food", delta: 10, pull: MORALE_PULL.fed, text: "well fed" };
+    return { id: "food", delta: 0, pull: 0, text: "fed enough" };
+  }
+
+  // Rest: an idle worker is resting. With stakes on, a long stretch of jobs without a break
+  // wears morale down until the worker rests.
+  moraleRest(worker, record) {
+    if (!worker.job) return { id: "rest", delta: 5, pull: MORALE_PULL.resting,
+      text: record?.breakUntil > this.tick ? "taking a break" : "resting" };
+    if (record && record.stretch >= MORALE_STRETCH_DAYS * this.dayTicks() * 60)
+      return { id: "rest", delta: 0, pull: MORALE_PULL.overworked, text: "no break for a long stretch" };
+    return { id: "rest", delta: 0, pull: 0, text: "working" };
   }
 
   // Shelter: founders count as housed (their huts are only drawn). A settler needs a
   // commissioned shelter, which is how they arrive today.
   moraleShelter(worker) {
     const settler = FRONTIER_SETTLERS.findIndex(([name]) => name === worker.name);
-    if (settler < 0) return { id: "shelter", delta: 0, text: "housed in the camp huts" };
+    if (settler < 0) return { id: "shelter", delta: 0, pull: 0, text: "housed in the camp huts" };
     return this.shelters[settler]?.status === "commissioned"
-      ? { id: "shelter", delta: 0, text: `housed in shelter ${settler + 1}` }
-      : { id: "shelter", delta: -10, text: "no shelter yet" };
+      ? { id: "shelter", delta: 0, pull: 0, text: `housed in shelter ${settler + 1}` }
+      : { id: "shelter", delta: -10, pull: MORALE_PULL.unsheltered, text: "no shelter yet" };
   }
 
+  moraleReasons(worker, record) {
+    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker)];
+  }
+
+  // Stakes on: move each worker's morale by the pulls that hold this tick. Called once a tick.
+  advanceMorale() {
+    if (!this.stakesOn()) return;
+    const records = this.moraleRecords();
+    const day = this.dayTicks() * 60;
+    this.workers.forEach((worker, index) => {
+      const record = records[index];
+      if (worker.job) record.stretch++;
+      else record.stretch = Math.max(0, record.stretch - MORALE_REST_RECOVERY);
+      let lift = 0;
+      if (record.breakUntil !== null && this.tick >= record.breakUntil) {
+        record.breakUntil = null;
+        if (!worker.job) lift = MORALE_BREAK_LIFT;
+      }
+      const pull = this.moraleReasons(worker, record).reduce((sum, reason) => sum + reason.pull, 0);
+      record.score = Math.round(Math.max(0, Math.min(100, record.score + lift + pull / day)) * 1e4) / 1e4;
+    });
+  }
+
+  // Called from eatCarried: a meal lifts the eater's morale.
+  moraleMeal(worker) {
+    if (!this.stakesOn()) return;
+    const record = this.moraleRecords()[this.workers.indexOf(worker)];
+    record.score = Math.min(100, record.score + MORALE_MEAL);
+  }
+
+  // Share of effort a worker's morale allows: 1 when Content, down to MORALE_EFFORT_FLOOR at 0.
+  moraleEffort(worker) {
+    if (!this.stakesOn()) return 1;
+    const score = this.moraleRecords()[this.workers.indexOf(worker)].score;
+    return score >= 60 ? 1 : MORALE_EFFORT_FLOOR + (1 - MORALE_EFFORT_FLOOR) * score / 60;
+  }
+
+  // With stakes off, a preview built from what is true right now (ticket 1). With stakes on,
+  // the saved score, and each reason's pull per day.
   moraleLedger() {
-    return this.workers.map(worker => {
-      const reasons = [this.moraleFood(worker), this.moraleRest(worker), this.moraleShelter(worker)];
-      const score = Math.max(0, Math.min(100, MORALE_START + reasons.reduce((sum, reason) => sum + reason.delta, 0)));
+    const records = this.stakesOn() ? this.moraleRecords() : null;
+    return this.workers.map((worker, index) => {
+      const record = records?.[index];
+      const reasons = this.moraleReasons(worker, record);
+      const score = record ? Math.round(record.score)
+        : Math.max(0, Math.min(100, MORALE_START + reasons.reduce((sum, reason) => sum + reason.delta, 0)));
       const state = this.moraleState(score);
       return { name: worker.name, score, state, stateLabel: MORALE_STATES[state], reasons };
     });
+  }
+
+  // Lift spirits: the low workers and the cause that pulls hardest on them, or null.
+  spiritsPlan() {
+    if (!this.stakesOn()) return null;
+    const ledger = this.moraleLedger();
+    const low = ledger.filter(entry => entry.state !== "content");
+    if (!low.length) return null;
+    const causes = low.map(entry => entry.reasons.filter(reason => reason.pull < 0).sort((a, b) => a.pull - b.pull)[0]?.id ?? "rest");
+    const cause = ["rest", "food", "shelter"].sort((a, b) => causes.filter(id => id === b).length - causes.filter(id => id === a).length)[0];
+    const names = low.map(entry => entry.name);
+    const who = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are`;
+    const fix = cause === "food" ? "Eat and keep food in the store." : cause === "shelter" ? "Get the newcomers under a roof."
+      : "Take turns to rest by the fire.";
+    return { names, cause, why: `${who} low on morale (mostly ${cause}). ${fix}` };
+  }
+
+  // Lift spirits work, from decide(): a low worker on the goal eats if they can, or takes a
+  // short break by the fire. Returns true when the worker should take no other job now.
+  liftSpirits(worker) {
+    if (!this.stakesOn()) return false;
+    const record = this.moraleRecords()[this.workers.indexOf(worker)];
+    // A break ends early for a hungry worker, who goes to eat.
+    if (record.breakUntil !== null && this.tick < record.breakUntil && worker.energy >= 48) return true;
+    if (this.continuity.active?.kind !== "spirits" || record.score >= 60) return false;
+    if (worker.energy < 60 && this.eatCarried(worker)) return true;
+    const resting = this.workers.filter((other, index) => other !== worker && this.morale[index].breakUntil > this.tick).length;
+    // Keep at least half the crew working while others rest.
+    if (resting >= Math.floor(this.workers.length / 2)) return false;
+    record.breakUntil = this.tick + Math.round(SPIRITS_BREAK_DAYS * this.dayTicks() * 60);
+    return true;
   }
 });

@@ -3,6 +3,8 @@
 // Crew tick loop: decide, route, advance, step and work.
 frontierMixin(FrontierColony, class {
   decide(worker) {
+    // Stakes: a worker on a break, or one the Lift spirits goal sends to rest (frontier/morale.js).
+    if (this.liftSpirits(worker)) return;
     if (worker.energy < 48) {
       if (this.eatCarried(worker)) return;
       if (this.chooseFoodPickup(worker)) return;
@@ -165,6 +167,7 @@ frontierMixin(FrontierColony, class {
       }
     }
     this.advanceForestry();
+    this.advanceMorale();
     this.reassessColony();
     for (const worker of this.workers) {
       // A set worn out before the drive was stored gives out at the worker's next idle moment.
@@ -177,7 +180,7 @@ frontierMixin(FrontierColony, class {
       // the drive the same holds once a worker is nearly spent (HUNGER_FLOOR), which only long
       // first-day trips reach (v7 seed 197 hit 0 energy on a far wood delivery).
       if (worker.job && worker.energy < (this.continuity.startedTick !== null ? 24 : HUNGER_FLOOR)) this.eatCarried(worker);
-      const effort = 0.32 + 0.68 * Math.min(worker.energy / 50, 1);
+      const effort = (0.32 + 0.68 * Math.min(worker.energy / 50, 1)) * this.moraleEffort(worker);
       if (worker.nextTile) {
         this.advance(worker, 1.9 * effort / 60);
         continue;
@@ -219,6 +222,7 @@ frontierMixin(FrontierColony, class {
     else this.rationMeals++;
     worker.meals++;
     worker.energy = Math.min(100, worker.energy + 56);
+    this.moraleMeal(worker);
     this.note("meal", worker, { item });
     return true;
   }
