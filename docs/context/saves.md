@@ -1,6 +1,6 @@
 # Saves
 
-- **File:** `frontier/save.js` (`exportSave` / `fromSave`). Schema version is 9 (M5.6 ticket 2 added `Bricks` to every inventory, a `kiln` slot in `industry` and a `cabins` list); older saves load and gain zero bricks. Other new fields are optional. Grep before reading; the file is big.
+- **File:** `frontier/save.js` (`exportSave` / `fromSave`). Schema version is 9 (M5.6 ticket 2 added `Bricks` to every inventory, a `kiln` slot in `industry` and a `cabins` list); older saves load and gain zero bricks. Other new fields are optional (including `configuration.mapSettings`, validated on load by `mapgenSettings`). Grep before reading; the file is big.
 - **A save is checked, not trusted.** Any new job, goal field, event or building needs a validation rule, or loading refuses with a message. Typical refusals: "resource node", "fabrication batch".
 - **Rebuilds from the seed:** the map comes from `generatorVersion` and seed, so generators never change once shipped.
 - **Accounting checks:** materials, boards, alloy and tool kits count `marketHeld(...)`; the treasury identity holds; escrow matches open orders plus accepted shipments; each shipment has at most one carrier.
