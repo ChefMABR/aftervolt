@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (M5 ticket 2: trade post and visiting caravan)
+
+Start with `AGENTS.md`. Ticket 2 adds the trade post and the caravan to `frontier/market.js`. `requestTradePost()` marks a post on an edge site; the crew stages 4 wood and 2 stone and builds it. The caravan then visits for a day every 3 days and posts standing orders. Colony orders placed while the post stands are filled as shipments of up to 3 that workers carry to or from the post, paid or charged when the load is handed over. Nothing in normal play asks for a post yet, so play is unchanged. New suite `tests/frontier-trade-post.js`. All 40 suites pass.
+
+**Next.** Ticket 3, `ticket/trade-goal`: a `trade` goal that asks for the post, sells surplus above reserves to the caravan, buys what the pressure ledger says is dry when credits allow, never commits more than half the treasury, records why on each order, and appears in the space survey.
+
 ## Pickup — 2026-11-26 (fix: saves at any batch duration)
 
 Saves made at a batch duration other than 1 now load. They used to fail once anything was built, because the save check expected batch-1 work. The fix is in `frontier/save.js` only, and play is unchanged. `tests/frontier-pace.js` now plays and saves at batch 2 and 0.5, and switches between them. The "Next" steps are unchanged; see the Pickups below.

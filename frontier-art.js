@@ -393,6 +393,13 @@ function drawFrontierObjects(selectedWorker) {
     const box = structureFrame(colony.district.site, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     objects.push({ bounds: box, paint: () => drawFrontierStockpile(colony.district.site) });
   }
+  // The trade post (M5 ticket 2) is drawn as a yard too: its kit while building, a bare yard once open.
+  if (colony.market?.post) {
+    const post = colony.market.post;
+    const box = structureFrame(post, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    const shown = post.status === "commissioned" ? { ...post, staged: {} } : post;
+    objects.push({ bounds: box, paint: () => drawFrontierStockpile(shown) });
+  }
   if (colony.bench) {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
     const r = frame.rect(0, 0, BENCH_WIDTH, 1);
@@ -572,6 +579,9 @@ function drawFrontierLabels() {
     ...(colony.shelters ?? []).map(shelter => [`Shelter ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
     ...(colony.fields ?? []).map(field => [`Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
     ["Camp", centre({ tile: colony.map.camp }), 12],
+    ...(colony.market?.post ? [[colony.market.post.status === "commissioned"
+      ? colony.market.caravan.status === "camped" ? "Trade post · caravan here" : "Trade post"
+      : "Trade post staging", centre(colony.market.post, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]] : []),
     ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16, true]] : []),
     ...(colony.power?.poles ?? []).map(pole => ["Camp stake", centre(pole), 42, true]),
   ]) {
