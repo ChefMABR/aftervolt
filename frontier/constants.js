@@ -9,6 +9,8 @@ const EXPANSION_WAIT = 600;
 const CONTINUITY_RECHECK = 120;
 const CONTINUITY_COOLDOWN = 1800;
 const CONTINUITY_HISTORY = 12;
+// Goal kinds that are growth choices (pitch steps 1-3): their history keeps the resource facts.
+const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district"]);
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];

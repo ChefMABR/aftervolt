@@ -776,7 +776,11 @@ frontierMixin(FrontierColony, class {
         && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition"].includes(value.kind) && clock(value.startedTick)
         && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
           pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
-        && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices));
+        && (value.kind === "workshop" || whole(value.delivered) && snapshot(value.evidence) && choices(value.choices))
+        // Optional since pitch step 4: older saves have neither.
+        && (value.why === undefined || typeof value.why === "string" && value.why.length <= 600)
+        && (value.basis === undefined || typeof value.basis === "string" && value.basis.length <= 1200
+          && GROWTH_GOALS.includes(value.kind));
       valid(record(state) && optionalTick(state.startedTick) && optionalTick(state.lastCheck) && optionalTick(state.blockedSince)
         && whole(state.foodCooldown) && state.foodCooldown <= tick + EXPANSION_WAIT
         && whole(state.storageCooldown) && state.storageCooldown <= tick + CONTINUITY_COOLDOWN

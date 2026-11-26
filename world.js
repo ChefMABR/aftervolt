@@ -929,6 +929,18 @@ function refreshDistrict() {
   byId("decline-district").disabled = !card.canDecide;
 }
 
+const GOAL_KIND_LABELS = { food: "Replenish food", logistics: "Clear delivery backlog", workshop: "Build the workshop",
+  "wood-yield": "Move to the next wood stand", pressure: "Relieve resource pressure", space: "Clear land",
+  district: "Propose a new district", ambition: "Set a growth target" };
+
+// "Day 3 14:00 · Relieve resource pressure, 0.6 days. Why: 2 tool kits owed ... Resources then: ... Result: ..."
+function goalHistoryLine(goal) {
+  const days = (goal.finishedTick - goal.startedTick) / 60 / colony.dayTicks();
+  const head = `${dayClock(goal.finishedTick).label} · ${GOAL_KIND_LABELS[goal.kind] ?? goal.kind}, ${days < 0.05 ? "under an hour" : `${days.toFixed(1)} days`}.`;
+  if (goal.why === undefined) return `${head} ${goal.outcome}`;
+  return `${head} Why: ${goal.why}${goal.basis ? ` Resources then: ${goal.basis}` : ""} Result: ${goal.outcome}`;
+}
+
 function refreshColonyGoals() {
   refreshPressure();
   refreshSpace();
@@ -944,9 +956,13 @@ function refreshColonyGoals() {
     : decision.chosen === "district" ? "Propose a new district" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;
-  byId("frontier-goal-evidence").textContent = `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;
-  byId("frontier-goal-start").textContent = active ? `Opened ${dayClock(active.startedTick).label.toLowerCase()} with ${active.evidence.carried} meals carried,
-    ${active.evidence.pending} items waiting and ${active.evidence.free} reachable storage slots.` : "";
+  // A growth choice rests on wood, ore and power, not on meals and storage slots.
+  const growth = GROWTH_GOALS.includes(decision.chosen) || decision.chosen === "wait" && colony.pressureLedger().some(row => row.state === "dry");
+  byId("frontier-goal-evidence").textContent = growth ? `${dayClock(decision.tick).label} · ${decision.trigger}. ${colony.growthBasis()}`
+    : `${dayClock(decision.tick).label} · ${decision.trigger}. ${facts.carried} meals carried, ${facts.reachableFood} at reachable facilities, ${facts.berries} forage, forecast margin ${facts.margin}. ${facts.pending} items awaiting a pickup, ${facts.free} reachable storage slots.${facts.blockedFor ? ` Capacity blocked for ${Math.floor(facts.blockedFor / 60)} sim s.` : ""}${facts.harvestTick !== null ? ` Next crop due ${dayClock(facts.harvestTick).label.toLowerCase()}.` : ""}${active?.targetPile ? ` Project ${pileLabel(active.targetPile)}.` : ""}`;
+  const opened = active && `Opened ${dayClock(active.startedTick).label.toLowerCase()}${active.why !== undefined ? ` because: ${active.why}` : "."}`;
+  byId("frontier-goal-start").textContent = !active ? "" : active.basis ? `${opened} Resources then: ${active.basis}`
+    : `${opened} At the start: ${active.evidence.carried} meals carried, ${active.evidence.pending} items waiting and ${active.evidence.free} reachable storage slots.`;
   const rows = lines => lines.map(line => {
     const row = document.createElement("li");
     row.textContent = line;
@@ -954,8 +970,7 @@ function refreshColonyGoals() {
   });
   byId("frontier-goal-choices").replaceChildren(...rows(decision.choices.map(choice =>
     `${choice.action} · ${choice.feasible ? "Available" : "Blocked"}. ${choice.reason}`)));
-  byId("frontier-goal-history").replaceChildren(...rows(history.slice().reverse().map(goal =>
-    `${dayClock(goal.finishedTick).label} · ${goal.outcome}`)));
+  byId("frontier-goal-history").replaceChildren(...rows(history.slice().reverse().map(goalHistoryLine)));
 }
 
 function refreshWorkshop() {
