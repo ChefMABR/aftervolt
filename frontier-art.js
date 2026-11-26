@@ -1398,11 +1398,13 @@ function drawFrontierLabels() {
   }
   for (const { at, text } of powerChips) badge(text, [at[0], at[1] + 8], "#ffebcc", "#f2b84b", true);
   if (camera.zoom < 0.72) return;
-  const worker = colony.workers[selected];
-  const job = worker.job;
-  const cargo = job?.stage === "deliver" ? `${job.count} ${job.item} → ${frontierDeliveryDestination(job)}` : worker.name;
-  const shown = campfireView(worker);
-  badge(cargo, iso(shown.x, shown.y, 38), "#eafff5", worker.color);
+  const worker = typeof crewSelected === "undefined" || crewSelected ? colony.workers[selected] : undefined;
+  if (worker) {
+    const job = worker.job;
+    const cargo = job?.stage === "deliver" ? `${job.count} ${job.item} → ${frontierDeliveryDestination(job)}` : worker.name;
+    const shown = campfireView(worker);
+    badge(cargo, iso(shown.x, shown.y, 38), "#eafff5", worker.color);
+  }
   // Names are a view layer (off by default). With it off, hovering a site still names it on the
   // map; the tooltip carries the detail.
   const hovered = mapHover?.site;
