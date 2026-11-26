@@ -13,6 +13,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [trade-m5.md](trade-m5.md) | Market, trade post, caravan, trade goal, goods |
 | [operator-voice.md](operator-voice.md) | Crew questions and the quick wins after them |
 | [forestry.md](forestry.md) | Tree seeds and replanting |
+| [visuals.md](visuals.md) | Art direction, hover and view-panel rule, the Look step's ticket order |
 | [saves.md](saves.md) | Save format rules and the traps that keep biting |
 
 ## Rules for every thread
