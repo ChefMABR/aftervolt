@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (fix: saves at any batch duration)
+
+Saves made at a batch duration other than 1 now load. They used to fail once anything was built, because the save check expected batch-1 work. The fix is in `frontier/save.js` only, and play is unchanged. `tests/frontier-pace.js` now plays and saves at batch 2 and 0.5, and switches between them. The "Next" steps are unchanged; see the Pickups below.
+
 ## Pickup — 2026-11-26 (camp growth, part 2)
 
 Start with `AGENTS.md`. While food is plentiful the crew builds a shelter near camp and a settler joins (up to 4: Wren, Tamsin, Oriel, Bram). More mouths make it dig more fields. On the default map the crew grows from 4 to 8 and the camp from 8 to 16 structures by tick ~170,000. New suite `tests/frontier-settlers.js`. All 41 suites pass.

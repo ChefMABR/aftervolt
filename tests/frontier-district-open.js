@@ -101,7 +101,7 @@ assert.throws(() => Colony.fromSave(forge(final, save => { save.nodes[index].cap
 assert.throws(() => Colony.fromSave(forge(final, save => { save.district.status = "approved"; })), /waystation kit|district/);
 assert.throws(() => Colony.fromSave(forge(awaySave, save => {
   const worker = save.workers.find(member => member.job?.stage === "gather" && String(member.job.node).startsWith("district-"));
-  worker.job.work = 105 + 1200 + 1;
+  worker.job.work = 105 * 3 + 1200 + 1; // past the longest trip at the slowest batch duration
 })), /Invalid Frontier save/);
 
 console.log("District open passed: waystation built, district deposits drawn, kits fitted, saves hold.");
