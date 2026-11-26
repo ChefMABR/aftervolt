@@ -51,6 +51,37 @@ const CARAVAN_OFFERS = Object.freeze([
 const SHIPMENT_LOAD = 3;
 const SHIPMENT_LOG = 24;
 
+// M5 ticket 3: the trade goal. The crew trades for a reason, within a budget:
+//   - It sells only what storage holds above its reserves: every tool kit is kept for a full
+//     set of spares (one per worker), and boards and alloy are kept for the kits owed plus
+//     TRADE_KEEP for upkeep. The caravan buys boards, alloy and tool kits.
+//   - It buys only what the crew is waiting on new land for (the space survey's shortfall), and
+//     commits at most half of the credits it holds (treasury plus escrow) to open buy orders.
+//   - A colony with surplus and no post asks for one, if storage and deposits can pay for it.
+//   - It trades once per caravan visit; every order records why it was placed.
+// The space survey lists "Buy from the caravan" between clearing land and a district: it is
+// the crew's choice when the post stands, the caravan sells what is short, and half the
+// credits cover it.
+const TRADE_KEEP = Object.freeze({ Boards: 2, Alloy: 2 });
+
+// M5 ticket 4: failed shipments. A load fails, visibly and with its recovery named, when:
+//   - the road is closed: a load waiting for a carrier has no route between the depot (or a pile
+//     with room) and the post, checked every SHIPMENT_CHECK ticks;
+//   - stock is missing: the crate no longer holds a sale's goods when a carrier comes for them;
+//   - the caravan leaves early: it stays at most CARAVAN_GRACE sim days past its time for loads
+//     still at the post or on the road (or leaves at once on caravanLeave()).
+// Recovery: a sale not yet picked up goes back from the crate to storage; a sale on the road is
+// carried back to a pile by its carrier; a purchase not yet picked up returns its escrowed
+// credits to the treasury. A purchase already picked up is the colony's and is hauled in as usual.
+const SHIPMENT_CHECK = 60;
+const CARAVAN_GRACE = 0.5;
+const SHIPMENT_FAILURES = Object.freeze({
+  route: "The road to the trade post is closed.",
+  stock: "The crate no longer holds the goods.",
+  caravan: "The caravan left before the load was handed over.",
+});
+const TRADE_WAITING = "Buying from the caravan covers the shortfall. Waiting for its next visit to the trade post.";
+
 function frontierMarket() {
   return { treasury: 0, escrow: 0, earned: 0, spent: 0, nextOrder: 1, nextFill: 1,
     crate: {}, received: {}, imported: {}, exported: {}, orders: [], done: [], fills: [],
@@ -194,18 +225,23 @@ frontierMixin(FrontierColony, class {
       market.treasury += left * order.price;
       return { items: 0, credits: left * order.price };
     }
-    market.crate[order.item] -= left;
-    // Back into the piles with room, the primary pile first; the rest waits in received.
-    let back = left;
+    this.uncrate(order.item, left);
+    return { items: left, credits: 0 };
+  }
+
+  // Crate goods back into the piles with room, the primary pile first; the rest waits in received.
+  uncrate(item, count) {
+    const market = this.market;
+    market.crate[item] -= count;
+    let back = count;
     for (const pile of this.piles()) {
       const room = Math.min(back, Math.max(0, this.stockpileFree(pile.id)));
       if (!room) continue;
-      pile.inventory[order.item] = (pile.inventory[order.item] ?? 0) + room;
+      pile.inventory[item] = (pile.inventory[item] ?? 0) + room;
       back -= room;
       if (!back) break;
     }
-    if (back) market.received[order.item] = (market.received[order.item] ?? 0) + back;
-    return { items: left, credits: 0 };
+    if (back) market.received[item] = (market.received[item] ?? 0) + back;
   }
 
   closeOrder(order, status) {
@@ -339,6 +375,11 @@ frontierMixin(FrontierColony, class {
     const { job } = worker;
     const market = this.market;
     const shipment = this.shipment(job.shipment);
+    if (job.purpose === "trade-out" && (market.crate[job.item] ?? 0) < job.count) {
+      worker.job = null;
+      this.failShipment(shipment, "stock", worker);
+      return;
+    }
     if (job.purpose === "trade-out") {
       market.crate[job.item] -= job.count;
     } else {
@@ -366,16 +407,217 @@ frontierMixin(FrontierColony, class {
   }
 
   finishShipment(shipment, worker) {
-    const market = this.market;
     shipment.status = "settled";
     shipment.settledTick = this.tick;
     delete shipment.carrier;
+    this.closeShipment(shipment);
+    this.note("shipment-settled", worker, { shipment: shipment.id, item: shipment.item, count: shipment.quantity });
+  }
+
+  // A shipment leaves the open list for the log; its fill closes once none of its loads is open,
+  // as "failed" if any of them failed.
+  closeShipment(shipment) {
+    const market = this.market;
     market.shipments = market.shipments.filter(entry => entry !== shipment);
     market.shipped.push(shipment);
     if (market.shipped.length > SHIPMENT_LOG) market.shipped.shift();
     const fill = market.fills.find(entry => entry.id === shipment.fill);
-    if (fill && !market.shipments.some(entry => entry.fill === fill.id)) fill.status = "settled";
-    this.note("shipment-settled", worker, { shipment: shipment.id, item: shipment.item, count: shipment.quantity });
+    if (!fill) return;
+    if (shipment.status === "failed") fill.failed = true;
+    if (!market.shipments.some(entry => entry.fill === fill.id)) {
+      fill.status = fill.failed ? "failed" : "settled";
+      delete fill.failed;
+    }
+  }
+
+  // Fail a load, put back what it held, and say who recovers it (M5 ticket 4).
+  failShipment(shipment, cause, worker = null) {
+    const market = this.market;
+    const goods = this.tradeUnits(shipment.quantity, shipment.item);
+    let by = "Camp";
+    let recovery;
+    // A carrier still walking to collect this load has nothing to collect now.
+    for (const member of this.workers) {
+      if (member.job?.shipment === shipment.id && member.job.stage === "pickup") member.job = null;
+    }
+    if (shipment.status === "in-transit") {
+      // Only a sale is failed on the road: its carrier takes the goods back to a pile with room,
+      // or, with storage full, sets them down with the trade goods waiting to come in.
+      const carrier = this.workers.find(member => member.name === shipment.carrier);
+      const pile = this.piles().filter(entry => entry.inventory && this.stockpileFree(entry.id) >= shipment.quantity)
+        .sort((a, b) => this.stockpileFree(b.id) - this.stockpileFree(a.id))[0];
+      by = carrier.name;
+      if (pile) {
+        carrier.job = { stage: "deliver", purpose: "trade-return", item: shipment.item, count: shipment.quantity, work: 0, ...this.pileRef(pile) };
+        recovery = `${carrier.name} carries the ${goods} back to ${pile.id === PRIMARY_PILE ? "the main stockpile" : pile.id}.`;
+      } else {
+        carrier.cargo[shipment.item] -= shipment.quantity;
+        carrier.job = null;
+        market.received[shipment.item] = (market.received[shipment.item] ?? 0) + shipment.quantity;
+        recovery = `Storage is full, so ${carrier.name} sets the ${goods} down with the goods waiting to come in.`;
+      }
+    } else if (shipment.direction === "out") {
+      this.uncrate(shipment.item, Math.min(shipment.quantity, market.crate[shipment.item] ?? 0));
+      recovery = `The ${goods} go back from the trade crate to storage.`;
+    } else {
+      const credits = shipment.quantity * shipment.escrowPrice;
+      market.escrow -= credits;
+      market.treasury += credits;
+      recovery = `${credits} escrowed credits go back to the treasury.`;
+    }
+    Object.assign(shipment, { status: "failed", failedTick: this.tick, cause, reason: SHIPMENT_FAILURES[cause], recovery, recoveredBy: by });
+    delete shipment.carrier;
+    this.closeShipment(shipment);
+    this.note("shipment-failed", worker, { shipment: shipment.id, item: shipment.item, count: shipment.quantity, cause, by });
+    this.say(by === "Camp" ? "Camp" : by, `Shipment of ${goods} ${shipment.direction === "out" ? "to" : "from"} the caravan failed. ${SHIPMENT_FAILURES[cause]} ${recovery}`);
+    if (this.continuity.startedTick !== null) this.continuity.dirty = "shipment failed";
+  }
+
+  // Loads waiting for a carrier whose road is closed fail. Checked every SHIPMENT_CHECK ticks
+  // and only while a load waits, so a book with nothing to ship costs nothing.
+  checkShipmentRoutes() {
+    const market = this.market;
+    if (this.tick % SHIPMENT_CHECK !== 0 || !market.shipments.some(entry => entry.status === "accepted")) return;
+    const post = market.post.entrance;
+    const depot = this.project.entrance;
+    for (const shipment of market.shipments.filter(entry => entry.status === "accepted")) {
+      // A purchase that waits only for room in storage is not failed here; the caravan's grace covers it.
+      const open = shipment.direction === "out" ? this.route(depot, post) !== null
+        : this.piles().some(pile => pile.inventory && this.route(post, pile.entrance) !== null);
+      if (!open) this.failShipment(shipment, "route");
+    }
+  }
+
+  // Operator command (or a test): the caravan breaks camp now. Loads it has not received fail.
+  caravanLeave() {
+    const caravan = this.market.caravan;
+    if (caravan.status !== "camped") throw new Error("No caravan is camped at the trade post.");
+    this.departCaravan();
+  }
+
+  departCaravan() {
+    const market = this.market;
+    const caravan = market.caravan;
+    // A purchase already picked up is the colony's; everything else still with the caravan fails.
+    for (const shipment of market.shipments.filter(entry => entry.status === "accepted" || entry.direction === "out")) {
+      this.failShipment(shipment, "caravan");
+    }
+    for (const order of market.orders.filter(entry => entry.owner === "caravan")) {
+      market.orders = market.orders.filter(entry => entry !== order);
+      this.closeOrder(order, "expired");
+    }
+    caravan.status = "away";
+    caravan.leaveTick = null;
+    caravan.nextTick = this.tick + Math.round(CARAVAN_EVERY * this.dayTicks() * 60);
+    this.note("caravan-left", null, { visit: caravan.visits });
+  }
+
+  // ---- Trade goal (M5 ticket 3) ----
+
+  // "1 tool kit", "3 boards", "2 ore".
+  tradeUnits(count, item) {
+    const single = { "Tool kits": "tool kit", Boards: "board" }[item];
+    return `${count} ${count === 1 && single ? single : item.toLowerCase()}`;
+  }
+
+  // What the crew keeps back from sale.
+  tradeReserve(item) {
+    if (item === "Tool kits") return this.workers.length;
+    return (FABRICATION.replacement.inputs[item] ?? 0) * this.kitDemand(true) + (TRADE_KEEP[item] ?? 0);
+  }
+
+  // Items the caravan buys that storage holds above the reserve.
+  tradeSurplus() {
+    return CARAVAN_OFFERS.filter(offer => offer.side === "buy").flatMap(({ item }) => {
+      const free = this.freeStock(item);
+      const reserve = this.tradeReserve(item);
+      return free > reserve ? [{ item, free, reserve, count: free - reserve }] : [];
+    });
+  }
+
+  // Credits the crew may still commit to buy orders: half of what it holds, less what is escrowed.
+  tradeBudget() {
+    const market = this.market;
+    return Math.max(0, Math.floor((market.treasury + market.escrow) / 2) - market.escrow);
+  }
+
+  caravanOrder(side, item) {
+    return this.market.orders.find(order => order.owner === "caravan" && order.side === side && order.item === item && this.orderLeft(order) > 0) ?? null;
+  }
+
+  // The orders the crew would place with the camped caravan now: surplus to sell, and the
+  // shortfall to buy within the budget. Null unless the post stands and the caravan is camped.
+  tradePlan(short = []) {
+    const market = this.market;
+    if (market.post?.status !== "commissioned" || market.caravan.status !== "camped") return null;
+    const expires = market.caravan.leaveTick > this.tick ? market.caravan.leaveTick : null;
+    const sells = this.tradeSurplus().flatMap(({ item, free, reserve, count }) => {
+      const bid = this.caravanOrder("buy", item);
+      const quantity = bid ? Math.min(count, this.orderLeft(bid)) : 0;
+      return quantity > 0 ? [{ side: "sell", item, quantity, price: bid.price, expires,
+        why: `${this.tradeUnits(free, item)} in storage and ${reserve} kept for kits and upkeep. Selling ${quantity} at ${bid.price} credits each.` }] : [];
+    });
+    let budget = this.tradeBudget();
+    const held = market.treasury + market.escrow;
+    const buys = short.flatMap(({ item, missing }) => {
+      const ask = this.caravanOrder("sell", item);
+      const quantity = ask ? Math.min(missing, this.orderLeft(ask), Math.floor(budget / ask.price)) : 0;
+      if (quantity <= 0) return [];
+      budget -= quantity * ask.price;
+      return [{ side: "buy", item, quantity, price: ask.price, expires,
+        why: `${this.tradeUnits(missing, item)} short for tool kits and none left in reach. Buying ${quantity} at ${ask.price} credits each, within half of the ${held} credits held.` }];
+    });
+    return { sells, buys };
+  }
+
+  // The space survey's trade option: buy the shortfall from the caravan.
+  spaceTrade(short) {
+    const market = this.market;
+    const live = market.post?.status === "commissioned";
+    const prices = short.map(entry => ({ ...entry, offer: CARAVAN_OFFERS.find(offer => offer.side === "sell" && offer.item === entry.item) }));
+    const sold = prices.every(entry => entry.offer && entry.offer.quantity >= entry.missing);
+    const cost = prices.reduce((sum, entry) => sum + (entry.offer ? entry.offer.price * entry.missing : 0), 0);
+    const budget = this.tradeBudget();
+    const covers = short.length > 0 && live && sold && cost <= budget;
+    const reason = !live ? "No trade post stands, so no caravan comes to buy from."
+      : !short.length ? "Nothing is short to buy."
+      : !sold ? "The caravan does not sell enough of what is short."
+      : covers ? `The caravan sells it for ${cost} credits, within half of the ${market.treasury + market.escrow} credits held.`
+      : `It costs ${cost} credits; half of the ${market.treasury + market.escrow} credits held is ${budget}.`;
+    return spaceOption("trade", "Buy from the caravan", covers ? "possible" : "declined", { covers, needsOperator: false, cost }, reason);
+  }
+
+  // Place the planned orders; returns their ids. An order that cannot be placed any more (stock
+  // moved since the plan) is skipped.
+  placeTradeOrders(plan) {
+    const ids = [];
+    for (const entry of [...plan.sells, ...plan.buys]) {
+      try {
+        ids.push(this.placeOrder({ owner: "colony", ...entry }).id);
+      } catch {
+        // The plan was made a moment ago; skip what no longer fits.
+      }
+    }
+    return ids;
+  }
+
+  // "Sold 3 boards for 12 credits. Bought 2 ore for 10 credits." from the goal's orders.
+  // Loads that failed (ticket 4) are left out of what was traded and named on their own.
+  tradeOutcome(ids) {
+    const market = this.market;
+    const orders = market.done.filter(order => ids.includes(order.id));
+    const failed = order => market.shipped.filter(entry => entry.status === "failed"
+      && market.fills.some(fill => fill.id === entry.fill && fill[order.side] === order.id));
+    const parts = orders.filter(order => order.filled > 0).map(order => {
+      const lost = failed(order);
+      const lostCount = lost.reduce((sum, entry) => sum + entry.quantity, 0);
+      const done = order.filled - lostCount;
+      const traded = done > 0 ? `${order.side === "sell" ? "Sold" : "Bought"} ${this.tradeUnits(done, order.item)} for ${done * order.price} credits.` : "";
+      const lostText = lostCount ? ` ${this.tradeUnits(lostCount, order.item)} failed: ${lost[0].reason}` : "";
+      return `${traded}${lostText}`.trim();
+    });
+    return parts.length ? `${parts.join(" ")} The treasury holds ${this.market.treasury} credits.`
+      : "The caravan took none of our orders.";
   }
 
   commissionTradePost(worker) {
@@ -404,15 +646,12 @@ frontierMixin(FrontierColony, class {
       this.say("Camp", `A caravan has camped at the trade post until ${Math.round(CARAVAN_STAY * 24)} hours from now.`);
       return;
     }
-    if (caravan.status === "camped" && this.tick >= caravan.leaveTick && !market.shipments.length) {
-      for (const order of market.orders.filter(entry => entry.owner === "caravan")) {
-        market.orders = market.orders.filter(entry => entry !== order);
-        this.closeOrder(order, "expired");
-      }
-      caravan.status = "away";
-      caravan.leaveTick = null;
-      caravan.nextTick = this.tick + Math.round(CARAVAN_EVERY * day);
-      this.note("caravan-left", null, { visit: caravan.visits });
+    if (market.shipments.length) this.checkShipmentRoutes();
+    // The caravan waits for loads still owed to it, but only CARAVAN_GRACE days past its time.
+    const owed = market.shipments.some(entry => entry.status === "accepted" || entry.direction === "out");
+    if (caravan.status === "camped" && this.tick >= caravan.leaveTick
+      && (!owed || this.tick >= caravan.leaveTick + Math.round(CARAVAN_GRACE * day))) {
+      this.departCaravan();
     }
   }
 });

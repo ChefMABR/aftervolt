@@ -593,6 +593,7 @@ function frontierJobLabel(worker) {
   if (job.purpose === "trade-out") return job.stage === "pickup" ? `Collecting ${job.count} ${job.item.toLowerCase()} sold to the caravan`
     : `Carrying ${job.count} ${job.item.toLowerCase()} to the caravan`;
   if (job.purpose === "trade-in" && job.stage === "pickup") return `Collecting ${job.count} ${job.item.toLowerCase()} bought from the caravan`;
+  if (job.purpose === "trade-return") return `Bringing ${job.count} ${job.item.toLowerCase()} back from a failed shipment`;
   if (job.stage === "fabricate") return job.started ? `Making ${FABRICATION[job.recipe].output.toLowerCase()}`
     : `Taking the ${job.station === "bench" ? "workbench" : "workshop"} operator slot`;
   if (job.stage === "build" && job.station === "workshop") return "Commissioning workshop";
@@ -954,11 +955,19 @@ function refreshMarket() {
   byId("frontier-market-summary").textContent = `Treasury ${view.treasury} credits, ${view.escrow} held for buy orders.`
     + ` Earned ${view.earned}, spent ${view.spent}.${held.length ? ` Set aside to sell: ${held.join(", ")}.` : ""}`;
   byId("frontier-market-post").textContent = marketPostLine(view);
+  // Open loads, then the last few that failed with what went wrong and who recovers it (M5 ticket 4).
+  const failed = view.shipped.filter(entry => entry.status === "failed").slice(-3);
   byId("frontier-market-shipments").replaceChildren(...view.shipments.map(entry => {
     const row = document.createElement("li");
     const goods = `${entry.quantity} ${entry.item.toLowerCase()} at ${entry.price}`;
     const who = entry.status === "in-transit" ? `${entry.carrier} is carrying it` : "waiting for a carrier";
     row.textContent = `${entry.direction === "out" ? "Shipping" : "Fetching"} ${goods} ${entry.direction === "out" ? "to" : "from"} the post: ${who}.`;
+    return row;
+  }), ...failed.map(entry => {
+    const row = document.createElement("li");
+    row.setAttribute("data-status", "failed");
+    row.textContent = `Failed ${dayClock(entry.failedTick).label.toLowerCase()}: ${entry.quantity} ${entry.item.toLowerCase()} `
+      + `${entry.direction === "out" ? "to" : "from"} the caravan. ${entry.reason} Recovery (${entry.recoveredBy}): ${entry.recovery}`;
     return row;
   }));
   byId("frontier-market-orders").replaceChildren(...view.orders.map(order => {
@@ -1017,7 +1026,7 @@ function refreshDistrict() {
 
 const GOAL_KIND_LABELS = { food: "Replenish food", logistics: "Clear delivery backlog", workshop: "Build the workshop",
   "wood-yield": "Move to the next wood stand", pressure: "Relieve resource pressure", space: "Clear land",
-  district: "Propose a new district", ambition: "Set a growth target", camp: "Grow the camp" };
+  district: "Propose a new district", ambition: "Set a growth target", camp: "Grow the camp", trade: "Trade with the caravan" };
 
 // "Day 3 14:00 · Relieve resource pressure, 0.6 days. Why: 2 tool kits owed ... Resources then: ... Result: ..."
 function goalHistoryLine(goal) {
@@ -1042,6 +1051,7 @@ function refreshColonyGoals() {
     : decision.chosen === "space" ? "Clear land"
     : decision.chosen === "district" ? "Propose a new district"
     : decision.chosen === "camp" ? "Grow the camp"
+    : decision.chosen === "trade" ? "Trade with the caravan"
     : decision.chosen === "replant" ? "Replant felled stands" : "Routine upkeep";
   byId("frontier-goal-current").textContent = `${label}. ${decision.why}`;
   const facts = decision.evidence;

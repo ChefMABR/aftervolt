@@ -10,7 +10,7 @@ const CONTINUITY_RECHECK = 120;
 const CONTINUITY_COOLDOWN = 1800;
 const CONTINUITY_HISTORY = 12;
 // Goal kinds that are growth choices (pitch steps 1-3): their history keeps the resource facts.
-const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district", "camp", "replant"]);
+const GROWTH_GOALS = Object.freeze(["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade", "replant"]);
 // Camp growth: once the drive is stored, spare hands build the next building the camp is short
 // of. A field is a 2 x 2 bed beside water that grows with the farm's crop and adds FIELD_YIELD
 // crops to each harvest; at most FIELD_CAP of them. After a camp building is finished the goal
@@ -39,7 +39,7 @@ const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
 const PRIMARY_PILE = "stockpile-1";
-const INTO_PILE = ["storage", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in"];
+const INTO_PILE = ["storage", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in", "trade-return"];
 const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "fabrication-input", "workshop-supply", "tool-kit", "district-supply", "post-supply", "camp-supply"];
 const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
@@ -72,6 +72,8 @@ const SHOP_KIT_WORK = 5;
 // lowest pre-drive energy on the measured maps (v6 seed 4242 dips to about 9), so their play is unchanged.
 const HUNGER_FLOOR = 8;
 const PRESSURE_DRY = "No reachable wood or ore for kits. The crew needs new land.";
+// The routine-upkeep wait when every station has met its target: idle for want of demand.
+const STATIONS_AT_TARGET = "Every station has made what it was asked for.";
 const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
 const FABRICATION = Object.freeze({
   fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },

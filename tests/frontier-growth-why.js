@@ -18,10 +18,7 @@ while (colony.tick < 80000) {
     // Recorded the tick it opened: the reason is the decision's, the basis is the ledger's.
     assert.equal(goal.startedTick, colony.tick);
     assert.equal(goal.why, colony.continuity.decision.why, `${goal.kind} at ${colony.tick}`);
-    // A replant goal opens when a seed is kept or planted, which re-checks goals partway through a
-    // tick; the crew members after that one may move stock before the tick ends, so only its form is checked.
-    if (goal.kind === "replant") assert.match(goal.basis, /^Wood .+\. Ore .+\. Power .+\.$/);
-    else if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(goal.kind)) assert.equal(goal.basis, colony.growthBasis());
+    if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "trade", "replant"].includes(goal.kind)) assert.equal(goal.basis, colony.growthBasis());
     else assert.equal(goal.basis, undefined);
     opened.set(goal.id, { kind: goal.kind, tick: colony.tick });
   }

@@ -40,7 +40,7 @@ const idle = early.spaceSurvey();
 assert.equal(idle.active, false);
 assert.equal(idle.recommended, null);
 assert.match(idle.summary, /Land is not short/);
-assert.deepEqual(idle.options.map(option => option.id), ["compact", "clear", "district"]);
+assert.deepEqual(idle.options.map(option => option.id), ["compact", "clear", "trade", "district"]);
 
 // v6 seed 4242: wood runs out with timber verge still standing, so the crew would clear land.
 const wood = new Colony(config(6, 4242));
