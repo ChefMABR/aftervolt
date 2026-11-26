@@ -43,7 +43,7 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 ## Open choices for chef (decision cards posted 2026-11-26)
 
 1. **Decided 2026-11-26:** settlers leave, founders stay (no game over).
-2. How events arrive: forecast ahead (recommended), surprise, or forecast plus a Calm, Standard or Harsh setting in New Colony.
+2. **Decided 2026-11-26:** events are forecast half a day ahead; no difficulty setting for now.
 3. Whether Stakes goes next or caravan contracts go first.
 4. (M5, separate) whether the crew may clear land for goods wood.
 
