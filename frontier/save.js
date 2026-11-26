@@ -10,7 +10,7 @@ frontierMixin(FrontierColony, class {
     return JSON.stringify({ kind: "frontier", schemaVersion: 9, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
-      ...(this.stakesOn() ? { morale: this.moraleRecords() } : {}),
+      ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
       ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
@@ -952,7 +952,7 @@ frontierMixin(FrontierColony, class {
     const inCargo = item => run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
     valid(!harvested.Charcoal && !run.stored("Charcoal")
       && (charcoal?.batches ?? 0) * 2 === (charcoal?.output ?? 0) + (furnace?.fuel ?? 0) + inCargo("Charcoal") + batchesUsed("furnace")
-        + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal(),
+        + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal() + (run.stakesOn() ? save.stakes?.burned ?? 0 : 0),
       "charcoal accounting");
     // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin.
     valid(!harvested.Bricks && (kiln?.batches ?? 0) * 2 === (kiln?.output ?? 0) + run.stored("Bricks") + inCargo("Bricks")
@@ -999,10 +999,10 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned",
+          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "cold-night",
           "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
         && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-")
-          || event.type === "shipment-failed" || event.type === "stand-grown")
+          || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "cold-night")
           || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
@@ -1083,7 +1083,17 @@ frontierMixin(FrontierColony, class {
         && (entry.warnedAt === null || whole(entry.warnedAt) && entry.warnedAt <= tick && entry.miserableSince !== null
           && entry.warnedAt >= entry.miserableSince && run.shelterOf(run.workers[index]) >= 0)), "morale");
       run.morale = save.morale.map(({ score, stretch, breakUntil, miserableSince, warnedAt }) => ({ score, stretch, breakUntil, miserableSince, warnedAt }));
-    } else valid(save.morale === undefined, "morale");
+      // Ticket 4: the last event day handled, the cold night forecast or under way, and the charcoal the huts have burned (part of the charcoal accounting). Older stakes saves have none.
+      const stakes = save.stakes ?? { handled: 0, current: null, burned: 0 };
+      const longestDay = 151 * 3 * 60;
+      valid(record(stakes) && Object.keys(stakes).length === 3 && whole(stakes.handled) && whole(stakes.burned) && (stakes.current === null || record(stakes.current)
+        && Object.keys(stakes.current).length === 5 && stakes.current.day === stakes.handled && whole(stakes.current.start) && whole(stakes.current.end)
+        && stakes.current.start - tick <= longestDay / 2 && stakes.current.end > stakes.current.start && stakes.current.end - stakes.current.start <= longestDay
+        && stakes.current.end > tick - longestDay && whole(stakes.current.need) && stakes.current.need >= 1 && stakes.current.need <= run.workers.length + 8
+        && (stakes.current.warm === null ? tick < stakes.current.start : typeof stakes.current.warm === "boolean" && tick >= stakes.current.start)), "stakes events");
+      run.stakes = stakes.current === null ? { handled: stakes.handled, current: null, burned: stakes.burned }
+        : { handled: stakes.handled, current: { day: stakes.current.day, start: stakes.current.start, end: stakes.current.end, need: stakes.current.need, warm: stakes.current.warm }, burned: stakes.burned };
+    } else valid(save.morale === undefined && save.stakes === undefined, "morale");
     Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
     if (save.departedMeals) run.departedMeals = save.departedMeals;
     return run;

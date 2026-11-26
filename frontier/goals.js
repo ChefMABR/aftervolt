@@ -166,6 +166,10 @@ frontierMixin(FrontierColony, class {
     if (this.stakesOn()) choices.splice(choices.findIndex(choice => choice.action === "Trade with the caravan"), 0,
       { action: "Lift spirits", feasible: Boolean(spirits) && !blocked && !urgent && this.tick >= (state.spiritsCooldown ?? 0),
         reason: spirits ? spirits.why : "Everyone is content." });
+    // Stakes ticket 4: a forecast cold night is shown here with what the pit holds; the pit burns the extra batch itself (coldNightBatches).
+    const forecast = this.stakesForecast();
+    if (forecast?.phase === "forecast") choices.splice(choices.findIndex(choice => choice.action === "Trade with the caravan"), 0,
+      { action: "Prepare for the cold night", feasible: forecast.spare < forecast.need, reason: forecast.why });
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
     // Operator voice: a "hold off" answer rests a goal kind, and a "do this first" answer steers

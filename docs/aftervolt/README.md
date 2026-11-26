@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (stakes-events)
+
+- Stakes ticket 4 (stakes on only): `frontier/stakes.js` holds the seeded cold nights (same seed, same nights), the half-day forecast on the radio and in the Goals pane, extra pit batches to prepare, and the dusk burn: no charcoal in the pit means a cold night and a morale pull. Saved as `save.stakes`; `burned` joins the charcoal accounting. `tests/frontier-events.js` covers schedule, forecast, warm and cold nights and save checks. Next: ticket 5 `stakes-more-events` (dust storm, pit fire, blight), see `docs/context/stakes.md`.
+
 ## Pickup — 2026-11-27 (clay-bricks)
 
 - M5.6 ticket 2: with `bricks: true` a brick kiln (industry kind `kiln`, `frontier/bricks.js`) and cabins (camp site kind `cabin`, one per shelter, upgraded in place) appear; `Bricks` is a new item, saves are schema 9, clay banks silt back in a bricks run. Registry counts are 16 / 8 / 17. `tests/frontier-bricks.js`. Next: ticket 3 `sand-glass`.
