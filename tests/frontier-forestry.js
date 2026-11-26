@@ -9,6 +9,7 @@ const assert = require("node:assert/strict");
 const Colony = require("../simulation");
 const { FRONTIER_PATCH_DEFAULTS, FRONTIER_MAP_DEFAULTS } = require("../frontier");
 
+const frontierKeyOf = tile => tile.join(",");
 const settings = { scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
   size: FRONTIER_MAP_DEFAULTS.size, seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS };
 const colony = new Colony(settings);
@@ -111,6 +112,15 @@ refuse(growingSave, data => {
   node.tile = [...data.nodes[0].tile];
   node.id = `grove-${node.tile[0]}-${node.tile[1]}`;
 }, /planted stand/);
+// A planted tile the operator closes later still loads.
+{
+  const closed = Colony.fromSave(colony.exportSave());
+  const grove = closed.groves().find(node => !closed.workers.some(worker => frontierKeyOf(worker.tile) === frontierKeyOf(node.tile)
+    || worker.nextTile && frontierKeyOf(worker.nextTile) === frontierKeyOf(node.tile)));
+  closed.setTileClosed(...grove.tile, true);
+  const save = closed.exportSave();
+  assert.equal(Colony.fromSave(save).exportSave(), save);
+}
 refuse(plantingSave, data => { data.workers.find(worker => worker.job?.stage === "replant").job.work = 1e6; }, /tree planting job/);
 
 console.log(`frontier-forestry: ${colony.forestry.dropped} seeds dropped, ${groves.length} stands planted, ${goals.size} replant goals by tick 60,000`);

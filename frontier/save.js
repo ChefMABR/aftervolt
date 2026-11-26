@@ -531,7 +531,7 @@ frontierMixin(FrontierColony, class {
       // and every planting on the tile adds GROVE_WOOD to what it can ever give.
       if (record(saved) && saved.planted !== undefined) {
         valid(pair(saved.tile) && saved.id === `grove-${saved.tile[0]}-${saved.tile[1]}` && saved.item === "Wood"
-          && !run.nodes.some(node => node.id === saved.id || frontierSameTile(node.tile, saved.tile)) && run.walkable(saved.tile)
+          && !run.nodes.some(node => node.id === saved.id || frontierSameTile(node.tile, saved.tile)) && run.plantGround(saved.tile)
           && saved.capacity === GROVE_WOOD && saved.recovery === 0 && saved.recoveryTick === null
           && whole(saved.planted) && saved.planted <= tick && whole(saved.plantings) && saved.plantings > 0
           && whole(saved.remaining) && saved.remaining <= GROVE_WOOD && whole(saved.gathered)
@@ -707,7 +707,7 @@ frontierMixin(FrontierColony, class {
             && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY),
           "power haul");
         } else if (job.stage === "replant") {
-          valid(job.purpose === "replant" && pair(job.tile) && run.walkable(job.tile)
+          valid(job.purpose === "replant" && pair(job.tile) && run.plantGround(job.tile)
             && between(job.work, 0, paced(TREE_PLANT_WORK)) && job.work < paced(TREE_PLANT_WORK)
             && Object.keys(job).length === 4, "tree planting job");
         } else if (job.stage === "clear") {

@@ -43,6 +43,14 @@ frontierMixin(FrontierColony, class {
     this.say(worker.name, `The felled stand at ${node.tile.join(",")} left ${count} tree seed${count === 1 ? "" : "s"}. We can plant ${count === 1 ? "it" : "them"} on open ground.`);
   }
 
+  // Land a stand can stand on: on the map, not water, not under a building. A closed route does not
+  // matter (the operator can close a planted tile later), so saves check this, not walkable().
+  plantGround(tile) {
+    const [x, y] = tile;
+    return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.map.width && y < this.map.height
+      && !this.map.water(x, y) && !this.blockedTiles().has(frontierKey(tile));
+  }
+
   groves() {
     return this.nodes.filter(node => node.planted !== undefined);
   }
