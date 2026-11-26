@@ -26,9 +26,36 @@ const MARKET_DONE_LOG = 24;
 const MARKET_MAX_PRICE = 1000;
 const MARKET_MAX_QUANTITY = 200;
 
+// M5 ticket 2: the trade post and the caravan.
+// The crew builds a trade post on an edge site (the waystation site list) from TRADE_POST_COST,
+// once something asks for one (wantPost: the trade goal in ticket 3, or the operator). With the
+// post commissioned, a caravan camps there CARAVAN_FIRST after it opens and then every
+// CARAVAN_EVERY, for CARAVAN_STAY, and posts its standing orders (CARAVAN_OFFERS) until it
+// leaves. Orders placed while the post stands deliver there: a fill becomes shipments of at
+// most 3 items that workers haul. A colony sale settles when its cargo is handed over at the
+// post; a colony purchase settles when a worker takes the cargo at the post, then is hauled
+// into storage. The caravan does not leave while a shipment with it is still open.
+const TRADE_POST_COST = Object.freeze({ Wood: 4, Stone: 2 });
+const TRADE_POST_WORK = 180;
+const CARAVAN_FIRST = 0.5;
+const CARAVAN_EVERY = 3;
+const CARAVAN_STAY = 1;
+const CARAVAN_OFFERS = Object.freeze([
+  { side: "buy", item: "Boards", quantity: 6, price: 4 },
+  { side: "buy", item: "Alloy", quantity: 4, price: 6 },
+  { side: "buy", item: "Tool kits", quantity: 2, price: 14 },
+  { side: "sell", item: "Ore", quantity: 9, price: 5 },
+  { side: "sell", item: "Wood", quantity: 9, price: 2 },
+  { side: "sell", item: "Stone", quantity: 6, price: 2 },
+]);
+const SHIPMENT_LOAD = 3;
+const SHIPMENT_LOG = 24;
+
 function frontierMarket() {
   return { treasury: 0, escrow: 0, earned: 0, spent: 0, nextOrder: 1, nextFill: 1,
-    crate: {}, received: {}, imported: {}, exported: {}, orders: [], done: [], fills: [] };
+    crate: {}, received: {}, imported: {}, exported: {}, orders: [], done: [], fills: [],
+    wantPost: false, post: null, caravan: { status: "away", nextTick: null, leaveTick: null, visits: 0 },
+    nextShipment: 1, shipments: [], shipped: [] };
 }
 
 frontierMixin(FrontierColony, class {
@@ -59,7 +86,7 @@ frontierMixin(FrontierColony, class {
       market.escrow += quantity * price;
     }
     const order = { id: market.nextOrder++, owner, side, item, quantity, filled: 0, price, minFill, expires,
-      deliver: "depot", placedTick: this.tick, status: "open", why: String(why).slice(0, 300) };
+      deliver: this.market.post?.status === "commissioned" ? "post" : "depot", placedTick: this.tick, status: "open", why: String(why).slice(0, 300) };
     this.note("order-placed", null, { order: order.id, owner, side, item, quantity, price });
     this.matchOrder(order);
     if (order.status === "open") market.orders.push(order);
@@ -123,6 +150,19 @@ frontierMixin(FrontierColony, class {
     const value = quantity * price;
     buyOrder.filled += quantity;
     sellOrder.filled += quantity;
+    const colonyOrder = buyOrder.owner === "colony" ? buyOrder : sellOrder.owner === "colony" ? sellOrder : null;
+    if (colonyOrder?.deliver === "post") {
+      // Hauled, not instant: the crate (a sale) or the escrow (a purchase) keeps holding it.
+      const fill = { id: market.nextFill++, buy: buyOrder.id, sell: sellOrder.id, item, quantity, price, tick: this.tick, status: "shipping" };
+      market.fills.push(fill);
+      if (market.fills.length > MARKET_FILL_LOG) market.fills.shift();
+      for (let left = quantity; left > 0; left -= SHIPMENT_LOAD) {
+        market.shipments.push({ id: market.nextShipment++, fill: fill.id, direction: colonyOrder.side === "sell" ? "out" : "in",
+          item, quantity: Math.min(SHIPMENT_LOAD, left), price, escrowPrice: colonyOrder.price, status: "accepted", acceptedTick: this.tick });
+      }
+      this.note("order-filled", null, { fill: fill.id, item, quantity, price });
+      return fill;
+    }
     if (sellOrder.owner === "colony") {
       market.crate[item] -= quantity;
       market.exported[item] = (market.exported[item] ?? 0) + quantity;
@@ -190,6 +230,7 @@ frontierMixin(FrontierColony, class {
   // Called every tick: expire orders whose time is up. Does nothing while the book is empty.
   advanceMarket() {
     const market = this.market;
+    if (market.post?.status === "commissioned") this.advanceCaravan();
     if (!market.orders.length) return;
     const expired = market.orders.filter(order => order.expires !== null && this.tick >= order.expires);
     if (!expired.length) return;
@@ -203,6 +244,171 @@ frontierMixin(FrontierColony, class {
       orders: market.orders.map(order => ({ ...order, left: this.orderLeft(order) })),
       fills: market.fills.slice(), done: market.done.slice(),
       crate: { ...market.crate }, received: { ...market.received },
-      active: market.orders.length > 0 || market.fills.length > 0 || market.done.length > 0 || market.treasury > 0 };
+      post: market.post, caravan: { ...market.caravan }, shipments: market.shipments.slice(), shipped: market.shipped.slice(),
+      active: market.orders.length > 0 || market.fills.length > 0 || market.done.length > 0 || market.treasury > 0
+        || Boolean(market.post) || market.wantPost };
+  }
+
+  // ---- Trade post (M5 ticket 2) ----
+
+  // Ask for a trade post. The crew picks the edge site and stages its kit. Returns the site or null.
+  requestTradePost(reason = "A trade post at the map edge lets the caravan camp and trade with us.") {
+    const market = this.market;
+    if (market.post) return market.post;
+    if (!this.project || this.project.status !== "commissioned") return null;
+    const sponsor = this.workers.find(worker => !worker.job) ?? this.workers[0];
+    const choice = this.chooseFootprint("waystation", [], this.spaceEdgeSites());
+    if (!choice) return null;
+    market.wantPost = true;
+    market.post = { tile: choice.tile, entrance: choice.entrance, orientation: choice.orientation, sponsor: sponsor.name, reason,
+      proposedTick: this.tick, status: "supplying", staged: { Wood: 0, Stone: 0 }, work: 0, trips: 0, commissionedTick: null };
+    this.cache.clear();
+    this.navigationRevision++;
+    this.note("post-proposed", sponsor, { tile: [...choice.tile] });
+    this.say(sponsor.name, `I marked a trade post at (${choice.tile.join(", ")}). It needs ${TRADE_POST_COST.Wood} wood and ${TRADE_POST_COST.Stone} stone.`);
+    return market.post;
+  }
+
+  postClaims(item) {
+    return this.workers.reduce((sum, { job }) => sum + (job?.purpose === "post-supply" && job.item === item ? job.count : 0), 0);
+  }
+
+  // Worker choice: stage and build the post, then haul shipments. Nothing here runs without a post.
+  chooseTradeWork(worker) {
+    const post = this.market.post;
+    if (!post) return false;
+    if (post.status === "supplying") {
+      for (const [item, cost] of Object.entries(TRADE_POST_COST)) {
+        const missing = cost - post.staged[item] - this.postClaims(item);
+        if (missing <= 0) continue;
+        const pile = this.piles().find(entry => entry.inventory && this.freeStock(item, entry.id) > 0
+          && this.route(worker.tile, entry.entrance) && this.route(entry.entrance, post.entrance));
+        if (!pile) continue;
+        const count = Math.min(missing, SHIPMENT_LOAD, this.freeStock(item, pile.id), FRONTIER_CAPACITY - countSlots(worker.cargo));
+        if (count <= 0) continue;
+        worker.job = { stage: "pickup", purpose: "post-supply", item, count, work: 0, ...this.pileRef(pile) };
+        return true;
+      }
+      if (Object.entries(TRADE_POST_COST).every(([item, cost]) => post.staged[item] === cost)) post.status = "building";
+      else return false;
+    }
+    if (post.status === "building") {
+      if (this.workers.some(member => member.job?.purpose === "post-build")) return false;
+      if (!this.route(worker.tile, post.entrance)) return false;
+      worker.job = { stage: "build", purpose: "post-build", work: 0 };
+      return true;
+    }
+    return this.chooseShipment(worker);
+  }
+
+  shipmentClaimed(shipment) {
+    return this.workers.some(({ job }) => job?.shipment === shipment.id);
+  }
+
+  chooseShipment(worker) {
+    const post = this.market.post;
+    const room = FRONTIER_CAPACITY - countSlots(worker.cargo);
+    for (const shipment of this.market.shipments) {
+      if (shipment.status !== "accepted" || this.shipmentClaimed(shipment) || shipment.quantity > room) continue;
+      if (shipment.direction === "out") {
+        const depot = this.project.entrance;
+        if (!this.route(worker.tile, depot) || !this.route(depot, post.entrance)) continue;
+        worker.job = { stage: "pickup", purpose: "trade-out", item: shipment.item, count: shipment.quantity, work: 0, shipment: shipment.id };
+        return true;
+      }
+      const pile = this.piles().find(entry => entry.inventory && this.stockpileFree(entry.id) >= shipment.quantity
+        && this.route(post.entrance, entry.entrance));
+      if (!pile || !this.route(worker.tile, post.entrance)) continue;
+      worker.job = { stage: "pickup", purpose: "trade-in", item: shipment.item, count: shipment.quantity, work: 0,
+        shipment: shipment.id, ...this.pileRef(pile) };
+      return true;
+    }
+    return false;
+  }
+
+  shipment(id) {
+    return this.market.shipments.find(entry => entry.id === id);
+  }
+
+  // Pickup of a shipment: a sale leaves the crate; a purchase is checked in and paid for.
+  pickupShipment(worker) {
+    const { job } = worker;
+    const market = this.market;
+    const shipment = this.shipment(job.shipment);
+    if (job.purpose === "trade-out") {
+      market.crate[job.item] -= job.count;
+    } else {
+      market.imported[job.item] = (market.imported[job.item] ?? 0) + job.count;
+      market.escrow -= job.count * shipment.escrowPrice;
+      market.treasury += job.count * (shipment.escrowPrice - shipment.price);
+      market.spent += job.count * shipment.price;
+    }
+    worker.cargo[job.item] += job.count;
+    shipment.status = "in-transit";
+    shipment.carrier = worker.name;
+    job.stage = "deliver";
+    this.note("shipment-picked", worker, { shipment: shipment.id, item: job.item, count: job.count });
+  }
+
+  // Delivery of a sale at the post: the caravan takes it and pays.
+  deliverShipment(worker) {
+    const { job } = worker;
+    const market = this.market;
+    const shipment = this.shipment(job.shipment);
+    market.exported[job.item] = (market.exported[job.item] ?? 0) + job.count;
+    market.treasury += job.count * shipment.price;
+    market.earned += job.count * shipment.price;
+    this.finishShipment(shipment, worker);
+  }
+
+  finishShipment(shipment, worker) {
+    const market = this.market;
+    shipment.status = "settled";
+    shipment.settledTick = this.tick;
+    delete shipment.carrier;
+    market.shipments = market.shipments.filter(entry => entry !== shipment);
+    market.shipped.push(shipment);
+    if (market.shipped.length > SHIPMENT_LOG) market.shipped.shift();
+    const fill = market.fills.find(entry => entry.id === shipment.fill);
+    if (fill && !market.shipments.some(entry => entry.fill === fill.id)) fill.status = "settled";
+    this.note("shipment-settled", worker, { shipment: shipment.id, item: shipment.item, count: shipment.quantity });
+  }
+
+  commissionTradePost(worker) {
+    const post = this.market.post;
+    post.status = "commissioned";
+    post.commissionedTick = this.tick;
+    this.market.caravan.nextTick = this.tick + Math.round(CARAVAN_FIRST * this.dayTicks() * 60);
+    this.note("post-commissioned", worker, { tile: [...post.tile] });
+    this.say(worker.name, "The trade post is up. A caravan can camp here now.");
+  }
+
+  // The caravan camps on schedule, posts its standing orders until it leaves, and does not
+  // leave while a shipment with it is still open.
+  advanceCaravan() {
+    const market = this.market;
+    const caravan = market.caravan;
+    const day = this.dayTicks() * 60;
+    if (caravan.status === "away" && caravan.nextTick !== null && this.tick >= caravan.nextTick) {
+      caravan.status = "camped";
+      caravan.leaveTick = this.tick + Math.round(CARAVAN_STAY * day);
+      caravan.visits++;
+      for (const offer of CARAVAN_OFFERS) {
+        this.placeOrder({ owner: "caravan", ...offer, expires: caravan.leaveTick, why: "Caravan standing offer." });
+      }
+      this.note("caravan-arrived", null, { visit: caravan.visits });
+      this.say("Camp", `A caravan has camped at the trade post until ${Math.round(CARAVAN_STAY * 24)} hours from now.`);
+      return;
+    }
+    if (caravan.status === "camped" && this.tick >= caravan.leaveTick && !market.shipments.length) {
+      for (const order of market.orders.filter(entry => entry.owner === "caravan")) {
+        market.orders = market.orders.filter(entry => entry !== order);
+        this.closeOrder(order, "expired");
+      }
+      caravan.status = "away";
+      caravan.leaveTick = null;
+      caravan.nextTick = this.tick + Math.round(CARAVAN_EVERY * day);
+      this.note("caravan-left", null, { visit: caravan.visits });
+    }
   }
 });

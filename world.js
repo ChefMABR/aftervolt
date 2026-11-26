@@ -543,6 +543,7 @@ function jobProgressBar(worker) {
     if (job.purpose === "power-build") site = colony.powerSite(job.powerSite);
     else if (job.purpose === "logistics-build") site = colony.logistics.leg;
     else if (job.purpose === "wood-build") site = colony.logistics.wood;
+    else if (job.purpose === "post-build") site = colony.market.post;
     else if (job.station === "workshop") site = colony.workshop;
     else if (job.machine) site = colony.industry[job.machine];
     else if (job.purpose === "farm") site = colony.farm;
@@ -570,6 +571,13 @@ function frontierJobLabel(worker) {
     const place = job.powerSite === "generator" ? "the generator" : "a camp stake";
     return job.stage === "pickup" ? `Collecting ${job.count} ${job.item.toLowerCase()} for ${place}` : `Carrying ${job.count} ${job.item.toLowerCase()} to ${place}`;
   }
+  // Trade post and caravan shipments (M5 ticket 2).
+  if (job.purpose === "post-build") return "Building the trade post";
+  if (job.purpose === "post-supply") return job.stage === "pickup" ? `Collecting ${job.count} ${job.item.toLowerCase()} for the trade post`
+    : `Carrying ${job.count} ${job.item.toLowerCase()} to the trade post`;
+  if (job.purpose === "trade-out") return job.stage === "pickup" ? `Collecting ${job.count} ${job.item.toLowerCase()} sold to the caravan`
+    : `Carrying ${job.count} ${job.item.toLowerCase()} to the caravan`;
+  if (job.purpose === "trade-in" && job.stage === "pickup") return `Collecting ${job.count} ${job.item.toLowerCase()} bought from the caravan`;
   if (job.stage === "fabricate") return job.started ? `Making ${FABRICATION[job.recipe].output.toLowerCase()}`
     : `Taking the ${job.station === "bench" ? "workbench" : "workshop"} operator slot`;
   if (job.stage === "build" && job.station === "workshop") return "Commissioning workshop";
@@ -902,6 +910,20 @@ function refreshPressure() {
 
 // The market (M5) shows once the colony has traded or holds an order. The operator can cancel
 // any colony order; its escrow comes back at once.
+// One line on the trade post and where the caravan is.
+function marketPostLine(view) {
+  const post = view.post;
+  if (!post) return "No trade post yet.";
+  if (post.status !== "commissioned") {
+    const staged = Object.entries(post.staged).map(([item, count]) => `${count} ${item.toLowerCase()}`).join(" and ");
+    return `Trade post at (${post.tile.join(", ")}) is ${post.status === "building" ? "being built" : `waiting on materials (${staged} staged)`}.`;
+  }
+  const caravan = view.caravan;
+  return caravan.status === "camped"
+    ? `The caravan is camped at the post until ${dayClock(caravan.leaveTick).label.toLowerCase()} (visit ${caravan.visits}).`
+    : `Trade post open. The caravan is due ${dayClock(caravan.nextTick).label.toLowerCase()}.`;
+}
+
 function refreshMarket() {
   const view = colony.marketView();
   byId("frontier-market").hidden = !view.active;
@@ -909,6 +931,14 @@ function refreshMarket() {
   const held = Object.entries(view.crate).filter(([, count]) => count).map(([item, count]) => `${count} ${item.toLowerCase()}`);
   byId("frontier-market-summary").textContent = `Treasury ${view.treasury} credits, ${view.escrow} held for buy orders.`
     + ` Earned ${view.earned}, spent ${view.spent}.${held.length ? ` Set aside to sell: ${held.join(", ")}.` : ""}`;
+  byId("frontier-market-post").textContent = marketPostLine(view);
+  byId("frontier-market-shipments").replaceChildren(...view.shipments.map(entry => {
+    const row = document.createElement("li");
+    const goods = `${entry.quantity} ${entry.item.toLowerCase()} at ${entry.price}`;
+    const who = entry.status === "in-transit" ? `${entry.carrier} is carrying it` : "waiting for a carrier";
+    row.textContent = `${entry.direction === "out" ? "Shipping" : "Fetching"} ${goods} ${entry.direction === "out" ? "to" : "from"} the post: ${who}.`;
+    return row;
+  }));
   byId("frontier-market-orders").replaceChildren(...view.orders.map(order => {
     const row = document.createElement("li");
     const who = order.owner === "colony" ? "Colony" : "Caravan";

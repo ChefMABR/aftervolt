@@ -42,6 +42,7 @@ frontierMixin(FrontierColony, class {
       if (this.continuity.decision?.chosen !== "food" && this.chooseExpansionWork(worker)) return;
       if (this.chooseClearing(worker)) return;
       if (this.chooseDistrictWork(worker)) return;
+      if (this.chooseTradeWork(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no
       // work path at all. Let them keep the line fed and gather for known demand instead.
       if (this.workshop) {
@@ -89,6 +90,10 @@ frontierMixin(FrontierColony, class {
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
+    if (job.purpose === "post-supply") return job.stage === "pickup" ? this.pile(job.pileId).entrance : this.market.post.entrance;
+    if (job.purpose === "post-build") return this.market.post.entrance;
+    if (job.purpose === "trade-out") return job.stage === "pickup" ? this.project.entrance : this.market.post.entrance;
+    if (job.purpose === "trade-in") return job.stage === "pickup" ? this.market.post.entrance : this.pile(job.pileId).entrance;
     if (job.stage === "gather" || job.stage === "survey") return this.nodes.find(node => node.id === job.node).tile;
     if (job.purpose === "power-fuel" && job.stage === "pickup") return this.industry.charcoal.entrance;
     if (job.purpose === "logistics-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
@@ -289,6 +294,10 @@ frontierMixin(FrontierColony, class {
       return;
     }
     if (job.stage === "pickup") {
+      if (job.purpose === "trade-out" || job.purpose === "trade-in") {
+        this.pickupShipment(worker);
+        return;
+      }
       if (job.purpose === "fabrication-store") this.fabricationBuffers(job.station).output[job.item] -= job.count;
       else if (job.purpose === "industry-fuel" || job.purpose === "power-fuel") this.industry.charcoal.output -= job.count;
       else if (job.purpose === "industry-store") this.industry.furnace.output -= job.count;
@@ -359,6 +368,15 @@ frontierMixin(FrontierColony, class {
       return;
     }
     if (job.stage === "build") {
+      if (job.purpose === "post-build") {
+        const post = this.market.post;
+        const buildTicks = this.workTicks(TRADE_POST_WORK);
+        post.work = Math.min(buildTicks, post.work + effort);
+        if (post.work < buildTicks) return;
+        this.commissionTradePost(worker);
+        worker.job = null;
+        return;
+      }
       if (job.purpose === "waystation-build") {
         const site = this.district.site;
         const buildTicks = this.workTicks(180);
@@ -480,6 +498,15 @@ frontierMixin(FrontierColony, class {
         this.note("wood-delivered", worker, { item: job.item, count: job.count });
       } else if (job.purpose === "district-supply") {
         this.deliverDistrict(worker);
+      } else if (job.purpose === "post-supply") {
+        this.market.post.staged[job.item] += job.count;
+        this.market.post.trips++;
+        this.note("post-delivered", worker, { item: job.item, count: job.count });
+      } else if (job.purpose === "trade-out") {
+        this.deliverShipment(worker);
+      } else if (job.purpose === "trade-in") {
+        this.pile(job.pileId).inventory[job.item] += job.count;
+        this.finishShipment(this.shipment(job.shipment), worker);
       } else if (job.purpose === "pile-supply") {
         const pile = this.pile(job.targetPile);
         pile.staged[job.item] += job.count;
@@ -492,7 +519,7 @@ frontierMixin(FrontierColony, class {
           this.continuity.dirty = "output delivered to new stockpile";
         }
       }
-      if (job.purpose !== "power-supply" && job.purpose !== "power-fuel" && job.purpose !== "logistics-supply" && job.purpose !== "wood-supply" && job.purpose !== "district-supply") {
+      if (!["power-supply", "power-fuel", "logistics-supply", "wood-supply", "district-supply", "post-supply", "trade-out", "trade-in"].includes(job.purpose)) {
         const event = { project: "staged", "bench-supply": "bench-staged", "bench-input": "bench-fed", "board-store": "boards-stored",
           "farm-supply": "farm-staged", "farm-seed": "seed-staged", "farm-stock": "crops-stored" }[job.purpose];
         this.note(job.station ? "fabrication-delivered" : job.machine ? "industry-delivered" : event || (job.purpose === "pile-supply" ? "pile-staged" : "stored"), worker,

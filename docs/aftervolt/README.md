@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (M5 ticket 2: trade post and visiting caravan)
+
+Start with `AGENTS.md`. Ticket 2 adds the trade post and the caravan to `frontier/market.js`. `requestTradePost()` marks a post on an edge site; the crew stages 4 wood and 2 stone and builds it. The caravan then visits for a day every 3 days and posts standing orders. Colony orders placed while the post stands are filled as shipments of up to 3 that workers carry to or from the post, paid or charged when the load is handed over. Nothing in normal play asks for a post yet, so play is unchanged. New suite `tests/frontier-trade-post.js`. All 40 suites pass.
+
+**Next.** Ticket 3, `ticket/trade-goal`: a `trade` goal that asks for the post, sells surplus above reserves to the caravan, buys what the pressure ledger says is dry when credits allow, never commits more than half the treasury, records why on each order, and appears in the space survey.
+
 ## Pickup — 2026-11-26 (M5 ticket 1: treasury and order book)
 
 Start with `AGENTS.md`. M5 is under way on the approved plan (https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx). Ticket 1 adds `frontier/market.js`: a treasury that starts at 0 credits, orders with escrow, matching by best price then oldest at the resting price, minimum and partial fills, cancel and expiry. Nothing in normal play places an order yet, so play is unchanged. New suite `tests/frontier-market.js`. All 39 suites pass.
