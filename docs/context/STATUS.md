@@ -41,7 +41,6 @@ Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a 
 ## Open decisions for chef
 
 - Clear land to give the goods trade more wood (v7 197 leaves about 17 ore unused). Not approved.
-- Which of caravan contracts, Stakes or research goes next.
 - M5.5 Stakes plan (morale, settlers leaving, seeded forecast events; 6 tickets) is in [stakes.md](stakes.md), awaiting chef's approval and answers on how harsh morale is and how events arrive. Nothing built.
 
 ## Baselines worth knowing

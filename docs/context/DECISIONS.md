@@ -21,3 +21,4 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Visual overhaul: clean code-drawn diorama in the current Canvas renderer, warm overgrown frontier mood (chef liked the concept renders). Info such as power ranges and names shows on hover, with a small view panel of toggles. Start now, beside Operator voice. See [visuals.md](visuals.md). |
 | 2026-11-26 | Stakes morale: settlers can leave when morale stays low (after a warning question); the 4 founders never leave, so there is no game over. See [stakes.md](stakes.md). |
 | 2026-11-26 | Stakes events: seeded and forecast half a day ahead in the radio and Goals pane (no surprise events, no difficulty setting for now). |
+| 2026-11-26 | Stakes (M5.5) goes next, before caravan contracts and research. |
