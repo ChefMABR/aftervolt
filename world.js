@@ -1022,7 +1022,7 @@ function refreshFrontierLocations() {
   byId("frontier-pile-panel").hidden = !frontierSite.startsWith("stockpile-");
   for (const [key, panel] of Object.entries(frontierPanels)) byId(panel).hidden = frontierSite !== key;
   if (String(frontierSite).startsWith("pole-")) byId("frontier-power-panel").hidden = false;
-  byId("frontier-industry").hidden = !["furnace", "charcoal"].includes(frontierSite);
+  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln"].includes(frontierSite);
 }
 byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site").value, true);
 
