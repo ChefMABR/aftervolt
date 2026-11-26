@@ -17,7 +17,8 @@ const colony = new Colony(config(5, 197));
 let stagingSave = null;
 let haulSave = null;
 let earlySave = null;
-while (colony.tick < 84000 && colony.district?.status !== "awaiting") {
+// Since forestry the kit is staged by about tick 93,800 (planted stands delay the shortage).
+while (colony.tick < 97000 && colony.district?.status !== "awaiting") {
   colony.step();
   if (colony.tick === 50000) earlySave = colony.exportSave();
   // The operator cannot approve or decline before the kit is staged.
@@ -32,7 +33,7 @@ while (colony.tick < 84000 && colony.district?.status !== "awaiting") {
 const card = colony.districtCard();
 console.log(`v5 seed 197: proposed at tick ${colony.district.proposedTick}, kit staged by tick ${colony.tick}. ${card.reason}`);
 assert.equal(card.status, "awaiting");
-assert.ok(colony.tick < 84000, "never ready before tick 84,000");
+assert.ok(colony.tick < 97000, "never ready before tick 97,000");
 assert.equal(colony.district.item, "Ore");
 assert.equal(card.kit, "Wood 4/4, Stone 6/6");
 assert.ok(card.ready && card.canDecide);
@@ -40,7 +41,9 @@ assert.ok(colony.spaceEdgeSites().some(tile => tile.join() === card.tile.join())
 assert.equal(colony.spaceEdgeOf(card.tile), card.edge);
 assert.ok(colony.workers.every(worker => colony.route(worker.nextTile || worker.tile, colony.district.site.entrance) !== null));
 assert.ok(stagingSave && haulSave, "no staging saves");
-for (const type of ["district-proposed", "district-staged", "district-ready"]) {
+// The proposal can be older than the last 64 events (planted stands stretch the staging out).
+assert.ok(colony.events.some(event => event.type === "district-proposed") || colony.district.proposedTick < colony.events[0].tick);
+for (const type of ["district-staged", "district-ready"]) {
   assert.ok(colony.events.some(event => event.type === type), type);
 }
 

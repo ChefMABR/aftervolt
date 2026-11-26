@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (forestry)
+
+Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the drive the `replant` goal plants them near the old stands (`frontier/forestry.js`), and each grows in 2 sim days into a 4-wood stand the crew cuts again. Drawn as seedling, sapling, young tree. New suite `tests/frontier-forestry.js`. All 46 suites pass.
+
+**Next.** The charcoal wood feed has no save checks (see AGENTS.md "Seen, not changed"); fix that before letting planted stands feed the pit. Planted stands could also count in the pressure ledger as wood on the way.
+
 ## Pickup — 2026-11-26 (idle labels)
 
 Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 45 suites pass.
