@@ -26,8 +26,8 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 | --- | --- | --- | --- |
 | Cold night | half a day | huts burn charcoal for warmth; no charcoal means a morale hit | stock charcoal before dusk |
 | Dust storm | half a day | far trips and the caravan route close for a quarter day | stage wood and ore near camp |
-| Pit fire | none (it is an accident) | the pit stops and loses its batch until a worker puts it out | one worker, one trip |
-| Blight | at planting | one field's next harvest halves | replant, buy food from the caravan |
+| Pit fire | none: an accident, the one exception to forecasts (chef asked 2026-11-26 to confirm) | the pit stops and loses its batch until a worker puts it out | one worker, one trip |
+| Blight | half a day before the harvest it hits | one field's next harvest halves | replant, buy food from the caravan |
 
 ## Tickets (one PR each, in order)
 
