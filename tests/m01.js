@@ -444,6 +444,11 @@ async function checkSaveControls() {
   marketRow.children[0].onclick();
   assert.equal(evaluate("colony.market.treasury"), 10);
   assert.equal(elements.get("frontier-market-orders").children.length, 0);
+  assert.equal(elements.get("frontier-market-post").textContent, "No trade post yet.");
+  // Ticket 2: asking for a trade post shows its progress line.
+  evaluate(`colony.requestTradePost(); refresh();`);
+  assert.match(elements.get("frontier-market-post").textContent, /^Trade post at \(\d+, \d+\) is waiting on materials \(0 wood and 0 stone staged\)\.$/);
+  assert.equal(elements.get("frontier-market-shipments").children.length, 0);
   // Crew questions (operator voice ticket 1): a card with one button per answer, the crew's pick
   // marked, and the answer on the open goal once given.
   evaluate('while (!colony.continuity.questions?.open && colony.tick < 80000) colony.step(); refresh();');
