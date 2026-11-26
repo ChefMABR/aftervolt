@@ -28,7 +28,7 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 - **Saves with the pit's wood feed fail to load.** `logistics.wood` has no save validation, so `wood-supply` gather and `wood-build` jobs are refused. Forestry keeps planted stands out of the wood feed for this reason. Fix the checks in `frontier/save.js` before planted stands may feed the pit.
 - **Ambition goal never closes with 8 workers** (it waits for every worker to be jobless). Closing it on "no pit or furnace job" cut idle 51% to 44% on v7 197 but broke `frontier-brownout`, `-fuel-line`, `-settlers`, `-pressure-goal` (a save refused with "fabrication batch"). Needs its own ticket.
 - **Idle once spare floors are met:** nothing wears if every worker has Tools and the spare-kit floor is stocked, so the crew idles.
-- **Goods are wood-limited on the default map** (v7 197): about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood needs chef's go-ahead.
+- **Goods are wood-limited on the default map** (v7 197): about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood is approved (2026-11-26), not built.
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
 ## Next (nothing is scheduled without chef; ask chef before starting anything below)
@@ -40,8 +40,8 @@ Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a 
 
 ## Open decisions for chef
 
-- Clear land to give the goods trade more wood (v7 197 leaves about 17 ore unused). Not approved.
-- M5.5 Stakes plan (morale, settlers leaving, seeded forecast events; 6 tickets) is in [stakes.md](stakes.md), awaiting chef's approval and answers on how harsh morale is and how events arrive. Nothing built.
+- Clear land for goods wood: approved 2026-11-26 as a small M5 ticket, not started.
+- M5.5 Stakes plan (morale, settlers leaving, seeded forecast events; 6 tickets) is in [stakes.md](stakes.md), choices answered 2026-11-26 (settlers leave, founders stay; events forecast half a day ahead; Stakes goes next). Nothing built; ticket 1 waits for chef's go.
 
 ## Baselines worth knowing
 

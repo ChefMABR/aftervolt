@@ -1,6 +1,6 @@
 # M5.5 Stakes (plan, awaiting chef)
 
-- **Status:** planned 2026-11-26, nothing built. Do not start a ticket until chef approves the plan and answers the open choices below (record answers in `DECISIONS.md`).
+- **Status:** planned 2026-11-26, nothing built. chef answered all four choices below and picked Stakes next; start ticket 1 once chef approves the plan.
 - **Why:** the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN) found the colony cannot go wrong: no fail state, nothing happens to it, no reason to watch. Stakes adds morale (people can be unhappy, and settlers can leave) and seeded events (things go wrong, with warning and a way back). The ending is the later M6.5 relay arc, not this step.
 - **New file:** `frontier/stakes.js` (morale and events), loaded before `questions.js`. Spec background: `systems/05-survival.md`, `systems/24-challenges.md` (cause, warning lead time, consequence, executable remedy, seeded timing, recoverable outcome).
 - **Off switch:** `stakes: false` in a configuration turns the whole step off. Every existing suite pins it so their timings and saves stay as they are; only new suites and the page default run with it on.
@@ -40,12 +40,12 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 
 **Gate:** the colony can now lose people for a readable reason, the player gets warning and a way to help, and a crew that responds does measurably better than one that does not.
 
-## Open choices for chef (decision cards posted 2026-11-26)
+## Choices (chef, 2026-11-26)
 
 1. **Decided 2026-11-26:** settlers leave, founders stay (no game over).
 2. **Decided 2026-11-26:** events are forecast half a day ahead; no difficulty setting for now.
 3. **Decided 2026-11-26:** Stakes goes next, before caravan contracts.
-4. (M5, separate) whether the crew may clear land for goods wood.
+4. **Decided 2026-11-26 (M5, separate):** yes, a small ticket lets the crew clear land for goods wood.
 
 ## Gotchas for the builder
 

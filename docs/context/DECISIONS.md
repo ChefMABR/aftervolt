@@ -22,3 +22,4 @@ Newest last. Do not reopen one without asking chef.
 | 2026-11-26 | Stakes morale: settlers can leave when morale stays low (after a warning question); the 4 founders never leave, so there is no game over. See [stakes.md](stakes.md). |
 | 2026-11-26 | Stakes events: seeded and forecast half a day ahead in the radio and Goals pane (no surprise events, no difficulty setting for now). |
 | 2026-11-26 | Stakes (M5.5) goes next, before caravan contracts and research. |
+| 2026-11-26 | M5 follow-up approved: the crew may clear land near camp for goods wood (small ticket reusing land clearing), so the default map's spare ore becomes goods. |
