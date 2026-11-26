@@ -110,3 +110,9 @@ forged(copy => { copy.cabins[0].staged.Glass = 0; }, "a cabin with panes missing
 
 console.log(`glass: works ${at("industry-commissioned", "glassworks")}, cabin ${at("cabin-commissioned")}; ${glassworks.batches} batch, `
   + `${bars.length} bars, ${colony.stored("Glass")} glass stored`);
+
+// Seed 31: a building boxes in the first sand bar before the glassworks is sited. The works must still be
+// placed (beside a bar the camp can reach) rather than crash or search every tick.
+const boxed = new Colony(configuration({ bricks: true, glass: true, seed: 31 }));
+while (boxed.tick < 125000 && boxed.industry.glassworks?.status !== "commissioned") boxed.step();
+assert.equal(boxed.industry.glassworks?.status, "commissioned", "the glassworks is built on seed 31");

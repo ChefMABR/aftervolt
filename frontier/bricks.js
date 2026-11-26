@@ -37,7 +37,8 @@ frontierMixin(FrontierColony, class {
         if (frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked))) candidates.push([x, y]);
       }
     }
-    const deposits = this.nodes.filter(node => node.item === item).map(node => node.tile);
+    // Only a deposit the camp can still reach counts: a building may have boxed another one in.
+    const deposits = this.nodes.filter(node => node.item === item && this.route(this.map.camp, node.tile) !== null).map(node => node.tile);
     return candidates.length ? this.chooseFootprint(kind, deposits.length ? [deposits[0]] : [this.map.camp], candidates) : null;
   }
 

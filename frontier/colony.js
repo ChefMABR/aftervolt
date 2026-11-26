@@ -230,6 +230,8 @@ class FrontierColony {
       if (approach.some(path => path === null) || this.workers.some(worker => !this.walkable(worker.tile, draft))
         || delivery === null || (this.configuration.generatorVersion < 5 || this.closedTiles.size)
           && !this.nodes.every(node => this.route(entrance, node.tile, draft, false) !== null)) return null;
+      // A candidate that cuts the entrance off from a demanded tile (sand, clay) is no site at all.
+      if (demand.some(stop => this.route(entrance, stop, draft, false) === null)) return null;
       const haul = demand.reduce((sum, stop) => sum + this.route(entrance, stop, draft, false).length, 0);
       return { tile, entrance, orientation, haul, distance: approach.reduce((sum, path) => sum + path.length, 0) + delivery.length * 2 + haul * 4 };
     };
