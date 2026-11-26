@@ -6,9 +6,15 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (idle labels)
 
-Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 42 suites pass.
+Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 43 suites pass.
 
-**Next.** M5 trade (caravan) gives the crew demand. After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+**Next.** M5 trade (caravan, ticket 3 next) gives the crew demand. After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+
+## Pickup — 2026-11-26 (M5 ticket 2: trade post and visiting caravan)
+
+Start with `AGENTS.md`. Ticket 2 adds the trade post and the caravan to `frontier/market.js`. `requestTradePost()` marks a post on an edge site; the crew stages 4 wood and 2 stone and builds it. The caravan then visits for a day every 3 days and posts standing orders. Colony orders placed while the post stands are filled as shipments of up to 3 that workers carry to or from the post, paid or charged when the load is handed over. Nothing in normal play asks for a post yet, so play is unchanged. New suite `tests/frontier-trade-post.js`. All 40 suites pass.
+
+**Next.** Ticket 3, `ticket/trade-goal`: a `trade` goal that asks for the post, sells surplus above reserves to the caravan, buys what the pressure ledger says is dry when credits allow, never commits more than half the treasury, records why on each order, and appears in the space survey.
 
 ## Pickup — 2026-11-26 (fix: saves at any batch duration)
 
