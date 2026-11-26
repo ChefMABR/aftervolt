@@ -15,6 +15,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [forestry.md](forestry.md) | Tree seeds and replanting |
 | [visuals.md](visuals.md) | Art direction, hover and view-panel rule, the Look step's ticket order |
 | [stakes.md](stakes.md) | M5.5 Stakes plan: morale, settlers leaving, seeded events (awaiting chef) |
+| [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 ticket sketch (awaiting chef) |
 | [saves.md](saves.md) | Save format rules and the traps that keep biting |
 
 ## Rules for every thread

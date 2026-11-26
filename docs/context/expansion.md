@@ -1,0 +1,51 @@
+# Expansion plan: every dropped plan back on the roadmap
+
+- **Status:** written 2026-11-26, milestone order **awaiting chef's approval**. Nothing built. Each milestone still gets its own ticket plan that chef approves before code.
+- **Why:** chef saw the short roadmap and said "i want all of it. especially more buildings and items so they can do more" (2026-11-26). The industry tracks, vehicles, controls, batteries, households and the content target had dropped out of the tracker (they lived only in `roadmap-archive.md` and the specs). Full inventory: https://claude.ai/artifact/NLyCfF4rC1mBQBhpeTVf6A
+- **Rule kept:** content is need-led. A new building or item lands only with a demand the crew can see (a goal, a shortage, a goods order), so more content means more work, not more idle. Each chain gets an off switch (like `tradeGoods: false`) so older suites keep their timings.
+
+## Content today and the targets
+
+Today: 15 items (`FRONTIER_ITEMS`), about 13 building types. Spec 14's full-game envelope: 150 to 250 items, 200 to 350 recipes, 50 to 90 building types, 40 to 70 technologies. Counts are tracked by the registry from M5.6 ticket 1.
+
+| After | Items | Building types | Technologies |
+| --- | --- | --- | --- |
+| M5.6 More to build | ~30 | ~22 | 0 |
+| M5.8 Households | ~32 | ~26 | 0 |
+| M6 Research | ~40 | ~30 | ~15 |
+| I1 Process industry | ~60 | ~38 | ~25 |
+| I2 Freight and vehicles | ~85 | ~48 | ~35 |
+| I3 Controls and robots | ~110 | ~58 | ~45 |
+| I4 Advanced fabrication | 150+ | 60 to 90 | 40 to 70 |
+
+## Proposed order (buildings and items pulled as early as sensible)
+
+| # | Milestone | What it adds | Sources |
+| --- | --- | --- | --- |
+| 1 | **M5.5 Stakes** (in progress, unchanged) | Morale, settlers leaving, seeded events | [stakes.md](stakes.md) |
+| 1 | **M5.6 More to build** (a lane beside Stakes, one ticket at a time) | Content registry, new chains from the map (clay to bricks, sand to glass, ruin salvage to radio parts), goods the crew uses (furniture, clothing, lamp oil), upgrades instead of copies (shelter to cabin, bench to carpentry shop), slow upkeep that needs repair | spec 14, brainstorm "Production" |
+| 2 | **M5.7 Contracts** | Caravan contracts ("8 alloy in 3 days for 40 credits"), spend the treasury (ration drop, spare part, survey), caravans with personalities, clear land for goods wood | M5 plan, brainstorm |
+| 3 | **M5.8 Households and people** | Bunkhouse and denser housing, households, births, dependents who grow into workers, rehousing; traits, skills, choosing between settler candidates, personal requests, worker focus | spec 22, spec 03, backlog "Workers" |
+| 4 | **M6 Research and the wider world** | Tech graph, science lab, visible tech tree, player picks projects, tiers that lock content; fog and scouts finding ruins, seasons, second biome | spec 11, spec 16, spec 19 |
+| 5 | **I1 Process industry and power storage** | Water intake, pumps, pipes, tanks, separators, kilns, the first fluid chain, co-product backpressure the crew fixes; batteries; pole tiers 2 and 3, belt manifold | specs 09, 13, 14, held pitches |
+| 6 | **M6.5 The relay** | Restore the relay in 3 or 4 stages (power, parts, signal) using I1 parts, milestones list, scenarios with a result screen, colony charts, ending, endless play after | brainstorm, spec 24 |
+| 7 | **I2 Freight and vehicles** | Handcart, roads, ground cargo vehicle with fuel, second district grown into a camp linked by road, canal barges and terminals, crossings and bridges (factory access) | specs 18, 19, 23 |
+| 8 | **I3 Controls, blueprints and robots** | Machine scheduling, threshold signals, standing policies, saved blueprints the operator places, cargo and construction robots with chargers and docks | specs 15, 18 |
+| 9 | **I4 Advanced fabrication** | Precision cells, calibration, metrology, high-density power storage; two viable district strategies; the 150-250 item scale | spec 14 (old I3) |
+| 10 | **M7 Memory and polish** | Richer memory, optional local model adapter, resident role, operator chat and worker chat, peer trade, sandbox add and remove, settings, save slots, difficulty | old M7, backlog |
+
+Display-only "Look 2" lane, beside any milestone: thought bubbles, construction stages, sparks and moving belts, crops growing, overlays (reach, traffic, idle), mini-map, follow camera, event feed with Locate, one card style. Each new building gets its art in the ticket that adds it.
+
+Old I1 to I3 are I1, I2 + I3 (split: freight first, then controls and robots) and I4 here.
+
+## M5.6 More to build: ticket sketch (plan needs chef's go)
+
+1. `content-registry`: one registry of items, recipes and buildings (id, tier, why it exists); a test for reachability and counts. No behaviour change.
+2. `clay-bricks`: clay pit and brick kiln; bricks unlock the cabin (shelter upgrade).
+3. `sand-glass`: sand from shore tiles, a glassworks; glass for lamps and windows.
+4. `salvage`: ruin tiles give scrap; a salvage bench makes radio parts (the relay arc uses them).
+5. `crew-goods`: furniture, clothing and lamp oil; using them lifts morale (needs Stakes ticket 2), so there is lasting demand.
+6. `upgrades-upkeep`: bench to carpentry shop, slow wear on buildings and a repair job.
+7. `more-to-build-gate`: on v7 seed 197 the crew builds at least 5 new building types on its own and idle time with 8 workers falls (baseline about 50%).
+
+Stakes and this lane each hold one open ticket branch (the AGENTS.md limit is 2). Both touch `goals.js`: merge `main` in before each merge.
