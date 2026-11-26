@@ -389,12 +389,12 @@ async function checkSaveControls() {
   assert(mapLabels.includes("Workshop"));
   // A growth goal only opens when it has work to stand behind. Once the line is satisfied the
   // crew honestly reports upkeep instead of holding a goal that does nothing.
-  assert.match(elements.get("frontier-goal-current").textContent, /Raise food output|Routine upkeep/);
+  assert.match(elements.get("frontier-goal-current").textContent, /Raise food output|Routine upkeep|Replant felled stands/);
   // A growth goal shows the wood, ore and power behind it (pitch step 4); upkeep shows meals and slots.
   assert.match(elements.get("frontier-goal-evidence").textContent, /meals carried.*reachable storage slots|Wood .* in reach.*Ore .*Power /);
   // Six choices plus "Relieve resource pressure" (pressure ticket 3), "Clear land" (space ticket 2)
   // "Propose a new district" (space ticket 3) and "Grow the camp" (camp growth).
-  assert.equal(elements.get("frontier-goal-choices").children.length, 10);
+  assert.equal(elements.get("frontier-goal-choices").children.length, 11);
   assert.equal(elements.get("frontier-district").hidden, true);
   assert(elements.get("frontier-goal-history").children.some(item => /first workshop/.test(item.textContent)));
   elements.get("request-tool-kit").onclick();

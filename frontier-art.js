@@ -197,6 +197,25 @@ function drawFrontierNode(node) {
   const colors = frontierItemColor[node.item];
   // Cleared land (space ticket 2) shows as bare, raked ground under whatever is left on it.
   if (node.cleared !== undefined) floor(nx + 0.04, ny + 0.04, 0.92, 0.92, 0, "#8a6a4a66", "#6e5238");
+  // A planted stand (forestry) sits on a ring of turned soil and grows through three stages.
+  if (node.planted !== undefined) floor(nx + 0.14, ny + 0.14, 0.7, 0.7, 0, "#5a432f88", "#7d5f42");
+  if (node.planted !== undefined && node.readyTick !== null) {
+    const stage = colony.groveStage(node);
+    if (stage === "seedling") {
+      block(nx + 0.38, ny + 0.38, 0.22, 0.2, 0, 2, ["#6e5238", "#58412c", "#463322"]);
+      block(nx + 0.44, ny + 0.43, 0.08, 0.08, 2, 6, ["#9cc57a", "#76a058", "#5a8044"]);
+      block(nx + 0.36, ny + 0.45, 0.1, 0.06, 5, 2, ["#a9d084", "#7fa860", "#62884a"]);
+      block(nx + 0.5, ny + 0.4, 0.1, 0.06, 6, 2, ["#a9d084", "#7fa860", "#62884a"]);
+    } else if (stage === "sapling") {
+      block(nx + 0.4, ny + 0.4, 0.1, 0.1, 0, 14, frontierItemColor.Wood);
+      block(nx + 0.29, ny + 0.29, 0.32, 0.3, 10, 10, ["#86ad6c", "#61884f", "#47683f"]);
+    } else {
+      block(nx + 0.34, ny + 0.34, 0.18, 0.16, 0, 20, frontierItemColor.Wood);
+      block(nx + 0.18, ny + 0.2, 0.5, 0.46, 15, 13, ["#739a68", "#52774d", "#3a5a41"]);
+      block(nx + 0.27, ny + 0.25, 0.31, 0.29, 28, 7, ["#88a77a", "#5f805b", "#45644b"]);
+    }
+    return;
+  }
   if (!node.remaining) {
     block(nx + 0.33, ny + 0.34, 0.26, 0.24, 0, 5, node.recovery ? ["#7c7758", "#55523f", "#454637"] : colors);
     floor(nx + 0.16, ny + 0.16, 0.66, 0.66, 1, "#402c223d", node.recovery ? "#c68f9c" : "#a28067");

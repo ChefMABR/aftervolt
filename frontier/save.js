@@ -4,11 +4,11 @@
 frontierMixin(FrontierColony, class {
   exportSave() {
     const { configuration, tick, project, bench, farm, storage, workers, nodes, messages, events, sequence,
-      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters } = this;
+      harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
     return JSON.stringify({ kind: "frontier", schemaVersion: 8, configuration, tick, project, bench, farm, storage, workers,
-      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, closedTiles: [...this.closedTiles] }, null, 2);
+      nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, forestry, closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -522,6 +522,21 @@ frontierMixin(FrontierColony, class {
           recovery: 0, recoveryTick: null, gathered: saved.gathered, district: run.district.edge });
         continue;
       }
+      // Planted stands (frontier/forestry.js): nothing to cut while growing, GROVE_WOOD once grown,
+      // and every planting on the tile adds GROVE_WOOD to what it can ever give.
+      if (record(saved) && saved.planted !== undefined) {
+        valid(pair(saved.tile) && saved.id === `grove-${saved.tile[0]}-${saved.tile[1]}` && saved.item === "Wood"
+          && !run.nodes.some(node => node.id === saved.id || frontierSameTile(node.tile, saved.tile)) && run.walkable(saved.tile)
+          && saved.capacity === GROVE_WOOD && saved.recovery === 0 && saved.recoveryTick === null
+          && whole(saved.planted) && saved.planted <= tick && whole(saved.plantings) && saved.plantings > 0
+          && whole(saved.remaining) && saved.remaining <= GROVE_WOOD && whole(saved.gathered)
+          && (saved.readyTick === null ? saved.gathered + saved.remaining === saved.plantings * GROVE_WOOD
+            : whole(saved.readyTick) && saved.readyTick > tick && saved.readyTick > saved.planted && saved.remaining === 0
+              && saved.gathered === (saved.plantings - 1) * GROVE_WOOD), "planted stand");
+        run.nodes.push({ id: saved.id, item: "Wood", tile: [...saved.tile], capacity: GROVE_WOOD, remaining: saved.remaining,
+          recovery: 0, recoveryTick: null, gathered: saved.gathered, planted: saved.planted, readyTick: saved.readyTick, plantings: saved.plantings });
+        continue;
+      }
       const biome = record(saved) && pair(saved.tile) && !run.nodes.some(node => frontierSameTile(node.tile, saved.tile))
         ? run.spaceClearBiome(saved.tile) : null;
       const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
@@ -686,6 +701,10 @@ frontierMixin(FrontierColony, class {
                   : ["pickup", "deliver"].includes(job.stage) && job.work === 0))
             && (job.stage === "deliver" ? saved.cargo[job.item] === job.count : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY),
           "power haul");
+        } else if (job.stage === "replant") {
+          valid(job.purpose === "replant" && pair(job.tile) && run.walkable(job.tile)
+            && between(job.work, 0, paced(TREE_PLANT_WORK)) && job.work < paced(TREE_PLANT_WORK)
+            && Object.keys(job).length === 4, "tree planting job");
         } else if (job.stage === "clear") {
           const biome = pair(job.tile) && !run.nodes.some(node => frontierSameTile(node.tile, job.tile))
             ? run.spaceClearBiome(job.tile) : null;
@@ -917,8 +936,9 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived"].includes(event.type)
-        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-"))
+          "shipment-picked", "shipment-settled", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived",
+          "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
+        && (event.worker === null && (event.type === "splitter-diverted" || event.type === "stand-grown" || event.type.startsWith("order-") || event.type.startsWith("caravan-"))
           || FRONTIER_ROSTER.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
@@ -929,7 +949,7 @@ frontierMixin(FrontierColony, class {
       const choices = value => Array.isArray(value) && value.length >= 4 && value.every(choice =>
         record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
       const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
-        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp"].includes(value.kind) && clock(value.startedTick)
+        && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp", "replant"].includes(value.kind) && clock(value.startedTick)
         && (value.kind === "camp" ? typeof value.site === "string" && /^(field|stockpile|shelter)-\d+$/.test(value.site) : value.site === undefined)
         && (value.targetPile === null || value.kind === "logistics" && run.extraPiles.some(pile =>
           pile.id === value.targetPile && pile.proposedTick >= value.startedTick))
@@ -946,7 +966,8 @@ frontierMixin(FrontierColony, class {
         && Array.isArray(state.history) && state.history.length <= CONTINUITY_HISTORY
         && (state.growthLevel === undefined || [0, 1, 2].includes(state.growthLevel) && (!state.growthLevel || state.startedTick !== null))
         && (state.pressureCooldown === undefined || whole(state.pressureCooldown))
-        && (state.campCooldown === undefined || whole(state.campCooldown)),
+        && (state.campCooldown === undefined || whole(state.campCooldown))
+        && (state.replantCooldown === undefined || whole(state.replantCooldown)),
         "continuous colony");
       valid(state.history.every((entry, index) => goal(entry) && clock(entry.finishedTick)
         && entry.finishedTick >= entry.startedTick && entry.id > (state.history[index - 1]?.id ?? 0)
@@ -956,11 +977,21 @@ frontierMixin(FrontierColony, class {
       valid(state.startedTick === null ? state.lastCheck === null && state.decision === null && state.active === null && !state.history.length
         : run.stored("Drive assemblies") > 0 && clock(state.lastCheck) && state.startedTick <= state.lastCheck
           && record(state.decision) && state.decision.tick === state.lastCheck
-          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition", "camp"].includes(state.decision.chosen)
+          && ["food", "clear", "expand", "wait", "wood-yield", "pressure", "space", "district", "ambition", "camp", "replant"].includes(state.decision.chosen)
           && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
           && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
       run.continuity = state;
     }
+    // Tree seeds (frontier/forestry.js); older saves have none. Every seed a felled stand left is
+    // still kept, going into the ground, or planted.
+    const forestry = save.forestry ?? frontierForestry();
+    const groves = run.groves();
+    const planting = run.workers.filter(worker => worker.job?.stage === "replant");
+    valid(record(forestry) && Object.keys(forestry).length === 2 && whole(forestry.seeds) && whole(forestry.dropped)
+      && forestry.dropped === forestry.seeds + planting.length + groves.reduce((sum, node) => sum + node.plantings, 0)
+      && groves.length <= GROVE_CAP
+      && new Set(planting.map(worker => frontierKey(worker.job.tile))).size === planting.length, "tree seeds");
+    run.forestry = { seeds: forestry.seeds, dropped: forestry.dropped };
     Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
     return run;
   }

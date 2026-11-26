@@ -58,7 +58,9 @@ const kitsSince = (colony.fabrication.kitsUsed ?? 0) - kitsAtOpen;
 console.log(`v5 seed 197: district open at tick ${openTick}; ${drawn} items drawn from it (${oreDrawn} ore); `
   + `${kitsSince} kits fitted since; land short ${(short / (end - driveTick) * 100).toFixed(1)}% of post-drive time.`);
 
-assert.ok(openTick !== null && openTick < 84000, "the district never opened");
+// Before forestry it opened by tick ~79,000. Planted stands now keep the crew supplied longer, so on
+// this map the shortage that calls for a district comes later (about tick 94,600).
+assert.ok(openTick !== null && openTick < 97000, "the district never opened");
 assert.equal(colony.district.status, "open");
 assert.equal(colony.district.site.status, "commissioned");
 assert.ok(openedEvent, "no district-opened event");

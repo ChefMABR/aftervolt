@@ -385,7 +385,7 @@ frontierMixin(FrontierColony, class {
           if (reserved.has(frontierKey(tile)) || !tiles.every(foot => this.kingDistance(tile, foot) <= POLE_SUPPLY)) continue;
           const spot = this.poleSpot(tile, live);
           if (!spot) continue;
-          const coversWood = this.nodes.some(node => node.item === "Wood" && node.remaining > 0
+          const coversWood = this.nodes.some(node => node.item === "Wood" && node.remaining > 0 && node.planted === undefined
             && this.kingDistance(tile, node.tile) <= POLE_SUPPLY);
           const score = (coversWood ? 0 : 100) + this.kingDistance(tile, pit.tile);
           if (!best || score < best.score) best = { ...spot, score };
@@ -404,7 +404,8 @@ frontierMixin(FrontierColony, class {
     const reserved = new Set([...pitTiles, ...(this.logistics.leg?.tiles ?? [])].filter(Boolean).map(frontierKey));
     let best = null;
     for (const node of this.nodes) {
-      if (node.item !== "Wood" || node.remaining <= 0) continue;
+      // A planted stand (forestry) never anchors the wood feed: wood feed saves are not checked yet.
+      if (node.item !== "Wood" || node.remaining <= 0 || node.planted !== undefined) continue;
       for (let y = node.tile[1] - POLE_SUPPLY; y <= node.tile[1] + POLE_SUPPLY; y++) {
         for (let x = node.tile[0] - POLE_SUPPLY; x <= node.tile[0] + POLE_SUPPLY; x++) {
           const tile = [x, y];
@@ -458,7 +459,8 @@ frontierMixin(FrontierColony, class {
     ].filter(Boolean).map(value => Array.isArray(value) ? frontierKey(value) : value));
     let best = null;
     for (const node of this.nodes) {
-      if (node.item !== "Wood" || node.remaining <= 0) continue;
+      // A planted stand (forestry) never anchors the wood feed: wood feed saves are not checked yet.
+      if (node.item !== "Wood" || node.remaining <= 0 || node.planted !== undefined) continue;
       for (const [dx, dy] of frontierSteps) {
         const tile = [node.tile[0] + dx, node.tile[1] + dy];
         if (taken.has(frontierKey(tile)) || !this.walkable(tile) || !inSquare(tile) || this.powerDoor(tile)) continue;

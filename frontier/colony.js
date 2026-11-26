@@ -24,6 +24,8 @@ class FrontierColony {
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();
+  // Tree seeds kept from felled stands (frontier/forestry.js).
+  forestry = frontierForestry();
   pressureSince = null;
   lastExpansionCheck = -60;
   events = [];

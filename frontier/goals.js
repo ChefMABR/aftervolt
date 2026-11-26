@@ -96,6 +96,9 @@ frontierMixin(FrontierColony, class {
     // Camp growth: what the camp is short of, once the drive is stored.
     const campBuilding = this.campBuilding();
     const campPlan = state.startedTick !== null && food.margin >= 5 ? this.campPlan(food) : null;
+    // Forestry: tree seeds kept from felled stands, and open ground to plant them in.
+    const replantPlan = state.startedTick !== null && food.margin >= 5 ? this.forestryPlan() : null;
+    const planting = this.plantingJobs().length;
     const choices = [
       { action: "Use existing rations or forage", feasible: food.stock + food.farmFood + food.berries > 0,
         reason: "Use reachable food and keep tending the current crop." },
@@ -126,6 +129,10 @@ frontierMixin(FrontierColony, class {
       { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && this.tick >= (state.campCooldown ?? 0),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
+      { action: "Replant felled stands", feasible: Boolean(replantPlan) && !blocked && !urgent && this.tick >= (state.replantCooldown ?? 0),
+        reason: replantPlan ? replantPlan.why : planting ? `${planting} seed${planting === 1 ? " is" : "s are"} going in.`
+          : !this.forestry.seeds ? "No tree seeds are kept. A felled stand sometimes leaves some."
+            : "No open timber ground near the old stands to plant in." },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
       { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
@@ -155,14 +162,14 @@ frontierMixin(FrontierColony, class {
     }
     if (urgent && (hungry || this.tick >= state.foodCooldown || state.active?.kind === "food")) {
       if (state.active?.kind === "logistics" && !state.active.targetPile) this.finishFollowOn("Deferred while the crew replenishes food.");
-      if (["ambition", "wood-yield", "pressure", "space", "district", "camp"].includes(state.active?.kind)) state.active = null;
+      if (["ambition", "wood-yield", "pressure", "space", "district", "camp", "replant"].includes(state.active?.kind)) state.active = null;
       if (!state.active) start("food");
       setDecision("food", choices[0].feasible ? "Replenish food using reachable reserves or forage."
         : "Waiting for a reachable harvest or food route.");
       return;
     }
     if (!state.active && blocked) start("logistics");
-    if (["ambition", "pressure", "space", "district", "camp"].includes(state.active?.kind) && blocked) {
+    if (["ambition", "pressure", "space", "district", "camp", "replant"].includes(state.active?.kind) && blocked) {
       state.active = null;
       start("logistics");
     }
@@ -251,6 +258,24 @@ frontierMixin(FrontierColony, class {
         return;
       }
     }
+    // Replant: plant the tree seeds kept while there is ground for them. Anything above it (tool
+    // kits, new land, a district, the camp's next building) closes it; seeds already going in are
+    // still planted.
+    if (state.active?.kind === "replant") {
+      const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict)
+        || campPlan && this.tick >= (state.campCooldown ?? 0);
+      if (preempt || !planting && !replantPlan) {
+        state.replantCooldown = this.tick + Math.round(this.dayTicks() * 60 * FORESTRY_REST_DAYS);
+        const planted = this.groves().filter(node => node.planted >= state.active.startedTick).length;
+        const going = planting ? `, ${planting} going in` : "";
+        this.finishFollowOn(preempt ? `Paused for ${dry ? "new land" : kitsPossible ? "tool kits" : "the camp's next building"}: ${planted} planted${going}, ${this.forestry.seeds} kept for later.`
+          : planted ? `Planted ${planted} tree seed${planted === 1 ? "" : "s"}. Each grows into a stand of ${GROVE_WOOD} wood in about ${GROVE_GROW_DAYS} days.`
+            : "No open ground was found for the seeds. They are kept for later.");
+      } else {
+        setDecision("replant", state.active.why ?? replantPlan.why);
+        return;
+      }
+    }
     // Pressure: keep the camp's tool kits stocked. It ranks below wood yield and above growth,
     // closes once no kit is owed, and then rests for a sim day so it opens at most once a day.
     // A shortage with nothing in reach to cover it does not open a goal: the crew needs new land.
@@ -322,6 +347,15 @@ frontierMixin(FrontierColony, class {
         setDecision("camp", campPlan.why);
         return;
       }
+    }
+    // Replant: with nothing else to build, plant the tree seeds kept from felled stands. Like camp
+    // growth it ranks above a growth target, so an open ambition goal steps aside for it.
+    if ((!state.active || state.active.kind === "ambition") && replantPlan && !yieldTarget && !yieldWait && !blocked && !urgent
+      && this.tick >= (state.replantCooldown ?? 0)) {
+      if (state.active) this.finishFollowOn("Set aside: there are tree seeds to plant first.");
+      start("replant");
+      setDecision("replant", replantPlan.why);
+      return;
     }
     // Ambition: a measurable growth target when nothing is wrong. It buys real batches, and it
     // is taken once per shortfall. Re-opening it every 120 ticks after it is met turned the
