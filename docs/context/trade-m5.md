@@ -8,5 +8,5 @@
 - **Failures:** closed route, missing stock or an early-leaving caravan fail the shipment visibly, return escrow and cargo, and name who recovers it. `tests/frontier-trade-failures.js` is the M5 gate.
 - **Goods (ticket 5):** after the drive, spare hands make extra boards and alloy while wood and ore left in reach stay at least 6 and 3, up to 6 boards and 4 alloy above reserves. `tradeGoods: false` in a configuration turns it off (older suites use it).
 - **Measured:** v5 197 sells 36 credits of goods then buys wood and ore; v7 197 sells one board (wood-limited); v6 4242 nothing.
-- **Open:** caravan contracts, clearing land for goods wood. Both need chef.
+- **Open:** caravan contracts (after Stakes). Clearing land for goods wood approved 2026-11-26, not built.
 - **Tests:** `frontier-market`, `-trade-post`, `-trade-goal`, `-trade-failures`, `-trade-goods`.
