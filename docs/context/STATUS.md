@@ -28,23 +28,24 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 - **Saves with the pit's wood feed fail to load.** `logistics.wood` has no save validation, so `wood-supply` gather and `wood-build` jobs are refused. Forestry keeps planted stands out of the wood feed for this reason. Fix the checks in `frontier/save.js` before planted stands may feed the pit.
 - **Ambition goal never closes with 8 workers** (it waits for every worker to be jobless). Closing it on "no pit or furnace job" cut idle 51% to 44% on v7 197 but broke `frontier-brownout`, `-fuel-line`, `-settlers`, `-pressure-goal` (a save refused with "fabrication batch"). Needs its own ticket.
 - **Idle once spare floors are met:** nothing wears if every worker has Tools and the spare-kit floor is stocked, so the crew idles.
-- **Goods are wood-limited on the default map** (v7 197): about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood needs chef's go-ahead.
+- **Goods are wood-limited on the default map** (v7 197): about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood is approved (2026-11-26), not built.
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
 ## Next (nothing is scheduled without chef; ask chef before starting anything below)
 
-Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
+Chosen order (chef, 2026-11-26; brainstorm https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): M5.5 Stakes (morale, events; plan in [stakes.md](stakes.md)), then caravan contracts, M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 
 Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. Ticket 2 look-machine-states done 2026-11-27: state badges with a progress ring and glyph, a reason per machine on hover, and an always-on alert (even with the state layer hidden) for a blocked or unpowered machine. Ticket 3 look-foundation done 2026-11-27: crisp canvas (buffer follows screen density, 1x to 2x), `LOOK` palette, art sheet. Ticket 4 look-shadows done 2026-11-27: soft down-right ground shadows under trees, buildings, poles and stockpiles. Ticket 5 look-ground done 2026-11-27: sunlit warm biome ground, sun-facing tone, sand-and-shallows shores. Ticket 6 look-labels done 2026-11-27: names stay off by default; hovering a site names it on the map, and the Names layer (N) names everything. Ticket 7 look-camp-buildings done 2026-11-27: huts, workbench shed, stockpile yards and fields redrawn. Ticket 8 look-industry-buildings done 2026-11-27: pit, furnace, generator and workshop redrawn. Ticket 9 look-night done 2026-11-27: shadows fade at dusk, hut windows and lamplight pools at night. Ticket 10 look-hud done 2026-11-27: pace selects moved into the Colony session menu, one thin overview strip, one-row fuel line. Ticket 11 look-workers done 2026-11-27: workers redrawn as small figures with a skin head, a cap in their own colour, a slate tunic, trousers and a back pack. Ticket 12 look-motion done 2026-11-27: water glints wink on the lakes and hut chimneys smoke from dusk to dawn; both stand still under prefers-reduced-motion. Ticket 13 look-map-views done 2026-11-27: far view when zoomed out (no props, flat blocks, cables and coverage stay) and a New Colony preview in the map's palette. **The Look step is done.** Follow-up look-trade done 2026-11-27: the trade post is a market stall (awning, counter, lantern, a wagon while the caravan camps) and the fuel belt a timber-railed conveyor with an inserter lamp; both glow at night and flatten in the far view. Only the optional sprite pilot is left and needs chef. See [visuals.md](visuals.md). Deselect worker done 2026-11-27 (display only, `world.js`): a Close button on the worker card, Esc, a click on empty ground, or a second click on the selected worker clears the selection (`crewSelected`); the card then says "No worker selected" and the map shows no route or badge. Test: `tests/frontier-deselect.js`.
 
+Stakes (M5.5, plan in [stakes.md](stakes.md)): ticket 1 stakes-morale-ledger done 2026-11-27: read-only `moraleLedger()` (`frontier/morale.js`) shown in the Crew pane; no state, no saves. Next: ticket 2 stakes-morale-effects (morale saved, real inputs, slow-down, "Lift spirits" goal).
+
 ## Open decisions for chef
 
-- Clear land to give the goods trade more wood (v7 197 leaves about 17 ore unused). Not approved.
-- Which of caravan contracts, Stakes or research goes next.
-- M5.5 Stakes plan (morale, settlers leaving, seeded forecast events; 6 tickets) is in [stakes.md](stakes.md), awaiting chef's approval and answers on how harsh morale is and how events arrive. Nothing built.
+- Clear land for goods wood: approved 2026-11-26 as a small M5 ticket, not started.
+- M5.5 Stakes plan (morale, settlers leaving, seeded forecast events; 6 tickets) is in [stakes.md](stakes.md), choices answered 2026-11-26 (settlers leave, founders stay; events forecast half a day ahead; Stakes goes next). Nothing built; ticket 1 waits for chef's go.
 
 ## Baselines worth knowing
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 51 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 52 suites, about 10 minutes, runs in CI.

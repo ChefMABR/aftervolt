@@ -910,6 +910,8 @@ function refreshFrontier() {
   byId("detail").textContent = crewSelected
     ? `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}`
     : "No worker selected. Click a crew member to inspect them.";
+  const mood = colony.moraleLedger()[selected];
+  byId("worker-morale").textContent = crewSelected ? `Morale ${mood.score} (${mood.stateLabel}): ${mood.reasons.map(reason => reason.text).join(", ")}.` : "";
   byId("access-status").textContent = "";
   byId("last-cargo-event").textContent = "";
   const job = worker.job;
