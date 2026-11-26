@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (context moved to docs/context)
+
+Start with `AGENTS.md`, then `docs/context/STATUS.md`. Current state, known bugs, next steps and chef's decisions now live in `docs/context/` (one short note per system), not in AGENTS.md's old "Current state" log, which moved to `roadmap-archive.md`. Docs and CI only: no rule or save change. CI now fails a code PR that does not touch STATUS.md.
+
+**Next.** Nothing new is scheduled; see STATUS.md.
+
 ## Pickup — 2026-11-26 (M5 ticket 5: spare hands make goods to sell)
 
 Start with `AGENTS.md`. Ticket 5 gives the crew something to sell: once the drive is stored, spare hands run extra board and alloy batches while the wood and ore left in reach stay above a small floor, until storage holds 6 boards and 4 alloy above the reserves. That surplus is what the trade goal sells. On v5 seed 197 the crew now builds a trade post, sells 6 boards and 2 alloy for 36 credits, and later buys wood and ore with the credits when the land runs dry. On the default v7 seed 197 wood runs out after one batch, so only one board is sold. The trade goal now ranks above a growth target, and a district stuck staging with nothing to pay its kit steps aside. `tradeGoods: false` in a colony's configuration turns goods off; older suites use it. New suite `tests/frontier-trade-goods.js`.
