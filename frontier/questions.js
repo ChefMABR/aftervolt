@@ -135,7 +135,8 @@ frontierMixin(FrontierColony, class {
     const pick = open.options[open.recommended];
     const goal = active?.id === open.goal ? active : this.continuity.history.find(entry => entry.id === open.goal);
     const timedOut = active?.id === open.goal;
-    if (goal) goal.answer = timedOut ? `No answer in time, so the crew went with its own pick: ${pick.label}.`
+    // An operator's earlier answer on this goal stands; an unanswered check-in does not replace it.
+    if (goal && !goal.answer?.startsWith("Operator")) goal.answer = timedOut ? `No answer in time, so the crew went with its own pick: ${pick.label}.`
       : `The goal closed before an answer; the crew had gone with its own pick: ${pick.label}.`;
     if (timedOut) this.say(open.from, `No answer, so we are going ahead: ${pick.label.toLowerCase()}.`);
     this.closeQuestion(open, open.recommended, "crew");

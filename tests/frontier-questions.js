@@ -112,6 +112,32 @@ while (run.tick < UNTIL) {
   roundTrip(run, `after answering ${want}`);
 }
 assert.deepEqual(seen.map(entry => entry.want), plan, "the operator answered go, first and hold");
+// An unanswered check-in on a goal the operator already answered keeps the operator's answer.
+{
+  const check = fresh();
+  let answeredGoal = null;
+  let checked = false;
+  let id = 0;
+  while (check.tick < 60000 && !checked) {
+    check.step();
+    const open = check.continuity.questions?.open;
+    if (open && open.id !== id) {
+      id = open.id;
+      const goal = check.continuity.active;
+      if (open.goal !== null && goal?.answer?.startsWith("Operator")) {
+        answeredGoal = goal;
+        checked = true;
+      } else if (open.goal !== null) check.answerQuestion(0);
+    }
+  }
+  assert.ok(checked, "the crew checked in on a goal the operator had answered");
+  {
+    while (check.continuity.questions.open) check.step();
+    const goal = check.continuity.active?.id === answeredGoal.id ? check.continuity.active
+      : check.continuity.history.find(entry => entry.id === answeredGoal.id);
+    assert.match(goal.answer, /^Operator chose: /, "a check-in left unanswered keeps the operator's answer");
+  }
+}
 assert.ok(steeredGoal || run.continuity.questions.steer === null, "the steered goal opened, or the steer ran out");
 assert.equal(run.answerQuestion(9), false, "no answer without an open question");
 
