@@ -1,4 +1,6 @@
-# Status — updated 2026-11-26
+# Status — updated 2026-11-26 (handoff to a new agent tool)
+
+chef paused all Claude work on 2026-11-26 and handed the repo to Paperclip AI. Everything needed to continue is in the repo: this file, `AGENTS.md`, the system notes and `DECISIONS.md`. Plan links below point to claude.ai documents you may not be able to open; the substance of each plan is in the system notes. `main` is green and has no open PRs or unmerged work.
 
 ## Milestones
 
@@ -15,7 +17,10 @@
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
 
-- Many threads touch AGENTS.md and the Pickup at once: merge `main` in and resolve conflicts before merging.
+- Nothing in flight. No open PRs at handoff.
+- Many merged `claude/project-thread-*` and `ticket/*` branches are still on GitHub (including the one from #35). Check each against the merged PR list, then delete them.
+- If several agents work at once, they all touch AGENTS.md and the Pickup: merge `main` in and resolve conflicts before merging.
+- Files `frontier/*.js`, `frontier-art.js`, `canvas-art.js`, `tests/m01.js` and `tests/frontier-render.js` mostly use CRLF line endings (`world.js` is LF with a BOM). Use an editor that keeps them; a rewrite that normalises line endings makes whole-file conflicts.
 
 ## Known bugs and gaps
 
@@ -25,14 +30,19 @@
 - **Goods are wood-limited on the default map** (v7 197): about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood needs chef's go-ahead.
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
-## Next (nothing is scheduled without chef)
+## Next (nothing is scheduled without chef; ask chef before starting anything below)
 
 Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 
-Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. Next: look-machine-states. See [visuals.md](visuals.md).
+Visual "Look" step: style and mood chosen 2026-11-26, display-only tickets in a lane beside Operator voice. Ticket 1 look-power done 2026-11-26: hover card, view panel (Names off by default), supply squares, sagging cables with a pulse, pole lamps, dead-pole alert. **Next up: look-machine-states** (not started): replace the coarse `machineStates()` dots with real per-machine reasons (display only). See [visuals.md](visuals.md).
+
+## Open decisions for chef
+
+- Clear land to give the goods trade more wood (v7 197 leaves about 17 ore unused). Not approved.
+- Which of caravan contracts, Stakes, research or the visual Look tickets goes after look-machine-states.
 
 ## Baselines worth knowing
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 50 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 51 suites, about 10 minutes, runs in CI.
