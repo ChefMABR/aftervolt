@@ -601,4 +601,19 @@ const glintPaints = reducedMotion => vm.runInContext(`(() => {
 assert.equal(glintPaints(true), 0, "no glints under reduced motion");
 if (glintStats.glints) assert.ok(glintPaints(false) > 0, "glints are painted over time");
 
+// --- 13. Look-map-views: the far view drops detail and keeps cables and coverage ---
+const farRun = (far, code) => vm.runInContext(`(() => {
+  const was = camera.zoom, real = farView; camera.zoom = 0.4; farView = () => ${far};
+  try { const mark = pen.calls.length; ${code}; return pen.calls.slice(mark); } finally { camera.zoom = was; farView = real; }
+})()`, context);
+assert.equal(vm.runInContext("(() => { camera.zoom = 0.4; const far = farView(); camera.zoom = 1; return [far, farView()]; })()", context).join(), "true,false", "far view starts below FAR_ZOOM");
+// Same camera, same tiles in view; only the detail changes.
+const objectCalls = far => farRun(far, "drawFrontierObjects(colony.workers[0])").length;
+assert.ok(objectCalls(true) < objectCalls(false) * 0.85, "far view paints notably fewer shapes than the near view");
+const groundCalls = far => farRun(far, "drawFrontierGround()").length;
+assert.ok(groundCalls(true) < groundCalls(false), "far view drops ground props and marks");
+const cableCalls = far => farRun(far, "mapView.power = false; drawPowerOverlay(0)").filter(call => call.name === "stroke").length;
+if (vm.runInContext("frontierCables().length", context)) assert.ok(cableCalls(true) > cableCalls(false), "cables show in the far view even with the Power layer off");
+assert.equal(farRun(true, "drawWaterGlints(1000)").length, 0, "no glints in the far view");
+
 console.log("frontier render: ok");

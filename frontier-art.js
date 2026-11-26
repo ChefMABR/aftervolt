@@ -54,6 +54,19 @@ const GROUND_SEAM = "#3c38320a";
 const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, scrub: 0.1 });
 let groundCache = null;
 
+// Far view (look-map-views): zoomed out past FAR_ZOOM the map shows the layout, not the detail.
+// Ground props, crates, deposits' foliage and building details drop to flat blocks; cables and
+// pole coverage stay drawn so the power network still reads. Display only.
+const FAR_ZOOM = 0.5;
+const FAR_COLORS = Object.freeze({ hut: LOOK.roof, shed: LOOK.thatch, works: LOOK.metal, industry: LOOK.rock, yard: LOOK.plank });
+function farView() {
+  return camera.zoom < FAR_ZOOM;
+}
+// One flat block per building: footprint box, its own height and a roof colour.
+function drawFarBlock(box, height, colors) {
+  block(box.x + 0.06, box.y + 0.06, box.w - 0.12, box.d - 0.12, 1, Math.max(4, height * 0.6), colors);
+}
+
 // Per-tile ground look for the current map, worked out once per map rather than on every redraw.
 function groundTiles() {
   const map = colony.map;
@@ -150,9 +163,10 @@ function drawFrontierGround() {
       const u = dx > 0 ? 1 - width : 0, v = dy > 0 ? 1 - width : 0;
       floor(tile.x + (dx ? u : 0), tile.y + (dy ? v : 0), dx ? width : 1, dy ? width : 1, z, color);
     }
-    if (tile.mark) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#d8f2ec55" : "#f3edb83d");
+    if (tile.mark && !farView()) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#d8f2ec55" : "#f3edb83d");
   }
   // Props after every floor, back to front, so a prop never sits under the next tile's floor.
+  if (farView()) return;
   for (const tile of visible) if (tile.prop) drawGroundProp(tile.x, tile.y, tile.prop);
 }
 
@@ -175,7 +189,7 @@ function drawFrontierStockpile(project) {
   }
   const pad = frame.pad();
   frameFloor(frame, pad.u, pad.v, 0.66, 0.66, 1, project.id === selectedPile ? "#8ed9bd99" : "#d4bc7e66", "#ffe0a8");
-  const goods = project.inventory || project.staged;
+  const goods = farView() ? {} : project.inventory || project.staged;
   Object.entries(goods).filter(([, count]) => count).forEach(([item, count], index) => {
     for (let i = 0; i < Math.min(3, count); i++) {
       const u = (index % 3) * 0.62 + 0.08 + i * 0.09;
@@ -210,6 +224,14 @@ function drawFrontierWorkbench(bench) {
     if (bench.staged.Wood) frameBlock(frame, 0.21, 0.24, 0.65, 0.36, 1, 8, frontierItemColor.Wood);
     if (bench.staged.Stone) frameBlock(frame, 1.14, 0.27, 0.42, 0.42, 1, 7, frontierItemColor.Stone);
   }
+}
+
+// A deposit seen from far: one small block in its item colour (trees keep a wider canopy).
+function drawFarNode(node) {
+  const [nx, ny] = node.tile;
+  const colors = node.remaining ? frontierItemColor[node.item] : ["#7c7758", "#55523f", "#454637"];
+  const size = node.item === "Wood" ? 0.62 : 0.42;
+  block(nx + (1 - size) / 2, ny + (1 - size) / 2, size, size, 0, node.item === "Wood" ? 14 : 6, colors);
 }
 
 function drawFrontierNode(node) {
@@ -409,6 +431,7 @@ function chimneySmoke(shelter, clock) {
   return puffs;
 }
 function drawChimneySmoke(frame, shelter) {
+  if (farView()) return;
   for (const puff of chimneySmoke(shelter, colony.time)) {
     pen.save();
     pen.globalAlpha = puff.alpha;
@@ -438,7 +461,7 @@ function glintLevel(tile, time) {
   return beat > 0.4 ? 0 : Math.sin(beat / 0.4 * Math.PI);
 }
 function drawWaterGlints(time = 0) {
-  if (reduced) return;
+  if (reduced || farView()) return;
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   pen.save();
@@ -713,7 +736,7 @@ function drawFrontierObjects(selectedWorker) {
     const [nx, ny] = node.tile;
     const [sx, sy] = iso(nx, ny);
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
-    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => drawFrontierNode(node), height: frontierNodeHeight(node) });
+    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => farView() ? drawFarNode(node) : drawFrontierNode(node), height: frontierNodeHeight(node) });
   }
   for (const pile of colony.piles()) {
     const box = structureFrame(pile, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
@@ -734,7 +757,8 @@ function drawFrontierObjects(selectedWorker) {
   if (colony.bench) {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
     const r = frame.rect(0, 0, BENCH_WIDTH, 1);
-    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench), height: 20 });
+    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench), height: 20,
+      far: colony.bench.status === "commissioned" ? { colors: FAR_COLORS.shed, height: 20 } : null });
   }
   if (colony.farm) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
@@ -742,7 +766,8 @@ function drawFrontierObjects(selectedWorker) {
   }
   for (const shelter of colony.shelters ?? []) {
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter), height: shelter.status === "commissioned" ? 30 : 8 });
+    objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter), height: shelter.status === "commissioned" ? 30 : 8,
+      far: shelter.status === "commissioned" ? { colors: FAR_COLORS.hut, height: 30 } : null });
   }
   // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
   for (const field of colony.fields ?? []) {
@@ -752,12 +777,14 @@ function drawFrontierObjects(selectedWorker) {
   }
   for (const site of Object.values(colony.industry).filter(Boolean)) {
     const box = structureFrame(site, 2, 2).box;
-    objects.push({ bounds: box, paint: () => drawFrontierMachine(site), height: 40 });
+    objects.push({ bounds: box, paint: () => drawFrontierMachine(site), height: 40,
+      far: site.status === "commissioned" ? { colors: FAR_COLORS.industry, height: 40 } : null });
   }
   if (colony.power?.generator) {
     const generator = colony.power.generator;
     const box = structureFrame(generator, 2, 2).box;
-    objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator), height: 36 });
+    objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator), height: 36,
+      far: generator.status === "commissioned" ? { colors: FAR_COLORS.works, height: 36 } : null });
   }
   for (const pole of colony.power?.poles ?? []) {
     const [x, y] = pole.tile;
@@ -775,7 +802,8 @@ function drawFrontierObjects(selectedWorker) {
     const workshop = colony.workshop;
     const frame = structureFrame(workshop, 3, 2);
     const r = frame.rect(0, 0, 3, 2);
-    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, height: workshop.status === "commissioned" ? 38 : 8, paint: () => {
+    objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, height: workshop.status === "commissioned" ? 38 : 8,
+      far: workshop.status === "commissioned" ? { colors: FAR_COLORS.works, height: 38 } : null, paint: () => {
       frameFloor(frame, 0, 0, 3, 2, 1, "#6a5f50", "#b9a982");
       const pad = frame.pad();
       frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#87a07580", "#c1d6a0");
@@ -800,6 +828,12 @@ function drawFrontierObjects(selectedWorker) {
         });
       }
     } });
+  }
+  if (farView()) for (const object of objects) {
+    if (object.far) {
+      const { colors, height } = object.far;
+      object.paint = () => drawFarBlock(object.bounds, height, colors);
+    }
   }
   objects.sort(frontierStructureOrder);
   drawFrontierShadows(objects);
@@ -1051,7 +1085,7 @@ function drawMapUnderlay(selectedWorker) {
         line([iso(x - POLE_SUPPLY + i, y - POLE_SUPPLY, 1), iso(x - POLE_SUPPLY + i, y + POLE_SUPPLY + 1, 1)], "#9ff2da40");
         line([iso(x - POLE_SUPPLY, y - POLE_SUPPLY + i, 1), iso(x + POLE_SUPPLY + 1, y - POLE_SUPPLY + i, 1)], "#9ff2da40");
       }
-    } else if (mapView.power) supplySquare(pole, "#83e6cc14", "#83e6cc70");
+    } else if (mapView.power || farView()) supplySquare(pole, "#83e6cc14", "#83e6cc70");
   }
 }
 
@@ -1101,7 +1135,7 @@ function drawPowerOverlay(time = 0) {
   const lit = new Set(hoverPoles());
   for (const entry of cables) {
     const hot = lit.has(entry.from) || lit.has(entry.to);
-    if (hot || mapView.power) {
+    if (hot || mapView.power || farView()) {
       cable(entry.a, entry.b, hot ? "#ffd08c" : "#ffd08c90", hot ? 2.2 : 1.4);
       if (hot && mapHover?.key.startsWith("pole-")) powerChips.push({ at: cablePoint(entry.a, entry.b, 0.5), text: entry.from === colony.power.generator ? "generator link" : `${entry.tiles} tiles` });
     }
