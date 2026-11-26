@@ -1,0 +1,22 @@
+# docs/context — read this before coding
+
+Small files so a new thread can start without a long chat. Read **STATUS.md** and the one system note your task touches. Read DECISIONS.md when a choice looks open. Then read `AGENTS.md` (rules, file map, git rules).
+
+| File | What it holds |
+| --- | --- |
+| [../../AGENTS.md](../../AGENTS.md) | Entry point and rules for every agent |
+| [STATUS.md](STATUS.md) | Milestones, work in flight, open PRs, known bugs, next steps |
+| [DECISIONS.md](DECISIONS.md) | What chef chose, with dates |
+| [map-generation.md](map-generation.md) | Terrain generators v1 to v7, ground art |
+| [goals-ai.md](goals-ai.md) | Goal choice, pressure ledger, space survey, idle labels |
+| [camp-growth.md](camp-growth.md) | `camp` goal: fields, stockpiles, shelters, settlers |
+| [trade-m5.md](trade-m5.md) | Market, trade post, caravan, trade goal, goods |
+| [operator-voice.md](operator-voice.md) | Crew questions and the quick wins after them |
+| [forestry.md](forestry.md) | Tree seeds and replanting |
+| [saves.md](saves.md) | Save format rules and the traps that keep biting |
+
+## Rules for every thread
+
+1. Update the files your change touches **in the same PR**. Replace stale lines; do not append history. Keep each file under about 80 lines.
+2. Put the *why* and the *gotcha* here. The code and `git log` already hold the what.
+3. Detailed per-ticket write-ups go in `docs/aftervolt/roadmap-archive.md`, never back into AGENTS.md.

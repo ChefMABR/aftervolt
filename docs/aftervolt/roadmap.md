@@ -1,6 +1,6 @@
 ﻿# Roadmap and implementation tracker
 
-All milestones are open. The prototype is the starting point. Estimates, thresholds and balance values in the specs are proposed tuning defaults.
+Current state, bugs and next steps: [docs/context/STATUS.md](../context/STATUS.md). All milestones are open. The prototype is the starting point. Estimates, thresholds and balance values in the specs are proposed tuning defaults.
 
 | ID | Status | Depends on | Coding scope | Completion evidence |
 | --- | --- | --- | --- | --- |
