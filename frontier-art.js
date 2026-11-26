@@ -1158,37 +1158,41 @@ function drawFrontierLabels() {
   const cargo = job?.stage === "deliver" ? `${job.count} ${job.item} → ${frontierDeliveryDestination(job)}` : worker.name;
   const shown = campfireView(worker);
   badge(cargo, iso(shown.x, shown.y, 38), "#eafff5", worker.color);
-  // Names are a view layer (off by default); hovering a site names it in the tooltip instead.
-  if (!mapView.names) return;
-  // A label hangs over the middle of its structure, not over its first tile. A 3 by 2
-  // workshop labelled at its corner sits a tile and a half away from the building.
+  // Names are a view layer (off by default). With it off, hovering a site still names it on the
+  // map; the tooltip carries the detail.
+  const hovered = mapHover?.site;
+  for (const { site, caption, at: [x, y], height, minor } of frontierLabelEntries()) {
+    if (!mapView.names && !(hovered && site === hovered)) continue;
+    badge(caption, iso(x, y, height), "#ffebcc", "#dcc398", minor && mapView.names);
+  }
+}
+
+// Every name the map can show, most important first (a badge drawn early keeps its own spot,
+// later ones move round it). Camp stakes and the fuel belt are minor and give way instead of
+// pushing others aside. A label hangs over the middle of its structure, not over its first
+// tile, and just above its own roof.
+function frontierLabelEntries() {
   const centre = (site, width = 1, depth = 1) => {
     const box = structureFrame(site, width, depth).box;
     return [box.x + box.w / 2, box.y + box.d / 2];
   };
-  // Each label sits just above its own roof. The badge hangs above its anchor, so an anchor
-  // set below the roof floats the label over the building behind it instead of over its own.
-  // Most important first: a badge drawn early keeps its own spot, later ones move round it.
-  // Camp stakes and the fuel belt are minor and give way instead of pushing others aside.
-  for (const [caption, [x, y], height, minor] of [
+  return [
     // The workshop stands next to the pit, so its label clears the pit's roof height.
-    ...(colony.workshop ? [["Workshop", centre(colony.workshop, 3, 2), 52]] : []),
-    ...(colony.power?.generator ? [["Generator", centre(colony.power.generator, 2, 2), 40]] : []),
+    ...(colony.workshop ? [[colony.workshop, "Workshop", centre(colony.workshop, 3, 2), 52]] : []),
+    ...(colony.power?.generator ? [[colony.power.generator, "Generator", centre(colony.power.generator, 2, 2), 40]] : []),
     // The furnace has a taller stack than the pit, so its label sits higher.
     ...Object.values(colony.industry).filter(Boolean).map(site =>
-      [INDUSTRY[site.kind].label, centre(site, 2, 2), site.kind === "furnace" ? 46 : 32]),
-    ...colony.piles().map(pile => [`${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
-    ...(colony.bench ? [[colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
-    ...(colony.farm ? [[`Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
-    ...(colony.shelters ?? []).map(shelter => [`Shelter ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
-    ...(colony.fields ?? []).map(field => [`Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
-    ["Camp", centre({ tile: colony.map.camp }), 12],
-    ...(colony.market?.post ? [[colony.market.post.status === "commissioned"
+      [site, INDUSTRY[site.kind].label, centre(site, 2, 2), site.kind === "furnace" ? 46 : 32]),
+    ...colony.piles().map(pile => [pile, `${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
+    ...(colony.bench ? [[colony.bench, colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
+    ...(colony.farm ? [[colony.farm, `Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
+    ...(colony.shelters ?? []).map(shelter => [shelter, `Shelter ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
+    ...(colony.fields ?? []).map(field => [field, `Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
+    [null, "Camp", centre({ tile: colony.map.camp }), 12],
+    ...(colony.market?.post ? [[colony.market.post, colony.market.post.status === "commissioned"
       ? colony.market.caravan.status === "camped" ? "Trade post · caravan here" : "Trade post"
       : "Trade post staging", centre(colony.market.post, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]] : []),
-    ...(colony.logistics?.leg ? [["Fuel belt", centre(colony.logistics.leg), 16, true]] : []),
-    ...(colony.power?.poles ?? []).map(pole => [poleName(pole), centre(pole), 42, true]),
-  ]) {
-    badge(caption, iso(x, y, height), "#ffebcc", "#dcc398", minor);
-  }
+    ...(colony.logistics?.leg ? [[colony.logistics.leg, "Fuel belt", centre(colony.logistics.leg), 16, true]] : []),
+    ...(colony.power?.poles ?? []).map(pole => [pole, poleName(pole), centre(pole), 42, true]),
+  ].map(([site, caption, at, height, minor]) => ({ site, caption, at, height, minor }));
 }

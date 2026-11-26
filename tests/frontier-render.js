@@ -200,6 +200,23 @@ for (const [caption, site, width, depth] of [
   assert.ok(tileY > box.y && tileY < box.y + box.d, `${caption} label sits inside its footprint depth`);
 }
 
+// --- 3b. Look-labels: names show on hover, or with the Names layer, not always -----------
+{
+  const names = () => labels.splice(0).map(entry => entry.text);
+  const run = code => vm.runInContext(code, labelContext);
+  labels.length = 0;
+  run("mapView.names = false; mapHover = null; drawFrontierLabels()");
+  const quiet = names();
+  assert.ok(!quiet.includes("Workshop") && !quiet.includes("Camp"), "names off and no hover: no structure names on the map");
+  run("mapHover = frontierSites().map(([key, site, width, depth]) => ({ key, site, width, depth })).find(entry => entry.key === 'workshop'); drawFrontierLabels()");
+  const hovered = names();
+  assert.ok(hovered.includes("Workshop"), "hovering the workshop names it on the map with names off");
+  assert.ok(!hovered.includes("Camp") && !hovered.includes("Generator"), "only the hovered site is named");
+  run("mapHover = null; mapView.names = true; drawFrontierLabels()");
+  assert.ok(names().includes("Workshop"), "the Names layer still names everything");
+  run("mapView.names = false");
+}
+
 // --- 4. A label clears its own roof instead of floating over a neighbour -----
 // The bug this guards: the badge hangs above its anchor, so an anchor set below the structure's
 // roof floated the label over the building behind it. In the screenshot the Generator label sat
