@@ -1,12 +1,12 @@
 # Expansion plan: every dropped plan back on the roadmap
 
-- **Status:** written 2026-11-26, order **approved by chef 2026-11-26**; M5.6 starts now beside Stakes, one ticket at a time, beginning with `content-registry`. Later milestones still get their own ticket plan that chef approves before code.
+- **Status:** written 2026-11-26, order **approved by chef 2026-11-26**; M5.6 starts now beside Stakes, one ticket at a time, ticket 1 `content-registry` built 2026-11-27. Later milestones still get their own ticket plan that chef approves before code.
 - **Why:** chef saw the short roadmap and said "i want all of it. especially more buildings and items so they can do more" (2026-11-26). The industry tracks, vehicles, controls, batteries, households and the content target had dropped out of the tracker (they lived only in `roadmap-archive.md` and the specs). Full inventory: https://claude.ai/artifact/NLyCfF4rC1mBQBhpeTVf6A
 - **Rule kept:** content is need-led. A new building or item lands only with a demand the crew can see (a goal, a shortage, a goods order), so more content means more work, not more idle. Each chain gets an off switch (like `tradeGoods: false`) so older suites keep their timings.
 
 ## Content today and the targets
 
-Today: 15 items (`FRONTIER_ITEMS`), about 13 building types. Spec 14's full-game envelope: 150 to 250 items, 200 to 350 recipes, 50 to 90 building types, 40 to 70 technologies. Counts are tracked by the registry from M5.6 ticket 1.
+Today: 15 items (`FRONTIER_ITEMS`), about 13 building types. Spec 14's full-game envelope: 150 to 250 items, 200 to 350 recipes, 50 to 90 building types, 40 to 70 technologies. Counts are tracked by the registry (`frontier/content.js`): 15 items, 7 recipes, 15 building types today.
 
 | After | Items | Building types | Technologies |
 | --- | --- | --- | --- |

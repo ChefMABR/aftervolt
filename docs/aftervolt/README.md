@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (content-registry)
+
+- M5.6 ticket 1: `frontier/content.js` lists every item, recipe and building type with tier, cost and a why; no rules changed. `tests/frontier-content.js` checks reachability and pins counts (15 / 7 / 15). Next: ticket 2 `clay-bricks`.
+
 ## Pickup — 2026-11-27 (stakes-morale-effects)
 
 - Stakes ticket 2: with `stakes: true`, morale is saved (`save.morale`), moves with meals, hunger, rest and long stretches without a break, slows low workers (85% floor), and opens the `spirits` goal ("Lift spirits"). Off by default until ticket 6. `tests/frontier-morale-effects.js`. Next: ticket 3, stakes-leaving.
