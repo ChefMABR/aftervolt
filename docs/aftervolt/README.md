@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (look-night)
+
+- Shadows fade through dusk (`shadowAlpha`), hut windows glow and each hut throws a lamplight pool at night; `nightDepth` now lives in `frontier-art.js`. Display only. Fuel belt and trade post keep the older look (follow-up). Next: look-hud.
+
 ## Pickup — 2026-11-27 (look-industry-buildings)
 
 - Pit, furnace, generator and workshop redrawn with `LOOK.rock`, `brick`, `metal`, `copper`, `earth`. Display only. Next: look-night.

@@ -385,8 +385,9 @@ function drawFrontierShelter(shelter) {
   const entranceFar = frame.pad().v > STOCKPILE_SIZE / 2;
   const faceV = entranceFar ? 1.65 : 0.3 - 0.04;
   frameBlock(frame, 0.8, faceV, 0.32, 0.04, 1, 9, [LOOK.ink, LOOK.ink, LOOK.ink]);
-  frameBlock(frame, 1.3, faceV, 0.26, 0.04, 6, 5, SHELTER_GLASS);
-  frameBlock(frame, 0.4, faceV, 0.26, 0.04, 6, 5, SHELTER_GLASS);
+  const glass = nightDepth() > 0.5 ? SHELTER_LIT : SHELTER_GLASS;
+  frameBlock(frame, 1.3, faceV, 0.26, 0.04, 6, 5, glass);
+  frameBlock(frame, 0.4, faceV, 0.26, 0.04, 6, 5, glass);
   frameBlock(frame, 0.15, 0.2, 1.7, 1.55, 15, 3, LOOK.roof);
   frameBlock(frame, 0.3, 0.3, 1.4, 1.35, 18, 3, LOOK.roof);
   frameBlock(frame, 0.55, 0.45, 0.9, 1.05, 21, 3, LOOK.roof);
@@ -590,6 +591,23 @@ function drawCampfireBubble(worker) {
 // units; the shadow is that footprint stretched along +x by height * SHADOW_REACH tiles. All the
 // shadows are one path filled once, before any object, so they never stack darker and never cover a neighbour.
 const SHADOW_REACH = 0.018;
+// How dark the night is, 0 in full day to 1 from 20:00 to 04:00, on the same clock as dayClock()
+// (world.js): dusk 17:00 to 20:00, dawn 04:00 to 07:00. The night layer, the shadows and the lit
+// windows all read it.
+function nightDepth(tick = colony.tick) {
+  const seconds = tick / 60;
+  const length = colony.dayTicks();
+  const hour = (6 + (seconds % length) / length * 24) % 24;
+  const smooth = t => t * t * (3 - 2 * t);
+  if (hour >= 7 && hour < 17) return 0;
+  if (hour >= 17 && hour < 20) return smooth((hour - 17) / 3);
+  if (hour >= 4 && hour < 7) return smooth(1 - (hour - 4) / 3);
+  return 1;
+}
+// Shadows come from the sun, so they fade out as it sets and are gone by full night.
+function shadowAlpha(depth = nightDepth()) { return Math.max(0, 1 - depth * 1.25); }
+// Lit windows: a hut's glass turns lamp-warm once the night is more than half in.
+const SHELTER_LIT = [LOOK.lamp, "#f2b84b", "#c98a30"];
 const SHADOW_MIN_HEIGHT = 4;
 function frontierShadowRects(objects) {
   return objects.filter(object => (object.height ?? 0) >= SHADOW_MIN_HEIGHT).map(({ bounds, height }) => ({
@@ -599,7 +617,10 @@ function frontierShadowRects(objects) {
 
 function drawFrontierShadows(objects) {
   const rects = frontierShadowRects(objects);
-  if (!rects.length) return;
+  const alpha = shadowAlpha();
+  if (!rects.length || alpha <= 0.02) return;
+  pen.save();
+  pen.globalAlpha = alpha;
   pen.beginPath();
   for (const { x, y, w, d } of rects) {
     floorPoints(x, y, w, d, 0).forEach(([sx, sy], i) => i ? pen.lineTo(sx, sy) : pen.moveTo(sx, sy));
@@ -607,6 +628,7 @@ function drawFrontierShadows(objects) {
   }
   pen.fillStyle = LOOK.shadow;
   pen.fill();
+  pen.restore();
 }
 
 // How tall an object stands, for its shadow: a tree by stage, a ruined stump or ore pile low.
