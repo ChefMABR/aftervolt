@@ -129,6 +129,22 @@ for (const file of ["simulation.js", ...FRONTIER_MODULES, "canvas-art.js", "fron
 assert.equal(evaluate("mapView.names"), false, "names are off until the player asks for them");
 layerKeys({ key: "n", target: {}, preventDefault() {} });
 assert.equal(evaluate("mapView.names"), true, "the N key turns names on");
+// Crisp canvas: the layout stays 1120 by 740 view units while the pixel buffer follows the
+// screen, in half steps between 1x and 2x.
+assert.equal(evaluate("viewScaleFor(1120, 1)"), 1, "a 1x screen keeps the base buffer");
+assert.equal(evaluate("viewScaleFor(1120, 2)"), 2, "a 2x screen doubles the buffer");
+assert.equal(evaluate("viewScaleFor(560, 2)"), 1, "a half-size map on a 2x screen needs no extra pixels");
+assert.equal(evaluate("viewScaleFor(1120, 1.5)"), 1.5, "a 1.5x screen takes a 1.5x buffer");
+assert.equal(evaluate("viewScaleFor(3000, 3)"), 2, "the buffer is capped at 2x");
+assert.equal(evaluate("canvasW()"), 1120, "the art reads view units, not buffer pixels");
+evaluate("globalThis.devicePixelRatio = 2; fitCanvas()");
+assert.deepEqual(
+  [elements.get("map").width, elements.get("map").height, evaluate("canvasW()"), evaluate("canvasH()")],
+  [2240, 1480, 1120, 740],
+  "a 2x screen doubles the buffer and leaves the view size alone",
+);
+evaluate("globalThis.devicePixelRatio = 1; fitCanvas()");
+assert.equal(elements.get("map").width, 1120, "the buffer returns to 1x with the screen");
 const tick = () => evaluate("colony.tick");
 const pause = elements.get("pause");
 const speed = elements.get("speed");

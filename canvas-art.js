@@ -1,5 +1,18 @@
 "use strict";
 
+// Map width and height in view units. world.js sets canvas.viewW/viewH and keeps the pixel buffer
+// a multiple of them; anything else (a test canvas) falls back to its own size.
+const canvasW = () => canvas.viewW || canvas.width;
+const canvasH = () => canvas.viewH || canvas.height;
+
+// Named colours the Look tickets share (the table is in docs/context/visuals.md). New art takes
+// its colours from here so the mood stays one warm, sunlit set; existing art moves over ticket by ticket.
+const LOOK = {
+  state: { running: "#5fd38d", idle: "#c9d1d6", waiting: "#f2b84b", blocked: "#ef6a5a" },
+  lamp: "#ffe08a", timber: "#a07a52", stone: "#8d877c", grass: "#7fa860", ink: "#3c3832", paper: "#f9f4de",
+  shadow: "rgba(30, 24, 18, 0.28)",
+};
+
 function polygon(points, color, stroke) {
   pen.beginPath();
   points.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y));

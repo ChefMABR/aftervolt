@@ -402,4 +402,10 @@ const painted = ctx.calls.length;
 vm.runInContext("drawFrontierGround()", context);
 assert.ok(ctx.calls.length > painted, "the ground paints");
 
+// The art measures the map in view units: a canvas that reports viewW/viewH wins over its buffer.
+assert.equal(vm.runInContext("canvasW()", context), 1200, "a plain canvas is measured by its own size");
+vm.runInContext("canvas.viewW = 1120; canvas.viewH = 740; canvas.width = 2240", context);
+assert.equal(vm.runInContext("canvasW()", context), 1120, "view width ignores a denser buffer");
+assert.equal(vm.runInContext("canvasH()", context), 740, "view height ignores a denser buffer");
+
 console.log("frontier render: ok");
