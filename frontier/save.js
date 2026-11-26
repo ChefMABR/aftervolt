@@ -1028,7 +1028,9 @@ frontierMixin(FrontierColony, class {
     run.forestry = { seeds: forestry.seeds, dropped: forestry.dropped };
     // Stakes ticket 2: one morale record per worker, in crew order, only with stakes on.
     if (run.stakesOn()) {
-      const breakTicks = Math.round(SPIRITS_BREAK_DAYS * run.dayTicks() * 60);
+      // A break is set with the day length when it starts, and the pace can change mid-break, so
+      // bound it by the longest day setPace allows (3), not the current one.
+      const breakTicks = Math.round(SPIRITS_BREAK_DAYS * 151 * 3 * 60);
       valid(Array.isArray(save.morale) && save.morale.length === run.workers.length && save.morale.every(entry => record(entry)
         && Object.keys(entry).length === 3 && between(entry.score, 0, 100) && whole(entry.stretch) && entry.stretch <= tick
         && (entry.breakUntil === null || whole(entry.breakUntil) && entry.breakUntil <= tick + breakTicks)), "morale");

@@ -94,6 +94,7 @@ assert.ok(colony.continuity.decision.choices.some(choice => choice.action === "L
 let rested = 0;
 let label = null;
 let closed = null;
+let shortened = false;
 for (let tick = 0; tick < day && !closed; tick++) {
   colony.step();
   const breaks = colony.workers.filter((worker, index) => colony.morale[index].breakUntil > colony.tick);
@@ -101,6 +102,13 @@ for (let tick = 0; tick < day && !closed; tick++) {
   rested = Math.max(rested, breaks.length);
   if (breaks.length && !label) label = colony.waitStatus(breaks.find(worker => !worker.job))?.label ?? null;
   if (tick === 300) roundTrip(colony);
+  // A break set at one pace still loads after the day is shortened (Codex review on #58).
+  if (breaks.length && !shortened) {
+    shortened = true;
+    colony.setPace({ dayLength: 0.25 });
+    roundTrip(colony);
+    colony.setPace({ dayLength: 1 });
+  }
   closed = colony.continuity.history.findLast(goal => goal.kind === "spirits") ?? null;
 }
 assert.ok(rested > 0, "someone took a break");
