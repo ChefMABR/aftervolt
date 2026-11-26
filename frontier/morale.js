@@ -10,7 +10,7 @@ const MORALE_START = 70;
 const MORALE_STATES = Object.freeze({ content: "Content", low: "Low", miserable: "Miserable" });
 // Pull on a worker's morale per sim day while a fact holds (stakes on).
 const MORALE_PULL = Object.freeze({ exhausted: -40, hungry: -20, emptyStore: -10, fed: 4,
-  overworked: -45, resting: 25, unsheltered: -15 });
+  overworked: -45, resting: 25, unsheltered: -15, cabin: 8 });
 const MORALE_MEAL = 3; // a meal lifts morale at once
 const MORALE_BREAK_LIFT = 8; // so does a whole break by the fire (Lift spirits)
 // Work stretch: each tick on a job adds one, each tick off a job takes MORALE_REST_RECOVERY
@@ -70,6 +70,9 @@ frontierMixin(FrontierColony, class {
   moraleShelter(worker) {
     const settler = FRONTIER_SETTLERS.findIndex(([name]) => name === worker.name);
     if (settler < 0) return { id: "shelter", delta: 0, pull: 0, text: "housed in the camp huts" };
+    if (this.cabins[settler]?.status === "commissioned") {
+      return { id: "shelter", delta: 5, pull: MORALE_PULL.cabin, text: `housed in cabin ${settler + 1}` };
+    }
     return this.shelters[settler]?.status === "commissioned"
       ? { id: "shelter", delta: 0, pull: 0, text: `housed in shelter ${settler + 1}` }
       : { id: "shelter", delta: -10, pull: MORALE_PULL.unsheltered, text: "no shelter yet" };

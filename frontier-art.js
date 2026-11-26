@@ -14,6 +14,7 @@ const frontierItemColor = {
   Boards: ["#e2bc83", "#ac8051", "#79563c"],
   Crops: ["#e0cf7b", "#a89952", "#73683d"],
   Seed: ["#e8e2a0", "#bbac72", "#786b49"],
+  Bricks: ["#c98d6c", "#a3664a", "#7c4c36"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.
@@ -432,14 +433,19 @@ const SHELTER_GLASS = ["#6d8c99", "#4a5f6b", "#3a4b55"];
 function drawFrontierShelter(shelter) {
   const frame = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE);
   const built = shelter.status === "commissioned";
+  // M5.6 ticket 2: a commissioned cabin upgrades the shelter in place (brick walls, a brick chimney).
+  const cabin = colony.cabins?.[colony.shelters.indexOf(shelter)] ?? null;
+  const brick = cabin?.status === "commissioned";
   frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, built ? "#7a6a4c" : "#76664d90", "#c9ad7e");
   if (!built) {
     const staged = Object.values(shelter.staged).reduce((sum, count) => sum + count, 0);
     if (staged) frameBlock(frame, 0.5, 0.5, 0.9, 0.7, 1, 3 + 2 * staged, frontierItemColor.Stone);
     return;
   }
-  // Timber walls, a door and two windows on the entrance side, a stepped red roof and a stone chimney.
-  frameBlock(frame, 0.25, 0.3, 1.5, 1.35, 1, 14, LOOK.plank);
+  // Timber walls (brick once it is a cabin), a door and two windows on the entrance side, a stepped red roof and a chimney.
+  frameBlock(frame, 0.25, 0.3, 1.5, 1.35, 1, 14, brick ? LOOK.brick : LOOK.plank);
+  if (brick) frameBlock(frame, 0.22, 0.27, 1.56, 1.41, 12, 3, LOOK.plank);
+  else if (cabin?.staged?.Bricks) frameBlock(frame, 1.45, 1.5, 0.4, 0.34, 1, 2 + 2 * cabin.staged.Bricks, frontierItemColor.Bricks);
   const entranceFar = frame.pad().v > STOCKPILE_SIZE / 2;
   const faceV = entranceFar ? 1.65 : 0.3 - 0.04;
   frameBlock(frame, 0.8, faceV, 0.32, 0.04, 1, 9, [LOOK.ink, LOOK.ink, LOOK.ink]);
@@ -449,7 +455,7 @@ function drawFrontierShelter(shelter) {
   frameBlock(frame, 0.15, 0.2, 1.7, 1.55, 15, 3, LOOK.roof);
   frameBlock(frame, 0.3, 0.3, 1.4, 1.35, 18, 3, LOOK.roof);
   frameBlock(frame, 0.55, 0.45, 0.9, 1.05, 21, 3, LOOK.roof);
-  frameBlock(frame, 1.35, 0.4, 0.22, 0.22, 20, 8, [LOOK.stone, "#6e695f", "#54504a"]);
+  frameBlock(frame, 1.35, 0.4, 0.22, 0.22, 20, brick ? 11 : 8, brick ? LOOK.brick : [LOOK.stone, "#6e695f", "#54504a"]);
   drawChimneySmoke(frame, shelter);
 }
 
@@ -536,6 +542,18 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.62, 1.58, 0.56, 0.05, 3, 10, mouth);
     frameBlock(frame, 0.72, 1.58, 0.36, 0.05, 13, 3, mouth);
     if (active) frameBlock(frame, 0.56, 0.56, 0.38, 0.38, 52, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
+  } else if (site.kind === "kiln") {
+    // A brick kiln: a squat brick dome on a stone ring with an arched fire mouth and a short stack.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 1.3, 1.25, 7, 12, LOOK.brick);
+    frameBlock(frame, 0.42, 0.42, 1.06, 1, 19, 6, LOOK.brick);
+    frameBlock(frame, 0.62, 0.6, 0.66, 0.62, 25, 5, LOOK.brick);
+    frameBlock(frame, 0.82, 0.74, 0.28, 0.28, 30, 9, LOOK.metal);
+    frameBlock(frame, 0.6, 1.5, 0.56, 0.05, 6, 9, active ? ["#ffe08a", "#f09a3a", "#c45a22"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
+    if (active) {
+      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
+      frameBlock(frame, 0.86 + rise * 0.1, 0.78 + rise * 0.1, 0.22, 0.22, 40 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
+    }
   } else {
     // A charcoal pit: a stone-ringed earth mound with a vent, embers at the door and smoke when burning.
     frameBlock(frame, 0.18, 0.18, 1.55, 1.5, 1, 5, LOOK.rock);
@@ -1306,7 +1324,7 @@ function drawMachineBadge(x, y, state, progress) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
@@ -1435,7 +1453,7 @@ function frontierLabelEntries() {
     ...colony.piles().map(pile => [pile, `${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
     ...(colony.bench ? [[colony.bench, colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
     ...(colony.farm ? [[colony.farm, `Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
-    ...(colony.shelters ?? []).map(shelter => [shelter, `Shelter ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
+    ...(colony.shelters ?? []).map(shelter => [shelter, `${colony.cabins?.[colony.shelters.indexOf(shelter)]?.status === "commissioned" ? "Cabin" : "Shelter"} ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
     ...(colony.fields ?? []).map(field => [field, `Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
     [null, "Camp", centre({ tile: colony.map.camp }), 12],
     ...(colony.market?.post ? [[colony.market.post, colony.market.post.status === "commissioned"

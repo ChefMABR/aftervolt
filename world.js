@@ -32,7 +32,7 @@ let frontierSiteSignature = "";
 const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
-  furnace: "frontier-furnace-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
   generator: "frontier-power-panel",
 };
 
@@ -292,13 +292,18 @@ function mapTipContent(target) {
       ? `${feeders()} · ${reading?.loadsW?.workshop ?? 0} of ${WORKSHOP_WATTS} W` : "Hand work: no live pole covers it"]] : [status] };
   }
   if (key === "leg") return { title: "Fuel belt", rows: built ? [stateRow, [null, feeders()], [null, `${LEG_WATTS} W while it moves`]] : [status] };
-  if (key === "charcoal" || key === "furnace") {
+  if (key === "charcoal" || key === "furnace" || key === "kiln") {
     const rows = built ? [stateRow, [null, `Holds ${site.input} ${INDUSTRY[key].input.toLowerCase()}, ${site.output} ${INDUSTRY[key].output.toLowerCase()}`]] : [status];
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
   }
   if (key.startsWith("stockpile-")) return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status] };
-  if (key.startsWith("shelter-")) return { title: `Shelter ${key.split("-")[1]}`, rows: [status ?? [null, "Sleeps settlers"]] };
+  if (key.startsWith("shelter-")) {
+    const cabin = colony.cabins?.[Number(key.split("-")[1]) - 1];
+    return { title: cabin?.status === "commissioned" ? `Cabin ${key.split("-")[1]}` : `Shelter ${key.split("-")[1]}`,
+      rows: [status ?? [null, cabin?.status === "commissioned" ? "Brick cabin: warmer and dry" : "Sleeps settlers"]] };
+  }
+  if (key.startsWith("cabin-")) return { title: `Cabin ${key.split("-")[1]}`, rows: [status ?? [null, "Brick cabin: warmer and dry"]] };
   if (key.startsWith("field-")) return { title: `Field ${key.split("-")[1]}`, rows: [status ?? [null, `Growing ${colony.farm?.crop ?? "crops"}`]] };
   if (key === "farm") return { title: "Farm", rows: [status ?? [null, `Crop ${site.crop}`]] };
   if (key === "bench") return { title: "Workbench", rows: [status ?? [null, "Saws wood into boards"]] };
@@ -1523,7 +1528,7 @@ function refreshIndustry() {
     const incoming = colony.industryClaims(kind, "industry-input", recipe.input);
     const fuelDue = colony.industryClaims("furnace", "industry-fuel", "Charcoal");
     const outgoing = kind === "charcoal" ? colony.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
-      : colony.industryClaims(kind, "industry-store", "Alloy", "pickup");
+      : colony.industryClaims(kind, "industry-store", recipe.output, "pickup");
     const fuel = recipe.fuel ? ` · Charcoal fuel ${site.fuel}/${FURNACE_FUEL}, ${fuelDue} incoming` : "";
     const pct = operator ? Math.floor(100 * operator.job.work / recipe.work) : 0;
     const progressText = operator ? `${operator.name} · ${pct}% · 2 output slots held` : "No operator";

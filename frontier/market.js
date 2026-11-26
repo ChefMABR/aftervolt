@@ -572,6 +572,7 @@ frontierMixin(FrontierColony, class {
 
   // Extra batches that would bring storage to TRADE_STOCK above the reserve. Zero while closed.
   goodsBatches(kind) {
+    if (kind === "kiln") return 0;
     const open = this.market.goods.open;
     const crate = item => this.market.crate[item] ?? 0;
     if (kind === "bench") {

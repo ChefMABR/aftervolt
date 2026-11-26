@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (clay-bricks)
+
+- M5.6 ticket 2: with `bricks: true` a brick kiln (industry kind `kiln`, `frontier/bricks.js`) and cabins (camp site kind `cabin`, one per shelter, upgraded in place) appear; `Bricks` is a new item, saves are schema 9, clay banks silt back in a bricks run. Registry counts are 16 / 8 / 17. `tests/frontier-bricks.js`. Next: ticket 3 `sand-glass`.
+
 ## Pickup — 2026-11-27 (content-registry)
 
 - M5.6 ticket 1: `frontier/content.js` lists every item, recipe and building type with tier, cost and a why; no rules changed. `tests/frontier-content.js` checks reachability and pins counts (15 / 7 / 15). Next: ticket 2 `clay-bricks`.

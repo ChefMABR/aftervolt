@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null };
+  industry = { charcoal: null, furnace: null, kiln: null };
   workshop = null;
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
@@ -21,6 +21,8 @@ class FrontierColony {
   extraPiles = [];
   fields = [];
   shelters = [];
+  // M5.6 ticket 2: cabins upgrade shelters in place (frontier/bricks.js), one per shelter, in shelter order.
+  cabins = [];
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();
@@ -58,6 +60,8 @@ class FrontierColony {
       ...(configuration.tradeGoods === false ? { tradeGoods: false } : {}),
       // Stakes ticket 2: stakes true turns morale on (frontier/morale.js). Off unless asked for.
       ...(configuration.stakes === true ? { stakes: true } : {}),
+      // M5.6 ticket 2: bricks true lets the crew build a brick kiln and upgrade shelters to cabins. Off unless asked for.
+      ...(configuration.bricks === true ? { bricks: true } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);
@@ -69,7 +73,8 @@ class FrontierColony {
         energy: 78, meals: 0, job: null, nextTile: null, facing: "south", cargo: { ...frontierCounts(), Tools: 1, Rations: 4 } };
     });
     this.nodes = this.map.nodes.map(([id, item, x, y, capacity, recovery = 0]) => ({
-      id, item, tile: [x, y], capacity, remaining: capacity, recovery, recoveryTick: null, gathered: 0,
+      id, item, tile: [x, y], capacity, remaining: capacity, recovery: item === "Clay" && configuration.bricks === true ? CLAY_RECOVERY : recovery,
+      recoveryTick: null, gathered: 0,
     }));
     if (terrain === "frontier-fixed" && (!this.nodes.every(node => this.workers.every(worker => this.route(worker.tile, node.tile) !== null))
       || !this.chooseFootprint())) throw new Error("Frontier starter resources or stockpile site are unreachable.");
