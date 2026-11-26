@@ -90,9 +90,13 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
     cricket.frequency.value = 4300;
     chop.frequency.value = 13;
     chopDepth.gain.value = 0.5;
+    // The chop modulates its own stage; `crickets` is the level that applyMix() sets, so a level
+    // of 0 really silences the layer (a modulator wired into the level would add to it).
+    const chopped = context.createGain();
+    chopped.gain.value = 0.5;
     crickets.gain.value = 0;
-    chop.connect(chopDepth).connect(crickets.gain);
-    cricket.connect(crickets).connect(master);
+    chop.connect(chopDepth).connect(chopped.gain);
+    cricket.connect(chopped).connect(crickets).connect(master);
     cricket.start();
     chop.start();
     return { wind, hum, crickets };
