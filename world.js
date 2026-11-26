@@ -884,6 +884,8 @@ function refreshFrontier() {
   const goods = Object.entries(worker.cargo).filter(([, count]) => count)
     .map(([item, count]) => `${count} ${item === "Tools" ? "hand-tool kit" : item}`).join(", ");
   byId("detail").textContent = `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}`;
+  const mood = colony.moraleLedger()[selected];
+  byId("worker-morale").textContent = `Morale ${mood.score} (${mood.stateLabel}): ${mood.reasons.map(reason => reason.text).join(", ")}.`;
   byId("access-status").textContent = "";
   byId("last-cargo-event").textContent = "";
   const job = worker.job;

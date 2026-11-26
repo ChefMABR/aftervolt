@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (stakes-morale-ledger)
+
+- Stakes ticket 1: `frontier/morale.js` `moraleLedger()` is read-only (score, state, food/rest/shelter reasons per worker) and shows under the worker detail in the Crew pane. `tests/frontier-morale.js` checks it and that saves match a run that never reads it. Next: ticket 2, stakes-morale-effects.
+
 ## Pickup — 2026-11-27 (look-trade)
 
 - The trade post is a market stall (awning, counter, lantern, wagon while the caravan camps) and the fuel belt a timber-railed conveyor with an inserter lamp. Both glow at night (`nightLights()`, `fuelLegLights()`) and flatten in the far view. Display only (`frontier-art.js`, `world.js`). The Look step has only the optional sprite pilot left, which needs chef. Test: `tests/frontier-render.js` section 14.

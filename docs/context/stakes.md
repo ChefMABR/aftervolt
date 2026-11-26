@@ -1,4 +1,4 @@
-# M5.5 Stakes (plan, awaiting chef)
+# M5.5 Stakes (plan; ticket 1 done)
 
 - **Status:** planned 2026-11-26, nothing built. chef answered all four choices below and picked Stakes next; start ticket 1 once chef approves the plan.
 - **Why:** the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN) found the colony cannot go wrong: no fail state, nothing happens to it, no reason to watch. Stakes adds morale (people can be unhappy, and settlers can leave) and seeded events (things go wrong, with warning and a way back). The ending is the later M6.5 relay arc, not this step.
@@ -31,7 +31,7 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 
 ## Tickets (one PR each, in order)
 
-1. **`ticket/stakes-morale-ledger`:** read-only morale per worker with reasons, in the Crew pane. Changes no state, never saved (like the pressure ledger). Evidence: `tests/frontier-morale.js`; saves identical to `main`.
+1. **Done 2026-11-27 `ticket/stakes-morale-ledger`:** read-only morale per worker with reasons, in the Crew pane. Changes no state, never saved (like the pressure ledger). Evidence: `tests/frontier-morale.js`; saves identical to `main`.
 2. **`ticket/stakes-morale-effects`:** morale saved and checked, the inputs above, the slow-down, and the "Lift spirits" goal. Evidence: v7 197 morale dips and recovers; save round-trip.
 3. **`ticket/stakes-leaving`:** after a sim day Miserable, a settler asks a crew question ("Bram is thinking of leaving") with fixes as answers; a day later they leave, their shelter empties and can take a new settler when food is plentiful. Founders never leave (chef, 2026-11-26), so the crew never reaches zero. Evidence: a no-response run loses a settler; a run that answers keeps them.
 4. **`ticket/stakes-events`:** the seeded event schedule, the forecast, save rules, and the first event (cold night). Evidence: the same seed gives the same nights; a crew that stocks charcoal keeps morale, a control without charcoal does not.
@@ -52,3 +52,5 @@ Each event comes from the seed and the day, so the same seed always gets the sam
 - New worker fields, the event schedule and any new job stage need save validation (see `saves.md`), or loads are refused.
 - Founders and settlers are checked against `FRONTIER_ROSTER`; a settler who leaves must still validate in old event logs.
 - Many source files are CRLF; keep their line endings.
+
+- Ticket 1 as built: `moraleLedger()` uses only what is true right now (energy and food in store for Food, a job or none for Rest, a commissioned shelter for settlers). The "day of jobs with no break" input needs history and waits for ticket 2.
