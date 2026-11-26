@@ -8,7 +8,13 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the drive the `replant` goal plants them near the old stands (`frontier/forestry.js`), and each grows in 2 sim days into a 4-wood stand the crew cuts again. Drawn as seedling, sapling, young tree. New suite `tests/frontier-forestry.js`. All 47 suites pass.
 
-**Next.** The charcoal wood feed has no save checks (see AGENTS.md "Seen, not changed"); fix that before letting planted stands feed the pit. Planted stands could also count in the pressure ledger as wood on the way.
+**Next.** The charcoal wood feed has no save checks (see docs/context/STATUS.md); fix that before letting planted stands feed the pit. Planted stands could also count in the pressure ledger as wood on the way.
+
+## Pickup — 2026-11-26 (context moved to docs/context)
+
+Start with `AGENTS.md`, then `docs/context/STATUS.md`. Current state, known bugs, next steps and chef's decisions now live in `docs/context/` (one short note per system), not in AGENTS.md's old "Current state" log, which moved to `roadmap-archive.md`. Docs and CI only: no rule or save change. CI now fails a code PR that does not touch STATUS.md.
+
+**Next.** Nothing new is scheduled; see STATUS.md.
 
 ## Pickup — 2026-11-26 (M5 ticket 5: spare hands make goods to sell)
 
