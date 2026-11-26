@@ -173,6 +173,11 @@ const FRONTIER_CREW = [
 const FRONTIER_SETTLERS = [["Wren", "#8fd3f4"], ["Tamsin", "#f4a3c4"], ["Oriel", "#a9dc8f"], ["Bram", "#f2c27b"]];
 // Everyone who can be in a Frontier crew: the four founders, then the settlers.
 const FRONTIER_ROSTER = [...FRONTIER_CREW, ...FRONTIER_SETTLERS];
+// Stakes ticket 3: when a settler leaves, their shelter can take a newcomer (up to two per shelter).
+// Slot i takes FRONTIER_NEWCOMERS[i] first, then FRONTIER_NEWCOMERS[4 + i]. Every name that can appear in a save.
+const FRONTIER_NEWCOMERS = [["Isla", "#7fd6c2"], ["Corin", "#e8a0a0"], ["Maren", "#c3b1f0"], ["Teo", "#e6d27a"],
+  ["Linnet", "#9ccfe6"], ["Piers", "#f0b98a"], ["Sable", "#b9d98a"], ["Dov", "#e4a6d8"]];
+const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS];
 const frontierCounts = () => Object.fromEntries(FRONTIER_ITEMS.map(item => [item, 0]));
 const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
 const frontierKey = ([x, y]) => x + "," + y;

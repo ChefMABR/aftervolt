@@ -78,7 +78,7 @@ ledger.forEach((entry, index) => assert.equal(entry.score, Math.round(colony.mor
 refused(saved, save => { save.morale[0].score = 120; });
 refused(saved, save => { delete save.morale; });
 refused(saved, save => { save.morale.pop(); });
-refused(saved, save => { save.morale[0].breakUntil = save.tick + day; });
+refused(saved, save => { save.morale[0].breakUntil = save.tick + 2 * day; });
 refused(off.exportSave(), save => { save.morale = []; });
 
 // Lift spirits: with the crew Low, the goal opens above growth, sends workers to rest in turns

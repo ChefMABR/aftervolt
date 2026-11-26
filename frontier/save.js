@@ -10,7 +10,9 @@ frontierMixin(FrontierColony, class {
     return JSON.stringify({ kind: "frontier", schemaVersion: 9, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
-      ...(this.stakesOn() ? { morale: this.moraleRecords() } : {}), closedTiles: [...this.closedTiles] }, null, 2);
+      ...(this.stakesOn() ? { morale: this.moraleRecords() } : {}),
+      // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
+      ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -123,7 +125,7 @@ frontierMixin(FrontierColony, class {
       valid(record(site) && pair(site.tile) && candidates.some(tile => frontierSameTile(tile, site.tile))
         && [0, 1, 2, 3].includes(site.orientation)
         && pair(site.entrance) && frontierSameTile(site.entrance, frontierEntrance(site.tile, width, depth, site.orientation))
-        && FRONTIER_ROSTER.some(([name]) => name === site.sponsor) && typeof site.reason === "string"
+        && FRONTIER_NAMES.some(([name]) => name === site.sponsor) && typeof site.reason === "string"
         && whole(site.proposedTick) && site.proposedTick <= tick
         && ["supplying", "building", "commissioned"].includes(site.status)
         && inventory(site.staged, required) && required.every(item => site.staged[item] <= cost[item])
@@ -281,7 +283,7 @@ frontierMixin(FrontierColony, class {
         valid(record(generator) && pair(generator.tile) && pair(generator.entrance)
           && [0, 1, 2, 3].includes(generator.orientation)
           && frontierSameTile(generator.entrance, frontierEntrance(generator.tile, 2, 2, generator.orientation))
-          && FRONTIER_ROSTER.some(([name]) => name === generator.sponsor) && typeof generator.reason === "string"
+          && FRONTIER_NAMES.some(([name]) => name === generator.sponsor) && typeof generator.reason === "string"
           && whole(generator.proposedTick) && generator.proposedTick <= tick
           && ["supplying", "building", "commissioned"].includes(generator.status)
           && inventory(generator.staged, Object.keys(GENERATOR_COST))
@@ -304,7 +306,7 @@ frontierMixin(FrontierColony, class {
           valid(record(pole) && pole.id === `pole-${index + 1}` && pole.tier === "short" && pair(pole.tile) && pair(pole.entrance)
             && frontierSteps.some(([dx, dy]) => frontierSameTile(pole.entrance, [pole.tile[0] + dx, pole.tile[1] + dy]))
             && whole(pole.proposedTick) && pole.proposedTick >= generator.proposedTick && pole.proposedTick <= tick
-            && FRONTIER_ROSTER.some(([name]) => name === pole.sponsor) && typeof pole.reason === "string"
+            && FRONTIER_NAMES.some(([name]) => name === pole.sponsor) && typeof pole.reason === "string"
             && ["supplying", "building", "commissioned"].includes(pole.status)
             && inventory(pole.staged, Object.keys(POLE_COST)) && cost.every(([item, count]) => pole.staged[item] <= count)
             && whole(pole.trips) && pole.trips <= countSlots(pole.staged) && between(pole.work, 0, BUILD_WORK_CAP), "camp stake");
@@ -336,7 +338,7 @@ frontierMixin(FrontierColony, class {
         const orthogonal = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
         const pit = run.industry.charcoal;
         valid(pair(leg.tile) && pair(leg.entrance) && frontierSameTile(leg.tile, leg.entrance)
-          && FRONTIER_ROSTER.some(([name]) => name === leg.sponsor) && typeof leg.reason === "string"
+          && FRONTIER_NAMES.some(([name]) => name === leg.sponsor) && typeof leg.reason === "string"
           && whole(leg.proposedTick) && leg.proposedTick <= tick
           && ["supplying", "building", "commissioned"].includes(leg.status)
           && inventory(leg.staged, ["Fittings"]) && leg.staged.Fittings <= LEG_COST.Fittings
@@ -366,7 +368,7 @@ frontierMixin(FrontierColony, class {
       const splitter = logistics.splitter;
       valid(splitter === null || record(splitter), "splitter record");
       if (splitter) {
-        valid(pair(splitter.tile) && pair(splitter.tile) && FRONTIER_ROSTER.some(([name]) => name === splitter.sponsor)
+        valid(pair(splitter.tile) && pair(splitter.tile) && FRONTIER_NAMES.some(([name]) => name === splitter.sponsor)
           && typeof splitter.reason === "string" && whole(splitter.proposedTick) && splitter.proposedTick <= tick
           && ["supplying", "building", "commissioned"].includes(splitter.status)
           && inventory(splitter.staged, Object.keys(SPLITTER_COST)) && Object.entries(SPLITTER_COST).every(([item, count]) => splitter.staged[item] <= count)
@@ -441,12 +443,20 @@ frontierMixin(FrontierColony, class {
         && footprint.every(tile => !run.blockedTiles().has(frontierKey(tile)) && run.walkable(tile)
           && !frontierSameTile(tile, run.map.camp) && !run.nodes.some(node => frontierSameTile(node.tile, tile))
           && !ports.some(port => frontierSameTile(port, tile))), "camp shelter");
+      // Stakes ticket 3: a shelter a settler left (or a newcomer filled) says who lives there now. Only with stakes on.
+      const moved = shelter.occupants !== undefined || shelter.settler !== undefined || shelter.vacantSince !== undefined;
+      if (moved) {
+        valid(run.stakesOn() && shelter.status === "commissioned" && whole(shelter.occupants) && shelter.occupants >= 1
+          && shelter.occupants <= SETTLER_OCCUPANTS
+          && (shelter.settler === null ? whole(shelter.vacantSince) && shelter.vacantSince >= shelter.commissionedTick && shelter.vacantSince <= tick
+            : shelter.settler === run.settlerEntry(index, shelter.occupants - 1)[0] && shelter.vacantSince === null), "camp shelter occupant");
+      }
       run.shelters.push(shelter);
       run.cache.clear();
       if (!run.closedTiles.size) valid(ports.every(port => run.route(port, shelter.entrance) !== null), "camp shelter entrance");
       run.cache.clear();
       run.navigationRevision++;
-      if (shelter.status === "commissioned") run.addSettler(shelter);
+      if (shelter.status === "commissioned" && shelter.settler !== null) run.addSettler(shelter);
     }
     // Cabins (M5.6 ticket 2): each upgrades its own commissioned shelter in place, in shelter order.
     const cabins = save.cabins ?? [];
@@ -519,7 +529,7 @@ frontierMixin(FrontierColony, class {
         && (open ? ["accepted", "in-transit"].includes(entry.status) : entry.status === "settled" && whole(entry.settledTick)
           || entry.status === "failed" && whole(entry.failedTick) && entry.failedTick <= tick && Object.hasOwn(SHIPMENT_FAILURES, entry.cause)
             && entry.reason === SHIPMENT_FAILURES[entry.cause] && typeof entry.recovery === "string" && entry.recovery.length <= 300
-            && (entry.recoveredBy === "Camp" || FRONTIER_ROSTER.some(([name]) => name === entry.recoveredBy)));
+            && (entry.recoveredBy === "Camp" || FRONTIER_NAMES.some(([name]) => name === entry.recoveredBy)));
       valid(whole(market.nextShipment) && market.nextShipment >= 1
         && Array.isArray(market.shipments) && market.shipments.every((entry, index) => shipment(entry, true)
           && entry.id > (market.shipments[index - 1]?.id ?? 0))
@@ -916,7 +926,8 @@ frontierMixin(FrontierColony, class {
     valid((!surveyTargets.length || farm) && new Set(surveyTargets).size === surveyTargets.length
       && surveyTargets.every(id => !Object.hasOwn(surveys, id)), "survey claims");
     valid(inventory(harvested, FRONTIER_ITEMS) && whole(rationMeals) && whole(berryMeals) && whole(cropMeals)
-      && run.workers.reduce((sum, worker) => sum + worker.meals, 0) === rationMeals + berryMeals + cropMeals
+      && (save.departedMeals === undefined || run.stakesOn() && whole(save.departedMeals) && save.departedMeals > 0)
+      && run.workers.reduce((sum, worker) => sum + worker.meals, 0) + (save.departedMeals ?? 0) === rationMeals + berryMeals + cropMeals
       && run.workers.reduce((sum, worker) => sum + worker.cargo.Rations, 0) + rationMeals === 16, "meal accounting");
     const { charcoal, furnace, kiln } = run.industry;
     const batchesUsed = kind => (run.industry[kind]?.batches ?? 0)
@@ -988,11 +999,11 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "cabin-proposed", "cabin-commissioned",
+          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned",
           "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
         && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-")
           || event.type === "shipment-failed" || event.type === "stand-grown")
-          || FRONTIER_ROSTER.some(([name]) => name === event.worker))), "event history");
+          || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
       const clock = value => whole(value) && value <= tick;
@@ -1060,13 +1071,21 @@ frontierMixin(FrontierColony, class {
     if (run.stakesOn()) {
       // A break is set with the day length when it starts, and the pace can change mid-break, so
       // bound it by the longest day setPace allows (3), not the current one.
-      const breakTicks = Math.round(SPIRITS_BREAK_DAYS * 151 * 3 * 60);
-      valid(Array.isArray(save.morale) && save.morale.length === run.workers.length && save.morale.every(entry => record(entry)
-        && Object.keys(entry).length === 3 && between(entry.score, 0, 100) && whole(entry.stretch) && entry.stretch <= tick
-        && (entry.breakUntil === null || whole(entry.breakUntil) && entry.breakUntil <= tick + breakTicks)), "morale");
-      run.morale = save.morale.map(({ score, stretch, breakUntil }) => ({ score, stretch, breakUntil }));
+      const breakTicks = Math.round(Math.max(SPIRITS_BREAK_DAYS, LEAVE_DAY_OFF) * 151 * 3 * 60);
+      // miserableSince and warnedAt (ticket 3) are the clocks of a settler thinking of leaving.
+      // Saves from ticket 2 have three fields; the two clocks start empty for them.
+      if (Array.isArray(save.morale)) save.morale = save.morale.map(entry => record(entry) && Object.keys(entry).length === 3
+        ? { ...entry, miserableSince: null, warnedAt: null } : entry);
+      valid(Array.isArray(save.morale) && save.morale.length === run.workers.length && save.morale.every((entry, index) => record(entry)
+        && Object.keys(entry).length === 5 && between(entry.score, 0, 100) && whole(entry.stretch) && entry.stretch <= tick
+        && (entry.breakUntil === null || whole(entry.breakUntil) && entry.breakUntil <= tick + breakTicks)
+        && (entry.miserableSince === null || whole(entry.miserableSince) && entry.miserableSince <= tick)
+        && (entry.warnedAt === null || whole(entry.warnedAt) && entry.warnedAt <= tick && entry.miserableSince !== null
+          && entry.warnedAt >= entry.miserableSince && run.shelterOf(run.workers[index]) >= 0)), "morale");
+      run.morale = save.morale.map(({ score, stretch, breakUntil, miserableSince, warnedAt }) => ({ score, stretch, breakUntil, miserableSince, warnedAt }));
     } else valid(save.morale === undefined, "morale");
     Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
+    if (save.departedMeals) run.departedMeals = save.departedMeals;
     return run;
   }
 });

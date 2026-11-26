@@ -43,8 +43,7 @@ frontierMixin(FrontierColony, class {
   cabinPlan(food) {
     if (!this.brickOn() || !food.ready || this.cabins.length >= this.shelters.length
       || this.shelters[this.cabins.length].status !== "commissioned" || !this.campAffordable(CABIN_COST)) return null;
-    const [name] = FRONTIER_SETTLERS[this.cabins.length];
-    return { kind: "cabin", why: `${CABIN_COST.Bricks} bricks are in store. ${name}'s shelter can become a cabin: `
+    return { kind: "cabin", why: `${CABIN_COST.Bricks} bricks are in store. Shelter ${this.cabins.length + 1} can become a cabin: `
       + `warmer, dry and built to last (cabin ${this.cabins.length + 1} of ${this.shelters.length}).` };
   }
 

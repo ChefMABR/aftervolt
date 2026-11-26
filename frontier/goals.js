@@ -318,7 +318,7 @@ frontierMixin(FrontierColony, class {
         state.campCooldown = this.tick + Math.round(this.dayTicks() * 60 * CAMP_REST_DAYS);
         this.finishFollowOn(!site ? "No clear site was found. The camp waits." : site.kind === "field"
           ? `Dug ${site.id}. Each harvest now gives ${FARM_YIELD + this.fieldYield()} crops.`
-          : site.kind === "cabin" ? `Built ${site.id}: ${FRONTIER_SETTLERS[this.cabins.indexOf(site)][0]}'s shelter is now a brick cabin.`
+          : site.kind === "cabin" ? `Built ${site.id}: shelter ${this.cabins.indexOf(site) + 1} is now a brick cabin.`
           : site.kind === "shelter" ? `Built ${site.id}. ${FRONTIER_SETTLERS[this.shelters.indexOf(site)][0]} joined; the crew is ${this.workers.length}.`
           : `Commissioned ${site.id}. Storage now has ${this.piles().filter(pile => pile.inventory).length * STOCKPILE_CAPACITY} slots.`);
       } else if (preempt) {

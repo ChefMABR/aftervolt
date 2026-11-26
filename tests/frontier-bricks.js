@@ -59,7 +59,7 @@ assert.deepEqual(cabin.tile, shelter.tile);
 assert.deepEqual(cabin.entrance, shelter.entrance);
 assert.equal(cabin.status, "commissioned");
 assert.equal(cabin.staged.Bricks, CABIN_COST.Bricks);
-assert.match(cabin.reason, /Wren's shelter can become a cabin/);
+assert.match(cabin.reason, /Shelter 1 can become a cabin/);
 assert.equal(colony.stored("Bricks"), 0, "every brick went into the cabin");
 assert.equal(colony.workers.length, 5, "a cabin adds no settler");
 
