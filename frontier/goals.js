@@ -125,7 +125,7 @@ frontierMixin(FrontierColony, class {
             : `Clearing gives no ${districtItem}. Stage a waystation kit and ask the operator.` },
       { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && this.tick >= (state.campCooldown ?? 0),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
-          : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room and the fields are at their cap or the farm has no harvest yet." },
+          : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
       { action: "Set a growth target", feasible: !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent,
         reason: this.farm?.harvests < 6 ? "Raise food output." : "Raise alloy output." },
       { action: "Keep up routine work", feasible: true, reason: "Tend the farm and hold materials for known demand." },
@@ -236,12 +236,13 @@ frontierMixin(FrontierColony, class {
     // district still come first; the half-built site stays where it is and spare hands finish it.
     if (state.active?.kind === "camp") {
       const site = this.campSite(state.active.site);
-      const done = site && (site.status === "commissioned" && (site.kind === "field" || site.inventory));
+      const done = site && (site.status === "commissioned" && (site.kind || site.inventory));
       const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict);
       if (done || !site) {
         state.campCooldown = this.tick + Math.round(this.dayTicks() * 60 * CAMP_REST_DAYS);
         this.finishFollowOn(!site ? "No clear site was found. The camp waits." : site.kind === "field"
           ? `Dug ${site.id}. Each harvest now gives ${FARM_YIELD + this.fieldYield()} crops.`
+          : site.kind === "shelter" ? `Built ${site.id}. ${FRONTIER_SETTLERS[this.shelters.indexOf(site)][0]} joined; the crew is ${this.workers.length}.`
           : `Commissioned ${site.id}. Storage now has ${this.piles().filter(pile => pile.inventory).length * STOCKPILE_CAPACITY} slots.`);
       } else if (preempt) {
         this.finishFollowOn(`Paused for ${dry ? "new land" : "tool kits"}. ${site.id} stays staged and spare hands finish it.`);
@@ -309,11 +310,13 @@ frontierMixin(FrontierColony, class {
       }
     }
     // Camp growth: with nothing wrong and spare hands, build what the camp is short of.
-    if (!state.active && campPlan && !yieldTarget && !yieldWait && !blocked && !urgent
+    // It ranks above a growth target, so an open ambition goal steps aside for it.
+    if ((!state.active || state.active.kind === "ambition") && campPlan && !yieldTarget && !yieldWait && !blocked && !urgent
       && this.tick >= (state.campCooldown ?? 0)) {
       const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
       const id = sponsor ? this.proposeCamp(sponsor, campPlan) : null;
       if (id) {
+        if (state.active) this.finishFollowOn("Set aside: the camp has room to grow first.");
         start("camp");
         state.active.site = id;
         setDecision("camp", campPlan.why);
