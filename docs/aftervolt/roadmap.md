@@ -10,9 +10,19 @@ Current state, bugs and next steps: [docs/context/STATUS.md](../context/STATUS.m
 | M3 | Complete through M3B and the first continuity pass | M2 | Frontier startup, workshop and continuous goals. Relay Nine fuel-powered construction. | Frontier builds a working workshop and responds to further needs. The Relay Nine grow light improves reliability under a matched ration shock. See implementation notes for verification limits. |
 | M4 | Complete (2026-11-25), including the performance check | M3 | Belts, buffers, splitters, automated machines, wider terrain and throughput diagnostics | A physical production line runs, exposes a blocked output, and recovers when the blockage clears. A brownout throttles production and recovers predictably. |
 | M5 | Plan tickets 1 to 5 built and the gate met (2026-11-26); contracts not scheduled | M4 | Example contracts, district credits, local orders, trade, escrow and external delivery | A buyer and seller settle a partial trade, then cancel the remainder and recover all unused escrow. A disrupted shipment has a visible recovery path. |
-| M5.5 | Planned 2026-11-26, awaiting chef ([stakes.md](../context/stakes.md)) | M5 | Morale per worker, settlers who leave, seeded forecast events with a way back | A crew that responds to an event or low morale does measurably better than one that does not, and the observer shows why. |
-| M6 | Planned | M5 | Cooperative research, initial tech tiers, next canal block and need-led expansion | Multiple agents contribute to a project that consumes research supplies and unlocks an industrial capability. Agents use the capability to address a measured bottleneck. |
-| M7 | Planned | M6 | Richer memory and optional local language model adapter, district-scale balance, art and accessibility polish | Model-disabled play completes the scenario. Invalid or stale model suggestions leave state valid. Larger district meets measured performance and remains inspectable. |
+| M5.5 | In progress: ticket 1 of 6 done ([stakes.md](../context/stakes.md)) | M5 | Morale per worker, settlers who leave, seeded forecast events with a way back | A crew that responds to an event or low morale does measurably better than one that does not, and the observer shows why. |
+| M5.6 | Proposed 2026-11-26, order awaiting chef ([expansion.md](../context/expansion.md)); lane beside M5.5 | M5 | More to build: content registry, clay to bricks, sand to glass, ruin salvage, goods the crew uses, upgrades and upkeep | On v7 seed 197 the crew builds at least 5 new building types on its own and idle time with 8 workers falls. |
+| M5.7 | Proposed | M5 | Caravan contracts, spending the treasury, caravan personalities, clearing land for goods wood | The crew accepts and fills a contract on time and the credits change what it builds next. |
+| M5.8 | Proposed | M5.5, M5.6 | Households and people: bunkhouse, households, births, dependents, rehousing, traits, skills, settler candidates | A full bunkhouse blocks growth until the crew builds housing; a dependent grows into a worker; a trait changes a choice the observer can name. |
+| M6 | Planned, needs a plan chef approves | M5 | Cooperative research, science lab, visible tech tree and tiers, player-picked projects, scouts and fog, seasons, second biome, need-led expansion | Multiple agents contribute to a project that consumes research supplies and unlocks an industrial capability. Agents use the capability to address a measured bottleneck. |
+| I1 | Proposed (back from the archive) | M6 | Process industry and power storage: water, pumps, tanks, separators, kilns, a fluid chain with co-products, batteries, pole tiers 2 and 3 | Finite sources, fluid capacity and a co-product blockage the crew diagnoses and resolves; a battery carries a brownout. |
+| M6.5 | Proposed | M6, I1 | The relay: restore it in 3 or 4 stages, milestones, scenarios with a result screen, ending and endless play | The default map reaches the ending through research, trade and growth, and play continues after it. |
+| I2 | Proposed (back from the archive) | I1, M6 | Freight and vehicles: handcart, roads, fuelled cargo vehicle, a second camp linked by road, canal freight, crossings and bridges | A fuelled vehicle moves a physical shipment between districts and recovers from a fuel shortage and a closed route. |
+| I3 | Proposed (back from the archive) | I2 | Controls, blueprints and robots: machine scheduling, threshold signals, standing policies, saved blueprints, cargo and construction robots | A threshold rule changes a route without a worker; a robot builds a placed blueprint and recovers through dock contention and reload. |
+| I4 | Proposed (old I3) | I3 | Advanced fabrication and the 150 to 250 item catalogue | At least two viable district-scale strategies with distinct tradeoffs and repeatable late-game demand. |
+| M7 | Planned | M6 | Richer memory and optional local language model adapter, district-scale balance, art and accessibility polish, resident role, chat, sandbox, settings and save slots | Model-disabled play completes the scenario. Invalid or stale model suggestions leave state valid. Larger district meets measured performance and remains inspectable. |
+
+**Order (proposed 2026-11-26, awaiting chef):** M5.5 with M5.6 beside it, then M5.7, M5.8, M6, I1, M6.5, I2, I3, I4, M7. A display-only Look 2 lane can run beside any of them. Targets and ticket sketch: [expansion.md](../context/expansion.md).
 
 **Archive.** Completed M0–M3 notes, audits and old ticket write-ups are in [roadmap-archive.md](roadmap-archive.md). Search it with `grep -n` when a ticket needs history. Do not read it whole.
 
@@ -81,6 +91,23 @@ The user approved building this plan after the wood-yield ticket: ambition first
 ## User ideas backlog (brainstorming, not scheduled)
 
 The user named these while the pit work was in flight. They are not tickets. Do not build one unless a later message names it. Add new ideas here instead of starting them.
+
+**Triage (2026-11-26, chef: "i want all of it").** Every idea below and in the growth brainstorm now has a home milestone. It is still not a ticket until that milestone's plan is approved. Already built: day and night lighting, power overlay and hover cards, campfire, slimmer HUD, first-run tour and sound, pace selects in the session menu.
+
+| Home | Ideas |
+| --- | --- |
+| M5.5 Stakes | Warmth (cold night), weather overlay for dust, event feed with Locate |
+| M5.6 More to build | New chains (sand to glass, clay to bricks, ruin salvage to radio parts), goods the crew consumes (furniture, clothing, lamp oil; also comfort as a need), upgrades instead of copies, upkeep and slow decay |
+| M5.7 Contracts | Caravan contracts, spend the treasury (ration drop, spare part, survey), caravans with personalities and reputation, clear land for goods wood |
+| M5.8 Households and people | Traits that change a choice (with a portrait), skills that improve with practice, friendships and quarrels, choose between two settler candidates, personal worker requests, ask a worker to keep a focus, self-organizing crew by personality |
+| M6 Research and world | Visible tech tree and locked content, player picks research, fog and scouts that find ruins and caches, seasons |
+| I1 Process industry | Batteries, water and utilities, pole tiers 2 and 3, belt manifold, 60-tick inserter (held pitches) |
+| M6.5 The relay | Colony milestones with the day reached, scenarios with a start, target and result screen, colony charts, ending |
+| I2 Freight and vehicles | Second district grows into a camp linked by a road, overpasses, covered belts and bridges |
+| I3 Controls and robots | Standing policies (ration size, work day, trade budget, spare kits, settlers may join), blueprints the operator places |
+| M7 Polish | Resident (take over a worker), operator chat and worker chat, peer-to-peer trade, add and remove workers, sandbox add and remove, named save slots, settings panel, difficulty presets (none for now, chef 2026-11-26), keyboard shortcuts and narrow-window checks, pixel-art gallery |
+| Look 2 lane (display only) | Thought bubbles, construction stages, sparks, moving belts and growing crops, overlays (reach, traffic, idle), mini-map, follow camera, skip to next event, one card style for every crew question |
+| Still on hold | Extra-worker bonus, idle tax, farm lamp (creative-director pitches) |
 
 **Map and terrain control.** Add/remove buildings, belts, and deposits from the observer (sandbox add and remove). Removals return or drop the cargo that was inside.
 
