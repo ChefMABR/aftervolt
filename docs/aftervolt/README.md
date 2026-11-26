@@ -4,6 +4,12 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-26 (idle labels)
+
+Start with `AGENTS.md`. Second machines were measured first and would not help: with 8 workers the bench, pit and furnace are free and at target in most idle moments, so the crew lacks demand, not slots. Idle workers now name a held slot only when it has work queued (`slotQueued`), and say "Every station has made what it was asked for." when that is true (`stationsAtTarget`). New suite `tests/frontier-idle-label.js`. All 42 suites pass.
+
+**Next.** M5 trade (caravan) gives the crew demand. After it, measure again and build a second copy only of a machine that is busy with work queued. Separately, the ambition goal never closes with a big crew (it waits for every worker to be jobless); see AGENTS.md.
+
 ## Pickup — 2026-11-26 (camp growth, part 2)
 
 Start with `AGENTS.md`. While food is plentiful the crew builds a shelter near camp and a settler joins (up to 4: Wren, Tamsin, Oriel, Bram). More mouths make it dig more fields. On the default map the crew grows from 4 to 8 and the camp from 8 to 16 structures by tick ~170,000. New suite `tests/frontier-settlers.js`. All 41 suites pass.

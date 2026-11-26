@@ -72,6 +72,8 @@ const SHOP_KIT_WORK = 5;
 // lowest pre-drive energy on the measured maps (v6 seed 4242 dips to about 9), so their play is unchanged.
 const HUNGER_FLOOR = 8;
 const PRESSURE_DRY = "No reachable wood or ore for kits. The crew needs new land.";
+// The routine-upkeep wait when every station has met its target: idle for want of demand.
+const STATIONS_AT_TARGET = "Every station has made what it was asked for.";
 const WORKSHOP_COST = Object.freeze({ Boards: 6, Stone: 4, Fittings: 4 });
 const FABRICATION = Object.freeze({
   fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },
