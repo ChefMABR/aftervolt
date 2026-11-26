@@ -489,17 +489,6 @@ function fitCanvas(redraw = true) {
 fitCanvas(false);
 globalThis.addEventListener?.("resize", () => fitCanvas());
 
-function nightDepth(tick = colony.tick) {
-  const seconds = tick / 60;
-  const length = colony.dayTicks();
-  const hour = (6 + (seconds % length) / length * 24) % 24;
-  const smooth = t => t * t * (3 - 2 * t);
-  if (hour >= 7 && hour < 17) return 0;
-  if (hour >= 17 && hour < 20) return smooth((hour - 17) / 3);
-  if (hour >= 4 && hour < 7) return smooth(1 - (hour - 4) / 3);
-  return 1;
-}
-
 function nightLights() {
   const lights = [{ at: iso(colony.map.camp[0] + 0.5, colony.map.camp[1] + 0.5, 8), radius: 95, warmth: 0.55 }];
   // The campfire only burns while crew sit round it (frontier-art.js).
@@ -515,6 +504,12 @@ function nightLights() {
   // Pole lamps on the live network glow a little after dark.
   for (const pole of colony.power ? colony.livePoles() : []) {
     lights.push({ at: iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 38), radius: 34, warmth: 0.5 });
+  }
+  // A hut's windows glow, so each one throws a small pool of lamplight.
+  for (const shelter of colony.shelters ?? []) {
+    if (shelter.status !== "commissioned") continue;
+    const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 8), radius: 48, warmth: 0.5 });
   }
   for (const site of Object.values(colony.industry)) {
     if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;

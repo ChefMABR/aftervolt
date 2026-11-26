@@ -518,4 +518,24 @@ assert.ok(shopFills.includes(lookCamp.metal[1]) && shopFills.includes(lookCamp.b
 const dynamo = campFills(`drawFrontierGenerator({ id: "generator", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} })`);
 assert.ok(dynamo.includes(lookCamp.metal[1]) && dynamo.includes(lookCamp.copper[1]), "the generator is a steel boiler with a copper band");
 
+// --- 10. Look-night: shadows fade, hut windows light up ----------------------------------------
+const nightShadowFills = depth => vm.runInContext(`(() => {
+  const real = nightDepth;
+  nightDepth = () => ${depth};
+  try {
+    const mark = pen.calls.length;
+    drawFrontierShadows([{ bounds: { x: 20, y: 20, w: 1, d: 1 }, height: 40 }]);
+    return pen.calls.slice(mark).filter(call => call.name === "fill").length;
+  } finally { nightDepth = real; }
+})()`, context);
+assert.equal(nightShadowFills(0), 1, "shadows are painted by day");
+assert.equal(nightShadowFills(1), 0, "shadows are gone at full night");
+const shadowAlphaAt = depth => vm.runInContext(`shadowAlpha(${depth})`, context);
+assert.ok(shadowAlphaAt(0) === 1 && shadowAlphaAt(0.4) < 1 && shadowAlphaAt(0.4) > 0 && shadowAlphaAt(1) === 0, "shadows fade through dusk");
+const hutAt = depth => campFills(`(() => { const real = nightDepth; nightDepth = () => ${depth}; try { drawFrontierShelter({ id: "shelter-1", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} }); } finally { nightDepth = real; } })()`);
+assert.ok(hutAt(1).includes(lookCamp.lamp), "hut windows are lamp-warm at night");
+assert.ok(!hutAt(0).includes(lookCamp.lamp), "hut windows are plain glass by day");
+const clock = vm.runInContext("(() => { const d = colony.dayTicks() * 60; return [nightDepth(0), nightDepth(d * 0.25), nightDepth(d * 0.75)]; })()", context);
+assert.ok(clock.every(v => v >= 0 && v <= 1), "nightDepth stays between 0 and 1");
+
 console.log("frontier render: ok");
