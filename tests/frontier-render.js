@@ -264,6 +264,11 @@ labels.length = 0;
 vm.runInContext("mapView.names = false; drawFrontierLabels()", labelContext);
 assert.equal(labels.length, 1, "with names off only the selected worker is labelled");
 assert.equal(vm.runInContext("mapView.machines", labelContext), true, "machine states are on by default");
+// Deselected: no worker badge, but the hovered site name and alerts still draw.
+labels.length = 0;
+vm.runInContext("globalThis.crewSelected = false; drawFrontierLabels()", labelContext);
+assert.equal(labels.length, 0, "with no worker selected the map draws no worker badge");
+vm.runInContext("globalThis.crewSelected = true", labelContext);
 
 // Hovering hits the workshop through its roof, and a pole wins over the building behind it.
 const hit = vm.runInContext(`(() => {
