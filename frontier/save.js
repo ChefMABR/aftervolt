@@ -457,7 +457,9 @@ frontierMixin(FrontierColony, class {
         && Array.isArray(market.fills) && market.fills.length <= MARKET_FILL_LOG && market.fills.every((fill, index) => record(fill)
           && whole(fill.id) && fill.id < market.nextFill && fill.id > (market.fills[index - 1]?.id ?? 0)
           && MARKET_ITEMS.includes(fill.item) && whole(fill.quantity) && fill.quantity >= 1 && whole(fill.price) && fill.price >= 1
-          && whole(fill.buy) && whole(fill.sell) && whole(fill.tick) && fill.tick <= tick && ["settled", "shipping"].includes(fill.status)), "market orders");
+          && whole(fill.buy) && whole(fill.sell) && whole(fill.tick) && fill.tick <= tick && ["settled", "shipping", "failed"].includes(fill.status)
+          // M5 ticket 4: a fill still shipping remembers that one of its loads failed.
+          && (fill.failed === undefined || fill.failed === true && fill.status === "shipping")), "market orders");
       // Trade post, caravan and shipments (M5 ticket 2).
       valid(typeof market.wantPost === "boolean" && (market.post === null || market.wantPost), "trade post request");
       validateSite(market.post, run.spaceEdgeSites(), TRADE_POST_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "trade post");
@@ -477,7 +479,10 @@ frontierMixin(FrontierColony, class {
         && whole(entry.price) && entry.price >= 1 && whole(entry.escrowPrice)
         && (entry.direction === "in" ? entry.escrowPrice >= entry.price : entry.escrowPrice <= entry.price)
         && whole(entry.fill) && entry.fill < market.nextFill && whole(entry.acceptedTick) && entry.acceptedTick <= tick
-        && (open ? ["accepted", "in-transit"].includes(entry.status) : entry.status === "settled" && whole(entry.settledTick));
+        && (open ? ["accepted", "in-transit"].includes(entry.status) : entry.status === "settled" && whole(entry.settledTick)
+          || entry.status === "failed" && whole(entry.failedTick) && entry.failedTick <= tick && Object.hasOwn(SHIPMENT_FAILURES, entry.cause)
+            && entry.reason === SHIPMENT_FAILURES[entry.cause] && typeof entry.recovery === "string" && entry.recovery.length <= 300
+            && (entry.recoveredBy === "Camp" || FRONTIER_ROSTER.some(([name]) => name === entry.recoveredBy)));
       valid(whole(market.nextShipment) && market.nextShipment >= 1
         && Array.isArray(market.shipments) && market.shipments.every((entry, index) => shipment(entry, true)
           && entry.id > (market.shipments[index - 1]?.id ?? 0))
@@ -710,6 +715,11 @@ frontierMixin(FrontierColony, class {
               : job.stage === "deliver" && entry.status === "in-transit" && entry.carrier === saved.name && saved.cargo[job.item] === job.count)
             && !shipmentsCarried.has(job.shipment), "shipment haul");
           shipmentsCarried.add(job.shipment);
+        } else if (job.purpose === "trade-return") {
+          // A sale whose shipment failed on the road, carried back to a pile (M5 ticket 4).
+          valid(job.stage === "deliver" && MARKET_ITEMS.includes(job.item) && whole(job.count) && job.count >= 1
+            && job.count <= SHIPMENT_LOAD && job.work === 0 && !job.node && !job.shipment
+            && saved.cargo[job.item] === job.count && run.pile(job.pileId)?.inventory, "trade return");
         } else if (job.purpose === "district-supply") {
           const site = run.district?.site;
           valid(run.district?.status === "staging" && Object.hasOwn(WAYSTATION_COST, job.item) && whole(job.count) && job.count > 0 && job.count <= 3
@@ -917,8 +927,9 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived"].includes(event.type)
-        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-"))
+          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived"].includes(event.type)
+        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-")
+          || event.type === "shipment-failed")
           || FRONTIER_ROSTER.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
