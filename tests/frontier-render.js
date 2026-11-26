@@ -398,6 +398,21 @@ const depositTiles = new Set(colony.map.nodes.map(([, , x, y]) => x + "," + y));
 assert.ok(ground.some(tile => tile.prop), "the ground carries props");
 assert.ok(ground.filter(tile => tile.prop).every(tile => !depositTiles.has(tile.x + "," + tile.y)), "a prop sits on a deposit");
 assert.ok(new Set(ground.filter(tile => !tile.water).map(tile => tile.color)).size > 20, "ground tone varies");
+// Look-ground: sunlit biome palette from LOOK, light from the upper left, shores with sand and shallows.
+const luma = hex => [1, 3, 5].reduce((sum, i, k) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0);
+const lookGround = vm.runInContext("LOOK.ground", context);
+assert.ok(Object.values(lookGround).every(hex => luma(hex) > 110), "the ground palette is sunlit, not dusk-dark");
+const land = ground.filter(tile => !tile.water);
+const meanLuma = tiles => tiles.reduce((sum, tile) => sum + luma(tile.color), 0) / tiles.length;
+const upperLeft = land.filter(tile => tile.x + tile.y < colony.map.width * 0.5);
+const lowerRight = land.filter(tile => tile.x + tile.y > colony.map.width * 1.5);
+assert.ok(upperLeft.length && lowerRight.length && meanLuma(upperLeft) > meanLuma(lowerRight), "ground faces the upper-left sun");
+const sandLip = vm.runInContext("LOOK.sand", context) + "cc";
+const shallows = vm.runInContext("LOOK.shallows", context) + "88";
+if (ground.some(tile => tile.water)) {
+  assert.ok(land.some(tile => tile.edges.some(edge => edge.color === sandLip)), "land beside water gets a sand lip");
+  assert.ok(ground.some(tile => tile.water && tile.edges.some(edge => edge.color === shallows)), "water beside land gets shallows");
+}
 const painted = ctx.calls.length;
 vm.runInContext("drawFrontierGround()", context);
 assert.ok(ctx.calls.length > painted, "the ground paints");

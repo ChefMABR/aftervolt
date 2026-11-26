@@ -11,6 +11,9 @@ const LOOK = {
   state: { running: "#5fd38d", idle: "#c9d1d6", waiting: "#f2b84b", blocked: "#ef6a5a" },
   lamp: "#ffe08a", timber: "#a07a52", stone: "#8d877c", grass: "#7fa860", ink: "#3c3832", paper: "#f9f4de",
   shadow: "rgba(30, 24, 18, 0.28)",
+  // Sunlit ground (look-ground): one base colour per biome, a lit and a shaded sea, and the sand lip between them.
+  ground: { silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", scrub: "#9ca46f", camp: "#bda676" },
+  water: "#3f8591", shallows: "#7fc0b8", sand: "#dcc891",
 };
 
 function polygon(points, color, stroke) {

@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (look-ground)
+
+- Ground is sunlit: warm per-biome palette in `LOOK.ground`, sun-facing tone, faint tile seams, sand-and-shallows shores, lighter props. Display only (`canvas-art.js`, `frontier-art.js`). Next: look-labels.
+
 ## Pickup — 2026-11-27 (look-shadows)
 
 - Soft ground shadows fall down-right under trees, buildings, poles and stockpiles, painted as one fill before the objects. Display only. Next: look-ground.
