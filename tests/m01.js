@@ -448,6 +448,7 @@ async function checkSaveControls() {
   // Look-hud: the strip stays one thin line, so the full text rides in titles.
   assert.match(elements.get("fuel-stage-pit").title, /^Charcoal pit: /);
   assert.match(elements.get("fuel-line-title").title, /^Charcoal moved/);
+  assert.match(elements.get("fuel-line").title, /^Charcoal moved/);
   assert.match(elements.get("hud-power").title, /^.+: .+/);
   elements.get("fuel-stage-pit").onclick();
   assert.equal(evaluate("frontierSite"), "charcoal");

@@ -286,3 +286,5 @@ header{min-height:48px;padding-block:6px}
   .fuel-line ol{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media(max-width:600px){.colony-hud button{white-space:normal}.colony-hud button strong{overflow:visible;text-overflow:clip}}
+/* Narrow screens hide the fuel-line heading, so the charcoal-moved report shows as one clipped line (full text in the title). */
+@media(max-width:850px){#fuel-line-moved{display:block;grid-column:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}}

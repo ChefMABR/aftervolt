@@ -1154,7 +1154,7 @@ function refreshFuelLine() {
   byId("fuel-line-moved").textContent = `Charcoal moved · day ${today.day}: ${moved(today)}`
     + (yesterday ? ` · day ${yesterday.day}: ${moved(yesterday)}` : "")
     + (sinceDay === null ? " · counting starts on the next tick" : sinceDay > 1 ? ` · counted since day ${sinceDay}` : "");
-  byId("fuel-line-title").title = byId("fuel-line-moved").textContent;
+  byId("fuel-line").title = byId("fuel-line-title").title = byId("fuel-line-moved").textContent;
 }
 
 function refreshPressure() {
