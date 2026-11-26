@@ -397,7 +397,7 @@ function drawFrontierMachine(site) {
   const frame = structureFrame(site, 2, 2);
   // The ground plate and the entrance pad are drawn in the structure's own frame, so a
   // turned building puts both on its own tiles rather than on world-aligned ones.
-  frameFloor(frame, 0, 0, 2, 2, 1, "#59534c", "#a69c82");
+  frameFloor(frame, 0, 0, 2, 2, 1, "#6a5f50", "#b9a982");
   const pad = frame.pad();
   frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#9d765b80", "#e3ab80");
   if (site.status !== "commissioned") {
@@ -406,11 +406,30 @@ function drawFrontierMachine(site) {
     return;
   }
   const active = Boolean(colony.industryOperator(site.kind)?.job.started);
-  const furnace = site.kind === "furnace";
-  frameBlock(frame, 0.24, 0.24, 1.42, 1.35, 1, furnace ? 29 : 16,
-    furnace ? ["#77807d", "#505b59", "#343e40"] : ["#786053", "#57473e", "#3c3431"]);
-  frameBlock(frame, 0.4, 0.42, 0.38, 0.38, furnace ? 30 : 17, furnace ? 23 : 8, steel);
-  if (active) frameBlock(frame, 0.88, 1.27, 0.54, 0.23, 20, 4, ["#f6b372", "#d06c43", "#9d482e"]);
+  if (site.kind === "furnace") {
+    // A stone furnace: a cobble tower with a brick hood, an arched fire mouth and a capped stack.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 10, LOOK.rock);
+    frameBlock(frame, 0.32, 0.32, 1.26, 1.2, 11, 16, LOOK.rock);
+    frameBlock(frame, 0.26, 0.26, 1.38, 1.32, 27, 3, LOOK.brick);
+    frameBlock(frame, 0.5, 0.5, 0.5, 0.5, 30, 20, LOOK.brick);
+    frameBlock(frame, 0.44, 0.44, 0.62, 0.62, 50, 2, LOOK.metal);
+    const mouth = active ? ["#ffe08a", "#f09a3a", "#c45a22"] : [LOOK.ink, LOOK.ink, LOOK.ink];
+    frameBlock(frame, 0.62, 1.58, 0.56, 0.05, 3, 10, mouth);
+    frameBlock(frame, 0.72, 1.58, 0.36, 0.05, 13, 3, mouth);
+    if (active) frameBlock(frame, 0.56, 0.56, 0.38, 0.38, 52, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
+  } else {
+    // A charcoal pit: a stone-ringed earth mound with a vent, embers at the door and smoke when burning.
+    frameBlock(frame, 0.18, 0.18, 1.55, 1.5, 1, 5, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 1.31, 1.26, 6, 5, LOOK.earth);
+    frameBlock(frame, 0.48, 0.46, 0.95, 0.9, 11, 4, LOOK.earth);
+    frameBlock(frame, 0.7, 0.62, 0.5, 0.5, 15, 3, LOOK.earth);
+    frameBlock(frame, 0.84, 0.76, 0.22, 0.22, 18, 6, LOOK.metal);
+    frameBlock(frame, 0.68, 1.55, 0.54, 0.05, 2, 7, active ? ["#ffe08a", "#f09a3a", "#c45a22"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
+    if (active) {
+      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
+      frameBlock(frame, 0.82 + rise * 0.1, 0.74 + rise * 0.1, 0.26, 0.26, 26 + rise * 14, 5, ["#d8d6cf", "#bdbab2", "#a29f98"]);
+    }
+  }
   if (site.output) frameBlock(frame, 1.48, 1.48, 0.34, 0.34, 1, 8, frontierItemColor[INDUSTRY[site.kind].output]);
 }
 
@@ -676,16 +695,24 @@ function drawFrontierObjects(selectedWorker) {
     const frame = structureFrame(workshop, 3, 2);
     const r = frame.rect(0, 0, 3, 2);
     objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, height: workshop.status === "commissioned" ? 38 : 8, paint: () => {
-      frameFloor(frame, 0, 0, 3, 2, 1, "#535d53", "#a9af93");
+      frameFloor(frame, 0, 0, 3, 2, 1, "#6a5f50", "#b9a982");
       const pad = frame.pad();
       frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#87a07580", "#c1d6a0");
       if (workshop.status === "commissioned") {
-        frameBlock(frame, 0.2, 0.2, 2.62, 1.4, 1, 29, ["#738573", "#4f6154", "#364741"]);
-        frameBlock(frame, 0.4, 0.36, 1.7, 0.35, 30, 8, steel);
+        // A plank-walled works under a two-ridge steel roof: a stone plinth, lit windows while a batch runs, a brick chimney.
         const batch = colony.fabricationOperator("workshop")?.job.started;
         const allocated = colony.power?.reading?.allocatedW ?? 0;
         const dark = colony.workshopElectrified() && batch && allocated < WORKSHOP_MIN_WATTS;
-        if (batch) frameFloor(frame, 0.6, 1.27, 1.4, 0.13, 30, dark ? "#241f1c" : allocated && allocated < WORKSHOP_WATTS ? "#a56b32" : "#e2bc78");
+        frameBlock(frame, 0.16, 0.16, 2.7, 1.5, 1, 4, LOOK.rock);
+        frameBlock(frame, 0.22, 0.22, 2.58, 1.38, 5, 20, LOOK.plank);
+        const glow = dark ? "#241f1c" : allocated && allocated < WORKSHOP_WATTS ? "#a56b32" : batch ? LOOK.lamp : "#6d8c99";
+        const front = frame.pad().v > 1 ? 1.6 : 0.22 - 0.04;
+        for (const u of [0.5, 1.3, 2.1]) frameBlock(frame, u, front, 0.4, 0.04, 12, 7, [glow, glow, glow]);
+        frameBlock(frame, 0.12, 0.14, 2.76, 1.54, 25, 3, LOOK.metal);
+        frameBlock(frame, 0.2, 0.2, 2.6, 0.7, 28, 4, LOOK.metal);
+        frameBlock(frame, 0.2, 0.9, 2.6, 0.7, 28, 4, LOOK.metal);
+        frameBlock(frame, 2.35, 0.3, 0.26, 0.26, 28, 12, LOOK.brick);
+        if (batch && !reduced) frameBlock(frame, 2.4 + ((colony.time * 0.3) % 1) * 0.06, 0.35, 0.18, 0.18, 40 + ((colony.time * 0.3) % 1) * 8, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
       } else {
         Object.entries(workshop.staged).forEach(([item, count], index) => {
           if (count) frameBlock(frame, 0.3 + index * 0.8, 0.45, 0.56, 0.46, 1, 8, frontierItemColor[item]);
@@ -762,8 +789,14 @@ function drawFrontierGenerator(generator) {
     });
     return;
   }
-  frameBlock(frame, 0.28, 0.28, 1.4, 1.2, 1, 22, ["#7d8c86", "#52625c", "#33403c"]);
-  frameBlock(frame, 0.48, 0.48, 0.7, 0.55, 23, 16, ["#9aa8a2", "#66746e", "#44514c"]);
+  // A steam-style generator: a stone footing, a steel boiler with a copper band, a flue and a lamp on the roof.
+  frameBlock(frame, 0.2, 0.2, 1.56, 1.3, 1, 5, LOOK.rock);
+  frameBlock(frame, 0.3, 0.3, 1.36, 1.1, 6, 18, LOOK.metal);
+  frameBlock(frame, 0.28, 0.28, 1.4, 1.14, 14, 3, LOOK.copper);
+  frameBlock(frame, 0.4, 0.4, 0.8, 0.7, 24, 4, LOOK.metal);
+  frameBlock(frame, 1.3, 0.46, 0.22, 0.22, 24, 12, LOOK.copper);
+  frameBlock(frame, 1.26, 0.42, 0.3, 0.3, 36, 2, LOOK.metal);
+  frameBlock(frame, 0.55, 0.55, 0.16, 0.16, 28, 4, state === "burning" ? ["#ffe08a", "#ffe08a", "#f2b84b"] : LOOK.metal);
   const mouth = state === "fuel-starved" ? "#1a1614" : state === "burning" ? "#f0b15a" : state === "underpowered" ? "#a85a28" : "#2c2826";
   frameBlock(frame, 0.62, 1.05, 0.7, 0.28, 8, state === "burning" ? 8 : 3, [mouth, mouth, mouth]);
   if (state === "burning") frameBlock(frame, 0.78, 1.12, 0.36, 0.16, 16, 10, ["#ffe08a", "#f09a3a", "#c45a22"]);
