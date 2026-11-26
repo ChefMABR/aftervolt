@@ -758,6 +758,10 @@ frontierMixin(FrontierColony, class {
           valid(job.purpose === "replant" && pair(job.tile) && run.plantGround(job.tile)
             && between(job.work, 0, paced(TREE_PLANT_WORK)) && job.work < paced(TREE_PLANT_WORK)
             && Object.keys(job).length === 4, "tree planting job");
+        } else if (job.stage === "extinguish") {
+          valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
+            && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)
+            && Object.keys(job).length === 4, "pit fire job");
         } else if (job.stage === "clear") {
           const biome = pair(job.tile) && !run.nodes.some(node => frontierSameTile(node.tile, job.tile))
             ? run.spaceClearBiome(job.tile) : null;
@@ -939,7 +943,7 @@ frontierMixin(FrontierColony, class {
         + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (kiln?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
         + (run.district?.site.staged[item] ?? 0) + run.marketHeld(item) + (run.market.post?.staged[item] ?? 0)
         + run.campSites().reduce((sum, site) => sum + (site.staged[item] || 0), 0)
-        + (item === "Wood" ? (charcoal?.input ?? 0) + batchesUsed("charcoal") * 3 : 0)
+        + (item === "Wood" ? (charcoal?.input ?? 0) + (batchesUsed("charcoal") + (save.stakes?.more?.fire?.lost ?? 0)) * 3 : 0)
         + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
         + (item === "Clay" ? (kiln?.input ?? 0) + batchesUsed("kiln") * 3 : 0)
         + (item === "Berries" ? berryMeals : 0)
@@ -981,7 +985,7 @@ frontierMixin(FrontierColony, class {
       + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
     const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals
       + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);
-    valid(!harvested.Crops && crops === run.cropsGrown(), "crop accounting");
+    valid(!harvested.Crops && crops + (run.stakesOn() ? save.stakes?.more?.blight?.lost ?? 0 : 0) === run.cropsGrown(), "crop accounting");
     valid(!harvested.Tools && !harvested.Rations && Array.isArray(messages) && messages.length <= 35
       && messages.every(entry => record(entry) && typeof entry.from === "string" && typeof entry.message === "string"), "radio");
     valid(Array.isArray(events) && whole(sequence) && sequence > 0
@@ -999,10 +1003,10 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "cold-night",
+          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
           "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
         && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-")
-          || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "cold-night")
+          || event.type === "shipment-failed" || event.type === "stand-grown" || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
           || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {
       const state = save.continuity;
@@ -1086,13 +1090,32 @@ frontierMixin(FrontierColony, class {
       // Ticket 4: the last event day handled, the cold night forecast or under way, and the charcoal the huts have burned (part of the charcoal accounting). Older stakes saves have none.
       const stakes = save.stakes ?? { handled: 0, current: null, burned: 0 };
       const longestDay = 151 * 3 * 60;
-      valid(record(stakes) && Object.keys(stakes).length === 3 && whole(stakes.handled) && whole(stakes.burned) && (stakes.current === null || record(stakes.current)
+      // Ticket 5: the storm, the pit fire and the blight (`more`, made on first use; older stakes saves have none).
+      const more = stakes.more;
+      const idle = (entry, keys, ok) => record(entry) && Object.keys(entry).length === keys && whole(entry.handled) && (entry.current === null || record(entry.current) && ok(entry.current));
+      const moreOk = more === undefined || record(more) && Object.keys(more).length === 3
+        && idle(more.storm, 2, current => Object.keys(current).length === 3 && current.day === more.storm.handled && whole(current.start) && whole(current.end)
+          && current.end > current.start && current.end - current.start <= longestDay && current.start - tick <= longestDay / 2 && current.end > tick)
+        && idle(more.fire, 3, current => Object.keys(current).length === 2 && current.day === more.fire.handled && whole(current.start) && current.start <= tick
+          && run.industry.charcoal?.status === "commissioned" && !run.industryOperator("charcoal") && run.industry.charcoal.autoFed !== true)
+        && whole(more.fire.lost) && more.fire.lost >= (more.fire.current ? 1 : 0)
+        && idle(more.blight, 3, current => Object.keys(current).length === 1 && current.harvest === more.blight.handled
+          && ["growing", "ready"].includes(run.farm?.crop) && run.farm.harvests + 1 === current.harvest && run.eventDays("blight", current.harvest).includes(current.harvest))
+        && whole(more.blight.lost);
+      const putOut = run.workers.filter(worker => worker.job?.stage === "extinguish");
+      valid(moreOk && putOut.length <= (more?.fire.current ? 1 : 0)
+        && putOut.every(worker => frontierSameTile(worker.job.tile, run.industry.charcoal.entrance)), "stakes events");
+      valid(record(stakes) && Object.keys(stakes).length === 3 + Number(more !== undefined) && whole(stakes.handled) && whole(stakes.burned) && (stakes.current === null || record(stakes.current)
         && Object.keys(stakes.current).length === 5 && stakes.current.day === stakes.handled && whole(stakes.current.start) && whole(stakes.current.end)
         && stakes.current.start - tick <= longestDay / 2 && stakes.current.end > stakes.current.start && stakes.current.end - stakes.current.start <= longestDay
         && stakes.current.end > tick - longestDay && whole(stakes.current.need) && stakes.current.need >= 1 && stakes.current.need <= run.workers.length + 8
         && (stakes.current.warm === null ? tick < stakes.current.start : typeof stakes.current.warm === "boolean" && tick >= stakes.current.start)), "stakes events");
       run.stakes = stakes.current === null ? { handled: stakes.handled, current: null, burned: stakes.burned }
         : { handled: stakes.handled, current: { day: stakes.current.day, start: stakes.current.start, end: stakes.current.end, need: stakes.current.need, warm: stakes.current.warm }, burned: stakes.burned };
+      if (more !== undefined) run.stakes.more = {
+        storm: { handled: more.storm.handled, current: more.storm.current && { day: more.storm.current.day, start: more.storm.current.start, end: more.storm.current.end } },
+        fire: { handled: more.fire.handled, current: more.fire.current && { day: more.fire.current.day, start: more.fire.current.start }, lost: more.fire.lost },
+        blight: { handled: more.blight.handled, current: more.blight.current && { harvest: more.blight.current.harvest }, lost: more.blight.lost } };
     } else valid(save.morale === undefined && save.stakes === undefined, "morale");
     Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
     if (save.departedMeals) run.departedMeals = save.departedMeals;

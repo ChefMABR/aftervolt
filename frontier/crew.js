@@ -10,6 +10,8 @@ frontierMixin(FrontierColony, class {
       if (this.chooseFoodPickup(worker)) return;
       if (this.chooseGather(worker, "Berries", 2, "forage")) return;
     }
+    // Stakes ticket 5: a pit fire is put out first, by one worker.
+    if (this.chooseFireWork(worker)) return;
     this.propose(worker);
     const project = this.project;
     if (!project) return;
@@ -89,7 +91,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -255,6 +257,11 @@ frontierMixin(FrontierColony, class {
       if (job.work >= this.workTicks(TREE_PLANT_WORK)) this.finishPlanting(worker);
       return;
     }
+    if (job.stage === "extinguish") {
+      job.work += effort;
+      if (job.work >= this.workTicks(FIRE_OUT_WORK)) this.finishFire(worker);
+      return;
+    }
     if (job.stage === "survey") {
       job.work += effort;
       if (job.work < this.workTicks(60)) return;
@@ -279,7 +286,10 @@ frontierMixin(FrontierColony, class {
         // Camp growth: each commissioned field ripens with the farm crop and adds to the harvest.
         const fields = this.fields.filter(field => field.status === "commissioned");
         for (const field of fields) field.harvests++;
-        farm.food += FARM_YIELD + fields.length * FIELD_YIELD;
+        // Stakes ticket 5: a forecast blight takes half of this harvest.
+        const total = FARM_YIELD + fields.length * FIELD_YIELD;
+        const blighted = this.blightHit(total);
+        farm.food += total - blighted;
         farm.seed++;
         farm.crop = "harvested";
         farm.plantedTick = null;
@@ -287,7 +297,7 @@ frontierMixin(FrontierColony, class {
         farm.harvestTick = this.tick;
         farm.harvests++;
         if (this.continuity.startedTick !== null) this.continuity.dirty = "harvest arrived";
-        this.note("farm-harvested", worker, { count: FARM_YIELD + fields.length * FIELD_YIELD });
+        this.note("farm-harvested", worker, { count: total - blighted });
       }
       worker.job = null;
       return;

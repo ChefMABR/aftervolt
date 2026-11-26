@@ -171,6 +171,7 @@ frontierMixin(FrontierColony, class {
       }
       const batches = this.industryBatchTarget(kind);
       if (site.status !== "commissioned" || site.batches >= batches) continue;
+      if (kind === "charcoal" && this.pitOnFire()) continue;
       const operator = this.industryOperator(kind);
       const pitPaused = kind === "charcoal" && (site.autoFed || this.pitUnattendedReady());
       if (!operator && !pitPaused && site.input >= 3 && site.fuel >= recipe.fuel && site.output + 2 <= INDUSTRY_OUTPUT && worker.cargo.Tools) {

@@ -170,6 +170,11 @@ frontierMixin(FrontierColony, class {
     const forecast = this.stakesForecast();
     if (forecast?.phase === "forecast") choices.splice(choices.findIndex(choice => choice.action === "Trade with the caravan"), 0,
       { action: "Prepare for the cold night", feasible: forecast.spare < forecast.need, reason: forecast.why });
+    // Stakes ticket 5: the dust storm, the pit fire and the blight. Each row is information; the sim already acts on it
+    // (far trips close, the first free worker puts the fire out, the harvest comes in at half).
+    for (const more of this.moreForecasts()) choices.splice(choices.findIndex(choice => choice.action === "Trade with the caravan"), 0,
+      { action: more.kind === "dust-storm" ? "Wait out the dust storm" : more.kind === "pit-fire" ? "Put out the pit fire" : "Brace for blight",
+        feasible: more.phase !== "active" || more.kind === "pit-fire", reason: more.why });
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
     // Operator voice: a "hold off" answer rests a goal kind, and a "do this first" answer steers

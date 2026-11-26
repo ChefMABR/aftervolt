@@ -360,6 +360,7 @@ frontierMixin(FrontierColony, class {
   }
 
   chooseShipment(worker) {
+    if (this.stormOn()) return false;
     const post = this.market.post;
     const room = FRONTIER_CAPACITY - countSlots(worker.cargo);
     for (const shipment of this.market.shipments) {

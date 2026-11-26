@@ -33,7 +33,7 @@ frontierMixin(FrontierColony, class {
 
   // Every crop harvested so far: the farm's own yield plus each field's.
   cropsGrown() {
-    return (this.farm?.harvests ?? 0) * FARM_YIELD + this.fields.reduce((sum, field) => sum + field.harvests * FIELD_YIELD, 0);
+    return (this.farm?.harvests ?? 0) * FARM_YIELD + this.fields.reduce((sum, field) => sum + field.harvests * FIELD_YIELD, 0) - this.blightLost();
   }
 
   campBuilding() {
