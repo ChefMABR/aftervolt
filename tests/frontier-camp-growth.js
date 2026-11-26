@@ -53,6 +53,11 @@ for (const goal of history) {
   assert.equal(typeof goal.basis, "string");
 }
 
+// Closing the field's door for now still leaves a save that loads.
+const closed = Colony.fromSave(colony.exportSave());
+closed.setTileClosed(...closed.fields[0].entrance, true);
+Colony.fromSave(closed.exportSave());
+
 // Older saves without fields still load; forged fields do not.
 const save = colony.exportSave();
 const plain = new Colony({ scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,

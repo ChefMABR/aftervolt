@@ -395,7 +395,8 @@ frontierMixin(FrontierColony, class {
           && !ports.some(port => frontierSameTile(port, tile))), "camp field");
       run.fields.push(field);
       run.cache.clear();
-      valid(ports.every(port => run.route(port, field.entrance) !== null), "camp field entrance");
+      // A closed tile may cut a route for now; the other sites check reachability only on open maps too.
+      if (!run.closedTiles.size) valid(ports.every(port => run.route(port, field.entrance) !== null), "camp field entrance");
       run.cache.clear();
       run.navigationRevision++;
     }
