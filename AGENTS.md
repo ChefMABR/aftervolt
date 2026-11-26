@@ -59,7 +59,7 @@ Any AI agent (Claude, ChatGPT, Codex, etc.) picking up Aftervolt starts here. It
 
 ## Running tests
 
-`node tests/run-all.js` runs all 46 suites two at a time (~10 min) and prints `N/46 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
+`node tests/run-all.js` runs all 47 suites two at a time (~10 min) and prints `N/47 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. In Claude's device shell, background processes are killed when the call ends, so run suites in the foreground (each call allows ~3 min).
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
@@ -73,7 +73,7 @@ Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`,
 - **Seen, not changed:** the charcoal wood feed (`logistics.wood`) has no save checks (its `wood-supply` gather and `wood-build` jobs and staged wood are not validated or counted). It was never built on the default map; a planted stand beside the pit made it appear on v5 197 and saves failed, so planted stands never anchor the wood feed (`belts.js`). Giving the wood feed save checks is its own fix.
 - Observer: the map draws planted stands on turned soil as seedling, sapling and young tree, then a full stand; the Resource nodes panel adds a Forestry line (`#frontier-forestry`) and each planted node shows its stage and time left; crew rows read "Planting a tree seed at (x, y)".
 - Save: optional `forestry` `{ seeds, dropped }` (older saves load with none); planted nodes carry `planted`, `readyTick`, `plantings` and are checked (`dropped === seeds + seeds going in + every planting`); `replant` goals and decisions; optional `continuity.replantCooldown`. New events `seeds-kept`, `tree-planted`, `stand-grown` (no worker). Schema version unchanged.
-- Tests: new `tests/frontier-forestry.js` (~11 s). Updated: `m01` (12 goal choices), `frontier-growth-why` (replant has a basis), `frontier-settlers` (an arrival can be followed by another event in its tick), `frontier-district-open`, `frontier-district`, `frontier-pressure-goal` (bounds), `frontier-trade-goal` (counts). 46 suites.
+- Tests: new `tests/frontier-forestry.js` (~11 s). Updated: `m01` (12 goal choices), `frontier-growth-why` (replant has a basis), `frontier-settlers` (an arrival can be followed by another event in its tick), `frontier-district-open`, `frontier-district`, `frontier-pressure-goal` (bounds), `frontier-trade-goal` (counts). 47 suites with M5 ticket 5.
 
 Earlier, M5 ticket 5 (spare hands make goods to sell):
 

@@ -6,7 +6,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-26 (forestry)
 
-Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the drive the `replant` goal plants them near the old stands (`frontier/forestry.js`), and each grows in 2 sim days into a 4-wood stand the crew cuts again. Drawn as seedling, sapling, young tree. New suite `tests/frontier-forestry.js`. All 46 suites pass.
+Start with `AGENTS.md`. Felled wood stands sometimes leave tree seeds; after the drive the `replant` goal plants them near the old stands (`frontier/forestry.js`), and each grows in 2 sim days into a 4-wood stand the crew cuts again. Drawn as seedling, sapling, young tree. New suite `tests/frontier-forestry.js`. All 47 suites pass.
 
 **Next.** The charcoal wood feed has no save checks (see AGENTS.md "Seen, not changed"); fix that before letting planted stands feed the pit. Planted stands could also count in the pressure ledger as wood on the way.
 
