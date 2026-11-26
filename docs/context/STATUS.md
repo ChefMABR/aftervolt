@@ -10,7 +10,7 @@
 | Camp growth | Done: fields, stockpiles, shelters, settlers (crew 4 to 8) |
 | Forestry | Done 2026-11-26 (#30): felled stands leave seeds, the `replant` goal plants them, they regrow into 4-wood stands |
 | M5 | Plan tickets 1–5 done, gate met (market, post and caravan, trade goal, failed shipments, goods) |
-| Operator voice | Tickets 1, 2 and 4 done (#28 crew questions, #33 pin a priority, first-run tour and Web Audio sound). Next: campfire idle |
+| Operator voice | Done 2026-11-26: #28 crew questions, #33 pin a priority, campfire for idle crew (view only), first-run tour and Web Audio sound |
 | M6, M7 | Planned: research and tiers; memory, model adapter, polish. M6 needs a plan chef approves |
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
@@ -27,7 +27,7 @@
 
 ## Next (nothing is scheduled without chef)
 
-Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): Operator voice quick wins (campfire idle left), caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
+Chosen order from the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN): caravan contracts, M5.5 Stakes (morale, events), M6 research, M6.5 relay arc and ending. Not built: second district, compacting the layout, worker traits, save slots.
 
 Visual "Look" step: planned 2026-11-26, style and mood chosen, 13 display-only tickets starting with making power and machine states readable. chef said start now (2026-11-26), in a lane beside Operator voice: first ticket `ticket/look-power`. See [visuals.md](visuals.md).
 
