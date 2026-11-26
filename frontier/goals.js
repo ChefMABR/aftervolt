@@ -178,7 +178,7 @@ frontierMixin(FrontierColony, class {
           : kind === "ambition" && !yieldTarget && !yieldWait && food.margin >= 5
             && (early || this.tick >= (state.ambitionCooldown ?? 0)) && this.growthWorkAvailable());
     const pinHeld = kind => pinReady && pin !== kind && PIN_OUTRANKED.includes(kind);
-    const pinReady = pin === null ? false : pin === "trade" ? (wantPost || tradeOrders.length > 0) && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent
+    const pinReady = pin === null || this.questionHeld(pin) ? false : pin === "trade" ? (wantPost || tradeOrders.length > 0) && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent
       : pin === "replant" ? Boolean(replantPlan) && !yieldTarget && !yieldWait && !blocked && !urgent : openable(pin, true);
     const held = kind => this.questionHeld(kind) || pinHeld(kind);
     const canOpen = (kind, early = false) => !held(kind) && openable(kind, early || kind === pin);
@@ -309,7 +309,7 @@ frontierMixin(FrontierColony, class {
     // still planted.
     if (state.active?.kind === "replant") {
       const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict)
-        || campPlan && this.tick >= (state.campCooldown ?? 0) || wantPost || tradeOrders.length > 0;
+        || campPlan && this.tick >= (state.campCooldown ?? 0) && !pinHeld("camp") || (wantPost || tradeOrders.length > 0) && !pinHeld("trade");
       if (preempt || !planting && !replantPlan) {
         state.replantCooldown = this.tick + Math.round(this.dayTicks() * 60 * FORESTRY_REST_DAYS);
         const planted = this.groves().filter(node => node.planted >= state.active.startedTick).length;

@@ -66,6 +66,24 @@ while (run.tick < 60000) {
 assert.ok(shortages.size > 0, "shortage goals still opened while a pin stood");
 roundTrip(run, "after a pin lapsed");
 
+// A pinned timber goal is not closed and reopened over and over by camp or trade work it outranks.
+{
+  const churn = fresh();
+  while (churn.tick < 51210) churn.step();
+  const before = churn.continuity.history.length;
+  assert.equal(churn.pinPriority("timber"), true);
+  while (churn.tick < 52210) churn.step();
+  const paused = churn.continuity.history.slice(before).filter(goal => goal.kind === "replant" && /^Paused/.test(goal.outcome));
+  assert.ok(paused.length <= 2, `${paused.length} replant goals paused in 1000 ticks`);
+  // A held growth target is not counted as ready when it is pinned: the other growth goals carry on.
+  const held = fresh();
+  while (held.tick < 51210) held.step();
+  held.questionState().holds.ambition = held.tick + 5000;
+  assert.equal(held.pinPriority("alloy"), true);
+  while (held.tick < 52210) held.step();
+  assert.notEqual(held.continuity.decision.chosen, "wait", "a held pin does not stall the other growth goals");
+}
+
 // Forged pins are refused.
 const forged = (change, label) => {
   const copy = JSON.parse(pinnedSave);
