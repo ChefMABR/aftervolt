@@ -89,23 +89,29 @@ frontierMixin(FrontierColony, class {
     return Math.min(order.minFill, this.orderLeft(order));
   }
 
+  // Passes repeat until one fills nothing: a fill can shrink the incoming order's remainder
+  // below its minimum, which makes a resting order skipped earlier in the pass eligible.
   matchOrder(incoming) {
     const market = this.market;
     const buy = incoming.side === "buy";
-    const candidates = market.orders.filter(order => order.status === "open" && order.item === incoming.item
-      && order.side !== incoming.side && order.owner !== incoming.owner
-      && (buy ? order.price <= incoming.price : order.price >= incoming.price))
-      .sort((a, b) => (buy ? a.price - b.price : b.price - a.price) || a.id - b.id);
-    for (const resting of candidates) {
-      const left = this.orderLeft(incoming);
-      if (!left) break;
-      const quantity = Math.min(left, this.orderLeft(resting));
-      if (quantity < this.orderFloor(incoming) || quantity < this.orderFloor(resting)) continue;
-      this.settleFill(buy ? incoming : resting, buy ? resting : incoming, quantity, resting.price);
-      if (!this.orderLeft(resting)) {
-        resting.status = "filled";
-        market.orders = market.orders.filter(order => order !== resting);
-        this.closeOrder(resting, "filled");
+    for (let filled = true; filled && this.orderLeft(incoming);) {
+      filled = false;
+      const candidates = market.orders.filter(order => order.status === "open" && order.item === incoming.item
+        && order.side !== incoming.side && order.owner !== incoming.owner
+        && (buy ? order.price <= incoming.price : order.price >= incoming.price))
+        .sort((a, b) => (buy ? a.price - b.price : b.price - a.price) || a.id - b.id);
+      for (const resting of candidates) {
+        const left = this.orderLeft(incoming);
+        if (!left) break;
+        const quantity = Math.min(left, this.orderLeft(resting));
+        if (quantity < this.orderFloor(incoming) || quantity < this.orderFloor(resting)) continue;
+        this.settleFill(buy ? incoming : resting, buy ? resting : incoming, quantity, resting.price);
+        filled = true;
+        if (!this.orderLeft(resting)) {
+          resting.status = "filled";
+          market.orders = market.orders.filter(order => order !== resting);
+          this.closeOrder(resting, "filled");
+        }
       }
     }
     if (!this.orderLeft(incoming)) incoming.status = "filled";

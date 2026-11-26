@@ -122,6 +122,22 @@ assert.deepEqual(base.marketView(), { ...base.marketView(), treasury: 0, escrow:
   books(colony);
 }
 
+// 4b. A fill that shrinks the remainder below its minimum makes a skipped order eligible
+// (review on PR #21): 3 ore at 2 is skipped while 10 are wanted at 5 a fill, then taken.
+{
+  const colony = load();
+  colony.market.treasury = 30;
+  colony.market.earned = 30;
+  const cheap = colony.placeOrder({ owner: "caravan", side: "sell", item: "Ore", quantity: 3, price: 2 });
+  const dear = colony.placeOrder({ owner: "caravan", side: "sell", item: "Ore", quantity: 7, price: 3 });
+  const buy = colony.placeOrder({ side: "buy", item: "Ore", quantity: 10, price: 3, minFill: 5 });
+  assert.deepEqual(colony.market.fills.map(fill => [fill.sell, fill.quantity, fill.price]), [[dear.id, 7, 3], [cheap.id, 3, 2]]);
+  assert.equal(buy.status, "filled");
+  assert.equal(colony.market.escrow, 0);
+  assert.equal(colony.market.treasury, 3, "30 - 21 - 6");
+  books(colony);
+}
+
 // 5. Refusals leave nothing behind.
 {
   const colony = load();
