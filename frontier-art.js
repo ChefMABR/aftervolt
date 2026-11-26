@@ -45,7 +45,11 @@ function groundShade(hex, amount) {
   return "#" + [1, 3, 5].map(offset => channel(offset).toString(16).padStart(2, "0")).join("");
 }
 
-const GROUND_INK = Object.freeze({ silt: "#5f7348", timber: "#3d5c40", brine: "#8a7d5c", foundry: "#6e5248", scrub: "#465449" });
+const GROUND_INK = LOOK.ground;
+// Sunlight: ground faces the upper-left sun, so tone brightens toward -x/-y. A slow broad drift (clouds)
+// and a finer one (ground cover) ride on top; no tile edge is outlined, the seam is one faint line.
+const GROUND_SUN = 0.1;
+const GROUND_SEAM = "#3c38320a";
 // Share of free tiles in each biome that carry a small prop, drawn low so workers never hide behind one.
 const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, scrub: 0.1 });
 let groundCache = null;
@@ -72,16 +76,19 @@ function groundTiles() {
     const here = biome(x, y);
     const water = here === "water";
     const nearCamp = !map.biomeAt && Math.abs(x - cx) + Math.abs(y - cy) < 4;
-    const drift = groundDrift(seed, x, y, 6) - 0.5;
+    const drift = (groundDrift(seed, x, y, 5) - 0.5) * 0.14 + (groundDrift(seed, x, y, 17) - 0.5) * 0.18;
     const jitter = groundUnit(seed, x, y, 0x2b1d) - 0.5;
-    const base = water ? "#23424a" : nearCamp ? "#5c5c4c" : GROUND_INK[here] || GROUND_INK.scrub;
-    const tile = { x, y, water, color: groundShade(base, drift * (water ? 0.16 : 0.2) + jitter * 0.05), edges: [], prop: null, mark: null };
+    const sun = ((map.width - x) + (map.height - y)) / (map.width + map.height) - 0.5;
+    const base = water ? LOOK.water : nearCamp ? GROUND_INK.camp : GROUND_INK[here] || GROUND_INK.scrub;
+    const tile = { x, y, water, color: groundShade(base, drift + jitter * 0.05 + sun * GROUND_SUN * 2), edges: [], prop: null, mark: null };
     // Soft edges: a thin band of each differing neighbour's colour along the shared side.
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const there = biome(x + dx, y + dy);
       if (!there || there === here) continue;
-      if (water) tile.edges.push({ dx, dy, color: "#a8cfc455", width: 0.1 });
-      else if (there !== "water") tile.edges.push({ dx, dy, color: (GROUND_INK[there] || GROUND_INK.scrub) + "66", width: 0.16 + groundUnit(seed, x + dx, y + dy, 0x7a3) * 0.14 });
+      // A shore: pale shallows on the water side, a sand lip on the land side.
+      if (water) tile.edges.push({ dx, dy, color: LOOK.shallows + "88", width: 0.3 });
+      else if (there === "water") tile.edges.push({ dx, dy, color: LOOK.sand + "cc", width: 0.18 });
+      else tile.edges.push({ dx, dy, color: (GROUND_INK[there] || GROUND_INK.scrub) + "66", width: 0.16 + groundUnit(seed, x + dx, y + dy, 0x7a3) * 0.14 });
     }
     const roll = groundUnit(seed, x, y, 0x4c1f);
     if (!water && !nearCamp && !busy.has(x + "," + y) && roll < (GROUND_PROPS[here] ?? 0)) {
@@ -103,7 +110,7 @@ function drawGroundProp(x, y, { kind, u, v, size, count }) {
     // A low shrub, sometimes two.
     for (let i = 0; i < Math.min(count, 2); i++) {
       const s = 0.16 + size * 0.1 - i * 0.04;
-      block(px - i * 0.22, py + i * 0.16, s, s, 0, 4 + size * 5 - i * 2, ["#55784f", "#3f5d3e", "#2f4733"]);
+      block(px - i * 0.22, py + i * 0.16, s, s, 0, 4 + size * 5 - i * 2, ["#63904f", "#4b7541", "#395c37"]);
     }
   } else if (kind === "silt") {
     // Reeds.
@@ -138,12 +145,12 @@ function drawFrontierGround() {
     if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
     visible.push(tile);
     const z = tile.water ? -7 : 0;
-    floor(tile.x, tile.y, 1, 1, z, tile.color, "#223a332d");
+    floor(tile.x, tile.y, 1, 1, z, tile.color, GROUND_SEAM);
     for (const { dx, dy, color, width } of tile.edges) {
       const u = dx > 0 ? 1 - width : 0, v = dy > 0 ? 1 - width : 0;
       floor(tile.x + (dx ? u : 0), tile.y + (dy ? v : 0), dx ? width : 1, dy ? width : 1, z, color);
     }
-    if (tile.mark) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#9fc4c825" : "#b6bda731");
+    if (tile.mark) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#d8f2ec55" : "#f3edb83d");
   }
   // Props after every floor, back to front, so a prop never sits under the next tile's floor.
   for (const tile of visible) if (tile.prop) drawGroundProp(tile.x, tile.y, tile.prop);
