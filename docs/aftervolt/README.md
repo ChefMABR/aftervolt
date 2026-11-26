@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (stakes-leaving)
+
+- Stakes ticket 3 (stakes on only): a settler Miserable for a day asks ("thinking of leaving"; answers: let them decide, or half a day off) and leaves a day later if still Miserable; founders never leave; an empty shelter takes a newcomer after a day when food is plentiful. New: `advanceLeaving` etc. in `frontier/morale.js`, `FRONTIER_NEWCOMERS` / `FRONTIER_NAMES` in constants, shelter `occupants`/`settler`/`vacantSince` and save `departedMeals`. `tests/frontier-leaving.js`. Next: ticket 4, stakes-events.
+
 ## Pickup — 2026-11-27 (stakes-morale-effects)
 
 - Stakes ticket 2: with `stakes: true`, morale is saved (`save.morale`), moves with meals, hunger, rest and long stretches without a break, slows low workers (85% floor), and opens the `spirits` goal ("Lift spirits"). Off by default until ticket 6. `tests/frontier-morale-effects.js`. Next: ticket 3, stakes-leaving.

@@ -8,6 +8,8 @@
 // The answer is kept on the goal (`answer`) beside its `why`, and shows in the goal history.
 
 const QUESTION_KINDS = Object.freeze(["pressure", "space", "camp", "ambition"]);
+// Stakes ticket 3: a settler asks about leaving. Not a goal kind, so QUESTION_KINDS (which the goals loop over) stays as is.
+const QUESTION_ASKED = Object.freeze([...QUESTION_KINDS, "leaving"]);
 const QUESTION_DEADLINE_DAYS = 0.25;
 // After a question closes the crew waits this long before asking another, so the radio is not
 // one question after another.
@@ -193,7 +195,7 @@ frontierMixin(FrontierColony, class {
     if (!open) return;
     if (open.goal === null) {
       if (this.tick < open.deadline) return;
-      this.say(open.from, "No answer, so we keep to routine upkeep.");
+      this.say(open.from, open.kind === "leaving" ? "No answer. I will see how things go." : "No answer, so we keep to routine upkeep.");
       this.closeQuestion(open, open.recommended, "crew");
       return;
     }
@@ -226,6 +228,7 @@ frontierMixin(FrontierColony, class {
     if (!option) return false;
     if (open.goal === null) {
       this.say("Operator", `${option.label}.`);
+      if (option.action === "rest") this.giveDayOff(open.from);
       if (option.action === "early") {
         this.continuity[QUESTION_COOLDOWNS[option.kind]] = this.tick;
         questions.steer = { kind: option.kind, until: this.tick + Math.round(this.dayTicks() * 60 * QUESTION_STEER_DAYS),
@@ -274,7 +277,7 @@ frontierMixin(FrontierColony, class {
     const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
     const label = value => typeof value === "string" && value.length > 0 && value.length <= 80;
     const goalId = value => value === null || whole(value) && value > 0 && value < state.nextId;
-    const option = value => record(value) && label(value.label) && (["go", "hold", "routine"].includes(value.action) && value.kind === undefined
+    const option = value => record(value) && label(value.label) && (["go", "hold", "routine", "wait", "rest"].includes(value.action) && value.kind === undefined
       || ["first", "early"].includes(value.action) && QUESTION_KINDS.includes(value.kind));
     const open = questions.open;
     const pending = questions.pending;
@@ -287,14 +290,14 @@ frontierMixin(FrontierColony, class {
       && (pending === null || record(pending) && goalId(pending.goal) && pending.goal !== null
         && (pending.other === null || QUESTION_KINDS.includes(pending.other)) && whole(pending.tick) && pending.tick <= tick)
       && (open === null || record(open) && whole(open.id) && open.id < questions.nextId && goalId(open.goal)
-        && QUESTION_KINDS.includes(open.kind)
-        && FRONTIER_ROSTER.some(([name]) => name === open.from) && typeof open.text === "string" && open.text.length <= 1200
+        && QUESTION_ASKED.includes(open.kind) && (open.kind === "leaving") === (open.goal === null && open.options?.[0]?.action === "wait")
+        && FRONTIER_NAMES.some(([name]) => name === open.from) && typeof open.text === "string" && open.text.length <= 1200
         && Array.isArray(open.options) && open.options.length >= 2 && open.options.length <= 3 && open.options.every(option)
         && whole(open.recommended) && open.recommended < open.options.length
         && whole(open.askedTick) && open.askedTick <= tick && whole(open.deadline) && open.deadline > open.askedTick)
       && Array.isArray(questions.log) && questions.log.length <= QUESTION_LOG && questions.log.every((entry, index) => record(entry)
         && whole(entry.id) && entry.id < questions.nextId && entry.id > (questions.log[index - 1]?.id ?? 0) && goalId(entry.goal)
-        && QUESTION_KINDS.includes(entry.kind) && whole(entry.askedTick) && whole(entry.answeredTick)
+        && QUESTION_ASKED.includes(entry.kind) && whole(entry.askedTick) && whole(entry.answeredTick)
         && entry.askedTick <= entry.answeredTick && entry.answeredTick <= tick && label(entry.choice)
         && typeof entry.recommended === "boolean" && ["operator", "crew"].includes(entry.by));
   }
