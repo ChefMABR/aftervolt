@@ -16,8 +16,8 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 
 | # | Ticket | State |
 | --- | --- | --- |
-| 1 | `docs-slim`: short AGENTS.md map, FILE_MAP.md, size budgets, this file | in PR |
-| 2 | `status-trim`: STATUS.md to under 8 KB; move detail to system notes | todo |
+| 1 | `docs-slim`: short AGENTS.md map, FILE_MAP.md, size budgets, this file | done (#80) |
+| 2 | `status-trim`: STATUS.md to under 8 KB; move detail to system notes | done 2026-11-27 (4.5 KB) |
 | 3 | `dead-code`: remove or use `fireLost`, `cabinFor`; re-run the unused-name scan | todo |
 | 4 | `save-split`: break `fromSave` into per-section validators in new `frontier/save-*.js` files (inventory, industry, market, stakes, ...); same errors, same order | todo |
 | 5 | `goals-split`: break `reassessColony` into named steps (`goalsFood`, `goalsWorkshop`, ...) in `goals.js` plus new files | todo |
@@ -25,7 +25,7 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 | 7 | `world-split`: carve `world.js` into `ui-*.js` files (hud, panes, save-load UI), loaded from `index.html` and checked by `m01` | todo (conflicts with HUD/visual lanes: wait for a quiet window) |
 | 8 | `art-split`: `frontier-art.js` by building family (camp, industry, power, workers) | todo (same wait) |
 | 9 | `line-endings`: `.gitattributes` and one normalising commit while no PR is open | todo (needs a quiet window) |
-| 10 | `docs-history`: trim Pickup in `docs/aftervolt/README.md` to the last month; archive the rest | todo |
+| 10 | `docs-history`: trim Pickup in `docs/aftervolt/README.md` to the newest six; the rest moved to `roadmap-archive.md` | done 2026-11-27 |
 
 ## How to check a refactor is neutral
 
