@@ -39,16 +39,20 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
+- **Renderer: PixiJS trial done 2026-11-27, waiting for chef** ([renderer.md](renderer.md)). Recommendation: adopt Pixi in stages (R1 to R6), Canvas as fallback, before Look 2 B1. Look 2 tickets after A1 are paused until chef decides.
+
 Nothing is scheduled without chef; ask before starting any of these.
 
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27 as written: next ticket `art-item-icons`, one visual PR at a time. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1 done; B1 onward paused for the renderer decision above. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - P1 Player tools, once chef approves [player-tools.md](player-tools.md): ticket 1 `hud-resource-bar`.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). Next in Look 2: B1 `art-anim-clock` (A2 stockpiles, then the rest, see [art-plan.md](art-plan.md)); the P1 resource bar reuses `itemIconImage(item)`.
+Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). Next in Look 2 (paused for the renderer decision): B1 `art-anim-clock` (A2 stockpiles, then the rest, see [art-plan.md](art-plan.md)); the P1 resource bar reuses `itemIconImage(item)`.
 
 ## Open decisions for chef
+
+- Renderer: adopt PixiJS in stages, run the GPU benchmark first, or stay on Canvas ([renderer.md](renderer.md)).
 
 - P1 Player tools plan ([player-tools.md](player-tools.md)): approve the slot, the five tickets and the three recommended choices.
 - Clear land for goods wood: approved 2026-11-26, not started.
