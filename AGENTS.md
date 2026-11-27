@@ -80,7 +80,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
 | `frontier/morale.js`, `stakes.js`, `questions.js` | Morale and leaving, seeded events, operator questions and pins |
 | `frontier/content.js`, `bricks.js`, `glass.js`, `salvage.js` | Content registry and the M5.6 opt-in content (bricks, glass, salvage) |
-| `tests/*.js`, `tests/run-all.js` | Plain Node suites (exit 0 = pass); runner prints `N/<total> pass` |
+| `tests/*.js`, `tests/run-all.js` | Plain Node suites (exit 0 = pass); runner prints `N/<total> pass`. New suites use `tests/helpers.js` (config builder, tick runners, save checks) |
 | `scenarios/` | Idle report and performance benchmark |
 | `docs/context/` | State, decisions, system notes, `CODE_HEALTH.md`, `FILE_MAP.md` |
 | `docs/aftervolt/` | Pickup log, roadmap, archive (history only), system specs |
