@@ -115,6 +115,16 @@ assert.throws(forge(done, save => { save.households.find(entry => entry.children
   { child: 1, slot: seen.slot, bornTick: save.tick }); }), /household child/);
 assert.throws(forge(done, save => { save.households.find(entry => entry.children.length).children[0].bornTick = save.tick + 1; }), /household child/);
 
+// At a fractional day length the due tick is still a whole tick, so the pending save loads (Codex review on #126).
+const paced = Colony.fromSave(seen.pendingSave);
+const again = paced.households.find(entry => entry.birth);
+again.birth = null;
+paced.setPace({ dayLength: 0.333 });
+paced.expectChild(again);
+assert.ok(Number.isSafeInteger(again.birth.dueTick));
+const pacedSave = paced.exportSave();
+assert.equal(Colony.fromSave(pacedSave).exportSave(), pacedSave, "a pending birth at a fractional pace round-trips");
+
 // A member who leaves leaves the household; the other stays, and a birth on the way stays too.
 const left = Colony.fromSave(seen.pendingSave);
 const household = left.households.find(entry => entry.birth);

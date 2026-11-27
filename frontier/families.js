@@ -105,7 +105,7 @@ frontierMixin(FrontierColony, class {
   expectChild(household) {
     const slot = this.freeBed();
     const child = this.childrenSoFar();
-    const dueTick = this.tick + BIRTH_DAYS * this.dayTicks() * 60;
+    const dueTick = this.tick + Math.round(BIRTH_DAYS * this.dayTicks() * 60);
     household.birth = { child, slot, forecastTick: this.tick, dueTick };
     const day = Math.floor(dueTick / 60 / this.dayTicks()) + 1;
     const [speaker, partner] = household.members;
