@@ -11,7 +11,7 @@ const ALERT_FEED_MAX = 30;
 const ALERT_TOASTS_MAX = 3;
 const ALERT_TOAST_MS = 16000;
 const ALERT_EVERY = 10;
-const ALERT_KINDS = { question: "Crew question", contract: "Contract", forecast: "Forecast", blocked: "Machine", settler: "Camp" };
+const ALERT_KINDS = { question: "Crew question", contract: "Contract", forecast: "Forecast", blocked: "Machine", settler: "Camp", rehousing: "Rehousing" };
 // Machine stages that can be located on the map, by fuel line stage id.
 const ALERT_STAGE_SITES = { pit: "charcoal", belt: "charcoal", splitter: "generator", generator: "generator", furnace: "furnace" };
 
@@ -52,6 +52,7 @@ class AlertLog {
     this.scanForecasts(colony, raise);
     this.scanMachines(colony, raise);
     this.scanCamp(colony, raise);
+    this.scanRehousing(colony, raise);
     const cleared = [];
     for (const [key, isOpen] of this.live) {
       if (!isOpen(colony)) { this.live.delete(key); cleared.push(key); }
@@ -134,6 +135,32 @@ class AlertLog {
     }
     this.lastEvent = last;
   }
+
+  // Households ticket 7: a leaking home, raised once per home and roof wear, kept until it is mended.
+  scanRehousing(colony, raise) {
+    const card = colony.rehousingCard?.();
+    if (card) {
+      const { site } = card;
+      const since = colony.homeSites().find(entry => entry.id === site);
+      raise(`rehousing:${site}:${since ? colony.roofSoundTick(since) : 0}`, "rehousing", card.text, {
+        sticky: true, link: "crew", locate: { tile: [...card.tile] },
+        isOpen: c => c.rehousingCard?.()?.site === site,
+      });
+    }
+  }
+}
+
+// Households ticket 7: the Crew pane's "Rehousing" line with Locate, shown while a home's roof leaks.
+function refreshRehousingRow(document, colony, locate) {
+  const row = document.getElementById("crew-rehousing");
+  if (!row) return;
+  const card = colony.rehousingCard?.() ?? null;
+  row.hidden = !card;
+  if (!card) return;
+  const text = document.getElementById("crew-rehousing-text");
+  if (text && text.textContent !== card.text) text.textContent = card.text;
+  const button = document.getElementById("crew-rehousing-locate");
+  if (button) button.onclick = () => locate({ tile: [...card.tile] });
 }
 
 // ---- the page: toast stack and the feed in the Radio pane ----
@@ -215,6 +242,7 @@ function startAlerts({ document, now = () => Date.now(), clock = null, locate = 
   }
 
   function refresh(colony) {
+    refreshRehousingRow(document, colony, locate);
     if (colony.tick - scanned < ALERT_EVERY && colony.tick >= scanned && colony === log.colony) {
       for (const [key, entry] of toasts) if (entry.expires <= now()) drop(key);
       return;
@@ -233,4 +261,4 @@ function startAlerts({ document, now = () => Date.now(), clock = null, locate = 
   return { log, refresh, toasts, drop };
 }
 
-if (typeof module !== "undefined") module.exports = { AlertLog, startAlerts, ALERT_FEED_MAX, ALERT_TOASTS_MAX, ALERT_KINDS };
+if (typeof module !== "undefined") module.exports = { AlertLog, startAlerts, refreshRehousingRow, ALERT_FEED_MAX, ALERT_TOASTS_MAX, ALERT_KINDS };

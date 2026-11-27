@@ -305,6 +305,12 @@ function saveJobOther(ctx, saved) {
       && job.work < paced(CHILD_CARE_WORK) && Object.keys(job).length === 5, "care job");
     return true;
   }
+  // Households ticket 7: a worker mending a worn roof at a home's door (the home and its paid mend are checked in saveRehousing).
+  if (job.stage === "roof") {
+    valid(run.rehousingOn() && job.purpose === "roof" && pair(job.tile) && typeof job.site === "string" && between(job.work, 0, paced(ROOF_MEND_WORK))
+      && job.work < paced(ROOF_MEND_WORK) && Object.keys(job).length === 5, "roof job");
+    return true;
+  }
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)

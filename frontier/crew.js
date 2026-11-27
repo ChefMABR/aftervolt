@@ -14,6 +14,8 @@ frontierMixin(FrontierColony, class {
     if (this.chooseFireWork(worker)) return;
     // Households ticket 6: a parent feeds and minds a hungry child at home (frontier/families.js).
     if (this.chooseCare(worker)) return;
+    // Households ticket 7: a worn roof whose boards are paid is mended (frontier/rehousing.js).
+    if (this.chooseRoofWork(worker)) return;
     this.propose(worker);
     const project = this.project;
     if (!project) return;
@@ -96,7 +98,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -176,6 +178,7 @@ frontierMixin(FrontierColony, class {
     this.advanceForestry();
     this.advanceComforts();
     this.advanceUpkeep();
+    this.advanceRehousing();
     this.advanceMorale();
     // Households ticket 5: births and households before a settler may take a free bed.
     this.advanceHouseholds();
@@ -265,6 +268,8 @@ frontierMixin(FrontierColony, class {
       if (job.work >= this.workTicks(CHILD_CARE_WORK)) this.finishCare(worker);
       return;
     }
+    // Households ticket 7: mending a worn roof (frontier/rehousing.js).
+    if (job.stage === "roof") { job.work += effort; if (job.work >= this.workTicks(ROOF_MEND_WORK)) this.finishRoof(worker); return; }
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);

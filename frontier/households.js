@@ -58,6 +58,9 @@ frontierMixin(FrontierColony, class {
 
   // Why a shelter (the next settler) must wait for food, or null when food allows one more person.
   householdShelterWait() {
+    // Households ticket 7: a leaking roof pauses growth (no settler, no birth, no new home) until it is mended.
+    const leak = this.rehousingWait();
+    if (leak) return leak;
     const food = this.householdFood();
     if (food.short > 0) {
       if (this.industry.kitchen?.status === "commissioned") {

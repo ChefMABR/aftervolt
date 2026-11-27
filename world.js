@@ -900,7 +900,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "plant") return "Planting the protected seed";
   if (job.stage === "replant") return `Planting a tree seed at (${job.tile.join(", ")})`;
   if (job.stage === "extinguish") return "Putting out the fire at the charcoal pit";
-  if (job.stage === "arrive" || job.stage === "care") return job.stage === "care" ? colony.careLabel(job) : "Walking in from the map edge to a free bed";
+  if (job.stage === "arrive" || job.stage === "care" || job.stage === "roof") return job.stage === "care" ? colony.careLabel(job) : job.stage === "roof" ? colony.roofLabel(job) : "Walking in from the map edge to a free bed";
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";
