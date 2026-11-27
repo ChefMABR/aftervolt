@@ -21,7 +21,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## In flight
 
-- Code health lane (chef, 2026-11-27): small behaviour-neutral refactors, tickets and state in [CODE_HEALTH.md](CODE_HEALTH.md). `save-split` done: `fromSave` is now section functions in `frontier/save*.js` (see [saves.md](saves.md)); open PRs that edit `fromSave` must move their change into the matching section.
+- Code health lane (chef, 2026-11-27): small behaviour-neutral refactors, tickets and state in [CODE_HEALTH.md](CODE_HEALTH.md). `save-split` and `goals-split` done: `fromSave` is section functions in `frontier/save*.js` (see [saves.md](saves.md)), and `reassessColony` is facts plus rank-order steps in `frontier/goals-steps.js` ([goals-ai.md](goals-ai.md)); open PRs that edit either must move their change into the matching section or step. Next: `test-helpers`.
 - Several lanes edit this file: merge `main` in right before merging, and keep PRs small.
 - CI (GitHub Actions) stopped running on 2026-11-27. Until it works, run the full suite locally (`node tests/run-all.js`, about 10 minutes; run it detached) and note the result in the PR.
 - Remote branches: many merged `claude/project-thread-*` and `ticket/*` branches remain. Threads cannot delete branches; chef does.

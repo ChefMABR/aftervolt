@@ -12,6 +12,10 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 Households ticket 1 done (read only, no flag). New `frontier/food-ledger.js` (in `FRONTIER_MODULES` and `index.html` after `resource-ledger.js`): `foodLedger()` counts the pantry with pockets and days left; observer `FoodLedger` (fed every tick in `world.js`, never saved) keeps made vs eaten per day by item. Food chip and runway hover cards show them. Test `tests/hud-food-ledger.js`. Next: ticket 2 `food-growth`.
 
+## Pickup — 2026-11-27 (goals-split)
+
+- Code health ticket 5: `reassessColony` (~490 lines) is now `goalsFacts`, `goalsChoices` and `goalsHelpers` in `frontier/goals.js`, then 16 rank-order steps in the new `frontier/goals-steps.js` (added to `FRONTIER_MODULES` and `index.html`); each step returns true once it decides. Bodies moved verbatim. Behaviour-neutral: 10 colonies over 20 days, with random operator answers and pins, give identical saves at every 1,000 ticks. Next code-health ticket: `test-helpers`.
+
 ## Pickup — 2026-11-27 (households-plan)
 
 M5.8 Households plan written in [households.md](../context/households.md): 12 tickets, opt-in `households: true`. Measured the ordered-shelter gap: the farm makes half the diet and workers carry the crops, so stored crops never reach 8; tickets 1 `food-ledger` and 2 `food-growth` fix it. Approved by chef 2026-11-27 as written; no code. Next: ticket 1 `food-ledger`.

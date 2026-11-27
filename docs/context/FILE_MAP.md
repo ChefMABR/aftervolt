@@ -20,7 +20,8 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `frontier/farming.js` | Farm plots, farm work, food pickup, farm view |
 | `frontier/crafting.js` | Carpentry bench, workshop, fabrication, tool wear and replacement kits (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`), spare-kit floors (`spareKitFloor`, `kitDemand`) |
 | `frontier/industry.js` | Charcoal pit / stone furnace jobs, batch targets, fuel hauls |
-| `frontier/goals.js` | `reassessColony` (including the `pressure` goal and `pressureWhy`), goal completion, workshop surveys, wait status; each goal's `why` and growth `basis` (`growthBasis`) |
+| `frontier/goals.js` | `reassessColony` (runs `goalsFacts`, `goalsChoices`, `goalsHelpers`, then the steps in `goals-steps.js`; `pressureWhy`), goal completion, workshop surveys, wait status; each goal's `why` and growth `basis` (`growthBasis`) |
+| `frontier/goals-steps.js` | One method per goal rank, in order: `goalsFood`, `goalsBlocked`, `goalsAmbitionDone`, `goalsLogistics`, `goalsWoodYield`, `goalsSpirits`, `goalsCampActive`, `goalsReplantActive`, `goalsPressure`, `goalsSpace`, `goalsDistrict`, `goalsTrade`, `goalsCamp`, `goalsReplant`, `goalsAmbition`, `goalsWait`; each takes the shared `g` and returns true once it decides. A new goal is a new step in the list in `reassessColony` |
 | `frontier/idle.js` | Idle trace and idle report |
 | `frontier/crew.js` | Tick loop: `decide`, `step`, `advance`, `work` |
 | `frontier/power.js` | Generator, poles, coverage, power settlement, brownout sharing (`allocatePower`) and generator refill batches (`generatorRefillBatches`) |
