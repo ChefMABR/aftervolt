@@ -11,12 +11,14 @@ frontierMixin(FrontierColony, class {
     return this.workers.find(({ job }) => job?.machine === kind && job.stage === "process");
   }
 
-  proposeIndustry(worker, kind) {
-    const site = kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : this.chooseFootprint(kind);
+  // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed.
+  proposeIndustry(worker, kind, plan = null) {
+    if (!plan && this.buildVetoed(kind)) return;
+    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : this.chooseFootprint(kind));
     if (!site) return;
     const recipe = INDUSTRY[kind];
     this.industry[kind] = { kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name,
-      reason: kind === "charcoal" ? "The future workshop needs alloy. Charcoal will fuel the furnace."
+      reason: plan ? plan.reason : kind === "charcoal" ? "The future workshop needs alloy. Charcoal will fuel the furnace."
         : kind === "kiln" ? "A shelter stands. Fired clay bricks can turn it into a cabin."
         : kind === "glassworks" ? "The kiln fires. Panes of glass can glaze a cabin's windows."
         : kind === "salvage" ? "The ruins hold scrap. Stripped down, it gives radio parts."
@@ -174,6 +176,7 @@ frontierMixin(FrontierColony, class {
     if (this.glassworksWanted()) this.proposeIndustry(worker, "glassworks");
     if (this.salvageWanted()) this.proposeIndustry(worker, "salvage");
     for (const kind of COMFORT_KINDS) if (this.comfortWanted(kind)) this.proposeIndustry(worker, kind);
+    if (this.blueprints.length) this.takeStationOrder(worker);
     for (const [kind, site] of Object.entries(this.industry)) {
       if (!site || this.route(worker.tile, site.entrance) === null) continue;
       const recipe = INDUSTRY[kind];

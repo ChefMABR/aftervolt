@@ -49,7 +49,19 @@ function buildPutAway() {
 }
 
 function buildPick(kind) {
-  if (!build.colony?.blueprintMenu().find(entry => entry.kind === kind)?.available) return;
+  const entry = build.colony?.blueprintMenu().find(option => option.kind === kind);
+  if (!entry?.available) return;
+  // An upgrade (a cabin, the carpentry shop) stands where its shelter or bench is: one click orders it.
+  if (entry.upgrade) {
+    const result = build.colony.placeBlueprint(kind, [0, 0], 0);
+    build.kind = null;
+    build.tile = build.fit = null;
+    build.status = result.ok ? `${entry.label} ordered. The crew does it when it can.` : result.reason;
+    if (result.ok) build.changed();
+    buildRender(true);
+    build.redraw();
+    return;
+  }
   build.kind = build.kind === kind ? null : kind;
   build.tile = build.fit = null;
   build.status = build.kind ? BUILD_HINT : "";
@@ -158,7 +170,9 @@ function buildRender(force = false) {
     button.setAttribute("aria-pressed", String(build.kind === entry.kind));
     button.dataset.kind = entry.kind;
     button.dataset.stock = entry.affordable ? "ok" : "short";
-    button.title = entry.why ?? (entry.affordable ? `Place a ${entry.label.toLowerCase()} blueprint.` : "Stock does not cover it yet; the crew gathers what it needs.");
+    button.dataset.upgrade = String(entry.upgrade === true);
+    button.title = entry.why ?? (entry.upgrade ? `Order the ${entry.label.toLowerCase()} upgrade.`
+      : entry.affordable ? `Place a ${entry.label.toLowerCase()} blueprint.` : "Stock does not cover it yet; the crew gathers what it needs.");
     button.append(buildNode("strong", "", entry.label));
     const cost = buildNode("span", "build-costs");
     cost.innerHTML = costHtml(entry.cost);
@@ -231,10 +245,9 @@ function refreshBuildMenu(colony) {
 
 const buildPaint = {
   // A flat diamond under a footprint, lifted a little so it sits on top of the ground.
-  footprint(tile, fill, stroke, dash) {
-    // Every blueprint is a square, so a turn changes only where the door is.
-    const [w, d] = [STOCKPILE_SIZE, STOCKPILE_SIZE];
-    const [x, y] = tile;
+  footprint(tile, fill, stroke, dash, box) {
+    // Most blueprints are 2 x 2 squares, so a turn changes only where the door is; the carpentry shop covers the bench.
+    const [x, y, w, d] = box ?? [tile[0], tile[1], STOCKPILE_SIZE, STOCKPILE_SIZE];
     const corners = [iso(x, y, 1), iso(x + w, y, 1), iso(x + w, y + d, 1), iso(x, y + d, 1)];
     pen.save();
     pen.beginPath();
@@ -260,8 +273,9 @@ const buildPaint = {
     pen.fill();
     pen.restore();
   },
-  badge(tile, text, color) {
-    const [cx, cy] = iso(tile[0] + STOCKPILE_SIZE / 2, tile[1] + STOCKPILE_SIZE / 2, 10);
+  badge(tile, text, color, box) {
+    const [x, y, w, d] = box ?? [tile[0], tile[1], STOCKPILE_SIZE, STOCKPILE_SIZE];
+    const [cx, cy] = iso(x + w / 2, y + d / 2, 10);
     pen.save();
     pen.beginPath();
     pen.arc(cx, cy, 9, 0, Math.PI * 2);
@@ -283,9 +297,14 @@ function drawBuildOverlay() {
   const colony = build.colony;
   if (!colony || typeof colony.blueprintList !== "function") return;
   for (const entry of colony.blueprintList()) {
-    buildPaint.footprint(entry.tile, "#cfe8f526", "#cfe8f5cc", [6, 4]);
-    buildPaint.door(frontierEntrance(entry.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, entry.orientation), "#cfe8f588");
-    buildPaint.badge(entry.tile, String(entry.order), "#cfe8f5");
+    const points = colony.blueprintFootprint(entry);
+    const xs = points.map(point => point[0]);
+    const ys = points.map(point => point[1]);
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
+    buildPaint.footprint(entry.tile, "#cfe8f526", "#cfe8f5cc", [6, 4], box);
+    // An upgrade keeps its building's own door.
+    if (!["cabin", "carpentry-shop"].includes(entry.kind)) buildPaint.door(frontierEntrance(entry.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, entry.orientation), "#cfe8f588");
+    buildPaint.badge(entry.tile, String(entry.order), "#cfe8f5", box);
   }
   if (build.kind && build.tile) {
     const ok = build.fit?.ok === true;
