@@ -195,6 +195,26 @@ async function smoke() {
     assert.ok(objects.firstFrameBakes < objects.shown, "the first frame does not bake everything at once");
     assert.ok(objects.meanDiff < 1.5, `Pixi's whole frame matches Canvas (mean difference ${objects.meanDiff.toFixed(2)})`);
     assert.ok(objects.bigFraction < 0.02, `few pixels differ strongly (${(objects.bigFraction * 100).toFixed(2)}%)`);
+    // Every baked ground texture is uploaded when baked (prefetched chunks are not drawn that frame),
+    // and the belt shows while its inserter head is off screen.
+    const upload = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
+      const managed = state.app.renderer.texture.managedTextures;
+      const cells = [...state.ground.cells.values()];
+      const notUploaded = cells.filter(cell => [cell.floor, cell.props].some(sprite => sprite && !managed.includes(sprite.texture.source))).length;
+      const leg = colony.logistics.leg;
+      const [hx, hy] = iso(...leg.tile);
+      const mid = leg.tiles[Math.floor(leg.tiles.length / 2)] ?? leg.tile;
+      const [mx, my] = iso(...mid);
+      camera.zoom = 1;
+      const far = Math.hypot(mx - hx, my - hy) > 700;
+      moveCamera(mx, my);
+      for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending && !state.things.pending) break; }
+      return { cells: cells.length, notUploaded, far, belts: state.belts.children.length, mid: leg.tiles.length };
+    });
+    assert.ok(upload.cells > 0 && upload.notUploaded === 0, `baked ground textures are uploaded (${upload.notUploaded} of ${upload.cells} not)`);
+    if (upload.far) assert.ok(upload.belts > 0, "belt pieces show with the inserter head off screen");
+
     // A sim step changes a state-driven structure; it is rebaked within a few frames, and a still scene bakes nothing.
     const rebake = await page.evaluate(() => {
       const { state } = globalThis.aftervoltRenderer;
