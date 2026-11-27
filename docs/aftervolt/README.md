@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (save-split)
+
+- Code health ticket 4: `fromSave` (~1,140 lines) is now `saveContext` plus 28 `save<Section>(ctx)` calls in `frontier/save.js`; sections moved verbatim into `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` (added to `FRONTIER_MODULES` and `index.html`). Behaviour-neutral: 21,000 mutated saves load or fail with identical results. Next code-health ticket: `goals-split`.
+
 ## Pickup — 2026-11-27 (dead-code)
 
 - Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 78/78 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.

@@ -63,7 +63,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/crafting.js`, `industry.js` | Workshop, tool wear and kits; pit and furnace jobs |
 | `frontier/goals.js`, `idle.js`, `crew.js` | Goal planning (`reassessColony`), idle report, tick loop (`decide`, `step`, `work`) |
 | `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure and resource ledgers |
-| `frontier/save.js` | `exportSave` / `fromSave` validation (one saved-field check per rule; schema in `docs/context/saves.md`) |
+| `frontier/save.js`, `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` | `exportSave`; `fromSave` runs one `save<Section>(ctx)` function per rule family, in the order `fromSave` lists (the order decides which error a forged save reports; map and schema in `docs/context/saves.md`) |
 | `frontier/space.js`, `growth.js`, `forestry.js` | Districts and land clearing, camp growth and settlers, replanting |
 | `frontier/blueprints.js` | Operator blueprints: fit, place, cancel, move; the camp goal builds them |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
@@ -76,7 +76,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 
 ### Size budgets (keep files readable in a few ranges)
 
-New code goes in a new `frontier/<system>.js` module, not into a big file. Soft limits: a `frontier/*.js` file under 700 lines, a function under 150 lines, a `docs/context/` note under 6 KB (STATUS.md under 8 KB). If a file you touch is over budget, do not make it bigger: add the new code beside it and list the split in `docs/context/CODE_HEALTH.md`. Over budget today: `world.js`, `frontier-art.js`, `frontier/save.js`, `frontier/goals.js`, `frontier/market.js` (see CODE_HEALTH.md).
+New code goes in a new `frontier/<system>.js` module, not into a big file. Soft limits: a `frontier/*.js` file under 700 lines, a function under 150 lines, a `docs/context/` note under 6 KB (STATUS.md under 8 KB). If a file you touch is over budget, do not make it bigger: add the new code beside it and list the split in `docs/context/CODE_HEALTH.md`. Over budget today: `world.js`, `frontier-art.js`, `frontier/goals.js`, `frontier/market.js` (see CODE_HEALTH.md).
 
 ## Running tests
 
