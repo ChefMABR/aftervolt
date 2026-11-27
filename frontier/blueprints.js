@@ -11,8 +11,17 @@
 // crew's camp goal takes the first blueprint it can supply (`blueprintPlan`, called from `campPlan`),
 // turns it into the same marked site its own proposals use (`proposeCamp`) and stages and builds it with
 // the existing supply, haul and build jobs, so nothing new walks or carries. Plan: docs/context/player-tools.md.
-const BLUEPRINT_COST = Object.freeze({ stockpile: EXTRA_COST, field: FIELD_COST, shelter: SHELTER_COST });
-const BLUEPRINT_LABEL = Object.freeze({ stockpile: "Stockpile", field: "Field", shelter: "Shelter" });
+//
+// P1 ticket 4 `blueprint-queue` adds the cabin and carpentry shop (upgrades in place: the order picks the
+// shelter or the bench for you) and the M5.6 stations (kiln, glassworks, salvage bench, joinery, loom, lamp
+// press), which the crew's industry loop takes through `takeStationOrder`. The Build pane, cancel with refund
+// and the crew's own proposals are in frontier/blueprint-queue.js.
+const STATION_KINDS = Object.freeze(["kiln", "glassworks", "salvage", "joinery", "loom", "press"]);
+const UPGRADE_KINDS = Object.freeze(["cabin", "carpentry-shop"]);
+const BLUEPRINT_COST = Object.freeze({ stockpile: EXTRA_COST, field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST,
+  ...Object.fromEntries(STATION_KINDS.map(kind => [kind, INDUSTRY[kind].cost])), "carpentry-shop": SHOP_COST });
+const BLUEPRINT_LABEL = Object.freeze({ stockpile: "Stockpile", field: "Field", shelter: "Shelter", cabin: "Cabin",
+  ...Object.fromEntries(STATION_KINDS.map(kind => [kind, INDUSTRY[kind].label])), "carpentry-shop": "Carpentry shop" });
 const BLUEPRINT_LIMIT = 8;
 const BLUEPRINT_PILE_RADIUS = 14;
 
@@ -26,21 +35,65 @@ frontierMixin(FrontierColony, class {
     return this.blueprints.find(entry => entry.id === id) ?? null;
   }
 
+  // The tiles a blueprint covers: 2 x 2 for a building, the bench's own row for the carpentry shop.
+  blueprintFootprint(entry) {
+    return entry.kind === "carpentry-shop" ? frontierFootprint(entry.tile, BENCH_WIDTH, 1, entry.orientation)
+      : frontierFootprint(entry.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, entry.orientation);
+  }
+
   // Tiles under every blueprint's footprint (as frontierKey strings), except one.
   blueprintTiles(exceptId = null) {
     const keys = new Set();
     for (const entry of this.blueprints) {
       if (entry.id === exceptId) continue;
-      for (const point of frontierFootprint(entry.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, entry.orientation)) keys.add(frontierKey(point));
+      for (const point of this.blueprintFootprint(entry)) keys.add(frontierKey(point));
     }
     return keys;
+  }
+
+  // The bill: a cabin's depends on glass being on.
+  blueprintCost(kind) {
+    return kind === "cabin" ? this.cabinCost() : BLUEPRINT_COST[kind];
+  }
+
+  // Is this kind part of the run? The M5.6 buildings only show up when their flag is on.
+  blueprintOn(kind) {
+    return kind === "kiln" || kind === "cabin" ? this.brickOn() : kind === "glassworks" ? this.glassOn() : kind === "salvage" ? this.salvageOn()
+      : COMFORT_KINDS.includes(kind) ? this.comfortsOn() : kind === "carpentry-shop" ? this.upkeepOn() : true;
+  }
+
+  // For an upgrade in place: the shelter or the bench it will be, or null (with a reason) when there is none yet.
+  blueprintTarget(kind, exceptId = null) {
+    if (kind === "carpentry-shop") {
+      return this.bench?.status === "commissioned" ? { tile: [...this.bench.tile], orientation: this.bench.orientation } : null;
+    }
+    const waiting = this.blueprints.filter(entry => entry.kind === "cabin" && entry.id !== exceptId).length;
+    const shelter = this.shelters[this.cabins.length + waiting];
+    return shelter?.status === "commissioned" ? { tile: [...shelter.tile], orientation: shelter.orientation } : null;
+  }
+
+  // Why this kind cannot be ordered right now, or null when it can. The Build menu reads this.
+  blueprintGate(kind) {
+    if (kind === "stockpile" && this.project?.status !== "commissioned") return "Needs the first stockpile.";
+    if (["field", "shelter"].includes(kind) && this.farm?.status !== "commissioned") return "Needs the farm.";
+    if (STATION_KINDS.includes(kind) && this.industry.furnace?.status !== "commissioned") return "Needs the stone furnace.";
+    if (kind === "loom" && !this.nodes.some(node => node.item === "Reeds" && this.route(this.map.camp, node.tile) !== null)) return "Needs a reed bed in reach.";
+    if (this.blueprintRoom(kind) <= 0) {
+      return STATION_KINDS.includes(kind) ? (this.industry[kind] ? "Already built or under way." : "Already ordered.")
+        : kind === "cabin" ? (this.cabins.length >= this.shelters.length ? "Every shelter is a cabin." : "Already ordered.")
+        : kind === "carpentry-shop" ? (this.upkeep?.shop ? "Already built." : "Already ordered.") : "At its cap.";
+    }
+    if (UPGRADE_KINDS.includes(kind) && !this.blueprintTarget(kind)) return kind === "cabin" ? "Needs a finished shelter." : "Needs the workbench.";
+    return null;
   }
 
   // How many more of a kind the caps allow, counting waiting blueprints.
   blueprintRoom(kind, exceptId = null) {
     const waiting = this.blueprints.filter(entry => entry.kind === kind && entry.id !== exceptId).length;
     const cap = kind === "stockpile" ? (this.map.sites.expansion?.length ?? 0) - this.extraPiles.length
-      : kind === "field" ? FIELD_CAP - this.fields.length : SHELTER_CAP - this.shelters.length;
+      : kind === "field" ? FIELD_CAP - this.fields.length : kind === "shelter" ? SHELTER_CAP - this.shelters.length
+      : kind === "cabin" ? this.shelters.length - this.cabins.length : kind === "carpentry-shop" ? Number(!this.upkeep?.shop)
+      : Number(!this.industry[kind]);
     return cap - waiting;
   }
 
@@ -49,7 +102,11 @@ frontierMixin(FrontierColony, class {
   blueprintFit(kind, tile, orientation = 0, id = null) {
     const no = reason => ({ ok: false, reason });
     if (!Object.hasOwn(BLUEPRINT_COST, kind)) return no("The crew does not know that building.");
+    if (!this.blueprintOn(kind)) return no("That building is not part of this run.");
     if (!Array.isArray(tile) || tile.length !== 2 || !tile.every(Number.isInteger) || ![0, 1, 2, 3].includes(orientation)) return no("That is not a place on the map.");
+    // An upgrade stands where its shelter or bench already is, so only the thing it upgrades has to be there.
+    if (kind === "cabin") return this.cabins.length < this.shelters.length ? { ok: true, site: { tile: [...tile], orientation } } : no("Every shelter is a cabin already.");
+    if (kind === "carpentry-shop") return this.upkeep?.shop ? no("The workbench is a carpentry shop already.") : { ok: true, site: { tile: [...tile], orientation } };
     const footprint = frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, orientation);
     const entrance = frontierEntrance(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, orientation);
     for (const [x, y] of footprint) {
@@ -71,14 +128,17 @@ frontierMixin(FrontierColony, class {
     }
     if (this.blueprintRoom(kind, id) <= 0) {
       return no(kind === "stockpile" ? "The camp has no more room for stockpiles."
+        : STATION_KINDS.includes(kind) ? "There is one already, built or ordered."
         : `The cap is reached: ${kind === "field" ? `${FIELD_CAP} fields` : `${SHELTER_CAP} shelters`}.`);
     }
-    if (kind === "stockpile" ? this.project?.status !== "commissioned" : this.farm?.status !== "commissioned") {
-      return no(kind === "stockpile" ? "Build the first stockpile before another." : "Build the farm first.");
-    }
+    if (kind === "stockpile" && this.project?.status !== "commissioned") return no("Build the first stockpile before another.");
+    if (["field", "shelter"].includes(kind) && this.farm?.status !== "commissioned") return no("Build the farm first.");
+    if (STATION_KINDS.includes(kind) && this.industry.furnace?.status !== "commissioned") return no("Build the stone furnace first.");
+    if (kind === "loom" && this.blueprintGate("loom") === "Needs a reed bed in reach.") return no("The loom needs a reed bed in reach.");
     const reach = (from, radius) => Math.max(Math.abs(tile[0] - from[0]), Math.abs(tile[1] - from[1])) <= radius;
     if (kind === "stockpile" && !reach(this.map.camp, BLUEPRINT_PILE_RADIUS)) return no("It is too far from camp.");
     if (kind === "shelter" && !reach(this.map.camp, SHELTER_RADIUS)) return no("It is too far from camp.");
+    if (STATION_KINDS.includes(kind) && !reach(this.map.camp, KILN_RADIUS)) return no("It is too far from camp.");
     if (kind === "field") {
       if (!reach(this.farm.tile, FIELD_RADIUS)) return no("It is too far from the farm.");
       if (!this.farmWaterAccess(entrance)) return no("A field needs a doorway beside water.");
@@ -97,6 +157,12 @@ frontierMixin(FrontierColony, class {
   // Operator command: place a blueprint. `{ ok, id }`, or `{ ok: false, reason }`.
   placeBlueprint(kind, tile, orientation = 0) {
     if (this.blueprints.length >= BLUEPRINT_LIMIT) return { ok: false, reason: `${BLUEPRINT_LIMIT} blueprints are waiting. Cancel one first.` };
+    if (UPGRADE_KINDS.includes(kind)) {
+      // The order picks the shelter or the bench for you.
+      const gate = Object.hasOwn(BLUEPRINT_COST, kind) && this.blueprintOn(kind) ? this.blueprintGate(kind) : "That building is not part of this run.";
+      if (gate) return { ok: false, reason: gate };
+      ({ tile, orientation } = this.blueprintTarget(kind));
+    }
     const fit = this.blueprintFit(kind, tile, orientation);
     if (!fit.ok) return fit;
     const id = `bp-${this.blueprintNext++}`;
@@ -133,9 +199,22 @@ frontierMixin(FrontierColony, class {
   // What stops this blueprint now, in plain words, or null when the crew can start it. `fit` is
   // checked last, since it walks routes.
   blueprintWhy(entry, food) {
-    const cost = BLUEPRINT_COST[entry.kind];
+    const cost = this.blueprintCost(entry.kind);
     const short = Object.entries(cost).map(([item, count]) => [item, count - this.campStock(item)]).filter(([, lack]) => lack > 0);
+    if (!this.blueprintOn(entry.kind)) return "Skipped: that building is not part of this run.";
     if (short.length) return `Waiting for ${short.map(([item, lack]) => `${lack} ${item.toLowerCase()}`).join(" and ")}.`;
+    if (STATION_KINDS.includes(entry.kind)) {
+      if (this.industry[entry.kind]) return "Skipped: there is one already, built or under way.";
+      if (this.industry.furnace?.status !== "commissioned") return "Waiting for the stone furnace.";
+    }
+    if (entry.kind === "cabin") {
+      if (this.cabins.length >= this.shelters.length) return "Skipped: every shelter is a cabin already.";
+      if (this.shelters[this.cabins.length].status !== "commissioned") return `Waiting for shelter ${this.cabins.length + 1} to be built.`;
+    }
+    if (entry.kind === "carpentry-shop") {
+      if (this.upkeep.shop) return "Skipped: the workbench is a carpentry shop already.";
+      return this.bench?.status === "commissioned" ? null : "Waiting for the workbench.";
+    }
     if (entry.kind === "shelter") {
       const crops = food.stock + food.farmFood;
       const plenty = this.workers.length * SHELTER_CROPS_PER_WORKER;
@@ -156,7 +235,8 @@ frontierMixin(FrontierColony, class {
   // The camp goal's plan from the operator's line of blueprints: the first the crew can start, or null.
   blueprintPlan(food) {
     for (const entry of this.blueprintList()) {
-      if (this.blueprintWhy(entry, food) !== null) continue;
+      // Stations go through the industry loop (takeStationOrder) and the carpentry shop through upkeep.
+      if (STATION_KINDS.includes(entry.kind) || entry.kind === "carpentry-shop" || this.blueprintWhy(entry, food) !== null) continue;
       const fit = this.blueprintFit(entry.kind, entry.tile, entry.orientation, entry.id);
       return { kind: entry.kind, blueprint: entry, site: fit.site,
         why: `You ordered a ${BLUEPRINT_LABEL[entry.kind].toLowerCase()} at ${entry.tile.join(",")}, so the crew builds it now.` };
@@ -167,6 +247,21 @@ frontierMixin(FrontierColony, class {
   // The camp goal took this blueprint: it is a marked site now.
   takeBlueprint(entry) {
     this.blueprints = this.blueprints.filter(other => other.id !== entry.id);
+  }
+
+  // The industry loop's turn: the first station order the crew can start becomes the usual marked site.
+  takeStationOrder(worker) {
+    for (const entry of this.blueprintList()) {
+      if (!STATION_KINDS.includes(entry.kind) || this.blueprintWhy(entry) !== null) continue;
+      const fit = this.blueprintFit(entry.kind, entry.tile, entry.orientation, entry.id);
+      if (!fit.ok) continue;
+      this.takeBlueprint(entry);
+      this.proposeIndustry(worker, entry.kind, { site: fit.site,
+        reason: `You ordered a ${BLUEPRINT_LABEL[entry.kind].toLowerCase()} at ${entry.tile.join(",")}, so the crew builds it now.` });
+      this.say(worker.name, `On it. The ${BLUEPRINT_LABEL[entry.kind].toLowerCase()} you ordered goes up at ${entry.tile.join(",")}.`);
+      return true;
+    }
+    return false;
   }
 
   // Save check for `save.blueprints`: shape, caps, unique ids and order. A blueprint whose ground has
@@ -188,7 +283,7 @@ frontierMixin(FrontierColony, class {
         || !whole(entry.placedTick) || entry.placedTick > tick || entry.by !== "operator") return false;
       ids.add(entry.id);
       orders.add(entry.order);
-      for (const [x, y] of frontierFootprint(entry.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, entry.orientation)) {
+      for (const [x, y] of this.blueprintFootprint(entry)) {
         if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height || this.surface(x, y) !== "land" || reserved.has(frontierKey([x, y]))) return false;
         reserved.add(frontierKey([x, y]));
       }
@@ -197,15 +292,14 @@ frontierMixin(FrontierColony, class {
     return true;
   }
 
-  // The build menu: what the operator can place, with each cost and whether stock covers it.
+  // The build menu: what the operator can place, with each cost and whether stock covers it. The M5.6
+  // buildings only appear when their flag is on; an upgrade (cabin, carpentry shop) is placed with one click.
   blueprintMenu() {
-    return Object.keys(BLUEPRINT_COST).map(kind => {
-      const room = this.blueprintRoom(kind);
-      const ready = kind === "stockpile" ? this.project?.status === "commissioned" : this.farm?.status === "commissioned";
-      const cost = BLUEPRINT_COST[kind];
+    return Object.keys(BLUEPRINT_COST).filter(kind => this.blueprintOn(kind)).map(kind => {
+      const cost = this.blueprintCost(kind);
+      const why = this.blueprintGate(kind);
       return { kind, label: BLUEPRINT_LABEL[kind], cost: { ...cost }, affordable: Object.entries(cost).every(([item, count]) => this.campStock(item) >= count),
-        available: ready && room > 0, why: !ready ? (kind === "stockpile" ? "Needs the first stockpile." : "Needs the farm.")
-          : room <= 0 ? "At its cap." : null };
+        available: why === null, why, upgrade: UPGRADE_KINDS.includes(kind) };
     });
   }
 });

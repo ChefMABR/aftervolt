@@ -62,7 +62,7 @@
 <div class="dock-heading"><h2 id="inspector-heading" tabindex="-1">Crew</h2><span id="inspector-context"></span></div>
 <nav class="dock-tabs" aria-label="Inspector view">
 <button type="button" id="dock-crew" aria-pressed="true">Crew</button><button type="button" id="dock-site" aria-pressed="false">Sites</button>
-<button type="button" id="dock-goals" aria-pressed="false">Goals</button><button type="button" id="dock-radio" aria-pressed="false">Radio</button>
+<button type="button" id="dock-goals" aria-pressed="false">Goals</button><button type="button" id="dock-build" aria-pressed="false">Build</button><button type="button" id="dock-radio" aria-pressed="false">Radio</button>
 </nav>
 <div id="dock-crew-panel" class="dock-panel">
 <section id="worker-inspector"><div id="crew"></div><p id="detail"></p><p id="worker-morale"></p><p id="last-cargo-event"></p><p id="access-status" role="status"></p>
@@ -168,6 +168,7 @@
 <button id="locate-pole" type="button">Locate power pole</button>
 </div>
 </section>
+</div><div id="dock-build-panel" class="dock-panel" hidden><section class="queue" aria-label="Build queue"><h3 class="alert-heading">Build queue</h3><p id="build-queue-empty" class="alert-empty">Nothing is going up. Pick a building in the Build menu under the map, or let the crew choose.</p><ol id="build-queue-list" class="queue-list" aria-label="Build queue"></ol><p id="build-queue-note" class="queue-note" role="status"></p></section>
 </div><div id="dock-radio-panel" class="dock-panel" hidden><section class="radio"><h3 class="alert-heading">Alerts</h3><p id="alert-feed-empty" class="alert-empty">Nothing needs you yet. Questions, offers, forecasts, blocked machines and settlers show here.</p><ul id="alert-feed" class="alert-feed" aria-label="Recent alerts"></ul><h3 class="alert-heading">Radio</h3><ul id="feed" aria-label="Recent radio messages"></ul>
 </section>
 </div></aside>
@@ -244,6 +245,7 @@
 <script src="frontier/upkeep.js"></script>
 <script src="frontier/contracts.js"></script>
 <script src="frontier/blueprints.js"></script>
+<script src="frontier/blueprint-queue.js"></script>
 <script src="anim-clock.js"></script>
 <script src="item-art.js"></script>
 <script src="canvas-art.js"></script>
@@ -253,6 +255,7 @@
 <script src="resource-bar.js"></script>
 <script src="alerts.js"></script>
 <script src="build-menu.js"></script>
+<script src="build-queue.js"></script>
 <script src="world.js"></script>
 <script src="pixi-renderer.js"></script>
 </body>

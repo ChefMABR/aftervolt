@@ -45,7 +45,7 @@ frontierMixin(FrontierColony, class {
 
   // The glassworks is wanted once the kiln fires and a shelter can be glazed, and only if the shore has sand.
   glassworksWanted() {
-    return this.glassOn() && !this.industry.glassworks && this.industry.kiln?.status === "commissioned"
+    return this.glassOn() && !this.industry.glassworks && this.industry.kiln?.status === "commissioned" && this.commissionedShelters() > 0
       && this.nodes.some(node => node.item === "Sand" && this.route(this.map.camp, node.tile) !== null);
   }
 
