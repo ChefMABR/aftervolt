@@ -53,6 +53,6 @@ for (const building of CONTENT_BUILDINGS) {
 }
 for (const recipe of CONTENT_RECIPES) assert.ok(CONTENT_BUILDINGS.find(building => building.id === recipe.station).makes?.includes(recipe.output), `${recipe.station} does not list ${recipe.output}`);
 
-// Counts today (M5.6 ticket 4 adds scrap, radio parts and the salvage bench). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 20, recipes: 10, buildings: 19 });
+// Counts today (M5.6 ticket 5 adds reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
+assert.deepEqual(contentCounts(), { items: 24, recipes: 13, buildings: 22 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));

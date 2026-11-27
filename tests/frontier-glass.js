@@ -88,9 +88,10 @@ const legacy = JSON.parse(bricksOnly.exportSave());
 legacy.schemaVersion = 9;
 delete legacy.industry.glassworks;
 delete legacy.industry.salvage;
-for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) { delete inventory.Sand; delete inventory.Glass; delete inventory.Scrap; delete inventory["Radio parts"]; }
+for (const kind of ["joinery", "loom", "press"]) delete legacy.industry[kind];
+for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) { delete inventory.Sand; delete inventory.Glass; delete inventory.Scrap; delete inventory["Radio parts"]; for (const item of ["Reeds", "Furniture", "Clothing", "Lamp oil"]) delete inventory[item]; }
 const migrated = Colony.fromSave(JSON.stringify(legacy));
-assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 11);
+assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 12);
 assert.equal(migrated.industry.glassworks, null);
 assert.equal(migrated.exportSave(), bricksOnly.exportSave());
 
