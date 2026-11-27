@@ -2,7 +2,7 @@
 
 Grep this file; do not read it whole. Every PR adds one line at the top of the list in the same PR: `- YYYY-MM-DD #PR short-name: what changed for the player or the code (tests run, or NOT RUN)`. Current state is in [STATUS.md](STATUS.md), not here. Older detail (Pickup notes, ticket write-ups) is in `docs/aftervolt/roadmap-archive.md`.
 
-- 2026-11-27 #PR docs-cleanup: CLAUDE.md is the entry point, AGENTS.md rules only, STATUS slimmed, BACKLOG.md and this Log added, Pickups moved to the archive (docs only; tests NOT RUN, no code changed)
+- 2026-11-27 #138 docs-cleanup: CLAUDE.md is the entry point, AGENTS.md rules only, STATUS slimmed, BACKLOG.md and this Log added, Pickups moved to the archive (docs only; tests NOT RUN, no code changed)
 - 2026-11-27 #137 M5.8 Households ticket 9: settler skills (skills)
 - 2026-11-27 #136 M5.8 Households ticket 8: settler traits (traits)
 - 2026-11-27 #135 Keep the Build menu on screen
