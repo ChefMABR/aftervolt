@@ -522,7 +522,7 @@ function render() {
   mapUnderlay(worker);
   const path = worker ? colony.workerRoute(worker) : [];
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
-  drawWaterGlints(Date.now(), overlayNightDim());
+  drawWaterGlints(Date.now());
   mapObjects(worker);
   if (typeof drawBuildOverlay === "function") drawBuildOverlay();
   drawPowerOverlay(Date.now());
@@ -531,10 +531,8 @@ function render() {
   drawFrontierLabels();
 }
 
-// Night used to change only the "Night shift" caption. The map now dims through dusk, stays
-// dark from 20:00 to 04:00 and brightens through dawn, on the same clock as dayClock(). Lit
-// places (the camp, a burning generator, a working pit or furnace) cut warm pools out of the
-// dark. Labels are drawn after this so they stay readable.
+// Night dims the map through dusk, stays dark 20:00 to 04:00 (dayClock()); lit places (camp,
+// generator, pit, furnace) cut warm pools out of it. Labels are drawn after, so they stay readable.
 const nightLayer = document.createElement("canvas");
 const nightCtx = nightLayer.getContext("2d");
 
@@ -612,9 +610,9 @@ function nightLightsOnScreen() {
   return nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
 }
 
-function drawNight() {
+function paintNightMask() { // the dark minus each light's pool, on nightLayer; null by day
   const depth = nightDepth();
-  if (!depth) return;
+  if (!depth) return null;
   const [r, g, b, a] = NIGHT_WASH;
   nightCtx.globalCompositeOperation = "source-over";
   nightCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -630,6 +628,11 @@ function drawNight() {
     nightCtx.fillStyle = pool;
     nightCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
+  return { depth, lights };
+}
+function drawNight() {
+  const { depth, lights } = paintNightMask() ?? {};
+  if (!lights) return;
   ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -643,10 +646,7 @@ function drawNight() {
   }
   ctx.restore();
 }
-// R5 seam: Canvas darkens the finished frame here. The Pixi renderer draws the night as a light
-// map in WebGL under #map instead, so the water glints (drawn on #map above it) dim themselves.
-let mapNight = drawNight;
-function overlayNightDim() { return mapNight === drawNight ? 1 : 1 - NIGHT_WASH[3] * nightDepth(); }
+let mapNight = drawNight; // R5 seam; Pixi swaps in drawOverlayNight (pixi-renderer.js)
 
 // Labels used to stack straight upward whenever they overlapped, so the camp grew a tower of
 // badges that no longer pointed at anything. Now each badge tries its own spot first, then a

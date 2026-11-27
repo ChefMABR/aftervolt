@@ -12,6 +12,10 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 Households ticket 3 done, opt-in `households: true`, schema 13 (Fish and Stew in every inventory, `kitchen` and `jetty` industry slots). New `frontier/kitchen.js` (after `households.js` in `FRONTIER_MODULES` and `index.html`): once all fields stand and food is short, a camp kitchen cooks 2 crops or 2 fish with 1 wood into 3 stew; a fishing jetty then opens two fishing grounds on the shore. Workers eat stew first; `mealsPerDay()` feeds the shelter rule. Station batch sizes now come from `industryBatchIn/Out`, `industryOutputCap` and `industryFuelItem`. Art for both buildings, fishing grounds, Fish and Stew. Test `tests/households-kitchen.js`. Crew growth now waits on the camp goal's turn, not food (households.md). Next: ticket 4 `beds-bunkhouse`.
 
+## Pickup — 2026-11-27 (pixi-default)
+
+Renderer R6 done (display only): the WebGL map is the default (`chooseRenderer`: only a remembered or `?renderer=canvas` keeps Canvas; no WebGL falls back). chef's RTX 3070 run is in docs/context/renderer.md and DECISIONS.md. Fixed the R5 gap: under Pixi `mapNight` is `drawOverlayNight`, which darkens `#map`'s badges and bubbles with the night mask (`source-atop`); `overlayNightDim` is gone. Parity shots in project files `pixi-default/`. The renderer plan is complete.
+
 ## Pickup — 2026-11-27 (food-growth)
 
 Households ticket 2 done, opt-in `households: true` (no save change beyond the flag). New `frontier/households.js` (last in `FRONTIER_MODULES` and `index.html`): fields are dug when crops a day fall short of meals for the crew plus one, and a shelter waits for that surplus and a day in the pantry; the wait names the shortfall. With the flag storage grows at half free and big harvests leave a quarter of slots free. Test `tests/households-food-growth.js`. Sweep and gaps in docs/context/households.md. Next: ticket 3 `kitchen-fishery`.
