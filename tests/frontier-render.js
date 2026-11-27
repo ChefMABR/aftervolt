@@ -80,7 +80,7 @@ function loadScene(colony) {
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of ["item-art.js", "canvas-art.js", "frontier-art.js"]) {
+  for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "frontier-art.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return { context, ctx, sandbox };
@@ -147,7 +147,7 @@ const labelSandbox = {
 };
 labelSandbox.globalThis = labelSandbox;
 const labelContext = vm.createContext(labelSandbox);
-for (const file of ["item-art.js", "canvas-art.js", "frontier-art.js"]) {
+for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
 // Names are a view layer, off by default; turn it on to check where each name hangs.
@@ -489,6 +489,26 @@ const shed = campFills(`drawFrontierWorkbench({ tile: [20, 20], orientation: 0, 
 assert.ok(shed.includes(lookCamp.thatch[0]) && shed.includes(lookCamp.plank[1]), "the workbench is an open shed: posts under a thatch roof");
 const yard = campFills(`drawFrontierStockpile({ id: "stockpile-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", inventory: { Wood: 2 } })`);
 assert.ok(yard.filter(color => color === lookCamp.plank[1]).length >= 4, "a stockpile yard has a post at each corner");
+// Look 2 A2: goods stack the way they are kept, and a stack grows with its count.
+const pileTop = inventory => vm.runInContext(`(() => {
+  const mark = pen.calls.length;
+  for (const [item, count] of Object.entries(${JSON.stringify(inventory)})) drawStockGood({ x: 20.2, y: 20.2, w: 0.48, d: 0.76 }, item, count);
+  const ys = pen.calls.slice(mark).filter(call => call.points).flatMap(call => call.points.map(point => point[1]));
+  return Math.min(...ys);
+})()`, context);
+assert.ok(campFills(`drawFrontierStockpile({ id: "stockpile-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", inventory: { Wood: 12 } })`).includes("#d8b283"), "wood stands as a log pile with end grain");
+assert.ok(campFills(`drawFrontierStockpile({ id: "stockpile-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", inventory: { Glass: 6 } })`).includes(lookCamp.plank[0]), "glass is kept in crates");
+for (const item of ["Wood", "Bricks", "Boards", "Alloy", "Seed", "Charcoal"]) {
+  assert.ok(pileTop({ [item]: 24 }) < pileTop({ [item]: 2 }), `a full ${item} stack stands taller than a small one`);
+}
+const crowded = Object.fromEntries(["Wood", "Stone", "Ore", "Clay", "Sand", "Boards", "Bricks", "Furniture"].map((item, index) => [item, 1 + index]));
+assert.ok(campFills(`drawFrontierStockpile({ id: "stockpile-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", inventory: ${JSON.stringify(crowded)} })`).length > 20, "a yard with more kinds than bays still draws");
+const stockSandbox = vm.runInContext(`(() => {
+  const frame = structureFrame({ tile: [20, 20], orientation: 0, entrance: [20, 22] }, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  const pad = frame.pad();
+  return { pad, bays: STOCK_BAYS };
+})()`, context);
+assert.ok(stockSandbox.bays.some(bay => bay.u + bay.uw / 2 > stockSandbox.pad.u && bay.u + bay.uw / 2 < stockSandbox.pad.u + 0.66 && bay.v + bay.vd / 2 > stockSandbox.pad.v), "one bay stands on the drop-off pad and is left free");
 const field = campFills(`drawFrontierFarm({ tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {}, crop: "growing", readyTick: colony.tick + 5000 })`);
 assert.ok(field.filter(color => color === lookCamp.plank[1]).length >= 4, "a field has a post at each corner");
 const unbuilt = campFills(`drawFrontierShelter({ id: "shelter-2", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "planned", staged: { Stone: 2 } })`);

@@ -52,6 +52,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `pixi-renderer.js` | Renderer R1 seam, R2 ground and R3 objects: WebGL map base (ground chunk textures, structure, worker, belt and shadow sprites) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
+| `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
 | `frontier.js` | Node entry: `FRONTIER_MODULES` load order (same as `index.html`; `tests/m01.js` checks) |
