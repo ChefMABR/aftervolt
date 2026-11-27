@@ -67,7 +67,7 @@ frontierMixin(FrontierColony, class {
       }
       if (buildAllowed && !urgent) {
         const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
-        const site = sponsor && this.chooseFootprint("expansion", reachableOutputs.map(output => output.entrance));
+        const site = sponsor && this.stockpileSite(reachableOutputs.map(output => output.entrance));
         if (site) {
           state.active.targetPile = this.placeStockpile(sponsor, site, "Station output repeatedly waited for storage. A new stockpile adds 24 reachable slots.");
           setDecision("expand", "Build a stockpile to clear sustained output backpressure.");

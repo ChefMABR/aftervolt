@@ -16,7 +16,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `frontier/colony.js` | `FrontierColony` class fields, constructor, pace, terrain, routing, footprints, radio; `frontierMixin` helper |
 | `frontier/gathering.js` | Node claims, gather choice |
 | `frontier/hauling.js` | Stockpiles, stock claims, haul assignment, follow-on outputs |
-| `frontier/construction.js` | Stockpile expansion |
+| `frontier/construction.js` | Stockpile expansion: `chooseExpansionWork`, `considerExpansion`, `stockpileSite(demand)` (an expansion slot, else open land near camp: `stockpileRing`, `openPileTiles`, `extraPileCap`), `placeStockpile` |
 | `frontier/farming.js` | Farm plots, farm work, food pickup, farm view |
 | `frontier/crafting.js` | Carpentry bench, workshop, fabrication, tool wear and replacement kits (`wearTools`, `breakWornTools`, `kitShortfall`, `kitsMakeable`, `chooseToolKit`, `patchTools`), spare-kit floors (`spareKitFloor`, `kitDemand`) |
 | `frontier/industry.js` | Charcoal pit / stone furnace jobs, batch targets, fuel hauls |

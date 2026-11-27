@@ -236,11 +236,11 @@ function saveJobSupply(ctx, saved) {
   const { bench, between, farm, gatherWork, materials, run, valid, whole } = ctx;
   const { job } = saved;
   if (job.purpose === "camp-supply" || job.purpose === "pile-supply" && job.node) {
-    // Camp growth: a field's bill, or a camp stockpile's bill gathered straight from a deposit.
+    // Camp growth: a field's bill, or a stockpile's bill gathered straight from a deposit (any stockpile: a store
+    // jammed with goods may hold no wood or stone).
     const site = job.purpose === "camp-supply" ? run.campSite(job.targetSite) : run.pile(job.targetPile);
     const cost = job.purpose === "camp-supply" ? run.campCost(site?.kind) ?? {} : EXTRA_COST;
     valid(site?.status === "supplying" && Object.hasOwn(cost, job.item) && whole(job.count) && job.count > 0 && job.count <= 3
-      && (job.purpose === "camp-supply" || site.camp === true)
       && (job.node ? run.nodes.some(node => node.id === job.node && node.item === job.item) && ["gather", "deliver"].includes(job.stage)
         : ["pickup", "deliver"].includes(job.stage))
       && (job.stage === "gather" ? between(job.work, 0, gatherWork(job)) && job.work < gatherWork(job) : job.work === 0)

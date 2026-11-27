@@ -50,12 +50,15 @@ function saveExtraPiles(ctx) {
   const { bench, farm, inventory, pair, project, record, run, save, tick, valid, validateSite, whole } = ctx;
   if (save.schemaVersion >= 4) {
     const { extraPiles, pressureSince, lastExpansionCheck } = save;
-    valid(Array.isArray(extraPiles) && extraPiles.length <= run.map.sites.expansion.length
+    valid(Array.isArray(extraPiles) && extraPiles.length <= run.map.sites.expansion.length + CAMP_PILE_EXTRA
       && Number.isInteger(lastExpansionCheck) && lastExpansionCheck >= -60 && lastExpansionCheck <= tick
       && (pressureSince === null || whole(pressureSince) && pressureSince <= lastExpansionCheck), "storage planner");
     Object.assign(run, { pressureSince, lastExpansionCheck });
     for (const [index, pile] of extraPiles.entries()) {
-      validateSite(pile, pile?.operator === true && pair(pile.tile) ? [pile.tile] : run.map.sites.expansion, EXTRA_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "extra stockpile site");
+      // An operator's pile stands where it was ordered; a crew pile on a slot, or on open land near camp once the slots were covered.
+      const nearCamp = pair(pile?.tile) && Math.max(Math.abs(pile.tile[0] - run.map.camp[0]), Math.abs(pile.tile[1] - run.map.camp[1])) <= SHELTER_RADIUS;
+      const onSlot = pair(pile?.tile) && run.map.sites.expansion.some(tile => frontierSameTile(tile, pile.tile));
+      validateSite(pile, pile?.operator === true && pair(pile.tile) || !onSlot && nearCamp ? [pile.tile] : run.map.sites.expansion, EXTRA_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "extra stockpile site");
       valid(record(pile) && pile.id === `stockpile-${index + 2}` && project?.status === "commissioned"
         && (pile.operator === undefined || pile.operator === true && pile.camp === true)
         && pile.proposedTick >= project.commissionedTick

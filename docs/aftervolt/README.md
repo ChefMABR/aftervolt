@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (storage-jam)
+
+Fix, with or without `households`: once homes and stations covered the map's 3 or 4 expansion slots, storage could never grow, and a store full of goods with no wood or stone left the logistics goal waiting for storage to free up for good, with the camp goal behind it. `stockpileSite(demand)` in `frontier/construction.js` falls back to open land within `SHELTER_RADIUS` of camp (up to `CAMP_PILE_EXTRA` 3 more piles than slots); the logistics budget counts deposits, and any stockpile gathers its own bill. Saves accept a crew pile near camp off the slots. Test `tests/frontier-storage-jam.js`. Next: households ticket 5.
+
 ## Pickup — 2026-11-27 (beds-bunkhouse)
 
 Households ticket 4 done, opt-in `households: true`, no schema bump. New `frontier/housing.js` (after `kitchen.js` in `FRONTIER_MODULES` and `index.html`): housing is beds (huts 4, shelter 1, bunkhouse 4, cap 16); a finished home is saved empty beds and a settler walks in from the map edge (job stage `arrive`) when food allows; full housing names its reason; the bunkhouse (boards, bricks, glass, furniture) follows the 4 shelters, its bill kept from the caravan and made by its stations; orderable in the Build menu. A wanted stockpile with no open expansion slot no longer blocks camp growth (households only). Bunkhouse art in `station-art.js`. Test `tests/households-beds.js`. Crew at day 16 up on 4 of 6 v8 maps (households.md). Screenshots: project files `households-beds/`. Next: ticket 5 `households`.

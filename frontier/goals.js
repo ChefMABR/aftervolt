@@ -66,8 +66,10 @@ frontierMixin(FrontierColony, class {
     state.blockedSince = jam ? state.blockedSince ?? this.tick : null;
     const sustained = state.blockedSince !== null && this.tick - state.blockedSince >= this.urgencyTicks(EXPANSION_WAIT);
     const plannedWithdrawal = this.workers.some(({ job }) => job?.stage === "pickup" && OUT_OF_PILE.includes(job.purpose));
+    // Stored wood and stone, or deposits to gather them from: a store jammed with goods may hold neither, and the new
+    // stockpile's crew gathers its bill straight to the site (chooseExpansionWork).
     const budget = Object.entries(EXTRA_COST).every(([item, count]) =>
-      reachablePiles.reduce((sum, pile) => sum + this.freeStock(item, pile.id), 0) >= count);
+      reachablePiles.reduce((sum, pile) => sum + this.freeStock(item, pile.id), 0) >= count) || this.campAffordable(EXTRA_COST);
     const buildAllowed = sustained && !plannedWithdrawal && budget && !this.extraPiles.some(pile => !pile.inventory)
       && this.tick >= state.storageCooldown;
     const camp = FRONTIER_CAMP;

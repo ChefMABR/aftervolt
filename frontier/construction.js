@@ -8,8 +8,8 @@ frontierMixin(FrontierColony, class {
     for (const [item, cost] of Object.entries(EXTRA_COST)) {
       const missing = cost - pile.staged[item] - this.stagingClaims(pile, item);
       if (this.assignHaul(worker, "pile-supply", item, missing, pile)) return true;
-      // A stockpile the camp-growth goal asked for (frontier/growth.js) gathers what storage lacks.
-      if (pile.camp && this.chooseGather(worker, item, missing, "pile-supply", null,
+      // A stockpile gathers what storage lacks: a store full of goods may hold no wood or stone at all.
+      if (this.chooseGather(worker, item, missing, "pile-supply", null,
         { pileTarget: true, id: pile.id, entrance: pile.entrance })) return true;
     }
     if (!Object.entries(EXTRA_COST).every(([item, cost]) => pile.staged[item] === cost)) return false;
@@ -38,7 +38,7 @@ frontierMixin(FrontierColony, class {
         piles.reduce((sum, pile) => sum + this.freeStock(item, pile.id), 0) >= count)) return;
     const persistent = full && this.tick - this.pressureSince >= EXPANSION_WAIT;
     if (full && !persistent) return;
-    const site = this.chooseFootprint("expansion", demand);
+    const site = this.stockpileSite(demand);
     if (!site) return;
     const previous = demand.reduce((sum, stop) =>
       sum + Math.min(...piles.map(pile => this.route(pile.entrance, stop)?.length ?? Infinity)), 0);
@@ -48,6 +48,46 @@ frontierMixin(FrontierColony, class {
       ? "Supplies have waited 10 simulated seconds for storage. Project deliveries and reachable stockpiles could not free enough room."
       : `A closer stockpile saves about ${saved} walking tiles across ${demand.length} supply routes.`;
     this.placeStockpile(worker, site, reason);
+  }
+
+  // How many extra stockpiles the camp may have: the map's expansion slots plus CAMP_PILE_EXTRA on open land.
+  extraPileCap() {
+    return (this.map.sites.expansion?.length ?? 0) + CAMP_PILE_EXTRA;
+  }
+
+  // Top-left tiles of 2 x 2 land clear for a stockpile: walkable, off the campfire, deposits and every doorway.
+  // Route checks are left to chooseFootprint.
+  openPileTiles(tiles) {
+    const doors = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []), ...this.extraPiles,
+      ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites()].filter(Boolean).map(site => site.entrance);
+    const blocked = this.blockedTiles();
+    return tiles.filter(tile => frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point =>
+      this.walkable(point, undefined, blocked) && !frontierSameTile(point, this.map.camp) && !doors.some(door => frontierSameTile(door, point))
+        && !this.nodes.some(node => frontierSameTile(node.tile, point))));
+  }
+
+  // Open land within SHELTER_RADIUS of camp for a stockpile once the expansion slots are covered, nearest camp first
+  // (at most 12, since each candidate is route-checked).
+  stockpileRing() {
+    if (this.extraPiles.length >= this.extraPileCap()) return [];
+    const [cx, cy] = this.map.camp;
+    const tiles = [];
+    for (let y = cy - SHELTER_RADIUS; y <= cy + SHELTER_RADIUS; y++) {
+      for (let x = cx - SHELTER_RADIUS; x <= cx + SHELTER_RADIUS; x++) tiles.push([x, y]);
+    }
+    const near = ([x, y]) => Math.abs(x - cx) + Math.abs(y - cy);
+    return this.openPileTiles(tiles).sort((a, b) => near(a) - near(b)).slice(0, 12);
+  }
+
+  // Where the next extra stockpile goes: an expansion slot, or open land near camp once homes and stations cover them all.
+  // Without the ring fallback a full store with every slot covered could never grow, and the logistics goal waited for
+  // storage to free up for good.
+  stockpileSite(demand) {
+    if (this.extraPiles.length >= this.extraPileCap()) return null;
+    const slot = this.chooseFootprint("expansion", demand);
+    if (slot) return slot;
+    const ring = this.stockpileRing();
+    return ring.length ? this.chooseFootprint("expansion", demand, ring) : null;
   }
 
   placeStockpile(worker, site, reason) {
