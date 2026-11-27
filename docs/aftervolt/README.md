@@ -4,9 +4,13 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup - 2026-11-27 (contract-delivery)
+
+- M5.7 ticket 2: an accepted contract reserves its goods (`contractOwed`, in `tradeReserve`) so the bench and furnace make them and ordinary sales skip them; on the due visit the crew sells exactly that many into a caravan bid at the contract price and the contract closes `filled` (paid) or `failed`. Code `frontier/contracts.js`, `frontier/market.js` (`advanceCaravan` calls `advanceContract`), test `tests/frontier-contracts.js`. Next: ticket 3 `contract-gate`.
+
 ## Pickup - 2026-11-27 (contract-offers)
 
-- M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit and, until ticket 2 delivers goods, fails at that departure. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).
+- M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).
 
 ## Pickup — 2026-11-27 (mapgen-settings)
 

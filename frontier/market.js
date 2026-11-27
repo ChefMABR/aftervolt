@@ -539,7 +539,8 @@ frontierMixin(FrontierColony, class {
   // What the crew keeps back from sale.
   tradeReserve(item) {
     if (item === "Tool kits") return this.workers.length;
-    return (FABRICATION.replacement.inputs[item] ?? 0) * this.kitDemand(true) + (TRADE_KEEP[item] ?? 0);
+    // An accepted contract's goods (M5.7 ticket 2) are kept for the caravan, not sold at the standing bid.
+    return (FABRICATION.replacement.inputs[item] ?? 0) * this.kitDemand(true) + (TRADE_KEEP[item] ?? 0) + this.contractOwed(item);
   }
 
   // Items the caravan buys that storage holds above the reserve.
@@ -710,6 +711,7 @@ frontierMixin(FrontierColony, class {
       this.say("Camp", `A caravan has camped at the trade post until ${Math.round(CARAVAN_STAY * 24)} hours from now.`);
       return;
     }
+    this.advanceContract();
     if (market.shipments.length) this.checkShipmentRoutes();
     // The caravan waits for loads still owed to it, but only CARAVAN_GRACE days past its time.
     const owed = market.shipments.some(entry => entry.status === "accepted" || entry.direction === "out");
