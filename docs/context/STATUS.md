@@ -1,6 +1,6 @@
 # Status, updated 2026-11-27
 
-Current state, open work and known bugs. Read this, then only the system note your ticket touches. Per-ticket history: the newest Pickups are in [docs/aftervolt/README.md](../aftervolt/README.md), older ones in [roadmap-archive.md](../aftervolt/roadmap-archive.md) (grep, never read whole). Plan links point to claude.ai documents; their substance is in the system notes.
+Current state, open work and known bugs. Read this, then only the system note your ticket touches. Per-ticket history: the newest Pickups are in [docs/aftervolt/README.md](../aftervolt/README.md), older ones in [roadmap-archive.md](../aftervolt/roadmap-archive.md) (grep, never read whole).
 
 ## Milestones
 
@@ -22,9 +22,9 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## In flight
 
-- Code health lane (chef, 2026-11-27): small behaviour-neutral refactors, tickets and state in [CODE_HEALTH.md](CODE_HEALTH.md). `save-split` and `goals-split` done: `fromSave` is section functions in `frontier/save*.js` (see [saves.md](saves.md)), and `reassessColony` is facts plus rank-order steps in `frontier/goals-steps.js` ([goals-ai.md](goals-ai.md)); open PRs that edit either must move their change into the matching section or step. `test-helpers` done: new suites build configs and runs with `tests/helpers.js`. Next: `world-split`/`art-split` wait for a quiet window.
+- Code health lane (chef, 2026-11-27): small behaviour-neutral refactors, tickets and state in [CODE_HEALTH.md](CODE_HEALTH.md). `save-split` and `goals-split` done: `fromSave` is section functions in `frontier/save*.js` (see [saves.md](saves.md)), and `reassessColony` is facts plus rank-order steps in `frontier/goals-steps.js` ([goals-ai.md](goals-ai.md)); open PRs that edit either must move their change into the matching section or step. `test-helpers` done: new suites build configs and runs with `tests/helpers.js`. Re-audited 2026-11-27 after #102 to #128: healthy, ranked tickets in CODE_HEALTH.md.
 - Several lanes edit this file: merge `main` in right before merging, and keep PRs small.
-- CI (GitHub Actions) stopped running on 2026-11-27. Until it works, run the full suite locally (`node tests/run-all.js`, about 10 minutes; run it detached) and note the result in the PR. Codex still reviews each PR a few minutes after it opens: wait for its review before merging (#117 merged early and needed follow-up #119).
+- CI (GitHub Actions) stopped running on 2026-11-27. Until it works, run the full suite locally (`node tests/run-all.js`, about 14 minutes, detached) and note the result in the PR. Codex still reviews each PR a few minutes after it opens: wait for its review before merging (#117 merged early and needed follow-up #119).
 - Remote branches: many merged `claude/project-thread-*` and `ticket/*` branches remain. Threads cannot delete branches; chef does.
 - Line endings: most `frontier/*.js`, `frontier-art.js`, `canvas-art.js`, `tests/m01.js` and `tests/frontier-render.js` are CRLF; `world.js` is LF with a BOM. Do not renormalise (CODE_HEALTH ticket 9).
 
@@ -49,7 +49,7 @@ Nothing is scheduled without chef; ask before starting any of these.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpiles, B3 machines, A3 deposits, B2 worker poses, C3 badges, C1 effects, C2 coasts and cliffs (`coast-art.js`), B5 world life (`life-art.js`: trees sway without rebakes, crop growth stages ripple, birds over water by day, only lived-in huts smoke), D1 sprite sheets (`sprite-sheets.js`; none ship yet, code art is the fallback). Next: D2, waits on chef.
+Look 2 progress and per-ticket rules: [art-plan.md](art-plan.md) (only D2, the sprite pilot, is left; it waits on chef).
 
 ## Open decisions for chef
 
@@ -60,5 +60,5 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- v8 New Colony saves load every 1,000 ticks: `tests/frontier-v8-saves.js` (9001 Standard to day 3 with a turned workshop, 197 Rich households to day 15 with wood-yield trips; ~50 s). Fixed 2026-11-27: the workshop load check ignored rotation, and wood-yield trips were not counted as on their way into the main stockpile.
-- Full suite: `node tests/run-all.js`, 98 suites, about 10 minutes (run it detached; the tool timeout is shorter).
+- v8 New Colony saves: `tests/frontier-v8-saves.js` (~50 s) loads a save every 1,000 ticks on 9001 Standard (turned workshop) and 197 Rich households (wood-yield trips).
+- Full suite: `node tests/run-all.js`, 98 suites, about 14 minutes, run detached.

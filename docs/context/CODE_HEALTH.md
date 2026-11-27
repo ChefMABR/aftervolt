@@ -1,32 +1,38 @@
-# Code health (audited 2026-11-27)
+# Code health (audited 2026-11-27, re-checked after #102 to #128)
 
 Goal (chef): files clean and organised, easy for agents, token efficient, refactored. Rule: every refactor is behaviour-neutral (same fingerprints, full suite identical), one small PR each, merged fast. Tick a ticket off here in its PR; replace stale lines.
 
+## Verdict (2026-11-27, `main` at bfb051b)
+
+Healthy; the two live save bugs found here are fixed (ticket A). Full suite 97/97 pass locally (14 m 23 s, two at a time on 4 cores; CI is down). No flaky failure in the run. Dead code: one unused function (`buildActive`, removed in this audit). The top issues, in order: saves that fail to load on v8 maps (ticket A), `work` in `crew.js` (328 lines, the one live rules function over budget, ticket B), and `world.js` / `frontier-art.js` still growing (tickets 7, 8).
+
 ## Findings
 
-- Biggest files: `world.js` 2,160 lines / 110 KB (85 functions, lines up to 885 chars), `frontier-art.js` 1,509 / 80 KB, `frontier/save.js` was 1,158 / 100 KB (split 2026-11-27, now 7 files of 80 to 370 lines), `frontier/goals.js` was 621 / 44 KB (split 2026-11-27: `goals.js` 367 and `goals-steps.js` 369 lines), `frontier/market.js` 723 / 39 KB, `frontier/map.js` 656 (frozen, leave alone).
-- The two giant functions are gone: `fromSave` (was ~1,140 lines, ticket 4) and `reassessColony` (was ~490 lines, ticket 5) are now short lists of named steps. Largest `frontier/` rules function left: `goalsFacts` (116 lines).
-- Dead code: none left after ticket 3 (`fireLost`, `cabinFor` removed 2026-11-27). A repo-wide scan of method names found no others.
-- Flags: `stakes`, `bricks`, `glass`, `salvage`, `contracts` are opt-in until their gate tickets. Not dead; when a gate flips the flag on, delete the off branch in that ticket.
-- Tests: 8.6k lines of plain suites; each repeats its own setup (`require`, `Colony`, `configuration`). A shared `tests/helpers.js` would cut tokens, but touching 60 suites conflicts with every lane: do it only for new suites first.
-- Docs: `AGENTS.md` was 19 KB (file map rows up to 1.2 KB); now short map + `FILE_MAP.md`. `STATUS.md` 13.7 KB, with Look/Stakes/M5.6 paragraphs that duplicate `visuals.md`, `stakes.md`, `expansion.md`. `docs/aftervolt/README.md` (53 KB Pickup log) and `roadmap-archive.md` (127 KB) are history: never read whole, candidates to trim.
-- Line endings: most `frontier/*.js` are CRLF, `world.js` is LF with a BOM. Do not renormalise (whole-file conflicts for every lane). Handle in a quiet window, with `.gitattributes`.
+- **Saves.** Fixed 2026-11-27 (ticket A): v8 9001 Standard "workshop footprint" (the check ignored the workshop's orientation) and v8 197 Rich households "stockpile storage" (wood-yield trips were not counted as on their way into the main stockpile). `tests/frontier-v8-saves.js` now saves v8 New Colony runs. Still unchecked by any suite: v5 197 with goods on ("splitter record", see STATUS).
+- **Sizes.** `world.js` 2,222 lines / 114 KB (+62 since the first audit), `frontier-art.js` 1,510 / 84 KB, `pixi-renderer.js` 889 / 42 KB, `frontier/market.js` 723 (only `frontier/` file over 700), `frontier/map.js` 656 (frozen). Functions over 150 lines: `work` in `frontier/crew.js` 328 (324 at the first audit, which missed it), `layTerrainFrontier` (`terrain.js`, 262) and `layBiomeFrontier` (`map.js`, 221) are frozen generators: leave them. `createSound` 162. Next: `goalsFacts` 119, `refreshFrontier` 114 (`world.js`), `updateObjects` 121 (`pixi-renderer.js`).
+- **Duplication.** `map.js` vs `terrain.js` (about 80 lines) is on purpose (v6 frozen, v7 copy). Real: `plantSites` in `forestry.js` and `spaceClearTiles` in `space.js` build the same reserved-tile set (nodes, footprints, site margins, camp), and `choosePlanting` and the clear-land chooser share the same nearest-by-route loop (ticket C).
+- **Flaky tests.** Five suites assert wall-clock budgets: `frontier-perf`, `frontier-large-maps`, `frontier-mapgen-gate`, `frontier-climate`, `frontier-terrain`. They pass two at a time but can fail when more suites run at once (the #117 flake). Ticket D.
+- **Runner.** `tests/run-all.js` starts `m01`, `frontier-ambition` and `m3a6` first, but today's slowest are `frontier-trade-goal` 98 s, `households-beds` 75 s, `frontier-district` 74 s, `frontier-questions` 73 s, `frontier-contracts` 71 s (m01 66 s). They now run late, so the full run takes about 14 minutes, not 10. Ticket E.
+- **Docs.** 11 of 21 `docs/context/` notes are over the 6 KB budget: `visuals.md` 15 KB, `renderer.md` 14.7, `stakes.md` 11.9, `art-plan.md` 11.8, `map-generation.md` 11.5, `expansion.md` 8.7, `households.md` 8.4, `player-tools.md` 7.1, `saves.md` 6.4, `DECISIONS.md` 6.4 (`FILE_MAP.md` exempt). Ticket F. Fixed in this audit: STATUS.md back under 8 KB, `comforts.js` and `upkeep.js` added to the AGENTS.md map, stale lines in `docs/context/README.md`, test timings in AGENTS.md.
+- **Flags** (`stakes`, `bricks`, `glass`, `salvage`, `contracts`, `households`) are opt-in, not dead: a gate that turns one on for good deletes its off branch.
+- **Line endings.** Most `frontier/*.js` are CRLF, `world.js` is LF with a BOM. Do not renormalise outside ticket 9.
 
-## Refactor tickets (priority order; each behaviour-neutral)
+## Open tickets (ranked)
 
-| # | Ticket | State |
-| --- | --- | --- |
-| 1 | `docs-slim`: short AGENTS.md map, FILE_MAP.md, size budgets, this file | done (#80) |
-| 2 | `status-trim`: STATUS.md to under 8 KB; move detail to system notes | done 2026-11-27 (4.5 KB) |
-| 3 | `dead-code`: remove or use `fireLost`, `cabinFor`; re-run the unused-name scan | done 2026-11-27: both removed; a scan of 395 methods in `frontier/` and `world.js` found no other unused name |
-| 4 | `save-split`: break `fromSave` into per-section validators in new `frontier/save-*.js` files (inventory, industry, market, stakes, ...); same errors, same order | done 2026-11-27: `fromSave` is a list of 28 `save<Section>(ctx)` calls over a shared `ctx`; sections moved verbatim into `save-sites/camp/market/crew/checks/state.js`; 21,000 mutated saves give identical results before and after; largest function 102 lines |
-| 5 | `goals-split`: break `reassessColony` into named steps (`goalsFood`, `goalsWorkshop`, ...) in `goals.js` plus new files | done 2026-11-27: `reassessColony` is `goalsFacts`, `goalsChoices`, `goalsHelpers` (in `goals.js`) then 16 rank-order steps in `goals-steps.js` that return true once they decide; bodies moved verbatim; 10 colonies (v5 to v8, flags, random operator answers and pins) give identical saves every 1,000 ticks over 20 days |
-| 6 | `test-helpers`: `tests/helpers.js` (colony builder, tick runner); use in new suites, port old ones only when touched | done 2026-11-27: `NEW_COLONY`, `frontierConfig`, `dayTicks`, `runTo`, `runUntil`, `roundTrip`, `forge`; `run-all.js` skips it; ported `households-kitchen`, `households-food-growth`, `hud-food-ledger`, `frontier-storage-jam` (same configs byte for byte, same output) |
-| 7 | `world-split`: carve `world.js` into `ui-*.js` files (hud, panes, save-load UI), loaded from `index.html` and checked by `m01` | todo (conflicts with HUD/visual lanes: wait for a quiet window). Look 2 C1 moved `nightLights` to `effect-art.js` |
-| 8 | `art-split`: `frontier-art.js` by building family (camp, industry, power, belts, workers); R4's belt-item code is already in `belt-art.js`, shores, cliffs and water motion in `coast-art.js` (Look 2 C2), the kitchen and jetty frames, fishing grounds and (Look 2 C1) `drawFrontierFarm` in `station-art.js` | todo (same wait) |
-| 9 | `line-endings`: `.gitattributes` and one normalising commit while no PR is open | todo (needs a quiet window) |
-| 10 | `docs-history`: trim Pickup in `docs/aftervolt/README.md` to the newest six; the rest moved to `roadmap-archive.md` | done 2026-11-27 |
+| Rank | Ticket | What | Size |
+| --- | --- | --- | --- |
+| B | `crew-work-split` | Break `work` (`frontier/crew.js`, 328 lines) into one function per job stage, like goals-split; bodies verbatim | refactor, opus |
+| C | `reserved-tiles` | One `reservedTiles()` and one `nearestByRoute(worker, options)` for forestry and space; same results | small refactor |
+| D | `timing-budgets` | Timing asserts take the best of 3 runs, or honour `AFTERVOLT_SLOW=1` to widen budgets, so parallel runs do not flake | small, tests |
+| E | `runner-order` | Update `SLOW_FIRST` in `tests/run-all.js` to today's slowest five (or order by the last run's times) | trivial, tests |
+| 7 | `world-split` | Carve `world.js` into `ui-*.js` files (hud, panes, save/load UI, setup dialog), loaded from `index.html` and checked by `m01` | quiet window |
+| 8 | `art-split` | `frontier-art.js` by building family (camp, industry, power, belts, workers); belt items, coasts, stations, life already moved out | quiet window |
+| F | `docs-trim` | Bring the 10 notes above to under 6 KB: move ticket history to `roadmap-archive.md`, keep rules and gotchas | haiku |
+| G | `pixi-split` | `pixi-renderer.js` (889 lines): move `updateObjects` and the night light map into their own files | when renderer work resumes |
+| 9 | `line-endings` | `.gitattributes` and one normalising commit while no PR is open | quiet window |
+
+Done: A `save-v8-fixes` (v8 New Colony saves load), 1 `docs-slim` (#80), 2 `status-trim`, 3 `dead-code` (#99), 4 `save-split` (#105: `fromSave` is 28 `save<Section>(ctx)` calls), 5 `goals-split` (#109: `reassessColony` is facts plus 16 steps), 6 `test-helpers` (#128: new suites use `tests/helpers.js`), 10 `docs-history`.
 
 ## How to check a refactor is neutral
 
-`node tests/run-all.js` passes with the same suite count, and the seed 197 fingerprints inside the suites are unchanged. For `save-split`, also load every fixture in `tests/fixtures/` and compare error strings for a few corrupted saves.
+`node tests/run-all.js` passes with the same suite count, and the seed 197 fingerprints inside the suites are unchanged. For split tickets, also play about 10 colonies (v5 to v8, flags on, random operator answers) 20 days and compare `exportSave` hashes every 1,000 ticks before and after; for save code, compare error strings over a few thousand mutated saves.
