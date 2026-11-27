@@ -7,7 +7,7 @@ function paintFrontierPreview(paint, map, width) {
   const cell = width / map.width;
   // The same sunlit palette as the game map (look-map-views); plain colours where LOOK is not loaded.
   const look = typeof LOOK === "undefined" ? null : LOOK;
-  const biomeInk = look ? { water: look.water, ...look.ground } : { water: "#3f8591", silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", sand: "#d9c48f", marsh: "#6f8a62" };
+  const biomeInk = look ? { water: look.water, ...look.ground } : { water: "#3f8591", silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", sand: "#d9c48f", marsh: "#6f8a62", cliff: "#8a8478" };
   const shoreSand = look?.sand ?? "#dcc891", shoreShallows = look?.shallows ?? "#7fc0b8";
   const isWater = (x, y) => typeof map.biomeAt === "function" ? map.biomeAt(x, y) === "water" : map.water(x, y);
   if (typeof map.biomeAt === "function") {

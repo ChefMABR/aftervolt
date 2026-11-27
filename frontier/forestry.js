@@ -48,7 +48,7 @@ frontierMixin(FrontierColony, class {
   plantGround(tile) {
     const [x, y] = tile;
     return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.map.width && y < this.map.height
-      && !this.map.water(x, y) && !this.blockedTiles().has(frontierKey(tile));
+      && !this.map.water(x, y) && !this.map.cliff?.(x, y) && !this.blockedTiles().has(frontierKey(tile));
   }
 
   groves() {
