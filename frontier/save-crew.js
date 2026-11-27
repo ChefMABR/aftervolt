@@ -199,7 +199,8 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
         || site.kind === "kitchen" && job.item === "Stew"),
     };
     const nodeJob = Boolean(job.node);
-    valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= 3
+    // A fuel haul fills the furnace or kitchen fuel slot in one trip, up to FURNACE_FUEL (4); other hauls carry at most 3.
+    valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= (job.purpose === "industry-fuel" ? FURNACE_FUEL : 3)
       && (nodeJob ? (["industry-supply", "industry-input"].includes(job.purpose) || job.purpose === "industry-fuel" && site.kind === "kitchen")
         && run.nodes.some(node => node.id === job.node && node.item === job.item)
         && ["gather", "deliver"].includes(job.stage) : ["pickup", "deliver"].includes(job.stage))
