@@ -1,6 +1,6 @@
 # M5.8 Households and people (plan)
 
-- **Status:** plan written 2026-11-27, **waiting for chef's approval**. No code yet. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Ticket 1 `food-ledger` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
 - **Why:** the colony stops at 8 people and grows slowly even to that. Households makes people the long, grindy growth curve: every new mouth needs food made every day and a bed, and children cost care before they work. Specs 22 and 03, backlog "Workers".
 - **Roadmap gate:** a full house blocks growth until the crew builds housing; a child grows into a worker; a trait changes a choice the observer can name.
 
