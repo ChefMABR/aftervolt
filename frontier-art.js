@@ -420,36 +420,6 @@ function drawFrontierNode(node) {
   }
 }
 
-function drawFrontierFarm(farm) {
-  const frame = structureFrame(farm, FARM_SIZE, FARM_SIZE);
-  const growing = farm.crop === "growing";
-  const ready = farm.crop === "ready";
-  const harvested = farm.crop === "harvested";
-  const soil = farm.status !== "commissioned" ? "#76664d90" : ready ? "#6b6a3c" : "#5e4a38";
-  frameFloor(frame, 0, 0, FARM_SIZE, FARM_SIZE, 1, soil, ready ? "#e2d385" : "#ae996b");
-  const pad = frame.pad();
-  frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#608e9b70", "#9dd1cc");
-  if (farm.status !== "commissioned") {
-    if (farm.staged.Wood) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 8, frontierItemColor.Wood);
-    if (farm.staged.Stone) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 3 + 2 * farm.staged.Stone, frontierItemColor.Stone);
-    return;
-  }
-  // Crop rows run along the frame's width, so a turned farm still reads as rows: dark furrows,
-  // bright crops (green growing, gold ripe) and a post at each corner.
-  for (let row = 0; row < 4; row++) {
-    const u = 0.19 + row * 0.46;
-    frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#43342a");
-    for (let column = 0; column < 5; column++) {
-      const v = 0.23 + column * 0.32;
-      if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, ready ? 11
-        : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS),
-      ready ? frontierItemColor.Crops : ["#a9d084", "#7fa860", "#5a8044"]);
-      else frameFloor(frame, u + 0.03, v, 0.14, 0.11, 3, harvested ? "#a48e58" : "#876650");
-    }
-  }
-  for (const [u, v] of [[0.0, 0.0], [1.9, 0.0], [0.0, 1.9], [1.9, 1.9]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 6, LOOK.plank);
-}
-
 // A structure's own frame. Local u runs along its width and v along its depth, both
 // measured from the corner away from the entrance. Turning the building turns this frame.
 // South: u +x, v +y. West: u +y, v -x. North: u -x, v -y. East: u -y, v +x.
@@ -1451,77 +1421,7 @@ function drawPowerOverlay(time = 0) {
     pen.stroke();
     pen.lineWidth = 1;
   }
-  if (mapView.machines) {
-    for (const { site, width, depth, height, state, progress } of machineStates()) {
-      const box = structureFrame(site, width, depth).box;
-      const [x, y] = iso(box.x + box.w / 2, box.y + box.d / 2, height);
-      drawMachineBadge(x, y, state, progress);
-    }
-  }
-}
-
-// A state badge: a dark disc, a ring that fills as the batch in hand progresses, and a glyph that
-// says the state without colour (play, pause, hourglass, cross, no power).
-function drawMachineBadge(x, y, state, progress) {
-  const color = state === "none" ? "#e3e8e7" : MACHINE_STATE_COLORS[state];
-  pen.beginPath();
-  pen.arc(x, y, 8, 0, Math.PI * 2);
-  pen.fillStyle = "#101820";
-  pen.fill();
-  pen.lineWidth = 2;
-  pen.strokeStyle = "#3a4650";
-  pen.stroke();
-  if (progress !== null) {
-    pen.beginPath();
-    pen.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, progress));
-    pen.strokeStyle = color;
-    pen.stroke();
-  } else {
-    pen.beginPath();
-    pen.arc(x, y, 8, 0, Math.PI * 2);
-    pen.strokeStyle = color;
-    pen.stroke();
-  }
-  pen.lineWidth = 1;
-  pen.fillStyle = color;
-  pen.strokeStyle = color;
-  pen.beginPath();
-  if (state === "running") {
-    pen.moveTo(x - 2.5, y - 3.5);
-    pen.lineTo(x + 3.5, y);
-    pen.lineTo(x - 2.5, y + 3.5);
-    pen.closePath();
-    pen.fill();
-  } else if (state === "idle") {
-    pen.rect(x - 3, y - 3.5, 2, 7);
-    pen.rect(x + 1, y - 3.5, 2, 7);
-    pen.fill();
-  } else if (state === "waiting") {
-    pen.moveTo(x - 3, y - 3.5);
-    pen.lineTo(x + 3, y - 3.5);
-    pen.lineTo(x - 3, y + 3.5);
-    pen.lineTo(x + 3, y + 3.5);
-    pen.closePath();
-    pen.fill();
-  } else if (state === "blocked") {
-    pen.lineWidth = 2;
-    pen.moveTo(x - 3, y - 3);
-    pen.lineTo(x + 3, y + 3);
-    pen.moveTo(x + 3, y - 3);
-    pen.lineTo(x - 3, y + 3);
-    pen.stroke();
-    pen.lineWidth = 1;
-  } else {
-    // No power: a bolt struck through.
-    pen.moveTo(x + 1.5, y - 4);
-    pen.lineTo(x - 2, y + 0.5);
-    pen.lineTo(x, y + 0.5);
-    pen.lineTo(x - 1.5, y + 4);
-    pen.lineTo(x + 2, y - 0.5);
-    pen.lineTo(x, y - 0.5);
-    pen.closePath();
-    pen.fill();
-  }
+  if (mapView.machines) drawMachineBadges(); // badge-art.js (Look 2 C3)
 }
 
 const MACHINE_STATE_COLORS = LOOK.state;

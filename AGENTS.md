@@ -55,7 +55,9 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `worker-art.js` | Workers and their poses: walk, haul, chop, mine, dig, pick, hammer, hoe, fish, stir, eat, sit, sleep; 4-frame loops from `anim-clock.js` (display only) |
 | `machine-art.js` | Running machines move: fire flicker, sparks, smoke, flywheel, saw, arm; a loop of 8 frames from `anim-clock.js`, a `look()` per machine entry for the Pixi frame cache (display only) |
 | `deposit-art.js` | Deposits look like what they hold (ore rocks, boulders, clay pit, sand ripples, scrap heap, berry bush, wild grass, reeds) and shrink as they are worked (display only) |
-| `station-art.js` | Camp kitchen, fishing jetty, fishing ground and bunkhouse art (display only) |
+| `station-art.js` | Camp kitchen, fishing jetty, fishing ground, farm, field and bunkhouse art (display only) |
+| `badge-art.js` | Machine-state badges: small, on the east roof corner, neighbours in one state merged with a count, dots in far view (display only) |
+| `effect-art.js` | Effects: footfall dust, falling trees, build puffs, delivery sparkles; the dust storm, pit fire, cold-night frost and blight looks; drawn on `#map` in both renderers; `nightLights` (every night light source) (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
 | `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |

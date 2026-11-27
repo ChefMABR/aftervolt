@@ -11,6 +11,13 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 ## Pickup — 2026-11-27 (beds-bunkhouse)
 
 Households ticket 4 done, opt-in `households: true`, no schema bump. New `frontier/housing.js` (after `kitchen.js` in `FRONTIER_MODULES` and `index.html`): housing is beds (huts 4, shelter 1, bunkhouse 4, cap 16); a finished home is saved empty beds and a settler walks in from the map edge (job stage `arrive`) when food allows; full housing names its reason; the bunkhouse (boards, bricks, glass, furniture) follows the 4 shelters, its bill kept from the caravan and made by its stations; orderable in the Build menu. A wanted stockpile with no open expansion slot no longer blocks camp growth (households only). Bunkhouse art in `station-art.js`. Test `tests/households-beds.js`. Crew at day 16 up on 4 of 6 v8 maps (households.md). Screenshots: project files `households-beds/`. Next: ticket 5 `households`.
+## Pickup — 2026-11-27 (art-effects)
+
+Look 2 C1 done (display only). New `effect-art.js` (after `badge-art.js` in `index.html`, `tests/m01.js` and `frontier-render.js`); `render()` calls `drawMapEffects()` after the objects and before the night, on `#map` in both renderers. From new `colony.events` entries and worker steps: footfall dust, a chopped-out tree tips over away from the cutter and lands in dust, a finished building puffs with chips, drop-offs sparkle. From the stakes state: dust storm haze and blowing streaks, pit fire flames, smoke and embers (plus a night light in `nightLights`), frost on a cold night (harsher if the huts were cold), blight browning plants in `drawFrontierFarm`. Nothing spawns under reduced motion. Test `tests/frontier-effect-art.js`. Screenshots: project files `look2-effects/`. Next: C2 `art-coasts-cliffs`.
+
+## Pickup — 2026-11-27 (art-badges)
+
+Look 2 C3 done (display only). New `badge-art.js` (after `station-art.js` in `index.html` and the art test lists): `drawMachineBadge` moved here from `frontier-art.js`; `drawPowerOverlay` now calls `drawMachineBadges()`. Badges are about 6.5 px on screen at any zoom, sit on the east roof corner below the peak (chimneys and smoke stay visible), neighbours in one state with no batch merge into one badge with a count chip and pips, and far view shows a 2 px dot per machine. Still drawn on `#map` before the night, so they dim in Canvas and WebGL. Test `tests/frontier-badge-art.js`. Screenshots: project files `look2-badges/`. Next: C1 `art-effects`.
 
 ## Pickup — 2026-11-27 (art-worker-actions)
 
