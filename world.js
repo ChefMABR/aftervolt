@@ -9,6 +9,7 @@ let colony = new FrontierColony({
   mapSettings: mapgenPreset("standard", 197), // the same world the New Colony dialog offers first
   stakes: true, // M5.5 ticket 6: New Colony plays with morale and events. Saves keep their own setting.
   ...MORE_TO_BUILD,
+  contracts: true, // M5.7 ticket 3: the caravan offers contracts. Saves keep their own setting.
 });
 const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
@@ -256,7 +257,10 @@ const POWER_WORDS = { disconnected: "No load", idle: "Idle", "fuel-starved": "Ou
 
 // Title and rows for the card: each row is [dot colour or null, text].
 function mapTipContent(target) {
-  if (target.worker) return { title: target.worker.name, rows: [[target.worker.color, frontierJobLabel(target.worker)]] };
+  if (target.worker) {
+    const carried = Object.entries(target.worker.cargo).filter(([, count]) => count);
+    return { title: target.worker.name, rows: [[target.worker.color, frontierJobLabel(target.worker)], ...carried.map(([item, count]) => [`item:${item}`, `${count} ${item === "Tools" ? "hand-tool kit" : item}`])] };
+  }
   const { key, site } = target;
   const reading = colony.power?.reading;
   const built = site.status === "commissioned";
@@ -302,7 +306,11 @@ function mapTipContent(target) {
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
   }
-  if (key.startsWith("stockpile-")) return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status] };
+  if (key.startsWith("stockpile-")) {
+    const goods = built ? Object.entries(site.inventory ?? {}).filter(([, count]) => count).sort((a, b) => b[1] - a[1]).slice(0, 6) : [];
+    return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status,
+      ...goods.map(([item, count]) => [`item:${item}`, `${count} ${item}`])] };
+  }
   if (key.startsWith("shelter-")) {
     const cabin = colony.cabins?.[Number(key.split("-")[1]) - 1];
     return { title: cabin?.status === "commissioned" ? `Cabin ${key.split("-")[1]}` : `Shelter ${key.split("-")[1]}`,
@@ -337,7 +345,10 @@ function refreshMapTip() {
   heading.textContent = title;
   mapTip.replaceChildren(heading, ...rows.filter(Boolean).map(([dot, text]) => {
     const row = document.createElement("span");
-    if (dot) {
+    if (typeof dot === "string" && dot.startsWith("item:")) {
+      const icon = itemIconImage(dot.slice(5), 18);
+      if (icon) row.append(icon);
+    } else if (dot) {
       const mark = document.createElement("i");
       mark.style.background = dot;
       row.append(mark);
@@ -465,6 +476,7 @@ function refreshTerrain() {
 }
 
 function render() {
+  animClock.tick();
   refreshTerrain();
   pen = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1035,7 +1047,7 @@ byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site")
 
 function observerCountTable(id, label, columns, rows) {
   byId(id).innerHTML = `<table aria-label="${label}"><thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(([name, ...counts]) => `<tr><th scope="row">${name}</th>${counts.map(count => `<td>${count}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    <tbody>${rows.map(([name, ...counts]) => `<tr><th scope="row">${itemIconHtml(name, 20)}${name}</th>${counts.map(count => `<td>${count}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 const entityLinkSignatures = new Map();
@@ -1314,7 +1326,7 @@ function refreshContract() {
   const card = colony.contractCard?.();
   byId("frontier-contract").hidden = !card;
   if (!card) return;
-  byId("frontier-contract-card").textContent = card.text;
+  byId("frontier-contract-card").textContent = card.history ? `${card.text} ${card.history}` : card.text;
   byId("accept-contract").disabled = !card.canDecide;
   byId("decline-contract").disabled = !card.canDecide;
 }
@@ -1881,11 +1893,11 @@ function draftConfiguration() {
     // The seed and size boxes win, as in every other version; the rest comes from the world settings.
     const mapSettings = { ...draftWorld, seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches };
     return { scenario: "frontier", terrain: "frontier-generated", generatorVersion: 8, seed: mapSettings.seed, size: mapSettings.size,
-      patchSettings: draftPatches, mapSettings, stakes: true, ...MORE_TO_BUILD };
+      patchSettings: draftPatches, mapSettings, stakes: true, contracts: true, ...MORE_TO_BUILD };
   }
   return {
     scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
-    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true, ...MORE_TO_BUILD,
+    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true, contracts: true, ...MORE_TO_BUILD,
   };
 }
 

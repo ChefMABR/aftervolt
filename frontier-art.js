@@ -303,10 +303,8 @@ function drawFrontierStockpile(project) {
     for (let i = 0; i < Math.min(3, count); i++) {
       const u = (index % 3) * 0.62 + 0.08 + i * 0.09;
       const v = Math.floor(index / 3) * 0.87 + 0.19 + i * 0.13;
-      const colors = frontierItemColor[item] || steel;
-      // A crate: the goods block with a lighter plank lid so a pile reads as stacked crates.
-      frameBlock(frame, u, v, 0.38, 0.35, 2, 10, colors);
-      frameBlock(frame, u + 0.03, v + 0.03, 0.32, 0.29, 12, 1, [colors[0], colors[0], colors[0]]);
+      // Look 2 A1: each good is drawn as itself, stood on the pad a little higher for each one in the stack.
+      frameItem(frame, u + 0.19, v + 0.18, item, 21, 2 + i * 3);
     }
   });
   for (const [u, v] of [[0.02, 0.02], [1.84, 0.02], [0.02, 1.84], [1.84, 1.84]]) {
@@ -540,6 +538,13 @@ function frameBlock(frame, u, v, uw, vd, z, h, colors) {
   block(r.x, r.y, r.w, r.d, z, h, colors);
 }
 
+// An item drawn as itself (item-art.js) standing at a local point of a structure.
+function frameItem(frame, u, v, item, size, z = 1) {
+  const r = frame.rect(u, v, 0.001, 0.001);
+  const [sx, sy] = iso(r.x, r.y, z);
+  drawItemSprite(pen, item, sx, sy, size);
+}
+
 const SHELTER_GLASS = ["#6d8c99", "#4a5f6b", "#3a4b55"];
 
 // A camp-growth shelter (part 2): a low hut with a pitched roof once it is up, staged stone before.
@@ -723,7 +728,7 @@ function drawFrontierMachine(site) {
       frameBlock(frame, 0.82 + rise * 0.1, 0.74 + rise * 0.1, 0.26, 0.26, 26 + rise * 14, 5, ["#d8d6cf", "#bdbab2", "#a29f98"]);
     }
   }
-  if (site.output) frameBlock(frame, 1.48, 1.48, 0.34, 0.34, 1, 8, frontierItemColor[INDUSTRY[site.kind].output]);
+  if (site.output) frameItem(frame, 1.65, 1.65, INDUSTRY[site.kind].output, 18, 1);
 }
 
 // Sort by the front edge each structure shares with the other's screen column, so a small
@@ -1035,7 +1040,7 @@ function drawFrontierObjects(selectedWorker) {
         if (batch && !reduced) frameBlock(frame, 2.4 + ((colony.time * 0.3) % 1) * 0.06, 0.35, 0.18, 0.18, 40 + ((colony.time * 0.3) % 1) * 8, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
       } else {
         Object.entries(workshop.staged).forEach(([item, count], index) => {
-          if (count) frameBlock(frame, 0.3 + index * 0.8, 0.45, 0.56, 0.46, 1, 8, frontierItemColor[item]);
+          if (count) frameItem(frame, 0.58 + index * 0.8, 0.68, item, 24, 1);
         });
       }
     } });
@@ -1095,7 +1100,7 @@ function drawFrontierPole(pole) {
   block(x + 0.16, y + 0.42, 0.68, 0.1, 31, 3, ["#a07a52", "#6e5034", "#4c3624"]);
   if (!built) {
     Object.entries(pole.staged ?? {}).forEach(([item, count], index) => {
-      if (count) block(x + 0.12 + index * 0.4, y + 0.62, 0.3, 0.24, 1, 6, frontierItemColor[item] || steel);
+      if (count) { const [sx, sy] = iso(x + 0.27 + index * 0.4, y + 0.74, 1); drawItemSprite(pen, item, sx, sy, 17); }
     });
     return;
   }
@@ -1111,7 +1116,7 @@ function drawFrontierGenerator(generator) {
   frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#6e8f8680", "#d5e4dc");
   if (generator.status !== "commissioned") {
     Object.entries(generator.staged).forEach(([item, count], index) => {
-      if (count) frameBlock(frame, 0.28 + index * 0.52, 0.4, 0.4, 0.4, 1, 8, frontierItemColor[item] || steel);
+      if (count) frameItem(frame, 0.48 + index * 0.52, 0.6, item, 20, 1);
     });
     return;
   }
