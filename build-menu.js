@@ -35,8 +35,6 @@ function startBuildMenu({ document: doc, redraw, changed, canvas }) {
   return build;
 }
 
-function buildActive() { return build.kind !== null; }
-
 function buildPutAway() {
   if (!build.kind) return false;
   build.kind = null;

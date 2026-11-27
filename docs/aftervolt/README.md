@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (code-health re-audit)
+
+Audit after #102 to #128: full suite 97/97 locally (CI down), healthy. Two live save bugs on v8 New Colony runs (9001 Standard "workshop footprint", 197 Rich households "stockpile storage"); `work` in `crew.js` is 328 lines; ranked tickets A to G in `docs/context/CODE_HEALTH.md`. Removed unused `buildActive` (`build-menu.js`).
+
 ## Pickup — 2026-11-27 (households)
 
 Households ticket 5 done, opt-in `households: true`, no schema bump. New `frontier/families.js` (after `housing.js` in `FRONTIER_MODULES` and `index.html`): two settlers in cabin or bunkhouse beds pair into a household (seeded, stable `household-N`); a settled household with a free bed and food for one more keeps the bed, the radio forecasts the birth, and it is applied once at its due tick (`save.households`). Children and pending births count as people; a child is only a name holding a bed until ticket 6. Test `tests/households-births.js`. Next: ticket 6 `children`.
