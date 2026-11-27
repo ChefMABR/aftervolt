@@ -54,6 +54,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `worker-art.js` | Workers and their poses: walk, haul, chop, mine, dig, pick, hammer, hoe, fish, stir, eat, sit, sleep; 4-frame loops from `anim-clock.js` (display only) |
+| `child-art.js` | Children at home: play by their door, stand by a parent minding them, drawn smaller; added to the worker list so both renderers draw them (display only) |
 | `machine-art.js` | Running machines move: fire flicker, sparks, smoke, flywheel, saw, arm; a loop of 8 frames from `anim-clock.js`, a `look()` per machine entry for the Pixi frame cache (display only) |
 | `deposit-art.js` | Deposits look like what they hold (ore rocks, boulders, clay pit, sand ripples, scrap heap, berry bush, wild grass, reeds) and shrink as they are worked (display only) |
 | `station-art.js` | Camp kitchen, fishing jetty, fishing ground, farm, field and bunkhouse art (display only) |
@@ -75,7 +76,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/goals.js`, `goals-steps.js`, `idle.js`, `crew.js` | Goal planning (`reassessColony` facts and choices; one step per goal rank), idle report, tick loop (`decide`, `step`, `work`) |
 | `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js`, `food-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure, resource and food ledgers |
 | `frontier/save.js`, `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` | `exportSave`; `fromSave` runs one `save<Section>(ctx)` function per rule family, in the order `fromSave` lists (the order decides which error a forged save reports; map and schema in `docs/context/saves.md`) |
-| `frontier/space.js`, `growth.js`, `forestry.js`, `households.js`, `kitchen.js`, `housing.js`, `families.js` | Districts and land clearing, camp growth and settlers, replanting; M5.8 food growth (fields and settlers on food a day, `households: true`), camp kitchen, fishing jetty and stew, beds and the bunkhouse, households and births |
+| `frontier/space.js`, `growth.js`, `forestry.js`, `households.js`, `kitchen.js`, `housing.js`, `families.js` | Districts and land clearing, camp growth and settlers, replanting; M5.8 food growth (fields and settlers on food a day, `households: true`), camp kitchen, fishing jetty and stew, beds and the bunkhouse, households, births and children |
 | `frontier/blueprints.js`, `blueprint-queue.js` | Operator blueprints: fit, place, cancel, move; the camp goal and industry loop build them; the build queue, cancel with refund and the one-day hold on a vetoed crew proposal |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
 | `frontier/morale.js`, `stakes.js`, `questions.js` | Morale and leaving, seeded events, operator questions and pins |

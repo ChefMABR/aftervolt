@@ -75,6 +75,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `stockpile-art.js` | Look 2 A2: `STOCK_STYLE` (how each item is kept: logs, heap, sacks, pallet, crates, else its icon), `drawStockGood(rect, item, count)`, `drawStockpileGoods(frame, goods, posts)` (bays clear of the pad, back to front); loads after `canvas-art.js` |
 | `belt-art.js` | Renderer R4: `beltItemPoints(leg, drains)` (each item part-way to its next tile while it will move next step, `beltWork / LEG_BELT_TICKS`; on its tile under reduced motion), `fuelLegDrains()`, `beltItemFaces(x, y)`, `drawBeltItemFaces(faces)` |
 | `worker-art.js` | Look 2 B2: `workerAction(worker)` (action from the job stage at the job tile, the node item, a recent meal or the campfire; frame from `animFrame`), `WORKER_MOTION` hands and tool per pose frame, `drawWorker(worker, active, pose)`, `capFaces`, `LOOK.skin/tunic/trousers`; loads after `canvas-art.js` |
+| `child-art.js` | Households ticket 6: `childFigures()` (children at home as worker-shaped figures by their door, or by a parent on a care job), `childAction`, `drawChild`; `drawWorker`/`workerAction` hand child figures over; loads after `worker-art.js` |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
