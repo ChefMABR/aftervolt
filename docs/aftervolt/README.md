@@ -19,6 +19,7 @@ Renderer R2 done (display only, `pixi-renderer.js` and its test only). With the 
 ## Pickup — 2026-11-27 (pixi-seam)
 
 Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-renderer.js`; `world.js` `render()` draws its base through `mapBase` (Canvas or Pixi under `#map`). View switch "WebGL map (trial)" or `?renderer=pixi`; Canvas default and fallback. Also fixed a reload crash: resuming an autosave threw before `alerts` was declared. Test `tests/renderer-pixi.js`. Next: R2 `pixi-ground`.
+
 ## Pickup — 2026-11-27 (blueprint-orders)
 
 P1 ticket 3 done: `frontier/blueprints.js` (place, cancel, move, fit with reasons, plan into the camp goal), `build-menu.js` (menu, ghost, outlines), optional `save.blueprints`, `tests/frontier-blueprints.js`. Shelter blueprints wait for food rather than standing empty. Next: `blueprint-queue` (Build pane, states, crew proposals, cabin and M5.6 kinds). Details: docs/context/player-tools.md.
