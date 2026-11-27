@@ -74,6 +74,8 @@ New code goes in a new `frontier/<system>.js` module, not into a big file. Soft 
 
 `node tests/run-all.js` runs every suite two at a time (~10 min) and prints `N/<total> pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 
+**While GitHub Actions is down (since 2026-11-27):** run `node tests/run-all.js` once in full on `main` after each gate ticket. For every other merge, re-run only the suites that the newly merged PRs touched, then merge main into your branch and check again. In the PR, note "CI skipped" and the local result (`N/<total> pass`). Lift this rule when Actions runs again.
+
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
 Production/power set (touches pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line` (~16 s), `frontier-brownout` (~12 s).
