@@ -21,6 +21,8 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
 
+- Code health lane (chef 2026-11-27): small behaviour-neutral refactors, list and state in [CODE_HEALTH.md](CODE_HEALTH.md). Next ticket there: `status-trim`.
+
 - PR #39 (Paperclip's thin look-machine-states) is replaced by the finished ticket and closed.
 - `ticket/fix-known-bugs` on GitHub is identical to `main`. Paperclip's fix commits for it (b4f35b0, f5fad5f, its "MAB-6") were never pushed; they exist only on chef's PC, if at all. Nothing from them is in the repo.
 - Many merged `claude/project-thread-*` and `ticket/*` branches are still on GitHub (including the one from #35). Check each against the merged PR list, then delete them.
