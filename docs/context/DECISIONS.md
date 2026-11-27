@@ -6,7 +6,7 @@ Newest last. Do not reopen one without asking chef.
 | --- | --- |
 | 2026-11-25 | Stay on plain JS and Canvas. A build step is allowed only after the module split. No Godot, Unity or Rust. Revisit only if a performance check fails (it passed). |
 | 2026-11-25 | GitHub is the main copy. One squash-merged PR per ticket. No new top-level folders. |
-| 2026-11-25 | Default map is generator v7, seed 197. v5 and v6 stay frozen so old saves load. |
+| 2026-11-27 | Default map is generator v8, seed 197, Standard preset (the gate passed). v1 to v7 stay frozen so old saves load; Classic v7 stays selectable in New Colony. |
 | 2026-11-25 | Growth pitch approved in order: ambition, pressure (tool wear as the sink), space (clear land, then a district chef approves), observer "why". |
 | 2026-11-26 | Camp growth: "do both, bottleneck first". Fields and stockpiles first, then shelters and settlers. |
 | 2026-11-26 | Second machines wait for demand: fix idle labels now, revisit after M5 trade. |

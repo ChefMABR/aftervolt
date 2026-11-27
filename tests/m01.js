@@ -152,7 +152,7 @@ const pause = elements.get("pause");
 const speed = elements.get("speed");
 
 assert.equal(evaluate("colony.configuration.terrain"), "frontier-generated");
-assert.equal(evaluate("colony.configuration.generatorVersion"), 7);
+assert.equal(evaluate("colony.configuration.generatorVersion"), 8, "the page opens on the new world generator (gate, 2026-11-27)");
 assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /food-pressure|Hydroponics|relay-power|setup-scenario/);
 // Look-hud: the pace selects live in the Colony session menu, not the header row.
 const pageHtml = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
@@ -254,7 +254,7 @@ async function checkSaveControls() {
   assert.equal(tick(), 0);
   assert.match(elements.get("active-setup").value, /seed 42/);
   await elements.get("copy-setup").onclick();
-  assert.match(sandbox.copiedSetup, /Frontier.*seed 42.*version 7.*Wood 100% frequency/);
+  assert.match(sandbox.copiedSetup, /Frontier.*seed 42.*version 8.*Wood 100% frequency/);
   const initial = evaluate("colony.exportSave()");
   nextFrame(31000);
   nextFrame(31100);
@@ -408,8 +408,12 @@ async function checkSaveControls() {
   // Map generator v8 ticket 5: the New World setup (presets, grouped sliders, map code, overlay).
   elements.get("new-colony").onclick();
   const generator = elements.get("setup-generator");
-  assert.equal(generator.value, "7");
+  assert.equal(generator.value, "8", "New Colony opens on the new world generator");
+  assert.equal(elements.get("setup-world").hidden, false);
+  generator.value = "7";
+  generator.onchange();
   assert.equal(elements.get("setup-world").hidden, true);
+  assert.equal(evaluate("previewColony.configuration.generatorVersion"), 7, "Classic stays available");
   generator.value = "8";
   generator.onchange();
   assert.equal(elements.get("setup-world").hidden, false);
@@ -440,7 +444,7 @@ async function checkSaveControls() {
   elements.get("setup-overlay").onchange();
   elements.get("setup-cancel").onclick();
   elements.get("new-colony").onclick();
-  assert.equal(generator.value, "7", "the dialog opens on the classic generator again");
+  assert.equal(generator.value, "8", "the dialog opens on the new world generator again");
   elements.get("setup-cancel").onclick();
   console.log("Generated Frontier handlers passed: draft and Escape isolation, independent patch controls, limit display, reroll, exact preview launch, restart, and load.");
 
