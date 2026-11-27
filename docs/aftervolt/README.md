@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (early-stall)
+
+- Two v8 early stalls fixed in the crew planner, not the map. Sparse: rations carried blocked the farm while thin berries blocked industry, so the crew idled to tick ~45k; v8 now plants when margin or berries are thin and starts industry once a crop is in (`farming.js`, `industry.js`). v8 4242 More to build: a cold night burned the generator's charcoal and the drive waited forever; a starved batch now asks the pit for a refill before the drive is stored (`power.js`). Tests: new `frontier-early-stall`, gate Sparse line 60,000 to 20,000.
+
 ## Pickup — 2026-11-27 (pixi-trial)
 
 - Docs only. PixiJS spike (branch `claude/project-thread-7lid3u`, commit `20cdf75`, not merged) bakes the code-drawn art into WebGL textures; panning JS cost 3 to 9 times lower, file:// blocks PNG textures. Recommendation and R1 to R6 tickets in [renderer.md](../context/renderer.md); Look 2 paused after B1 until chef decides.

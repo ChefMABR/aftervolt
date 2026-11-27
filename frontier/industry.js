@@ -31,7 +31,10 @@ frontierMixin(FrontierColony, class {
 
   industryFoodReady(food) {
     const forageReserve = this.configuration.generatorVersion >= 5 ? this.workers.length * 2 : 10;
-    return Boolean(this.farm?.harvests || !this.farm && food.ready && food.berries >= forageReserve);
+    // v8: with a crop already in the ground and a food reserve, the pit need not wait for the first harvest
+    // (Sparse seeds with few berries idled about 150 s for it, with a full stockpile and nothing owed).
+    const growing = this.configuration.generatorVersion >= 8 && ["planting", "growing"].includes(this.farm?.crop) && food.ready;
+    return Boolean(this.farm?.harvests || growing || !this.farm && food.ready && food.berries >= forageReserve);
   }
 
   spareProductionNeeded() {

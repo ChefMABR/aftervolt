@@ -175,7 +175,10 @@ frontierMixin(FrontierColony, class {
   generatorRefillBatches() {
     const generator = this.power.generator;
     const pit = this.industry.charcoal;
-    if (this.continuity.startedTick === null || generator?.status !== "commissioned" || pit?.status !== "commissioned"
+    // Before the drive is stored only a starved batch asks for a refill: a cold night that burned the
+    // generator's charcoal left the first drive waiting on fuel for good (v8 seed 4242, More to build).
+    const starved = this.continuity.startedTick === null && (this.power.reading?.demandW ?? 0) > 0;
+    if (this.continuity.startedTick === null && !starved || generator?.status !== "commissioned" || pit?.status !== "commissioned"
       || this.power.skipped) return 0;
     const held = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" ? job.count : 0), 0);
     const burning = Number(this.industryOperator("charcoal")?.job.started === true || Boolean(pit.autoFed));
