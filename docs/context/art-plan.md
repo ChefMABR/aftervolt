@@ -16,7 +16,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 ## Tickets (order)
 
-**Paused after B1 (2026-11-27)** while chef decides on the PixiJS renderer ([renderer.md](renderer.md)). If Pixi is adopted, R1 to R3 go before A2, B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL).
+**Paused after B1 (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)). R1 to R3 go before A2, B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL).
 
 | # | Ticket | What the player sees |
 | --- | --- | --- |

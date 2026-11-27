@@ -1,6 +1,6 @@
-# Renderer: PixiJS trial (2026-11-27, waiting for chef's decision)
+# Renderer: PixiJS (adopted in stages by chef 2026-11-27)
 
-chef agreed to trial PixiJS (WebGL) for busy, animated big-factory-game scenes. The spike lives only on branch `claude/project-thread-7lid3u`, commit `20cdf75` (`pixi-spike.html`, `spike/`); nothing of it is in main. Try it on a real GPU: the "Aftervolt Renderer Trial" artifact (renderer toggle in the header, "Run benchmark" panel, "Copy results").
+chef agreed to trial PixiJS (WebGL) for busy, animated big-factory-game scenes. The spike is not in main: its code (`pixi-spike.html`, `spike/`, from commit `20cdf75`, whose branch was deleted) is in the project files under `pixi-spike/`, with a README. R1 starts from `spike/pixi-renderer.js`. Try it on a real GPU: the "Aftervolt Renderer Trial" artifact (renderer toggle in the header, "Run benchmark" panel, "Copy results").
 
 ## What the spike does
 
