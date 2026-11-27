@@ -55,11 +55,12 @@ refreshCrewFocus(doc, colony, 0, false);
 assert.equal(nodes["crew-focus"].hidden, true, "no row with nobody selected");
 
 // A hauling focus keeps that worker off station, farm and build work while others are free: compare a run without it.
+// Replanting felled stands is goal work outside the focus families, so it is not counted (households ticket 12).
 const stationTicks = (run, until) => {
   let ticks = 0;
   runTo(run, until, step => {
     const stage = step.workers.find(worker => worker.name === name)?.job?.stage;
-    if (["build", "roof", "craft", "fabricate", "process", "plant", "water", "harvest", "replant"].includes(stage)) ticks++;
+    if (["build", "roof", "craft", "fabricate", "process", "plant", "water", "harvest"].includes(stage)) ticks++;
   });
   return ticks;
 };
