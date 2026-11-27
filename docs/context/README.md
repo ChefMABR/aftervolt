@@ -18,6 +18,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [art-plan.md](art-plan.md) | Look 2: visual audit, item art, animation and effects tickets, AI sprite generator choice |
 | [stakes.md](stakes.md) | M5.5 Stakes: morale (built), settlers leaving, seeded events |
 | [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 tickets (approved 2026-11-26) |
+| [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (plan, needs chef's approval) |
 | [contracts.md](contracts.md) | M5.7 Contracts: caravan contract offers, the operator's answer, ticket order |
 | [CODE_HEALTH.md](CODE_HEALTH.md) | Code audit and the behaviour-neutral refactor ticket list |
 | [FILE_MAP.md](FILE_MAP.md) | Per-file function map (AGENTS.md has the short map) |

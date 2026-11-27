@@ -5,7 +5,7 @@ chef 2026-11-27: "visuals is what will make this game amazing", with the big fac
 ## Audit (2026-11-27, headless Chromium, v7 and v8 seed 197, ticks 4k to 420k, zoom 0.18 to 2.5, day, dusk, night)
 
 Screenshots in the project files under `visual-audit/` (never in the repo).
-- **Items are recolours.** All 18 items (`frontierItemColor`) draw as the same crate block in a different colour, in stockpiles, on the belt and in a worker's arms. Stone, ore, scrap and alloy are four greys; berries and bricks are two pinks.
+- **Items are recolours.** Every item (22 after crew goods) (`frontierItemColor`) draw as the same crate block in a different colour, in stockpiles, on the belt and in a worker's arms. Stone, ore, scrap and alloy are four greys; berries and bricks are two pinks.
 - **Deposits read alike.** Ore, stone and scrap nodes are the same small dark cube on a brown pad; only the ground tint differs. Depletion does not show.
 - **Machines do not move.** Pit, furnace, kiln and workshop change a door or window colour; nothing turns, flickers or puffs except pit smoke. The fuel belt's charcoal steps tile to tile instead of sliding.
 - **Workers have one pose.** Walk stride only; chopping, mining, building, farming and eating look the same as standing.
@@ -18,7 +18,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 | # | Ticket | What the player sees |
 | --- | --- | --- |
-| A1 | `art-item-icons` | `ITEM_ART`: one drawn shape per item (log, rough stone, clay lump, ore chunk with glints, charcoal sack, alloy ingot, fittings, tool kit, drive gear, berry basket, plank, wheat sheaf, seed bag, brick, sand pile, scrap, radio board, glass pane), drawn at icon, stack and carry size. Hover card and Inventory use it; the HUD bar later too. |
+| A1 | `art-item-icons` | `ITEM_ART`: one drawn shape per item (log, rough stone, clay lump, ore chunk with glints, charcoal sack, alloy ingot, fittings, tool kit, drive gear, berry basket, plank, wheat sheaf, seed bag, brick, sand pile, scrap, radio board, glass pane, reed bundle, chair, folded cloth, oil flask; each new item adds a row), drawn at icon, stack and carry size. Hover card and Inventory use it; the HUD bar later too. |
 | B1 | `art-anim-clock` | One animation clock and frame helper (`animFrame(kind, fps, frames)`), gated by reduced motion, with a frame-time check in `scenarios/frontier-perf.js`. No visible change; every later motion ticket uses it. |
 | A2 | `art-stockpiles` | Stockpile goods stack as their item: log piles, stone heaps, sacks, plank and brick pallets, glass crates, berry baskets. Height grows with the count. |
 | B3 | `art-machines-working` | Running machines move: furnace and kiln fire flicker and sparks, pit smoke billows, generator flywheel turns and exhaust puffs, workshop and salvage bench sparks and a swinging arm, glassworks glow. Idle is still; blocked shows a stalled pose. |
@@ -30,7 +30,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 | C2 | `art-coasts-cliffs` | Diagonal and rounded shore pieces with foam, cliffs with rock faces and a lit top edge, rivers with a flow shimmer; no seams at far zoom. |
 | B5 | `art-world-life` | Trees sway, crops show growth stages, birds over water, chimney smoke by day while a hut is in use. |
 | D1 | `art-sprite-cache` | Loader for PNG sprite sheets (frames, anchor, scale) beside the code drawing; a missing sheet falls back to the code art. Still opens by double-click. |
-| D2 | `art-sprite-pilot` | With a connected generator: the 18 item icons and one worker (walk, chop) made by AI next to the code-drawn ones; chef picks per item which stays. |
+| D2 | `art-sprite-pilot` | With a connected generator: the item icons and one worker (walk, chop) made by AI next to the code-drawn ones; chef picks per item which stays. |
 
 Each ticket: before/after day and night pair in the project files, `tests/frontier-render.js` section, perf `--browser` stays at 60 fps at zoom 1.
 

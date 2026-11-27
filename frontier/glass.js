@@ -54,6 +54,6 @@ frontierMixin(FrontierColony, class {
   // Cumulative batches the glassworks should have fired: one cabin's panes per commissioned shelter.
   glassBatchTarget() {
     if (!this.glassOn()) return 0;
-    return Math.ceil(this.commissionedShelters() * CABIN_GLASS / 2);
+    return Math.ceil((this.commissionedShelters() * CABIN_GLASS + (this.comfortsOn() ? this.lampCap() * LAMP_GLASS : 0)) / 2);
   }
 });
