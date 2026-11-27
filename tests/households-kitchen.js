@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, forge } = require("./helpers");
 
 const flags = frontierConfig({ version: 8, preset: "rich", flags: NEW_COLONY });
-const colony = new Colony({ ...flags, households: true, traits: false });
+const colony = new Colony({ ...flags, households: true, traits: false, skills: false });
 const day = dayTicks(colony);
 
 // Fishing grounds lie on the shore near camp; only a households run has them, and nobody fishes before the jetty.
@@ -86,7 +86,7 @@ for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map
   ...legacy.extraPiles.map(pile => pile.inventory)].filter(Boolean)) { delete inventory.Fish; delete inventory.Stew; }
 assert.equal(Colony.fromSave(JSON.stringify(legacy)).exportSave(), current, "a schema 12 save migrates");
 // A households run saved before this ticket (no fishing grounds, no stew tally) also loads and gains both.
-const early = new Colony({ ...flags, households: true, traits: false });
+const early = new Colony({ ...flags, households: true, traits: false, skills: false });
 while (early.tick < 2 * day) early.step();
 const earlyCurrent = early.exportSave();
 const earlyLegacy = JSON.parse(earlyCurrent);

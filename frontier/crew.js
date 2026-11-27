@@ -35,22 +35,23 @@ frontierMixin(FrontierColony, class {
       if (this.continuity.decision?.chosen === "food" && frontierFood(worker) < 2
         && (this.chooseFoodPickup(worker) || this.chooseGather(worker, "Berries", 2, "forage"))) return;
       this.proposeFarm(worker, food);
-      if (this.chooseFarmWork(worker)) return;
+      // Households ticket 9: station, farm and build work go to a more skilled free worker (frontier/people.js).
+      if (this.skilledChoice(worker, "farm", () => this.chooseFarmWork(worker))) return;
       if (frontierFood(worker) < 2 && this.chooseFoodPickup(worker)) return;
       this.proposeBench(worker, food);
-      if (this.chooseBenchWork(worker, food)) return;
+      if (this.skilledChoice(worker, "craft", () => this.chooseBenchWork(worker, food))) return;
       if (worker.energy >= 48 && (this.chooseAlloyStorage(worker) || this.chooseFabricationStorage(worker))) return;
       if (!food.ready) {
         if (frontierFood(worker) < 2) this.chooseGather(worker, "Berries", 2, "forage");
         return;
       }
       if ((this.power.generator || this.powerReady()) && this.choosePowerWork(worker)) return;
-      if (this.chooseWorkshopWork(worker)) return;
+      if (this.skilledChoice(worker, "craft", () => this.chooseWorkshopWork(worker))) return;
       // Households ticket 3: a shelter under way is supplied before station batches; the kitchen keeps every station
       // busy, and the next settler's home would otherwise wait for a quiet moment that never comes.
-      if (this.householdsOn() && this.homeSites().some(site => site.status === "supplying") && this.chooseCampWork(worker)) return;
-      if (this.chooseIndustryWork(worker, food)) return;
-      if (this.continuity.decision?.chosen !== "food" && (this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
+      if (this.householdsOn() && this.homeSites().some(site => site.status === "supplying") && this.skilledChoice(worker, "build", () => this.chooseCampWork(worker))) return;
+      if (this.skilledChoice(worker, "craft", () => this.chooseIndustryWork(worker, food))) return;
+      if (this.continuity.decision?.chosen !== "food" && this.skilledChoice(worker, "build", () => this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
       // Households ticket 8: a Tinkerer leaves clearing and planting to the others (frontier/people.js).
       if (!this.tinkererSkipsField(worker) && (this.chooseClearing(worker) || this.choosePlanting(worker))) return;
       if (this.chooseDistrictWork(worker)) return;
@@ -198,7 +199,7 @@ frontierMixin(FrontierColony, class {
       if (worker.job && worker.energy < (this.continuity.startedTick !== null ? 24 : HUNGER_FLOOR)) this.eatCarried(worker);
       const effort = (0.32 + 0.68 * Math.min(worker.energy / 50, 1)) * this.moraleEffort(worker);
       if (worker.nextTile) {
-        this.advance(worker, 1.9 * effort / 60);
+        this.advance(worker, 1.9 * this.haulEffort(worker, effort) / 60);
         continue;
       }
       if (worker.job && this.closedTiles.size) {
@@ -217,10 +218,11 @@ frontierMixin(FrontierColony, class {
       if (!route) continue;
       if (route.length) {
         worker.nextTile = route[0];
-        this.advance(worker, 1.9 * effort / 60);
+        this.advance(worker, 1.9 * this.haulEffort(worker, effort) / 60);
         continue;
       }
-      this.work(worker, effort);
+      // Households ticket 9: practice in the job's family speeds the work (frontier/people.js).
+      this.work(worker, this.skilledEffort(worker, effort));
       if (this.continuity.dirty || this.continuity.startedTick === null && this.stored("Drive assemblies")) this.reassessColony();
       if (this.idleTrace && !worker.job) this.observeIdle(worker, null, false);
     }

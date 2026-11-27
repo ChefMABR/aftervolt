@@ -3,8 +3,8 @@
 // Crew pane card (M5.8 Households ticket 8 `traits`). Display only: it reads the colony and paints a canvas; the rules
 // never see it. For the selected worker it shows a code-drawn portrait (tunic in their colour, hair and skin from
 // their name, a small emblem for their trait), the trait and what it does, and the observer's "why": the last
-// choice the trait changed (`colony.traitWhy`). Hidden with households off, when no worker is selected, or for a
-// worker with no trait.
+// choice the trait changed (`colony.traitWhy`), then their skills (`colony.skillsCard`, ticket 9). Hidden with
+// households off, when no worker is selected, or for a worker with no trait.
 const CREW_PORTRAIT_SKIN = ["#f1c9a5", "#d9a77c", "#b07a52", "#8a5a3b"];
 const CREW_PORTRAIT_HAIR = ["#3d2b22", "#7a5236", "#d6a85a", "#a0412d", "#2a2a2e", "#c9c2b8"];
 
@@ -92,6 +92,9 @@ function refreshCrewCard(document, colony, index, shown) {
   set("crew-trait", why.label);
   set("crew-trait-line", why.line);
   set("crew-trait-why", why.last ? `Why: ${why.last.text}` : "Why: the trait has not changed a choice yet.");
+  // Households ticket 9: the worker's practised skills, best first, and the last job a less practised worker left them.
+  const skills = colony.skillsCard?.(worker) ?? null;
+  set("crew-skills", skills ? `${skills.text}.${skills.last ? ` ${skills.last.text}` : ""}` : "");
   const canvas = document.getElementById("crew-portrait");
   const key = `${worker.name}|${worker.color}|${why.trait}`;
   if (!canvas || canvas.dataset?.portrait === key) return;

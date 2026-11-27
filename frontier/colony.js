@@ -91,6 +91,8 @@ class FrontierColony {
       ...(configuration.households === true ? { households: true } : {}),
       // M5.8 Households ticket 8: traits false keeps households play without traits (older households suites pin it).
       ...(configuration.traits === false ? { traits: false } : {}),
+      // M5.8 Households ticket 9: skills false keeps households play without skills (older households suites pin it).
+      ...(configuration.skills === false ? { skills: false } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });
@@ -101,7 +103,9 @@ class FrontierColony {
       const x = cx + fx - FRONTIER_CAMP[0];
       const y = cy + fy - FRONTIER_CAMP[1];
       return { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5,
-        energy: 78, meals: 0, job: null, nextTile: null, facing: "south", cargo: { ...frontierCounts(), Tools: 1, Rations: 4 } };
+        energy: 78, meals: 0, job: null, nextTile: null, facing: "south", cargo: { ...frontierCounts(), Tools: 1, Rations: 4 },
+        // Households ticket 9: practice per job family, kept from the start so a load keeps the same key order.
+        ...(this.skillsOn() ? { skills: {} } : {}) };
     });
     this.nodes = this.map.nodes.map(([id, item, x, y, capacity, recovery = 0]) => ({
       id, item, tile: [x, y], capacity, remaining: capacity, recovery: item === "Clay" && configuration.bricks === true ? CLAY_RECOVERY : recovery,
