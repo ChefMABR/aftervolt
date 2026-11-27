@@ -325,6 +325,46 @@ async function smoke() {
     assert.ok(night.bigFraction < 0.02, `few night pixels differ strongly (${(night.bigFraction * 100).toFixed(2)}%)`);
     assert.ok(night.dayHidden, "by day the light map is hidden");
 
+    // Look 2 B3: a running machine animates by its look; each frame of its loop is baked once and
+    // then reused, so two seconds of motion bake at most one loop and swap textures after that.
+    const machines = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
+      const site = Object.values(colony.industry).find(s => s?.status === "commissioned");
+      if (!site) return null;
+      const [mx, my] = iso(site.tile[0] + 1, site.tile[1] + 1);
+      moveCamera(mx, my);
+      for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending && !state.things.pending) break; }
+      const realTick = animClock.tick;
+      const realOperator = colony.industryOperator;
+      let at = 0;
+      animClock.tick = () => realTick.call(animClock, at);
+      colony.industryOperator = kind => kind === site.kind ? { job: { started: true } } : realOperator.call(colony, kind);
+      try {
+        const rec = () => state.things.recs.get(`machine:${site.kind}`);
+        const bakes = state.things.bakes, reuses = state.things.reuses;
+        const textures = new Set();
+        let firstLoop = 0;
+        for (let i = 0; i < 32; i++) {
+          at = i * 62.5 + 1;
+          render();
+          textures.add(rec().sprite.texture);
+          if (i === 15) firstLoop = state.things.bakes - bakes;
+        }
+        return { kind: site.kind, firstLoop, secondLoop: state.things.bakes - bakes - firstLoop, reuses: state.things.reuses - reuses, textures: textures.size, cached: rec().frames.size };
+      } finally {
+        animClock.tick = realTick;
+        colony.industryOperator = realOperator;
+      }
+    });
+    assert.ok(machines, "the test colony has a commissioned machine to animate");
+    {
+      assert.ok(machines.textures >= 3, `a running ${machines.kind} shows several frames (${machines.textures})`);
+      assert.ok(machines.firstLoop >= 3 && machines.secondLoop === 0, `the loop is baked once: ${machines.firstLoop} bakes in the first second, ${machines.secondLoop} in the next`);
+      assert.ok(machines.textures <= 8, `one texture per frame of the loop (${machines.textures})`);
+      assert.ok(machines.reuses >= 7, `then its frames are reused (${machines.reuses} swaps)`);
+      assert.ok(machines.cached <= 16, "its frame cache stays capped");
+    }
+
     // The View switch goes back to Canvas and is remembered.
     await page.click("label:has(#renderer-pixi)");
     const back = await page.evaluate(() => ({ kind: globalThis.aftervoltRenderer.kind, hidden: document.getElementById("pixi-map").hidden,
