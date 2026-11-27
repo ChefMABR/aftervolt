@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (pixi-seam)
+
+Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-renderer.js`; `world.js` `render()` draws its base through `mapBase` (Canvas or Pixi under `#map`). View switch "WebGL map (trial)" or `?renderer=pixi`; Canvas default and fallback. Also fixed a reload crash: resuming an autosave threw before `alerts` was declared. Test `tests/renderer-pixi.js`. Next: R2 `pixi-ground`.
+
 ## Pickup — 2026-11-27 (hud-alerts)
 
 P1 ticket 2 done (display only, no rule or save change). `alerts.js`: `AlertLog` raises one alert each for a crew question, contract offer, event forecast, blocked fuel-line stage, and settler arrival or leaving; toasts with Locate and a link over the map, last 30 in the Radio pane. Test `tests/hud-alerts.js`; `tests/m01.js` loads it. Next: `blueprint-orders` (ticket 3).
