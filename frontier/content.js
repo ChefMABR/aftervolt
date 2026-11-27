@@ -79,6 +79,7 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "joinery", label: INDUSTRY.joinery.label, tier: 1, cost: INDUSTRY.joinery.cost, makes: ["Furniture"], why: "Cuts furniture for each worker once the glassworks fires." },
   { id: "loom", label: INDUSTRY.loom.label, tier: 1, cost: INDUSTRY.loom.cost, makes: ["Clothing"], why: "Weaves reeds into clothes; a set wears out in three days." },
   { id: "press", label: INDUSTRY.press.label, tier: 1, cost: INDUSTRY.press.cost, makes: ["Lamp oil"], why: "Presses oil for the lamps, which burn it every night and need glass." },
+  { id: "carpentry-shop", label: "Carpentry shop", tier: 2, cost: SHOP_COST, why: "Upgrades the workbench in place once a station wears out: every repair takes fewer boards." },
   { id: "cabin", label: "Cabin", tier: 2, cost: CABIN_COST, why: "Upgrades a shelter in place: warmer, dry, and lifts its settler's morale." },
 ]);
 
