@@ -217,15 +217,16 @@ function stockPallet(r, count, c, item) {
   }
 }
 
-// --- Crates: wooden crates two by two a course, the good shown on top --------------------------
+// --- Crates: wooden crates two a course, three courses high, the good shown on top --------------------------
 function stockCrates(r, count, c, item) {
   const crates = stockFill(count, 6);
-  const slots = [[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0], [0, 0, 1], [0, 1, 1]].slice(0, crates)
-    .sort((p, q) => p[2] - q[2] || (p[0] + p[1]) - (q[0] + q[1]));
+  // One column of two crates a course, up to three courses.
+  const slots = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]].slice(0, crates)
+    .sort((p, q) => p[1] - q[1] || p[0] - q[0]);
   const size = Math.min(r.w, r.d / 2) * 0.88;
   let top;
-  for (const [i, j, layer] of slots) {
-    const x = r.x + (r.w - size) / 2 + (i - 0.5) * 0.04;
+  for (const [j, layer] of slots) {
+    const x = r.x + (r.w - size) / 2;
     const y = r.y + 0.04 + j * (r.d / 2);
     const z = 1 + layer * 10;
     block(x, y, size, size * 0.92, z, 10, LOOK.plank);
@@ -282,7 +283,9 @@ function drawStockpileGoods(frame, goods, posts = []) {
   });
   for (const [u, v] of posts) {
     const r = frame.rect(u, v, 0.14, 0.14);
-    draws.push({ depth: r.x + r.y + 0.14, paint: () => block(r.x, r.y, r.w, r.d, 1, 7, LOOK.plank) });
+    // A post stands at the yard's edge, outside every bay: bias it so a heap spilling past its bay
+    // never paints over the post beside it.
+    draws.push({ depth: r.x + r.y + 0.64, paint: () => block(r.x, r.y, r.w, r.d, 1, 7, LOOK.plank) });
   }
   draws.sort((a, b) => a.depth - b.depth).forEach(draw => draw.paint());
 }
