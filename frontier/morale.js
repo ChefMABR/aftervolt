@@ -206,6 +206,9 @@ frontierMixin(FrontierColony, class {
     this.note("settler-left", worker, { site: shelter.id });
     this.workers.splice(index, 1);
     this.morale.splice(index, 1);
+    this.householdLoses(worker);
+    // Their clothes go with them: no more people clothed than the crew (found in households ticket 5; a save refused it).
+    if (this.comforts?.worn.length > this.workers.length) this.comforts.worn.pop();
     const bed = this.bedRecord(slot);
     Object.assign(bed, { occupants: bed.occupants ?? 1, settler: null, vacantSince: this.tick });
     this.cache.clear();

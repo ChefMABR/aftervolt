@@ -38,7 +38,8 @@ frontierMixin(FrontierColony, class {
 
   // The food picture for one more settler: crops made against meals eaten, and the pantry.
   householdFood() {
-    const people = this.workers.length + 1;
+    // Ticket 5: children and births on the way count as people (frontier/families.js).
+    const people = this.peopleCount() + 1;
     // Households ticket 3: with the kitchen cooking, crops and fish go half as far again (frontier/kitchen.js).
     const made = this.mealsPerDay();
     const need = people * this.mealsPerPerson();

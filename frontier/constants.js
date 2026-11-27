@@ -275,7 +275,12 @@ const BUNK_NEWCOMERS = [["Tobin", "#a6cde8"], ["Elska", "#f0bf96"], ["Rook", "#a
   ["Calder", "#cfe08f"], ["Ines", "#9fd3e0"], ["Quill", "#f2b48c"], ["Nell", "#bfb3ee"],
   ["Haldor", "#8ed0b6"], ["Sorrel", "#ebc07c"], ["Wynn", "#aac3f2"], ["Pia", "#f0a6b4"],
   ["Ezra", "#b8dc90"], ["Yara", "#dcb0e6"], ["Bastian", "#e0d888"], ["Cleo", "#94d4d0"]];
-const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS, ...BUNK_SETTLERS, ...BUNK_NEWCOMERS];
+// M5.8 Households ticket 5: children born to households (frontier/families.js), in birth-forecast order.
+const FRONTIER_CHILDREN = [["Pip", "#b3e0f2"], ["Bea", "#f6c1cf"], ["Arlo", "#bfe3a8"], ["Nim", "#f1d79c"],
+  ["Clover", "#cdb8f2"], ["Ottie", "#a3e0cf"], ["Rue", "#f2b8b0"], ["Finch", "#d9e3a0"],
+  ["Moss", "#a9c9b0"], ["Tilly", "#f0c8a4"], ["Jory", "#b0c6ee"], ["Lumi", "#e9b6e0"],
+  ["Ada", "#c2e2b4"], ["Hob", "#e6d3a6"], ["Posy", "#f3bccd"], ["Emrys", "#a8d4e4"]];
+const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS, ...BUNK_SETTLERS, ...BUNK_NEWCOMERS, ...FRONTIER_CHILDREN];
 const frontierCounts = () => Object.fromEntries(FRONTIER_ITEMS.map(item => [item, 0]));
 const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
 const frontierKey = ([x, y]) => x + "," + y;
