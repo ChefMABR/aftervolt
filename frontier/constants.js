@@ -26,6 +26,9 @@ const FIELD_EATEN_SHARE = 0.9;
 const CAMP_REST_DAYS = 0.5;
 // Storage counts as short when fewer than this share of the reachable slots are free.
 const CAMP_STORAGE_SHARE = 0.25;
+// Once homes and stations cover the map's expansion slots, a stockpile goes on clear land within SHELTER_RADIUS
+// of camp instead, up to this many more than the map has slots (frontier/construction.js stockpileSite).
+const CAMP_PILE_EXTRA = 3;
 // Camp growth part 2: a shelter (2 x 2 near camp) lets one more worker join, at most
 // SHELTER_CAP. The crew builds one only while food is plentiful: at least
 // SHELTER_CROPS_PER_WORKER crops stored per worker and no tool kit owed.

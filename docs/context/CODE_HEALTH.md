@@ -23,7 +23,7 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 | 5 | `goals-split`: break `reassessColony` into named steps (`goalsFood`, `goalsWorkshop`, ...) in `goals.js` plus new files | done 2026-11-27: `reassessColony` is `goalsFacts`, `goalsChoices`, `goalsHelpers` (in `goals.js`) then 16 rank-order steps in `goals-steps.js` that return true once they decide; bodies moved verbatim; 10 colonies (v5 to v8, flags, random operator answers and pins) give identical saves every 1,000 ticks over 20 days |
 | 6 | `test-helpers`: `tests/helpers.js` (colony builder, tick runner); use in new suites, port old ones only when touched | todo |
 | 7 | `world-split`: carve `world.js` into `ui-*.js` files (hud, panes, save-load UI), loaded from `index.html` and checked by `m01` | todo (conflicts with HUD/visual lanes: wait for a quiet window). Look 2 C1 moved `nightLights` to `effect-art.js` |
-| 8 | `art-split`: `frontier-art.js` by building family (camp, industry, power, belts, workers); R4's belt-item code is already in `belt-art.js`, the kitchen and jetty frames, fishing grounds and (Look 2 C1) `drawFrontierFarm` in `station-art.js` | todo (same wait) |
+| 8 | `art-split`: `frontier-art.js` by building family (camp, industry, power, belts, workers); R4's belt-item code is already in `belt-art.js`, shores, cliffs and water motion in `coast-art.js` (Look 2 C2), the kitchen and jetty frames, fishing grounds and (Look 2 C1) `drawFrontierFarm` in `station-art.js` | todo (same wait) |
 | 9 | `line-endings`: `.gitattributes` and one normalising commit while no PR is open | todo (needs a quiet window) |
 | 10 | `docs-history`: trim Pickup in `docs/aftervolt/README.md` to the newest six; the rest moved to `roadmap-archive.md` | done 2026-11-27 |
 

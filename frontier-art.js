@@ -104,15 +104,13 @@ function groundTiles() {
     const jitter = groundUnit(seed, x, y, 0x2b1d) - 0.5;
     const sun = ((map.width - x) + (map.height - y)) / (map.width + map.height) - 0.5;
     const base = water ? LOOK.water : nearCamp ? GROUND_INK.camp : GROUND_INK[here] || GROUND_INK.scrub;
-    const tile = { x, y, water, cliff: here === "cliff", color: groundShade(base, drift + jitter * 0.05 + sun * GROUND_SUN * 2), edges: [], prop: null, mark: null };
+    const tile = { x, y, water, cliff: here === "cliff", color: groundShade(base, drift + (water ? 0 : jitter * 0.05) + sun * GROUND_SUN * 2), edges: [], prop: null, mark: null };
     // Soft edges: a thin band of each differing neighbour's colour along the shared side.
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const there = biome(x + dx, y + dy);
       if (!there || there === here) continue;
-      // A shore: pale shallows on the water side, a sand lip on the land side.
-      if (water) tile.edges.push({ dx, dy, color: LOOK.shallows + "88", width: 0.3 });
-      else if (there === "water") tile.edges.push({ dx, dy, color: LOOK.sand + "cc", width: 0.18 });
-      else tile.edges.push({ dx, dy, color: (GROUND_INK[there] || GROUND_INK.scrub) + "66", width: 0.16 + groundUnit(seed, x + dx, y + dy, 0x7a3) * 0.14 });
+      if (water || there === "water") continue; // a shore: coastShapes (coast-art.js)
+      tile.edges.push({ dx, dy, color: (GROUND_INK[there] || GROUND_INK.scrub) + "66", width: 0.16 + groundUnit(seed, x + dx, y + dy, 0x7a3) * 0.14 });
     }
     const roll = groundUnit(seed, x, y, 0x4c1f);
     if (!water && !nearCamp && !busy.has(x + "," + y) && roll < (GROUND_PROPS[here] ?? 0)) {
@@ -124,14 +122,9 @@ function groundTiles() {
     }
     tiles.push(tile);
   }
+  coastShapes(tiles, map, biome);
   groundCache = { map, tiles };
   return tiles;
-}
-
-// A cliff tile: a low rock face, a little different in height from tile to tile so a ridge reads as stone.
-function drawCliff({ x, y }) {
-  const rise = 9 + groundUnit(colony.configuration.seed >>> 0, x, y, 0x9c) * 6;
-  block(x, y, 1, 1, 0, rise, ["#a39c8c", "#7d776b", "#5d584f"]);
 }
 
 function drawGroundProp(x, y, { kind, u, v, size, count }) {
@@ -175,14 +168,18 @@ function drawGroundProp(x, y, { kind, u, v, size, count }) {
   }
 }
 
-// One tile's floor, shore edges and wake line (everything except props and cliffs).
+// One tile's floor, shore edges and wake line (everything except props and cliffs). Shores (rounded
+// corners, bank faces) are coast-art.js; water and far view have no seam, so they read as one sheet.
 function paintGroundTile(tile) {
-  const z = tile.water ? -7 : 0;
-  floor(tile.x, tile.y, 1, 1, z, tile.color, GROUND_SEAM);
-  for (const { dx, dy, color, width } of tile.edges) {
+  const z = tile.water ? -7 : 0, seam = tile.water || farView() ? tile.color : GROUND_SEAM;
+  if (tile.coast) paintCoastUnder(tile);
+  if (tile.coast?.cuts.length) paintCoastFloor(tile, seam); else floor(tile.x, tile.y, 1, 1, z, tile.color, seam);
+  if (tile.cliff && farView()) paintFarCliff(tile);
+  for (const { dx, dy, color, width, from = 0, to = 1 } of tile.edges) {
     const u = dx > 0 ? 1 - width : 0, v = dy > 0 ? 1 - width : 0;
-    floor(tile.x + (dx ? u : 0), tile.y + (dy ? v : 0), dx ? width : 1, dy ? width : 1, z, color);
+    floor(tile.x + (dx ? u : from), tile.y + (dy ? v : from), dx ? width : to - from, dy ? width : to - from, z, color);
   }
+  if (tile.coast) paintCoastOver(tile);
   if (tile.mark && !farView()) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#d8f2ec55" : "#f3edb83d");
 }
 
@@ -567,42 +564,6 @@ function drawChimneySmoke(frame, shelter) {
     frameBlock(frame, 1.4 + puff.drift - puff.size / 2 + 0.07, 0.45 + puff.drift - puff.size / 2 + 0.07, puff.size, puff.size, 29 + puff.rise, 3, ["#e4e1d8", "#c9c6bc", "#aeaba2"]);
     pen.restore();
   }
-}
-
-// Look-motion: pale glints wink on a share of the water tiles, each on its own beat, so a lake
-// is not a flat plate. Live on the map layer (the cached ground layer stays still). Nothing is
-// drawn under prefers-reduced-motion; the ground's static ripple marks remain.
-const GLINT_SHARE = 0.16;
-const GLINT_PERIOD = 3.4;
-let glintCache = null;
-function glintTiles() {
-  const map = colony.map;
-  if (glintCache?.map === map) return glintCache.tiles;
-  const seed = colony.configuration.seed >>> 0;
-  const tiles = groundTiles().filter(tile => tile.water && groundUnit(seed, tile.x, tile.y, 0x61) < GLINT_SHARE)
-    .map(tile => ({ x: tile.x, y: tile.y, phase: groundUnit(seed, tile.x, tile.y, 0x62), u: 0.2 + groundUnit(seed, tile.x, tile.y, 0x63) * 0.4, v: 0.2 + groundUnit(seed, tile.x, tile.y, 0x64) * 0.6 }));
-  glintCache = { map, tiles };
-  return tiles;
-}
-// Brightness 0 to 1 of a glint at a wall-clock time in milliseconds.
-function glintLevel(tile, time) {
-  const beat = ((time / 1000 / GLINT_PERIOD + tile.phase) % 1);
-  return beat > 0.4 ? 0 : Math.sin(beat / 0.4 * Math.PI);
-}
-function drawWaterGlints(time = 0) {
-  if (reduced || farView()) return;
-  const [left, top] = mapPoint([0, 0]);
-  const [right, bottom] = mapPoint([canvasW(), canvasH()]);
-  pen.save();
-  for (const tile of glintTiles()) {
-    const level = glintLevel(tile, time);
-    if (level <= 0.02) continue;
-    const [sx, sy] = iso(tile.x, tile.y);
-    if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
-    pen.globalAlpha = level * 0.7;
-    floor(tile.x + tile.u, tile.y + tile.v, 0.28, 0.04, -6, "#f2fffb");
-  }
-  pen.restore();
 }
 
 function drawFrontierMachine(site) {
