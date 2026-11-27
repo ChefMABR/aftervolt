@@ -68,6 +68,7 @@ function element() {
     getBoundingClientRect() { return { left: 0, top: 0, width: 1120, height: 740 }; },
     setPointerCapture: noop,
     replaceChildren(...children) { this.children = children; },
+    dataset: {},
     getContext: () => canvasContext,
     addEventListener(type, handler) { this.handlers[type] = handler; },
   };
@@ -404,6 +405,43 @@ async function checkSaveControls() {
   file.files = [{ text: async () => generatedProgress }];
   await file.onchange();
   assert.equal(evaluate("colony.exportSave()"), generatedProgress);
+  // Map generator v8 ticket 5: the New World setup (presets, grouped sliders, map code, overlay).
+  elements.get("new-colony").onclick();
+  const generator = elements.get("setup-generator");
+  assert.equal(generator.value, "7");
+  assert.equal(elements.get("setup-world").hidden, true);
+  generator.value = "8";
+  generator.onchange();
+  assert.equal(elements.get("setup-world").hidden, false);
+  assert.equal(elements.get("setup-presets").children.length, 4);
+  assert.match(elements.get("setup-code").value, /^AV8-/);
+  assert.equal(evaluate("previewColony.configuration.generatorVersion"), 8);
+  const sparse = elements.get("setup-presets").children.find(button => button.textContent === "Sparse and long");
+  sparse.onclick();
+  assert.equal(sparse.getAttribute("aria-pressed"), "true");
+  assert.match(elements.get("setup-preset-why").textContent, /travel and haul/);
+  assert.equal(evaluate("previewColony.configuration.mapSettings.start"), 9);
+  const worldCode = elements.get("setup-code").value;
+  assert.equal(worldCode, evaluate("mapCode(previewColony.configuration.mapSettings)"));
+  const waterSlider = evaluate("worldInputs.water.input");
+  waterSlider.value = "40";
+  waterSlider.valueAsNumber = 40;
+  waterSlider.oninput();
+  assert.equal(evaluate("previewColony.configuration.mapSettings.water"), 40);
+  assert.match(elements.get("setup-preset-why").textContent, /Custom world/);
+  elements.get("setup-code").value = worldCode;
+  elements.get("setup-code").onchange();
+  assert.equal(evaluate("previewColony.configuration.mapSettings.water"), 18);
+  elements.get("setup-code").value = "AV8-zzz";
+  elements.get("setup-code").onchange();
+  assert.match(elements.get("setup-status").textContent, /map code/);
+  assert.equal(evaluate("previewColony.configuration.mapSettings.water"), 18);
+  elements.get("setup-overlay").checked = false;
+  elements.get("setup-overlay").onchange();
+  elements.get("setup-cancel").onclick();
+  elements.get("new-colony").onclick();
+  assert.equal(generator.value, "7", "the dialog opens on the classic generator again");
+  elements.get("setup-cancel").onclick();
   console.log("Generated Frontier handlers passed: draft and Escape isolation, independent patch controls, limit display, reroll, exact preview launch, restart, and load.");
 
   evaluate(`replaceColony(new Colony({ ...FRONTIER_MAP_DEFAULTS, terrain:"frontier-generated", scenario:"frontier", tradeGoods:false,
