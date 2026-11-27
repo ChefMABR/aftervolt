@@ -170,7 +170,7 @@ function fakePage(present) {
 }
 
 // ---- the tour plan ----
-const fullPage = ["dock-goals", "frontier-question", "frontier-pin", "map-view", "map-tip", "map", "session-menu"];
+const fullPage = ["dock-goals", "frontier-question", "frontier-pin", "map-view", "build-menu", "dock-build", "map-tip", "map", "session-menu"];
 const find = page => selector => page.querySelector(selector);
 {
   const page = fakePage(fullPage);
@@ -183,6 +183,10 @@ const find = page => selector => page.querySelector(selector);
   const quiet = tourPlan(find(page));
   assert.equal(quiet[1].target.id, "dock-goals", "a hidden card falls back to the Goals tab");
   assert.equal(quiet[2].target.id, "dock-goals");
+  assert.equal(plan[4].title, "Build menu");
+  assert.equal(plan[4].target.id, "build-menu", "the Build step points at the menu under the map");
+  page.elements.get("build-menu").hidden = true;
+  assert.equal(tourPlan(find(page))[4].target.id, "dock-build", "a hidden Build menu falls back to the Build tab");
 
   const older = fakePage(["dock-goals", "map", "session-menu"]);
   assert.deepEqual(tourPlan(find(older)).map(step => step.title), ["Goals", "Crew questions", "Pin a priority", "Replay and sound"],
