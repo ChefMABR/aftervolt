@@ -19,7 +19,7 @@ chef wants a generator that plays like the big factory games' worlds (2026-11-26
 
 | # | Ticket | What it does |
 | --- | --- | --- |
-| 1 | `mapgen-settings` | One validated settings object (seed, size, terrain, water, cliffs, start, per-resource sliders), presets, map code, stored in the configuration. No new terrain |
+| 1 | `mapgen-settings` (done 2026-11-27) | One validated settings object (seed, size, terrain, water, cliffs, start, per-resource sliders), presets, map code, stored in the configuration. No new terrain |
 | 2 | `mapgen-v8-climate` | v8 elevation, moisture and temperature fields; biomes from climate (adds dry sand and marsh); water coverage and lake size. Fingerprint test |
 | 3 | `mapgen-v8-resources` | Starting area guarantees every starter item in reach; outer patches grow in count and richness with distance; ruins and clay placed by distance; noise-mask patch shapes |
 | 4 | `mapgen-v8-cliffs-rivers` | Cliffs (impassable, with gaps) and rivers from high ground to lakes; routing and camp-reach tests. Crossings come in I2 |
@@ -27,5 +27,6 @@ chef wants a generator that plays like the big factory games' worlds (2026-11-26
 | 6 | `mapgen-large-maps` | Large (128 x 88) and Huge (192 x 132) sizes; measure routing, drawing and save size; cache ground drawing by chunk; budget like the M4 perf check |
 | 7 | `mapgen-gate` | 20 seeds per preset all build a valid camp, the crew reaches the workshop on each, richness rises with distance, perf in budget; then v8 becomes the New Colony default |
 
+- **Ticket 1 built:** `frontier/mapsettings.js` (`mapgenSettings`, `mapgenPreset`, `mapCode`, `parseMapCode`, `MAPGEN_SLIDERS`, `MAPGEN_PRESETS`). Settings are integers, validated with plain error messages, and saved as optional `configuration.mapSettings` (only when given; a v7 map ignores them). Map code is `AV8-<base36 fields>-<check>`. Sizes are still compact, standard, expansive; ticket 6 adds large and huge. Ticket 2 reads these settings. Test: `tests/frontier-mapsettings.js`.
 - **Later, only if ticket 6 shows room:** endless maps generated chunk by chunk as scouts explore (after M6 fog and I2 vehicles). Ask chef first.
 - **Placement:** a lane beside M5.7 and M5.8, one ticket at a time, finished before M6 (fog, scouts and the second biome build on it).
