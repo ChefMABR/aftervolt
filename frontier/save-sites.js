@@ -144,8 +144,8 @@ function saveWorkshop(ctx) {
         && run.industry.furnace?.status === "commissioned" && workshop.proposedTick >= run.industry.furnace.commissionedTick,
         "workshop site");
       validateSite(workshop, run.map.sites.workshop, WORKSHOP_COST, 3, 2, "workshop");
-      const [x, y] = workshop.tile;
-      const footprint = Array.from({ length: 6 }, (_, index) => [x + index % 3, y + Math.floor(index / 3)]);
+      // Turned workshops (orientation 1 or 3) stand 2 wide and 3 deep.
+      const footprint = frontierFootprint(workshop.tile, 3, 2, workshop.orientation);
       const ports = [project, bench, farm, ...run.extraPiles, ...Object.values(run.industry)].filter(Boolean).map(site => site.entrance);
       valid(footprint.every(tile => run.walkable(tile) && !frontierSameTile(tile, run.map.camp)
         && !ports.some(port => frontierSameTile(port, tile)) && !run.nodes.some(node => frontierSameTile(node.tile, tile))), "workshop footprint");

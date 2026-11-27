@@ -4,11 +4,11 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 
 ## Verdict (2026-11-27, `main` at bfb051b)
 
-Healthy, with two live save bugs. Full suite 97/97 pass locally (14 m 23 s, two at a time on 4 cores; CI is down). No flaky failure in the run. Dead code: one unused function (`buildActive`, removed in this audit). The top issues, in order: saves that fail to load on v8 maps (ticket A), `work` in `crew.js` (328 lines, the one live rules function over budget, ticket B), and `world.js` / `frontier-art.js` still growing (tickets 7, 8).
+Healthy; the two live save bugs found here are fixed (ticket A). Full suite 97/97 pass locally (14 m 23 s, two at a time on 4 cores; CI is down). No flaky failure in the run. Dead code: one unused function (`buildActive`, removed in this audit). The top issues, in order: saves that fail to load on v8 maps (ticket A), `work` in `crew.js` (328 lines, the one live rules function over budget, ticket B), and `world.js` / `frontier-art.js` still growing (tickets 7, 8).
 
 ## Findings
 
-- **Saves (bugs, not refactors).** New Colony flags, 16 days, save and load every 2,000 ticks: v8 9001 Standard fails "workshop footprint" on every save from tick 10,000 (with or without `households`). Likely cause: `saveWorkshop` in `frontier/save-sites.js` checks a fixed 3 x 2 footprint and ignores the workshop's `orientation` (this one is rotated, orientation 1). v8 197 Rich with `households` fails "stockpile storage" from tick 126,000 (without `households` it loads). The suites pin v5/v7 and no suite saves a v8 New Colony run, so CI cannot see either.
+- **Saves.** Fixed 2026-11-27 (ticket A): v8 9001 Standard "workshop footprint" (the check ignored the workshop's orientation) and v8 197 Rich households "stockpile storage" (wood-yield trips were not counted as on their way into the main stockpile). `tests/frontier-v8-saves.js` now saves v8 New Colony runs. Still unchecked by any suite: v5 197 with goods on ("splitter record", see STATUS).
 - **Sizes.** `world.js` 2,222 lines / 114 KB (+62 since the first audit), `frontier-art.js` 1,510 / 84 KB, `pixi-renderer.js` 889 / 42 KB, `frontier/market.js` 723 (only `frontier/` file over 700), `frontier/map.js` 656 (frozen). Functions over 150 lines: `work` in `frontier/crew.js` 328 (324 at the first audit, which missed it), `layTerrainFrontier` (`terrain.js`, 262) and `layBiomeFrontier` (`map.js`, 221) are frozen generators: leave them. `createSound` 162. Next: `goalsFacts` 119, `refreshFrontier` 114 (`world.js`), `updateObjects` 121 (`pixi-renderer.js`).
 - **Duplication.** `map.js` vs `terrain.js` (about 80 lines) is on purpose (v6 frozen, v7 copy). Real: `plantSites` in `forestry.js` and `spaceClearTiles` in `space.js` build the same reserved-tile set (nodes, footprints, site margins, camp), and `choosePlanting` and the clear-land chooser share the same nearest-by-route loop (ticket C).
 - **Flaky tests.** Five suites assert wall-clock budgets: `frontier-perf`, `frontier-large-maps`, `frontier-mapgen-gate`, `frontier-climate`, `frontier-terrain`. They pass two at a time but can fail when more suites run at once (the #117 flake). Ticket D.
@@ -21,7 +21,6 @@ Healthy, with two live save bugs. Full suite 97/97 pass locally (14 m 23 s, two 
 
 | Rank | Ticket | What | Size |
 | --- | --- | --- | --- |
-| A | `save-v8-fixes` | Fix the 9001 Standard workshop footprint check (use `frontierFootprint` with the saved orientation) and the 197 Rich households "stockpile storage" failure; add a suite that plays v8 New Colony configs (Standard 9001, Rich 197) 16 days and loads a save every 2,000 ticks | bug fix, sonnet/opus |
 | B | `crew-work-split` | Break `work` (`frontier/crew.js`, 328 lines) into one function per job stage, like goals-split; bodies verbatim | refactor, opus |
 | C | `reserved-tiles` | One `reservedTiles()` and one `nearestByRoute(worker, options)` for forestry and space; same results | small refactor |
 | D | `timing-budgets` | Timing asserts take the best of 3 runs, or honour `AFTERVOLT_SLOW=1` to widen budgets, so parallel runs do not flake | small, tests |
@@ -32,7 +31,7 @@ Healthy, with two live save bugs. Full suite 97/97 pass locally (14 m 23 s, two 
 | G | `pixi-split` | `pixi-renderer.js` (889 lines): move `updateObjects` and the night light map into their own files | when renderer work resumes |
 | 9 | `line-endings` | `.gitattributes` and one normalising commit while no PR is open | quiet window |
 
-Done: 1 `docs-slim` (#80), 2 `status-trim`, 3 `dead-code` (#99), 4 `save-split` (#105: `fromSave` is 28 `save<Section>(ctx)` calls), 5 `goals-split` (#109: `reassessColony` is facts plus 16 steps), 6 `test-helpers` (#128: new suites use `tests/helpers.js`), 10 `docs-history`.
+Done: A `save-v8-fixes` (v8 New Colony saves load), 1 `docs-slim` (#80), 2 `status-trim`, 3 `dead-code` (#99), 4 `save-split` (#105: `fromSave` is 28 `save<Section>(ctx)` calls), 5 `goals-split` (#109: `reassessColony` is facts plus 16 steps), 6 `test-helpers` (#128: new suites use `tests/helpers.js`), 10 `docs-history`.
 
 ## How to check a refactor is neutral
 

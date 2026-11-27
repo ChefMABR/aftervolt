@@ -29,9 +29,12 @@ frontierMixin(FrontierColony, class {
     return this.piles().reduce((sum, pile) => sum + (pile.inventory?.[item] ?? 0), 0);
   }
 
+  // Room left once every load on its way in is counted. Wood-yield trips always unload at the main stockpile, so their
+  // wood counts too: without it other hauls filled the pile while the trip was out and the delivery overfilled it.
   stockpileFree(id = PRIMARY_PILE) {
     const inventory = this.pile(id)?.inventory;
-    return inventory ? STOCKPILE_CAPACITY - countSlots(inventory) - this.pileClaims(id, INTO_PILE) : 0;
+    return inventory ? STOCKPILE_CAPACITY - countSlots(inventory) - this.pileClaims(id, INTO_PILE)
+      - (id === PRIMARY_PILE ? this.pileClaims(id, ["wood-yield"]) : 0) : 0;
   }
 
   rawSpace(pile) {
