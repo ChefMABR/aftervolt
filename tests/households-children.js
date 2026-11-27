@@ -101,6 +101,19 @@ const forge = (save, change) => {
 };
 const careChild = save => save.households.flatMap(entry => entry.children)[0];
 const carerOf = save => save.workers.find(worker => worker.job?.stage === "care");
+// A grown child in a bed nobody else ever slept in (0 occupants) loads (Codex review on #131), in a shelter or a bunkhouse.
+const fresh = JSON.parse(grownSave);
+const slot = careChild(fresh).slot;
+const bedOfChild = slot < 4 ? fresh.shelters[slot] : fresh.bunkhouses[Math.floor((slot - 4) / 4)].beds[(slot - 4) % 4];
+assert.equal(bedOfChild.settler, pip);
+bedOfChild.occupants = 0;
+assert.equal(Colony.fromSave(JSON.stringify(fresh)).workers.filter(worker => worker.name === pip).length, 1, "a grown child in a never-used bed loads");
+const freshShelter = JSON.parse(grownSave);
+const shelterIndex = freshShelter.shelters.findIndex(record => record.status === "commissioned");
+Object.assign(freshShelter.shelters[shelterIndex], { settler: pip, occupants: 0, vacantSince: null });
+assert.doesNotThrow(() => { try { Colony.fromSave(JSON.stringify(freshShelter)); } catch (error) { if (error instanceof TypeError) throw error; } },
+  "a shelter naming a child at 0 occupants is checked, not a crash");
+
 assert.throws(forge(seen.careSave, save => { careChild(save).meals++; }), /meal accounting/);
 assert.throws(forge(seen.careSave, save => { careChild(save).fedTick = save.tick + 1; }), /household child/);
 assert.throws(forge(seen.careSave, save => { careChild(save).bornTick = save.tick - growTicks * 3; }), /household child/);
