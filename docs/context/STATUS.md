@@ -40,7 +40,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground` and R3 `pixi-objects` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and the fuel belt are sprites baked from the Canvas art with a per-frame bake budget (panning JS render time 15 to 4 ms on a standard map, 19 to 3 ms huge at zoom 0.3, headless; parity mean difference 0.1). Known: map underlay (grid, routes) draws above the sprites. Next R4 `pixi-belts`; Look 2 continues beside it (A2 done).
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects` and R4 `pixi-belts` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and belt are sprites (panning JS 15 to 4 ms standard, 19 to 3 ms huge, headless); belt items slide in both renderers; the grid, routes and supply squares sit under the sprites. Next R5 `pixi-night`; Look 2 continues beside it (A2 done).
 
 Nothing is scheduled without chef; ask before starting any of these.
 

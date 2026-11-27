@@ -1173,7 +1173,8 @@ function drawFrontierFuelLeg(leg) {
   drawFuelLegHead(leg);
 }
 
-function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true) {
+// `cargo` false leaves the items out (the Pixi renderer draws them as sliding sprites).
+function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true, cargo = true) {
   const { powered, roller } = fuelLegState(leg);
   // Batched: one path per part and per cargo face, so a long, loaded belt costs a handful of fills.
   const shown = [];
@@ -1185,16 +1186,14 @@ function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true) {
   }
   polygonBatch(onScreen.map(([x, y]) => floorPoints(x + 0.08, y + 0.38, 0.84, 0.24, 2)),
     roller, powered ? "#f0d7a4" : "#9aa39c");
+  if (!cargo) return;
   const faces = [[], [], []];
-  for (const index of shown) {
-    if (!leg.belt[index]) continue;
-    const [x, y] = leg.tiles[index];
-    blockFaces(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6).forEach((face, side) => faces[side].push(face));
+  const visible = culled ? point => tileOnScreen(point.x, point.y) : () => true;
+  for (const point of beltItemPoints(leg, fuelLegDrains(), from, to)) {
+    if (!visible(point)) continue;
+    beltItemFaces(point.x, point.y).forEach((face, side) => faces[side].push(face));
   }
-  const [top, near, side] = frontierItemColor.Charcoal;
-  polygonBatch(faces[0], near);
-  polygonBatch(faces[1], side);
-  polygonBatch(faces[2], top, "#ffffff16");
+  drawBeltItemFaces(faces);
 }
 
 function drawFuelLegHead(leg) {
@@ -1337,6 +1336,13 @@ function supplySquare(pole, fill, stroke, dashed = false) {
 }
 
 // On the ground, under the buildings: the tile grid, everyone's routes, and supply squares.
+// Will the underlay draw anything this frame? The Pixi renderer uploads its underlay layer only then.
+function mapUnderlayShows() {
+  if (mapView.grid || mapView.routes || colony.closedTiles.size) return true;
+  const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
+  return poles.length > 0 && (mapView.power || farView() || hoverPoles().length > 0 || poles.some(pole => poleFault(pole)));
+}
+
 function drawMapUnderlay(selectedWorker) {
   if (mapView.grid) drawTileGrid();
   if (mapView.routes) {

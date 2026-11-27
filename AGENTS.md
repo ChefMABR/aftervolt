@@ -49,10 +49,11 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `build-menu.js`, `build-queue.js` | Build menu under the map, ghost and blueprint outlines; the dock's Build tab (display only) |
 | `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
-| `pixi-renderer.js` | Renderer R1 seam, R2 ground and R3 objects: WebGL map base (ground chunk textures, structure, worker, belt and shadow sprites) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
+| `pixi-renderer.js` | Renderer R1 seam, R2 ground, R3 objects and R4 belts: WebGL map base (ground chunk textures, structure, worker, belt, sliding item and shadow sprites, the underlay layer) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
+| `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
 | `frontier.js` | Node entry: `FRONTIER_MODULES` load order (same as `index.html`; `tests/m01.js` checks) |
