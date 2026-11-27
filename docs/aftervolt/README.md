@@ -12,6 +12,14 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 Renderer R4 done (display only). Belt items slide between tiles in both renderers: `beltItemPoints` and `fuelLegDrains` in `frontier-art.js` (Look 2 B4's sliding; rollers and the inserter arm are left). Pixi bakes the belt pieces without cargo and pools one item sprite per item. Fixed the R3 gap: `world.js` `canvasMapUnderlay` is a `mapUnderlay` seam, and under Pixi the grid, routes, supply squares and closed tiles draw in a layer between the ground and the sprites. Details in docs/context/renderer.md. Next: R5 `pixi-night`.
 
+## Pickup — 2026-11-27 (art-stockpiles)
+
+Look 2 A2 done (display only). New `stockpile-art.js` (after `canvas-art.js` in `index.html` and the art test sandboxes): stockpile goods stand in five bays clear of the drop-off pad, stacked by `STOCK_STYLE` (log pile, heap, sacks, pallet, crates, else rising icons) and taller with the count; `drawFrontierStockpile` calls `drawStockpileGoods`. Pixi bakes it unchanged. `tests/frontier-render.js` checks styles and growth. Screenshots: project files `look2-stockpiles/`. Next: B3 `art-machines-working`.
+
+## Pickup — 2026-11-27 (player-tools-gate)
+
+P1 ticket 5 done, so P1 Player tools is done. `tests/frontier-player-tools-gate.js` (stockpile, field and kiln ordered on day 2 on v7 197 with New Colony flags, built by day 6, runway never dry, resource bar shows every held item, round trip) and a "Build menu" tour step in `tour.js`. An ordered shelter waits for crops past day 6 on this map (known gap). Next in the order: M5.8 Households, which needs a plan chef approves. Notes in [player-tools.md](../context/player-tools.md).
+
 ## Pickup — 2026-11-27 (save-split)
 
 - Code health ticket 4: `fromSave` (~1,140 lines) is now `saveContext` plus 28 `save<Section>(ctx)` calls in `frontier/save.js`; sections moved verbatim into `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` (added to `FRONTIER_MODULES` and `index.html`). Behaviour-neutral: 21,000 mutated saves load or fail with identical results. Next code-health ticket: `goals-split`.

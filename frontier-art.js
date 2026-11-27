@@ -299,17 +299,8 @@ function drawFrontierStockpile(project) {
   const pad = frame.pad();
   frameFloor(frame, pad.u, pad.v, 0.66, 0.66, 1, project.id === selectedPile ? "#8ed9bd99" : "#d4bc7e66", "#ffe0a8");
   const goods = farView() ? {} : project.inventory || project.staged;
-  Object.entries(goods).filter(([, count]) => count).forEach(([item, count], index) => {
-    for (let i = 0; i < Math.min(3, count); i++) {
-      const u = (index % 3) * 0.62 + 0.08 + i * 0.09;
-      const v = Math.floor(index / 3) * 0.87 + 0.19 + i * 0.13;
-      // Look 2 A1: each good is drawn as itself, stood on the pad a little higher for each one in the stack.
-      frameItem(frame, u + 0.19, v + 0.18, item, 21, 2 + i * 3);
-    }
-  });
-  for (const [u, v] of [[0.02, 0.02], [1.84, 0.02], [0.02, 1.84], [1.84, 1.84]]) {
-    frameBlock(frame, u, v, 0.14, 0.14, 1, 7, LOOK.plank);
-  }
+  // Look 2 A2: goods stack the way they are kept (stockpile-art.js), posts in the same depth order.
+  drawStockpileGoods(frame, goods, [[0.02, 0.02], [1.84, 0.02], [0.02, 1.84], [1.84, 1.84]]);
 }
 
 // Look-trade: an open trade post is a market stall at the back of a trodden yard: a plank counter
