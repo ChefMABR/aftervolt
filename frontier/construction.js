@@ -67,16 +67,19 @@ frontierMixin(FrontierColony, class {
   }
 
   // Open land within SHELTER_RADIUS of camp for a stockpile once the expansion slots are covered, nearest camp first
-  // (at most 12, since each candidate is route-checked).
+  // (at most 12, since each candidate is route-checked). Land under a waiting blueprint is left out before the cut, or
+  // orders near camp could use up all 12 and hide open land farther out.
   stockpileRing() {
     if (this.extraPiles.length >= this.extraPileCap()) return [];
+    const reserved = this.blueprints.length ? this.blueprintTiles() : null;
     const [cx, cy] = this.map.camp;
     const tiles = [];
     for (let y = cy - SHELTER_RADIUS; y <= cy + SHELTER_RADIUS; y++) {
       for (let x = cx - SHELTER_RADIUS; x <= cx + SHELTER_RADIUS; x++) tiles.push([x, y]);
     }
     const near = ([x, y]) => Math.abs(x - cx) + Math.abs(y - cy);
-    return this.openPileTiles(tiles).sort((a, b) => near(a) - near(b)).slice(0, 12);
+    const free = reserved ? tiles.filter(tile => frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => !reserved.has(frontierKey(point)))) : tiles;
+    return this.openPileTiles(free).sort((a, b) => near(a) - near(b)).slice(0, 12);
   }
 
   // Where the next extra stockpile goes: an expansion slot, or open land near camp once homes and stations cover them all.

@@ -70,6 +70,18 @@ for (const households of [false, true]) {
   const jammed = colony.exportSave();
   assert.equal(Colony.fromSave(jammed).exportSave(), jammed, `${label}: the jammed camp round-trips`);
 
+  // Stockpile orders waiting on the nearest open land (these three cover all 12 nearest candidates on this map) do not
+  // hide open land farther out.
+  if (!households) {
+    const probe = Colony.fromSave(jammed);
+    const orders = [[32, 17], [32, 20], [30, 16]];
+    assert.ok(orders.every(tile => probe.placeBlueprint("stockpile", tile).ok), "stockpile orders wait near camp");
+    const site = probe.stockpileSite([]);
+    assert.ok(site, "open land is still found past the orders");
+    const reserved = probe.blueprintTiles();
+    assert.ok(frontierFootprint(site.tile, 2, 2, 0).every(point => !reserved.has(frontierKey(point))), "not under an order");
+  }
+
   // The crew builds another stockpile on open land near camp, from wood and stone it gathers.
   const before = colony.extraPiles.length;
   const start = colony.tick;
