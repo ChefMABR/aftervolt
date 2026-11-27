@@ -9,7 +9,8 @@
 
 const QUESTION_KINDS = Object.freeze(["pressure", "space", "camp", "ambition"]);
 // Stakes ticket 3: a settler asks about leaving. Not a goal kind, so QUESTION_KINDS (which the goals loop over) stays as is.
-const QUESTION_ASKED = Object.freeze([...QUESTION_KINDS, "leaving"]);
+// Households ticket 10: a free bed asks which of two settlers should come (frontier/people.js `offerCandidates`).
+const QUESTION_ASKED = Object.freeze([...QUESTION_KINDS, "leaving", "candidate"]);
 const QUESTION_DEADLINE_DAYS = 0.25;
 // After a question closes the crew waits this long before asking another, so the radio is not
 // one question after another.
@@ -195,7 +196,8 @@ frontierMixin(FrontierColony, class {
     if (!open) return;
     if (open.goal === null) {
       if (this.tick < open.deadline) return;
-      this.say(open.from, open.kind === "leaving" ? "No answer. I will see how things go." : "No answer, so we keep to routine upkeep.");
+      if (open.kind === "candidate") this.takeCandidate(open, open.recommended, "crew");
+      else this.say(open.from, open.kind === "leaving" ? "No answer. I will see how things go." : "No answer, so we keep to routine upkeep.");
       this.closeQuestion(open, open.recommended, "crew");
       return;
     }
@@ -229,6 +231,7 @@ frontierMixin(FrontierColony, class {
     if (open.goal === null) {
       this.say("Operator", `${option.label}.`);
       if (option.action === "rest") this.giveDayOff(open.from);
+      if (option.action === "pick") this.takeCandidate(open, choice, "operator");
       if (option.action === "early") {
         this.continuity[QUESTION_COOLDOWNS[option.kind]] = this.tick;
         questions.steer = { kind: option.kind, until: this.tick + Math.round(this.dayTicks() * 60 * QUESTION_STEER_DAYS),
@@ -278,6 +281,7 @@ frontierMixin(FrontierColony, class {
     const label = value => typeof value === "string" && value.length > 0 && value.length <= 80;
     const goalId = value => value === null || whole(value) && value > 0 && value < state.nextId;
     const option = value => record(value) && label(value.label) && (["go", "hold", "routine", "wait", "rest"].includes(value.action) && value.kind === undefined
+      || value.action === "pick" && value.kind === undefined && typeof value.name === "string"
       || ["first", "early"].includes(value.action) && QUESTION_KINDS.includes(value.kind));
     const open = questions.open;
     const pending = questions.pending;
@@ -299,6 +303,7 @@ frontierMixin(FrontierColony, class {
         && whole(entry.id) && entry.id < questions.nextId && entry.id > (questions.log[index - 1]?.id ?? 0) && goalId(entry.goal)
         && QUESTION_ASKED.includes(entry.kind) && whole(entry.askedTick) && whole(entry.answeredTick)
         && entry.askedTick <= entry.answeredTick && entry.answeredTick <= tick && label(entry.choice)
-        && typeof entry.recommended === "boolean" && ["operator", "crew"].includes(entry.by));
+        && typeof entry.recommended === "boolean" && ["operator", "crew"].includes(entry.by))
+      && this.validCandidates(questions);
   }
 });

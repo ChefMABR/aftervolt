@@ -83,7 +83,7 @@ function saveShelters(ctx) {
         && (shelter.occupants >= 1 || run.householdsOn() && (shelter.settler === null || run.isChildName(shelter.settler)))
         && shelter.occupants <= SETTLER_OCCUPANTS
         && (shelter.settler === null ? whole(shelter.vacantSince) && shelter.vacantSince >= shelter.commissionedTick && shelter.vacantSince <= tick
-          : (run.householdsOn() && run.isChildName(shelter.settler) || shelter.occupants >= 1 && shelter.settler === run.settlerEntry(index, shelter.occupants - 1)[0])
+          : (run.householdsOn() && run.isChildName(shelter.settler) || shelter.occupants >= 1 && run.bedNameFits(index, shelter.occupants - 1, shelter.settler))
             && shelter.vacantSince === null), "camp shelter occupant");
     }
     run.shelters.push(shelter);

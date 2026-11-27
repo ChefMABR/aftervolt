@@ -171,12 +171,18 @@ frontierMixin(FrontierColony, class {
 
   // Once a sim minute: a settler walks in to the first free bed when food allows, one at a time.
   advanceHousing() {
-    if (!this.householdsOn() || this.tick % 60 !== 0 || this.workers.some(worker => worker.job?.stage === "arrive")) return;
+    if (!this.householdsOn() || this.tick % 60 !== 0) return;
+    // Households ticket 10: the next bed first asks the operator which of two candidates comes (frontier/people.js).
+    this.offerCandidates();
+    if (this.workers.some(worker => worker.job?.stage === "arrive")) return;
     if (this.householdArrivalWait() !== null) return;
     const slot = this.freeBed();
     const site = this.bedSite(slot);
     const record = this.bedRecord(slot);
-    Object.assign(record, { occupants: record.occupants + 1, settler: this.settlerEntry(slot, record.occupants)[0], vacantSince: null });
+    const name = this.arrivalName(slot, record.occupants);
+    if (name === null) return;
+    if (this.candidatesOn()) this.continuity.questions.candidate = null;
+    Object.assign(record, { occupants: record.occupants + 1, settler: name, vacantSince: null });
     const settler = this.addSettler(site, slot, true);
     this.note("settler-arrived", settler, { site: site.id });
     this.say("Camp", `${settler.name} is walking in from the edge of the map with a set of hand tools, to take the free bed in ${this.bedLabel(slot)}. `
@@ -211,7 +217,7 @@ frontierMixin(FrontierColony, class {
       valid(site.status === "commissioned" ? Array.isArray(site.beds) && site.beds.length === BUNK_BEDS && site.beds.every((bed, b) => record(bed)
         && Object.keys(bed).length === 3 && whole(bed.occupants) && bed.occupants <= SETTLER_OCCUPANTS
         && (bed.settler === null ? whole(bed.vacantSince) && bed.vacantSince >= site.commissionedTick && bed.vacantSince <= tick
-          : (bed.occupants >= 1 && bed.settler === this.settlerEntry(SHELTER_CAP + index * BUNK_BEDS + b, bed.occupants - 1)[0] || this.isChildName(bed.settler))
+          : (bed.occupants >= 1 && this.bedNameFits(SHELTER_CAP + index * BUNK_BEDS + b, bed.occupants - 1, bed.settler) || this.isChildName(bed.settler))
             && bed.vacantSince === null))
         : site.beds === undefined, "bunkhouse beds");
       this.bunkhouses.push(site);
