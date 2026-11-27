@@ -191,11 +191,12 @@ function capFaces(color) {
   return [tone(1), tone(0.82), tone(0.62)];
 }
 
-function drawWorker(worker, active) {
+// `pose` freezes the walking stride (the Pixi renderer bakes one texture per stride step).
+function drawWorker(worker, active, pose) {
   const { x, y } = worker;
   const { facing, dx, dy, facesViewer } = workerPose(worker);
   const [sx, sy] = iso(x, y);
-  const stride = worker.nextTile && !reduced ? Math.sin(colony.time * 18) * 0.08 : 0;
+  const stride = pose?.stride ?? (worker.nextTile && !reduced ? Math.sin(colony.time * 18) * 0.08 : 0);
   const lift = Math.abs(stride) * 10;
   pen.beginPath();
   pen.ellipse(sx, sy + 2, active ? 15 : 11, active ? 7 : 5, 0, 0, Math.PI * 2);

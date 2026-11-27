@@ -938,11 +938,16 @@ function frontierNodeHeight(node) {
   return node.item === "Wood" ? 46 : 8;
 }
 
-function drawFrontierObjects(selectedWorker) {
+// The sorted list of everything standing on the map this frame (structures only; workers are
+// merged in by groundDrawOrder). Each entry has bounds, paint, an optional height, and for the
+// Pixi renderer (pixi-renderer.js, which bakes every paint into a texture): `key` (stable id),
+// `live` ("still" repaints when `watch` changes, "state" when a sim tick passes, "anim" also
+// at a few frames a second for smoke and flicker) and `watch` (what a still entry reads).
+function frontierObjectList() {
   const [x, y] = colony.map.camp;
-  const objects = [{ bounds: { x: x + 0.28, y: y + 0.33, w: 0.42, d: 0.15 }, paint: drawCampMarker, height: 10 }];
+  const objects = [{ bounds: { x: x + 0.28, y: y + 0.33, w: 0.42, d: 0.15 }, paint: drawCampMarker, height: 10, key: "camp", live: "still", watch: 0 }];
   const fire = campfireTile();
-  if (fire) objects.push({ bounds: { x: fire[0] + 0.25, y: fire[1] + 0.25, w: 0.5, d: 0.5 }, paint: drawCampfire });
+  if (fire) objects.push({ bounds: { x: fire[0] + 0.25, y: fire[1] + 0.25, w: 0.5, d: 0.5 }, paint: drawCampfire, key: "fire", live: "anim" });
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   for (const node of colony.nodes) {
@@ -951,16 +956,18 @@ function drawFrontierObjects(selectedWorker) {
     const [nx, ny] = node.tile;
     const [sx, sy] = iso(nx, ny);
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
-    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => farView() ? drawFarNode(node) : drawFrontierNode(node), height: frontierNodeHeight(node) });
+    const height = frontierNodeHeight(node);
+    objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => farView() ? drawFarNode(node) : drawFrontierNode(node), height,
+      key: `node:${nx},${ny}`, live: "still", watch: [node, height] });
   }
   for (const pile of colony.piles()) {
     const box = structureFrame(pile, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierStockpile(pile), height: 14 });
+    objects.push({ bounds: box, paint: () => drawFrontierStockpile(pile), height: 14, key: `pile:${pile.id}`, live: "still", watch: pile });
   }
   // The waystation site on the map edge (space ticket 3) shows its staged kit like a stockpile yard.
   if (colony.district) {
     const box = structureFrame(colony.district.site, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierStockpile(colony.district.site) });
+    objects.push({ bounds: box, paint: () => drawFrontierStockpile(colony.district.site), key: "district", live: "state" });
   }
   // The trade post (M5 ticket 2) is drawn as a yard too: its kit while building, a bare yard once open.
   if (colony.market?.post) {
@@ -968,58 +975,58 @@ function drawFrontierObjects(selectedWorker) {
     const box = structureFrame(post, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     const open = post.status === "commissioned";
     objects.push({ bounds: box, paint: () => drawFrontierTradePost(post), height: open ? POST_HEIGHT : 14,
-      far: open ? { colors: FAR_COLORS.stall, height: POST_HEIGHT } : null });
+      far: open ? { colors: FAR_COLORS.stall, height: POST_HEIGHT } : null, key: "post", live: "state" });
   }
   if (colony.bench) {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
     const r = frame.rect(0, 0, BENCH_WIDTH, 1);
     objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench), height: 20,
-      far: colony.bench.status === "commissioned" ? { colors: FAR_COLORS.shed, height: 20 } : null });
+      far: colony.bench.status === "commissioned" ? { colors: FAR_COLORS.shed, height: 20 } : null, key: "bench", live: "state" });
   }
   if (colony.farm) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm) });
+    objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm), key: "farm", live: "state" });
   }
   for (const shelter of colony.shelters ?? []) {
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter), height: shelter.status === "commissioned" ? 30 : 8,
-      far: shelter.status === "commissioned" ? { colors: FAR_COLORS.hut, height: 30 } : null });
+      far: shelter.status === "commissioned" ? { colors: FAR_COLORS.hut, height: 30 } : null, key: `shelter:${shelter.id}`, live: "anim" });
   }
   // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
   for (const field of colony.fields ?? []) {
     const box = structureFrame(field, FARM_SIZE, FARM_SIZE).box;
     const crop = field.status === "commissioned" ? colony.farm.crop : "fallow";
-    objects.push({ bounds: box, paint: () => drawFrontierFarm({ ...field, crop, readyTick: colony.farm.readyTick }) });
+    objects.push({ bounds: box, paint: () => drawFrontierFarm({ ...field, crop, readyTick: colony.farm.readyTick }), key: `field:${field.id}`, live: "state" });
   }
   for (const site of Object.values(colony.industry).filter(Boolean)) {
     const box = structureFrame(site, 2, 2).box;
     objects.push({ bounds: box, paint: () => drawFrontierMachine(site), height: 40,
-      far: site.status === "commissioned" ? { colors: FAR_COLORS.industry, height: 40 } : null });
+      far: site.status === "commissioned" ? { colors: FAR_COLORS.industry, height: 40 } : null, key: `machine:${site.kind}`, live: "anim" });
   }
   if (colony.power?.generator) {
     const generator = colony.power.generator;
     const box = structureFrame(generator, 2, 2).box;
     objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator), height: 36,
-      far: generator.status === "commissioned" ? { colors: FAR_COLORS.works, height: 36 } : null });
+      far: generator.status === "commissioned" ? { colors: FAR_COLORS.works, height: 36 } : null, key: "generator", live: "anim" });
   }
   for (const pole of colony.power?.poles ?? []) {
     const [x, y] = pole.tile;
     // The stake's post stands on the far half of its tile, so it sorts by that half. A stake
     // on the near edge of a stockpile or workshop must draw in front of the building's floor,
     // not under it, or its wire and post vanish beneath the pads.
-    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole), height: 40 });
+    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole), height: 40, key: `pole:${pole.id}`, live: "state" });
   }
   if (colony.logistics?.leg) {
     const leg = colony.logistics.leg;
     const [x, y] = leg.tile;
-    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg), height: 12 });
+    objects.push({ bounds: { x, y, w: 1, d: 1 }, paint: () => drawFrontierFuelLeg(leg), height: 12, key: "leg", live: "state", leg });
   }
   if (colony.workshop) {
     const workshop = colony.workshop;
     const frame = structureFrame(workshop, 3, 2);
     const r = frame.rect(0, 0, 3, 2);
     objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, height: workshop.status === "commissioned" ? 38 : 8,
-      far: workshop.status === "commissioned" ? { colors: FAR_COLORS.works, height: 38 } : null, paint: () => {
+      far: workshop.status === "commissioned" ? { colors: FAR_COLORS.works, height: 38 } : null, key: "workshop", live: "anim", paint: () => {
       frameFloor(frame, 0, 0, 3, 2, 1, "#6a5f50", "#b9a982");
       const pad = frame.pad();
       frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#87a07580", "#c1d6a0");
@@ -1052,9 +1059,18 @@ function drawFrontierObjects(selectedWorker) {
     }
   }
   objects.sort(frontierStructureOrder);
+  return objects;
+}
+
+// A worker on a district trip is past the edge, out of sight.
+function frontierDrawWorkers() {
+  return colony.workers.filter(worker => !colony.workerAway(worker)).map(campfireView);
+}
+
+function drawFrontierObjects(selectedWorker) {
+  const objects = frontierObjectList();
   drawFrontierShadows(objects);
-  // A worker on a district trip is past the edge, out of sight.
-  for (const entry of groundDrawOrder(objects, colony.workers.filter(worker => !colony.workerAway(worker)).map(campfireView))) {
+  for (const entry of groundDrawOrder(objects, frontierDrawWorkers())) {
     if (entry.worker) {
       drawWorker(entry.worker, (entry.worker.source ?? entry.worker) === selectedWorker);
       drawCampfireBubble(entry.worker);
@@ -1150,14 +1166,28 @@ function fuelLegPowered(leg) {
 
 // Look-trade: the belt is a timber-railed conveyor: plank side rails, earth ties, steel rollers
 // (dull when idle, bright when running), and an inserter on a post with a copper arm and a lamp.
-function drawFrontierFuelLeg(leg) {
+// The fuel belt in two parts so the Pixi renderer can bake long belts in short segments: the
+// rollers and cargo of tiles `from` to `to` (culled to the screen unless `culled` is false),
+// and the head (inserter, lamp, staged kit).
+function fuelLegState(leg) {
   const powered = fuelLegPowered(leg);
   const blocked = leg.inserter.state === "blocked";
   const held = leg.status === "commissioned" && (leg.inserter.cargo || leg.belt.some(Boolean));
   const roller = !powered && held ? "#3a3532" : blocked ? "#8a3a32" : powered && held ? "#c4a15a" : LOOK.metal[2];
+  return { powered, blocked, held, roller };
+}
+
+function drawFrontierFuelLeg(leg) {
+  drawFuelLegBelt(leg);
+  drawFuelLegHead(leg);
+}
+
+function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true) {
+  const { powered, roller } = fuelLegState(leg);
   // Batched: one path per part and per cargo face, so a long, loaded belt costs a handful of fills.
-  const shown = leg.tiles.map(([x, y]) => tileOnScreen(x, y));
-  const onScreen = leg.tiles.filter((tile, index) => shown[index]);
+  const shown = [];
+  for (let index = from; index < to; index++) if (!culled || tileOnScreen(...leg.tiles[index])) shown.push(index);
+  const onScreen = shown.map(index => leg.tiles[index]);
   if (!farView()) {
     polygonBatch(onScreen.map(([x, y]) => floorPoints(x + 0.4, y + 0.26, 0.2, 0.48, 1)), LOOK.earth[1]);
     polygonBatch(onScreen.flatMap(([x, y]) => [floorPoints(x, y + 0.28, 1, 0.1, 3), floorPoints(x, y + 0.62, 1, 0.1, 3)]), LOOK.plank[1], LOOK.plank[2]);
@@ -1165,15 +1195,19 @@ function drawFrontierFuelLeg(leg) {
   polygonBatch(onScreen.map(([x, y]) => floorPoints(x + 0.08, y + 0.38, 0.84, 0.24, 2)),
     roller, powered ? "#f0d7a4" : "#9aa39c");
   const faces = [[], [], []];
-  leg.belt.forEach((slot, index) => {
-    if (!slot || !shown[index]) return;
+  for (const index of shown) {
+    if (!leg.belt[index]) continue;
     const [x, y] = leg.tiles[index];
     blockFaces(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6).forEach((face, side) => faces[side].push(face));
-  });
+  }
   const [top, near, side] = frontierItemColor.Charcoal;
   polygonBatch(faces[0], near);
   polygonBatch(faces[1], side);
   polygonBatch(faces[2], top, "#ffffff16");
+}
+
+function drawFuelLegHead(leg) {
+  const { powered } = fuelLegState(leg);
   const [x, y] = leg.tile;
   const arm = ["picking", "carrying", "dropping", "blocked"].includes(leg.inserter.state);
   floor(x + 0.2, y + 0.2, 0.6, 0.6, 1, powered ? "#6e6248" : "#4a463f", powered ? "#e7c98a" : "#b0a898");

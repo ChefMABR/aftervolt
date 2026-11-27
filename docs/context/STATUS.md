@@ -39,16 +39,16 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam` and R2 `pixi-ground` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground is chunk textures, panning no longer redraws it (JS render time 13 to 1 ms on a standard map, 13 to 1 ms huge at zoom 0.3, headless). Next R3 `pixi-objects`; Look 2 A2 onward waits for R3.
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground` and R3 `pixi-objects` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and the fuel belt are sprites baked from the Canvas art with a per-frame bake budget (panning JS render time 15 to 4 ms on a standard map, 19 to 3 ms huge at zoom 0.3, headless; parity mean difference 0.1). Known: map underlay (grid, routes) draws above the sprites. Next R4 `pixi-belts`; Look 2 A2 onward can start after R3 merges.
 
 Nothing is scheduled without chef; ask before starting any of these.
 
 - P1 Player tools ([player-tools.md](player-tools.md)): next ticket 5 `player-tools-gate` (3 blueprints on day 2 finished by day 6 on v7 197, HUD shows every held item, a tour step for the Build menu). Known gap from ticket 1: the resource hover shows net change, not made vs used.
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1 and B1 done, A2 onward after renderer R3. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1 and B1 done, A2 onward now that renderer R3 is in. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). B1 `art-anim-clock` done 2026-11-27 (`anim-clock.js`: `animFrame(kind, fps, frames, offset)` whole frames and `animPhase(kind, seconds, offset)` smooth 0..1, one instant per drawn frame, still pose under reduced motion; new motion code calls these, not `Date.now()` or `colony.time`). Next in Look 2 (after renderer R3): A2 `art-stockpiles`, then the rest, see [art-plan.md](art-plan.md); the P1 resource bar reuses `itemIconImage(item)`.
+Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). B1 `art-anim-clock` done 2026-11-27 (`anim-clock.js`: `animFrame(kind, fps, frames, offset)` whole frames and `animPhase(kind, seconds, offset)` smooth 0..1, one instant per drawn frame, still pose under reduced motion; new motion code calls these, not `Date.now()` or `colony.time`). Next in Look 2 (renderer R3 is done): A2 `art-stockpiles`, then the rest, see [art-plan.md](art-plan.md); the P1 resource bar reuses `itemIconImage(item)`.
 
 ## Open decisions for chef
 
