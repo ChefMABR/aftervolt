@@ -61,7 +61,7 @@ const parts = code.split("-"), body = parts[1].split(".");
 body[2] = (parseInt(body[2], 36) + 1).toString(36);
 assert.throws(() => parseMapCode(`AV8-${body.join(".")}-${parts[2]}`), /typo/);
 assert.throws(() => parseMapCode("AV8-1.2-00"), /typo|wrong length/);
-assert.equal(MAPGEN_SIZES.length, 3);
+assert.equal(MAPGEN_SIZES.length, 5);
 
 // The configuration keeps validated settings only when given; saves round-trip them; old configs are unchanged.
 const config = { scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7, seed: 197, size: "expansive" };
