@@ -29,6 +29,13 @@ const TOUR_STEPS = [
     text: "These switches show or hide names, power, machine states, routes and the grid. Each has a key, shown beside it.",
   },
   {
+    // The Build menu under the map shows once the crew knows a building you can order; until
+    // then the step points at the Build tab, where the queue lives.
+    targets: ["#build-menu", "#dock-build"],
+    title: "Build menu",
+    text: "Pick a building under the map and place its ghost: green fits, red says why not. The crew builds your orders when it can. The Build tab lists them in line; move, cancel or veto there.",
+  },
+  {
     targets: ["#map-tip", "#map"],
     needs: "#map-tip",
     title: "Hover cards",
