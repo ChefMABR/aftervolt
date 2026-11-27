@@ -36,7 +36,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     shadows: null, belts: null, objects: null, campers: [], shadowFilter: null,
     ground: { map: null, scale: 0, far: false, cells: new Map(), pixels: 0, bakes: 0, shown: 0, pending: 0 },
     things: { colony: null, scale: 0, recs: new Map(), segments: new Map(), workerTex: new Map(), shadowTex: new Map(),
-      workerSprites: [], shadowSprites: [], order: [], frame: 0, bakes: 0, shown: 0, pending: 0, workerBakes: 0 } };
+      workerSprites: [], shadowSprites: [], order: [], frame: 0, bakes: 0, reuses: 0, shown: 0, pending: 0, workerBakes: 0 } };
   const pixiCanvas = document.createElement("canvas");
   pixiCanvas.id = "pixi-map";
   pixiCanvas.className = "pixi-map";
@@ -259,6 +259,10 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
   // seconds as a safety net); "state" entries repaint when a tick passes; "anim" ones also at
   // ANIM_FPS, because their smoke and flicker follow colony.time.
   const ANIM_FPS = 8;
+  // Look 2 B3: an entry with a `look()` (machines, machine-art.js) is signed by what it shows, not
+  // by time, and keeps up to FRAME_CACHE_MAX baked looks, so a looping animation bakes each frame
+  // once and then only swaps textures.
+  const FRAME_CACHE_MAX = 16;
   const STATE_FPS = 4;
   const STILL_RECHECK_MS = 15000;
   const THING_KEEP_FRAMES = 600;
@@ -285,6 +289,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
   function entrySig(entry, rec, now) {
     const b = entry.bounds;
     const base = `${things.scale}|${farView() ? 1 : 0}|${b.x},${b.y},${b.w},${b.d},${entry.height ?? ""}§`;
+    if (entry.look) return `${base}${entry.look()}`;
     if (entry.live !== "still") {
       // Sim time in steps, shifted per entry so the rebakes land on different frames.
       const anim = entry.live === "anim" && !reduced;
@@ -298,14 +303,45 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
 
   function bakeEntry(entry, rec, box, sig, now) {
     const texture = bakeTexture(box.left, box.top, box.width, box.height, things.scale, entry.paint);
-    if (rec.sprite.texture !== PIXI.Texture.EMPTY) rec.sprite.texture.destroy(true);
+    if (rec.frames) cacheFrame(rec, sig, texture, box);
+    else if (rec.sprite.texture !== PIXI.Texture.EMPTY) rec.sprite.texture.destroy(true);
+    showTexture(rec, texture, box, sig, now);
+    things.bakes++;
+    bakesThisPhase++;
+  }
+
+  function showTexture(rec, texture, box, sig, now) {
     rec.sprite.texture = texture;
     rec.sprite.position.set(box.left, box.top);
     rec.sprite.width = box.width;
     rec.sprite.height = box.height;
     Object.assign(rec, { sig, tick: colony.tick, checked: now, box });
-    things.bakes++;
-    bakesThisPhase++;
+  }
+
+  // Keep a baked look for reuse. A new base (zoom step, far view, moved) makes every older look
+  // stale, so they go; past the cap the least recently shown goes.
+  function cacheFrame(rec, sig, texture, box) {
+    const base = sig.slice(0, sig.indexOf("§") + 1);
+    for (const [key, frame] of rec.frames) {
+      if (!key.startsWith(base)) { frame.texture.destroy(true); rec.frames.delete(key); }
+    }
+    rec.frames.set(sig, { texture, box });
+    while (rec.frames.size > FRAME_CACHE_MAX) {
+      const [oldest, frame] = rec.frames.entries().next().value;
+      frame.texture.destroy(true);
+      rec.frames.delete(oldest);
+    }
+  }
+
+  // Show a look baked before, if there is one. Returns true when the record is now current.
+  function reuseFrame(rec, sig, now) {
+    const frame = rec.frames?.get(sig);
+    if (!frame) return false;
+    rec.frames.delete(sig);
+    rec.frames.set(sig, frame);
+    showTexture(rec, frame.texture, frame.box, sig, now);
+    things.reuses++;
+    return true;
   }
 
   // The signature a record must be baked for, or "" when its texture is current.
@@ -337,7 +373,10 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
 
   function dropRec(map, key) {
     const rec = map.get(key);
-    if (rec.sprite.texture !== PIXI.Texture.EMPTY) rec.sprite.texture.destroy(true);
+    if (rec.frames) {
+      for (const frame of rec.frames.values()) frame.texture.destroy(true);
+      rec.frames.clear();
+    } else if (rec.sprite.texture !== PIXI.Texture.EMPTY) rec.sprite.texture.destroy(true);
     rec.sprite.destroy();
     map.delete(key);
   }
@@ -481,9 +520,10 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       if (!overlaps(box, v)) continue;
       const rec = touch(things.recs, entry.key, now);
       recs.set(entry, rec);
+      if (entry.look && !rec.frames) rec.frames = new Map();
       const paint = entry.leg ? () => drawFuelLegHead(entry.leg) : entry.paint;
       const sig = dueSig(entry, rec, now);
-      if (sig) fresh.push({ rec, sig, box, paint });
+      if (sig && !reuseFrame(rec, sig, now)) fresh.push({ rec, sig, box, paint });
     }
     const belt = leg ? updateBelt(leg, v, now, fresh) : [];
     beginPhase();

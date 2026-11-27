@@ -80,7 +80,7 @@ function loadScene(colony) {
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "frontier-art.js"]) {
+  for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "frontier-art.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return { context, ctx, sandbox };
@@ -147,7 +147,7 @@ const labelSandbox = {
 };
 labelSandbox.globalThis = labelSandbox;
 const labelContext = vm.createContext(labelSandbox);
-for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "frontier-art.js"]) {
+for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
 // Names are a view layer, off by default; turn it on to check where each name hangs.

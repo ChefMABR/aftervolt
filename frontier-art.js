@@ -359,6 +359,8 @@ function drawFrontierWorkbench(bench) {
       frameBlock(frame, 0.7, 0.9, 0.6, 0.06, 17, 4, frontierItemColor.Furniture);
       frameBlock(frame, 1.55, 0.3, 0.3, 0.3, 1, 12, frontierItemColor.Boards);
     }
+    const motion = benchMotion(bench);
+    drawBenchWork(frame, motion, machineBeat("bench", motion));
   } else {
     if (bench.staged.Wood) frameBlock(frame, 0.21, 0.24, 0.65, 0.36, 1, 8, frontierItemColor.Wood);
     if (bench.staged.Stone) frameBlock(frame, 1.14, 0.27, 0.42, 0.42, 1, 7, frontierItemColor.Stone);
@@ -639,7 +641,9 @@ function drawFrontierMachine(site) {
     if (site.staged.Clay) frameBlock(frame, 1.05, 0.42, 0.55, 0.52, 1, 10, frontierItemColor.Clay);
     return;
   }
-  const active = Boolean(colony.industryOperator(site.kind)?.job.started);
+  // Look 2 B3: the motion state and frame of its working parts (machine-art.js).
+  const motion = industryMotion(site);
+  const mouth = machineMouthColors(motion, machineBeat(site.kind, motion));
   if (site.kind === "furnace") {
     // A stone furnace: a cobble tower with a brick hood, an arched fire mouth and a capped stack.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 10, LOOK.rock);
@@ -647,10 +651,8 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.26, 0.26, 1.38, 1.32, 27, 3, LOOK.brick);
     frameBlock(frame, 0.5, 0.5, 0.5, 0.5, 30, 20, LOOK.brick);
     frameBlock(frame, 0.44, 0.44, 0.62, 0.62, 50, 2, LOOK.metal);
-    const mouth = active ? ["#ffe08a", "#f09a3a", "#c45a22"] : [LOOK.ink, LOOK.ink, LOOK.ink];
     frameBlock(frame, 0.62, 1.58, 0.56, 0.05, 3, 10, mouth);
     frameBlock(frame, 0.72, 1.58, 0.36, 0.05, 13, 3, mouth);
-    if (active) frameBlock(frame, 0.56, 0.56, 0.38, 0.38, 52, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else if (site.kind === "kiln") {
     // A brick kiln: a squat brick dome on a stone ring with an arched fire mouth and a short stack.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -658,23 +660,15 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.42, 0.42, 1.06, 1, 19, 6, LOOK.brick);
     frameBlock(frame, 0.62, 0.6, 0.66, 0.62, 25, 5, LOOK.brick);
     frameBlock(frame, 0.82, 0.74, 0.28, 0.28, 30, 9, LOOK.metal);
-    frameBlock(frame, 0.6, 1.5, 0.56, 0.05, 6, 9, active ? ["#ffe08a", "#f09a3a", "#c45a22"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
-    if (active) {
-      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
-      frameBlock(frame, 0.86 + rise * 0.1, 0.78 + rise * 0.1, 0.22, 0.22, 40 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
-    }
+    frameBlock(frame, 0.6, 1.5, 0.56, 0.05, 6, 9, mouth);
   } else if (site.kind === "glassworks") {
     // A glassworks: a stone-ringed hearth under a low sand-coloured hood, a glowing mouth and a tall stack.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
     frameBlock(frame, 0.3, 0.3, 1.3, 1.25, 7, 10, frontierItemColor.Sand);
     frameBlock(frame, 0.42, 0.42, 1.06, 1, 17, 4, LOOK.metal);
     frameBlock(frame, 0.7, 0.62, 0.4, 0.4, 21, 14, LOOK.rock);
-    frameBlock(frame, 0.54, 1.5, 0.6, 0.05, 6, 8, active ? ["#fff1b8", "#ffc15a", "#d98a38"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
+    frameBlock(frame, 0.54, 1.5, 0.6, 0.05, 6, 8, mouth);
     frameBlock(frame, 1.22, 1.46, 0.3, 0.05, 8, 6, frontierItemColor.Glass);
-    if (active) {
-      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
-      frameBlock(frame, 0.76 + rise * 0.1, 0.68 + rise * 0.1, 0.22, 0.22, 36 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
-    }
   } else if (site.kind === "joinery") {
     // A joinery: a stone-footed open shed, a plank bench with a bed frame and a stack of timber.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -682,7 +676,6 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.35, 0.4, 0.45, 0.4, 13, 4, frontierItemColor.Furniture);
     frameBlock(frame, 0.95, 0.4, 0.5, 0.35, 13, 8, frontierItemColor.Wood);
     frameBlock(frame, 0.3, 1.0, 1.3, 0.55, 7, 4, frontierItemColor.Furniture);
-    if (active) frameBlock(frame, 1.1, 0.95, 0.12, 0.12, 24, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else if (site.kind === "loom") {
     // A loom: a tall wooden frame strung with reed-green warp over a stone footing, a bolt of cloth beside it.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -690,14 +683,11 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 1.2, 0.5, 0.15, 0.9, 7, 16, frontierItemColor.Furniture);
     frameBlock(frame, 0.5, 0.55, 0.7, 0.8, 11, 10, frontierItemColor.Reeds);
     frameBlock(frame, 0.55, 1.45, 0.5, 0.15, 7, 5, frontierItemColor.Clothing);
-    if (active) frameBlock(frame, 0.8, 0.8, 0.12, 0.12, 24, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else if (site.kind === "press") {
-    // A lamp press: a squat stone-ringed vat with a timber beam over it and an amber glow when pressing.
+    // A lamp press: a squat stone-ringed vat under a timber beam (the beam is a working part).
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
     frameBlock(frame, 0.45, 0.45, 0.8, 0.8, 7, 8, frontierItemColor.Wood);
     frameBlock(frame, 0.55, 0.55, 0.6, 0.6, 15, 3, frontierItemColor["Lamp oil"]);
-    frameBlock(frame, 0.3, 0.8, 1.3, 0.15, 20, 4, frontierItemColor.Furniture);
-    if (active) frameBlock(frame, 0.8, 0.8, 0.14, 0.14, 24, 4, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else if (site.kind === "salvage") {
     // A salvage bench: a low stone-footed work table under a rust-coloured scrap heap with a small green board on top.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -705,7 +695,6 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.4, 0.4, 0.5, 0.5, 17, 8, frontierItemColor.Scrap);
     frameBlock(frame, 0.7, 0.55, 0.45, 0.4, 17, 4, frontierItemColor.Scrap);
     frameBlock(frame, 0.95, 0.85, 0.4, 0.3, 21, 2, frontierItemColor["Radio parts"]);
-    if (active) frameBlock(frame, 1.05, 0.95, 0.12, 0.12, 24, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else {
     // A charcoal pit: a stone-ringed earth mound with a vent, embers at the door and smoke when burning.
     frameBlock(frame, 0.18, 0.18, 1.55, 1.5, 1, 5, LOOK.rock);
@@ -713,12 +702,9 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.48, 0.46, 0.95, 0.9, 11, 4, LOOK.earth);
     frameBlock(frame, 0.7, 0.62, 0.5, 0.5, 15, 3, LOOK.earth);
     frameBlock(frame, 0.84, 0.76, 0.22, 0.22, 18, 6, LOOK.metal);
-    frameBlock(frame, 0.68, 1.55, 0.54, 0.05, 2, 7, active ? ["#ffe08a", "#f09a3a", "#c45a22"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
-    if (active) {
-      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
-      frameBlock(frame, 0.82 + rise * 0.1, 0.74 + rise * 0.1, 0.26, 0.26, 26 + rise * 14, 5, ["#d8d6cf", "#bdbab2", "#a29f98"]);
-    }
+    frameBlock(frame, 0.68, 1.55, 0.54, 0.05, 2, 7, mouth);
   }
+  drawMachineWork(frame, site.kind, motion, machineBeat(site.kind, motion));
   if (site.output) frameItem(frame, 1.65, 1.65, INDUSTRY[site.kind].output, 18, 1);
 }
 
@@ -972,7 +958,7 @@ function frontierObjectList() {
     const frame = structureFrame(colony.bench, BENCH_WIDTH, 1);
     const r = frame.rect(0, 0, BENCH_WIDTH, 1);
     objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, paint: () => drawFrontierWorkbench(colony.bench), height: 20,
-      far: colony.bench.status === "commissioned" ? { colors: FAR_COLORS.shed, height: 20 } : null, key: "bench", live: "state" });
+      far: colony.bench.status === "commissioned" ? { colors: FAR_COLORS.shed, height: 20 } : null, key: "bench", live: "anim", look: () => benchLook(colony.bench) });
   }
   if (colony.farm) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
@@ -992,13 +978,13 @@ function frontierObjectList() {
   for (const site of Object.values(colony.industry).filter(Boolean)) {
     const box = structureFrame(site, 2, 2).box;
     objects.push({ bounds: box, paint: () => drawFrontierMachine(site), height: 40,
-      far: site.status === "commissioned" ? { colors: FAR_COLORS.industry, height: 40 } : null, key: `machine:${site.kind}`, live: "anim" });
+      far: site.status === "commissioned" ? { colors: FAR_COLORS.industry, height: 40 } : null, key: `machine:${site.kind}`, live: "anim", look: () => industryLook(site) });
   }
   if (colony.power?.generator) {
     const generator = colony.power.generator;
     const box = structureFrame(generator, 2, 2).box;
     objects.push({ bounds: box, paint: () => drawFrontierGenerator(generator), height: 36,
-      far: generator.status === "commissioned" ? { colors: FAR_COLORS.works, height: 36 } : null, key: "generator", live: "anim" });
+      far: generator.status === "commissioned" ? { colors: FAR_COLORS.works, height: 36 } : null, key: "generator", live: "anim", look: () => generatorLook(generator) });
   }
   for (const pole of colony.power?.poles ?? []) {
     const [x, y] = pole.tile;
@@ -1017,7 +1003,7 @@ function frontierObjectList() {
     const frame = structureFrame(workshop, 3, 2);
     const r = frame.rect(0, 0, 3, 2);
     objects.push({ bounds: { x: r.x, y: r.y, w: r.w, d: r.d }, height: workshop.status === "commissioned" ? 38 : 8,
-      far: workshop.status === "commissioned" ? { colors: FAR_COLORS.works, height: 38 } : null, key: "workshop", live: "anim", paint: () => {
+      far: workshop.status === "commissioned" ? { colors: FAR_COLORS.works, height: 38 } : null, key: "workshop", live: "anim", look: () => workshopLook(workshop), paint: () => {
       frameFloor(frame, 0, 0, 3, 2, 1, "#6a5f50", "#b9a982");
       const pad = frame.pad();
       frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#87a07580", "#c1d6a0");
@@ -1030,12 +1016,17 @@ function frontierObjectList() {
         frameBlock(frame, 0.22, 0.22, 2.58, 1.38, 5, 20, LOOK.plank);
         const glow = dark ? "#241f1c" : allocated && allocated < WORKSHOP_WATTS ? "#a56b32" : batch ? LOOK.lamp : "#6d8c99";
         const front = frame.pad().v > 1 ? 1.6 : 0.22 - 0.04;
-        for (const u of [0.5, 1.3, 2.1]) frameBlock(frame, u, front, 0.4, 0.04, 12, 7, [glow, glow, glow]);
+        const motion = workshopMotion(workshop);
+        const beat = machineBeat("workshop", motion);
+        for (const u of [0.5, 1.3, 2.1]) {
+          const lit = u === 1.3 ? workshopWindow(motion, beat, glow) : glow;
+          frameBlock(frame, u, front, 0.4, 0.04, 12, 7, [lit, lit, lit]);
+        }
         frameBlock(frame, 0.12, 0.14, 2.76, 1.54, 25, 3, LOOK.metal);
         frameBlock(frame, 0.2, 0.2, 2.6, 0.7, 28, 4, LOOK.metal);
         frameBlock(frame, 0.2, 0.9, 2.6, 0.7, 28, 4, LOOK.metal);
         frameBlock(frame, 2.35, 0.3, 0.26, 0.26, 28, 12, LOOK.brick);
-        if (batch && !reduced) frameBlock(frame, 2.4 + ((colony.time * 0.3) % 1) * 0.06, 0.35, 0.18, 0.18, 40 + ((colony.time * 0.3) % 1) * 8, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
+        drawWorkshopWork(frame, motion, beat, front);
       } else {
         Object.entries(workshop.staged).forEach(([item, count], index) => {
           if (count) frameItem(frame, 0.58 + index * 0.8, 0.68, item, 24, 1);
@@ -1141,6 +1132,8 @@ function drawFrontierGenerator(generator) {
     : state === "underpowered" ? ["#e7a15a", "#b25a28", "#7a3a1c"] : ["#8a7a6c", "#6f6054", "#54483f"];
   frameBlock(frame, 0.56, door - 0.02, 0.78, 0.06, 7, 11, LOOK.copper);
   frameBlock(frame, 0.64, door - 0.02, 0.62, 0.08, 9, 7, mouth);
+  const motion = generatorMotion(generator);
+  drawGeneratorWork(frame, motion, machineBeat("generator", motion));
   drawFrontierWires();
 }
 

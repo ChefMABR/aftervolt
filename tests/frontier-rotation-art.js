@@ -70,10 +70,11 @@ const sandbox = {
   frontierDeliveryDestination: () => "camp",
   pileLabel: id => id,
   INDUSTRY: {},
+  INDUSTRY_OUTPUT: 4, PIT_MIN_WATTS: 30,
 };
 sandbox.globalThis = sandbox;
 const context = vm.createContext(sandbox);
-for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "frontier-art.js"]) {
+for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 }
 
