@@ -61,4 +61,4 @@ M5.6 More to build (chef chose to start it now, 2026-11-26): ticket 1 content re
 ## Baselines worth knowing
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 70 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 71 suites, about 10 minutes, runs in CI.
