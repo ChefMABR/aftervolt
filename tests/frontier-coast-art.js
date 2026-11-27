@@ -36,7 +36,7 @@ vm.runInContext("const iso = (x, y, z = 0) => [500 + (x - y) * 31, 145 + (x + y)
 // The ground hash and shade helpers live at the top of frontier-art.js.
 const art = fs.readFileSync(path.join(root, "frontier-art.js"), "utf8");
 vm.runInContext(art.slice(0, art.indexOf("const GROUND_INK")), context, { filename: "frontier-art.js" });
-for (const file of ["canvas-art.js", "coast-art.js"]) vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+for (const file of ["anim-clock.js", "canvas-art.js", "coast-art.js"]) vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 const run = code => vm.runInContext(code, context);
 // Values from the sandbox carry its own Array prototype, so compare them as JSON.
 const same = (actual, expected, message) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), message);
@@ -138,11 +138,12 @@ assert.ok(!flow["0,0"] && !flow["1,1"], "lake tiles do not flow");
 same(flow["6,3"], [0, -1], "the river's far end flows up toward the lake");
 same(flow["5,1"], [-1, 0], "the river flows along its channel into the lake");
 assert.equal(run("riverTiles()"), rivers, "rivers are worked out once per map");
-const ripples = run("[0, 400, 800].map(t => riverRipples(riverTiles()[0], t).map(r => r.s))");
+const ripples = run("[0, 400, 800].map(t => { animClock.tick(t); return riverRipples(riverTiles()[0]).map(r => r.s); })");
 assert.notDeepEqual(ripples[0], ripples[1], "ripples move with the clock");
-const streaks = (setup = "") => { calls.length = 0; run(`${setup}; for (let t = 0; t < 3200; t += 200) drawWaterGlints(t)`); return calls.filter(call => call.name === "fill" && call.style === "#e6faf6").length; };
+const streaks = (setup = "") => { calls.length = 0; run(`${setup}; for (let t = 0; t < 3200; t += 200) { animClock.tick(t); drawWaterGlints(t); }`); return calls.filter(call => call.name === "fill" && call.style === "#e6faf6").length; };
 assert.ok(streaks() > 20, "the river shimmers");
 assert.equal(streaks("reduced = true"), 0, "no shimmer under reduced motion");
-assert.equal(streaks("reduced = false; camera.zoom = 0.3"), 0, "no shimmer in far view");
+assert.equal(streaks("reduced = false; animClock.reduced = true"), 0, "reduced motion turned on while playing stops the shimmer");
+assert.equal(streaks("animClock.reduced = false; camera.zoom = 0.3"), 0, "no shimmer in far view");
 
 console.log("frontier-coast-art: rounded shores, bank faces and foam, cliffs with lit edges, far ridges, river shimmer");

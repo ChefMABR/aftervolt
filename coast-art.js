@@ -285,18 +285,20 @@ function riverTiles() {
   return tiles;
 }
 
-// Where a river's ripples sit at a wall-clock time (ms): along-flow position 0..1 and brightness.
-function riverRipples(tile, time) {
+// Where a river's ripples sit now: along-flow position 0..1 and brightness, from the one animation
+// clock (anim-clock.js), so they follow the frame's instant and stop when reduced motion turns on.
+function riverRipples(tile) {
   const ripples = [];
   for (let i = 0; i < RIVER_STREAKS; i++) {
-    const s = (time / 1000 / RIVER_PERIOD + tile.phase + i / RIVER_STREAKS) % 1;
+    const s = animPhase("river", RIVER_PERIOD, tile.phase + i / RIVER_STREAKS);
     ripples.push({ s, side: (i % 2 ? 0.28 : -0.22) + (tile.phase - 0.5) * 0.1, alpha: Math.sin(s * Math.PI) * 0.55 });
   }
   return ripples;
 }
 
 function drawWaterGlints(time = 0) {
-  if (reduced || farView()) return;
+  // `reduced` is read at load; animClock also follows the setting changed while the page is open.
+  if (reduced || animClock.reduced || farView()) return;
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   const onScreen = tile => {
@@ -312,7 +314,7 @@ function drawWaterGlints(time = 0) {
   }
   for (const tile of riverTiles()) {
     if (!onScreen(tile)) continue;
-    for (const { s, side, alpha } of riverRipples(tile, time)) {
+    for (const { s, side, alpha } of riverRipples(tile)) {
       if (alpha <= 0.03) continue;
       pen.globalAlpha = alpha;
       // A short streak along the flow, offset to one side of the channel's centre line.
