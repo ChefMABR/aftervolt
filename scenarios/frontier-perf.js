@@ -61,6 +61,25 @@ function baseSave() {
   return colony.exportSave();
 }
 
+// Look 2 B1: the shared animation clock (anim-clock.js) is called from inside every machine and
+// worker draw, so one call has to cost next to nothing. Budget: 100,000 calls in under 50 ms
+// (0.0005 ms each; a frame with 2,000 animated things then spends at most 1 ms on the clock).
+function timeAnimClock() {
+  const sandbox = { matchMedia: () => ({ matches: false }) };
+  sandbox.globalThis = sandbox;
+  const context = require("node:vm").createContext(sandbox);
+  require("node:vm").runInContext(require("node:fs").readFileSync(path.join(__dirname, "..", "anim-clock.js"), "utf8"), context);
+  const { animClock, animFrame, animPhase } = require("node:vm").runInContext("({ animClock, animFrame, animPhase })", context);
+  const kinds = ["furnace-fire", "pit-smoke", "generator-flywheel", "workshop-arm"];
+  const calls = 100000;
+  animClock.tick(1000);
+  const start = process.hrtime.bigint();
+  let sink = 0;
+  for (let i = 0; i < calls; i++) sink += i % 2 ? animFrame(kinds[i % 4], 8, 4, (i % 50) / 50) : animPhase(kinds[i % 4], 2, (i % 50) / 50);
+  const ms = Number(process.hrtime.bigint() - start) / 1e6;
+  return { calls, ms: Math.round(ms * 100) / 100, budgetMs: 50, ok: ms < 50 && Number.isFinite(sink) };
+}
+
 const percentile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 const summary = samples => {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -135,7 +154,8 @@ async function timeFrames(save, counts) {
             p99: round(s[Math.min(s.length - 1, Math.floor(s.length * 0.99))]), max: round(s.at(-1)) };
         };
         return { items, layout, renderMs: stats(timings.render), ticksPerFrameMs: stats(timings.ticks),
-          refreshMs: stats(timings.refresh), frameIntervalMs: stats(intervals) };
+          refreshMs: stats(timings.refresh), frameIntervalMs: stats(intervals),
+          animCallsPerFrame: animClock.callsLastFrame };
       }, { save, items, frames: frameCount, zoom, speed, stress: frontierStressBelt.toString() }));
     }
     return rows;
@@ -151,8 +171,10 @@ async function main() {
   const report = { base: { configuration: base.configuration, tick: base.tick, map: `${Colony.fromSave(save).map.width} by ${Colony.fromSave(save).map.height}` },
     tickCount, sim: itemCounts.map(items => timeTicks(save, items)) };
   if (process.argv.includes("--browser")) report.browser = await timeFrames(save, itemCounts);
+  report.animClock = timeAnimClock();
   report.seconds = Math.round((Date.now() - started) / 1000);
   console.log(JSON.stringify(report, null, 2));
+  if (!report.animClock.ok) process.exitCode = 1;
 }
 
 if (require.main === module) main().catch(error => {
