@@ -613,7 +613,8 @@ function glintLevel(tile, time) {
   const beat = ((time / 1000 / GLINT_PERIOD + tile.phase) % 1);
   return beat > 0.4 ? 0 : Math.sin(beat / 0.4 * Math.PI);
 }
-function drawWaterGlints(time = 0) {
+// dim < 1 when the night is drawn below this layer (the Pixi light map), so glints darken with it.
+function drawWaterGlints(time = 0, dim = 1) {
   if (reduced || farView()) return;
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
@@ -623,7 +624,7 @@ function drawWaterGlints(time = 0) {
     if (level <= 0.02) continue;
     const [sx, sy] = iso(tile.x, tile.y);
     if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
-    pen.globalAlpha = level * 0.7;
+    pen.globalAlpha = level * 0.7 * dim;
     floor(tile.x + tile.u, tile.y + tile.v, 0.28, 0.04, -6, "#f2fffb");
   }
   pen.restore();

@@ -1,8 +1,8 @@
 "use strict";
 
-// Renderer R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects` and R4 `pixi-belts` (display only; plan in docs/context/renderer.md).
+// Renderer R1 `pixi-seam` to R5 `pixi-night` (display only; plan in docs/context/renderer.md).
 // A WebGL map base drawn with PixiJS (vendor/pixi.min.js, loaded only when the player turns it on)
-// on its own canvas under #map. world.js keeps drawing overlays, night and labels on #map, which
+// on its own canvas under #map. world.js keeps drawing overlays and labels on #map, which
 // stays on top and keeps every pointer event, so hit testing does not change.
 //
 // R2: the ground is chunk textures. Each 12 by 12 block of tiles is painted once by the same art
@@ -20,6 +20,11 @@
 // R4: belt items are pooled sprites of one baked texture that slide between tiles (positions from
 // beltItemPoints() in frontier-art.js, shared with Canvas), and the 2D underlay (grid, routes,
 // supply squares, closed tiles) is drawn into a screen layer between the ground and the sprites.
+//
+// R5: the night is a light map. Each frame of dusk or night, a render texture gets the blue-black
+// wash and every light's pool erased out of it (blend "erase", Canvas destination-out); it is drawn
+// over the sprites, then the warm glows are added (blend "add", Canvas lighter). The light list,
+// colours and gradient stops are world.js's own (nightLightsOnScreen, NIGHT_*), so it matches Canvas.
 //
 // Choice: ?renderer=pixi or ?renderer=canvas wins, then the View panel switch (remembered in this
 // browser). Canvas is the fallback whenever WebGL is missing, Pixi fails to start or the GPU
@@ -41,7 +46,9 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     ground: { map: null, scale: 0, far: false, cells: new Map(), pixels: 0, bakes: 0, shown: 0, pending: 0 },
     things: { colony: null, scale: 0, recs: new Map(), segments: new Map(), workerTex: new Map(), shadowTex: new Map(),
       workerSprites: [], shadowSprites: [], itemSprites: [], itemLook: null, items: 0,
-      order: [], frame: 0, bakes: 0, reuses: 0, shown: 0, pending: 0, workerBakes: 0 } };
+      order: [], frame: 0, bakes: 0, reuses: 0, shown: 0, pending: 0, workerBakes: 0 },
+    night: { target: null, scene: null, wash: null, pools: [], glows: [], sprite: null, glowLayer: null, poolTex: null, glowTex: null,
+      lights: 0, renders: 0 } };
   const pixiCanvas = document.createElement("canvas");
   pixiCanvas.id = "pixi-map";
   pixiCanvas.className = "pixi-map";
@@ -108,6 +115,83 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     state.underlay = new PIXI.Sprite(PIXI.Texture.EMPTY);
     state.underlay.visible = false;
     app.stage.addChild(state.world, state.underlay, state.upper);
+    startNight();
+  }
+
+  // R5 night. Two small gradient textures (the pool, NIGHT_POOL_STOPS; the glow, full to clear),
+  // a screen-sized render texture for the wash, and pooled sprites for the lights.
+  const NIGHT_TEX = 256;
+  function gradientTexture(stops) {
+    const el = document.createElement("canvas");
+    el.width = el.height = NIGHT_TEX;
+    const g = el.getContext("2d");
+    const half = NIGHT_TEX / 2;
+    const gradient = g.createRadialGradient(half, half, 0, half, half, half);
+    for (const [stop, alpha] of stops) gradient.addColorStop(stop, `rgba(255, 255, 255, ${alpha})`);
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, NIGHT_TEX, NIGHT_TEX);
+    return new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: el, resizeCanvas: false, autoGarbageCollect: false }) });
+  }
+  function startNight() {
+    const night = state.night;
+    night.poolTex = gradientTexture(NIGHT_POOL_STOPS);
+    night.glowTex = gradientTexture([[0, 1], [1, 0]]);
+    night.scene = new PIXI.Container();
+    night.wash = new PIXI.Sprite(PIXI.Texture.WHITE);
+    const [r, g, b] = NIGHT_WASH;
+    night.wash.tint = (r << 16) | (g << 8) | b;
+    night.scene.addChild(night.wash);
+    night.sprite = new PIXI.Sprite(PIXI.Texture.EMPTY);
+    night.glowLayer = new PIXI.Container();
+    night.sprite.visible = night.glowLayer.visible = false;
+    state.app.stage.addChild(night.sprite, night.glowLayer);
+  }
+  function lightSprite(list, i, texture, blendMode, parent) {
+    let sprite = list[i];
+    if (!sprite) {
+      sprite = list[i] = new PIXI.Sprite(texture);
+      sprite.anchor.set(0.5);
+      sprite.blendMode = blendMode;
+      parent.addChild(sprite);
+    }
+    sprite.visible = true;
+    return sprite;
+  }
+  function drawNightLight() {
+    const night = state.night;
+    const depth = nightDepth();
+    night.sprite.visible = night.glowLayer.visible = depth > 0;
+    if (!depth) return;
+    const { width, height } = canvas;
+    if (!night.target || night.target.width !== width || night.target.height !== height) {
+      night.target?.destroy(true);
+      night.target = PIXI.RenderTexture.create({ width, height, resolution: 1 });
+      night.sprite.texture = night.target;
+    }
+    night.wash.width = width;
+    night.wash.height = height;
+    night.wash.alpha = NIGHT_WASH[3] * depth;
+    const lights = nightLightsOnScreen();
+    const s = view.scale;
+    const [gr, gg, gb, ga] = NIGHT_GLOW;
+    let shown = 0;
+    for (const { at: [x, y], radius, warmth } of lights) {
+      // Off screen: neither its pool nor its glow reaches the view.
+      if (x + radius < 0 || y + radius < 0 || x - radius > canvas.viewW || y - radius > canvas.viewH) continue;
+      const pool = lightSprite(night.pools, shown, night.poolTex, "erase", night.scene);
+      pool.position.set(x * s, y * s);
+      pool.width = pool.height = radius * 2 * s;
+      const glow = lightSprite(night.glows, shown, night.glowTex, "add", night.glowLayer);
+      glow.position.set(x * s, y * s);
+      glow.width = glow.height = radius * NIGHT_GLOW_REACH * 2 * s;
+      glow.tint = (gr << 16) | (gg << 8) | gb;
+      glow.alpha = ga * warmth * depth;
+      shown++;
+    }
+    for (let i = shown; i < night.pools.length; i++) night.pools[i].visible = night.glows[i].visible = false;
+    night.lights = shown;
+    state.app.renderer.render({ container: night.scene, target: night.target, clear: true, clearColor: [0, 0, 0, 0] });
+    night.renders++;
   }
 
   // Ground chunks. A cell is one chunk's floor sprite and, close up, its props and cliffs sprite.
@@ -404,7 +488,8 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     let found = things.workerTex.get(key);
     if (!found) {
       const [ox, oy] = iso(0, 0);
-      const ghost = { ...worker, x: 0, y: 0 };
+      // Campfire views are Object.create(worker): a spread would drop the inherited colour and pose.
+      const ghost = Object.assign(Object.create(worker), { x: 0, y: 0 });
       const texture = bakeTexture(ox - 24, oy - 56, 48, 68, things.scale, () => drawWorker(ghost, active, { stride: step / 4 * 0.08 }));
       found = { texture, dx: -24, dy: -56, used: 0 };
       things.workerTex.set(key, found);
@@ -678,6 +763,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     const worker = crewSelected ? colony.workers[selected] : undefined;
     drawUnderlay(worker);
     updateObjects(worker);
+    drawNightLight();
     app.renderer.render(app.stage);
     // Uploaded: the 2D copies are no longer needed (they would double the texture memory).
     for (const el of freshCanvases.splice(0)) el.width = el.height = 0;
@@ -707,6 +793,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     mapBase = kind === "pixi" ? pixiMapBase : canvasMapBase;
     mapObjects = kind === "pixi" ? drawBubbles : drawFrontierObjects;
     mapUnderlay = kind === "pixi" ? () => {} : canvasMapUnderlay;
+    mapNight = kind === "pixi" ? () => {} : drawNight;
     host.classList.toggle("renderer-pixi", kind === "pixi");
     pixiCanvas.hidden = kind !== "pixi";
     if (toggle) toggle.checked = kind === "pixi";

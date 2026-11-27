@@ -1,6 +1,6 @@
 "use strict";
 
-// Renderer R1 `pixi-seam`, R3 `pixi-objects` and R4 `pixi-belts`: the renderer choice, the page wiring, and a headless Chromium smoke test.
+// Renderer R1 `pixi-seam`, R3 `pixi-objects`, R4 `pixi-belts` and R5 `pixi-night`: the renderer choice, the page wiring, and a headless Chromium smoke test.
 // The smoke test opens index.html over file:// (as a player double-clicking it would) and checks:
 // ?renderer=pixi starts the WebGL map under #map; it shows the same base pixels as the terrain
 // layer; #map stays on top and keeps the pointer; the View switch goes back to Canvas and is
@@ -60,10 +60,10 @@ async function smoke() {
       // Only the ground is compared here (the objects have their own check below).
       const { state } = renderer;
       state.objects.visible = state.belts.visible = false;
-      state.shadows.renderable = false;
+      state.shadows.renderable = state.night.sprite.renderable = state.night.glowLayer.renderable = false; // the start is at dawn
       for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending) break; }
       state.objects.visible = state.belts.visible = true;
-      state.shadows.renderable = true;
+      state.shadows.renderable = state.night.sprite.renderable = state.night.glowLayer.renderable = true;
       const copy = document.createElement("canvas");
       copy.width = el.width;
       copy.height = el.height;
@@ -275,6 +275,56 @@ async function smoke() {
     assert.ok(under.noop, "#map does not draw the underlay while Pixi is on");
     if (under.quiet) assert.ok(under.hidden && under.idleUploads === 0, "an empty underlay is hidden and not uploaded");
 
+    // R5: at night the light map (wash with the pools erased, warm glows added) is drawn in WebGL
+    // above the sprites, #map draws no night of its own, and the whole frame matches Canvas.
+    const night = await page.evaluate(async save => {
+      const renderer = globalThis.aftervoltRenderer;
+      const { state } = renderer;
+      replaceColony(Colony.fromSave(save));
+      paused = true;
+      const day = 60 * colony.dayTicks();
+      const keep = colony.tick;
+      colony.tick = Math.ceil(colony.tick / day) * day + Math.round(day * 16 / 24); // 22:00
+      camera.zoom = 1;
+      moveCamera(...iso(...colony.map.camp));
+      const grab = () => { const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height; return c; };
+      await renderer.use("canvas");
+      render();
+      const a = grab();
+      a.getContext("2d").drawImage(canvas, 0, 0);
+      await renderer.use("pixi");
+      for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending && !state.things.pending && i > 2) break; }
+      const rendersBefore = state.night.renders;
+      render();
+      const b = grab();
+      const g = b.getContext("2d");
+      g.drawImage(document.getElementById("pixi-map"), 0, 0);
+      g.drawImage(canvas, 0, 0);
+      const da = a.getContext("2d").getImageData(0, 0, a.width, a.height).data, db = g.getImageData(0, 0, b.width, b.height).data;
+      let diff = 0, big = 0, n = 0;
+      for (let i = 0; i < da.length; i += 4 * 7) {
+        const d = Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
+        diff += d;
+        if (d > 90) big++;
+        n++;
+      }
+      const children = state.app.stage.children;
+      const result = { depth: nightDepth(), lights: state.night.lights, onTop: children.indexOf(state.night.sprite) > children.indexOf(state.upper),
+        shown: state.night.sprite.visible, rendered: state.night.renders > rendersBefore, noop: mapNight !== drawNight,
+        dim: overlayNightDim(), meanDiff: diff / n / 3, bigFraction: big / n };
+      colony.tick = keep;
+      render();
+      result.dayHidden = nightDepth() > 0 || (!state.night.sprite.visible && !state.night.glowLayer.visible);
+      return result;
+    }, beltSave);
+    assert.equal(night.depth, 1, "the check runs in full night");
+    assert.ok(night.shown && night.onTop && night.rendered, "the light map is drawn above the sprites");
+    assert.ok(night.lights >= 3, `lights cut pools out of the dark (${night.lights} on screen)`);
+    assert.ok(night.noop && night.dim < 1, "#map draws no night of its own under Pixi, and its glints dim instead");
+    assert.ok(night.meanDiff < 1.5, `Pixi's night frame matches Canvas (mean difference ${night.meanDiff.toFixed(2)})`);
+    assert.ok(night.bigFraction < 0.02, `few night pixels differ strongly (${(night.bigFraction * 100).toFixed(2)}%)`);
+    assert.ok(night.dayHidden, "by day the light map is hidden");
+
     // Look 2 B3: a running machine animates by its look; each frame of its loop is baked once and
     // then reused, so two seconds of motion bake at most one loop and swap textures after that.
     const machines = await page.evaluate(() => {
@@ -359,7 +409,7 @@ async function smoke() {
     assert.match(fallback.note, /WebGL/);
     assert.equal(fallback.pixiLoaded, false, "PixiJS is not even loaded without WebGL");
     assert.deepEqual(noGlErrors, []);
-    console.log(`renderer-pixi: choice, wiring and browser smoke ok (base difference ${pixi.meanDiff.toFixed(2)}, objects ${objects.meanDiff.toFixed(2)}, ${slide.items} belt items${slide.powered ? (slide.moved ? " sliding" : " NOT sliding") : " (belt unpowered)"})`);
+    console.log(`renderer-pixi: choice, wiring and browser smoke ok (base difference ${pixi.meanDiff.toFixed(2)}, objects ${objects.meanDiff.toFixed(2)}, night ${night.meanDiff.toFixed(2)}, ${slide.items} belt items${slide.powered ? (slide.moved ? " sliding" : " NOT sliding") : " (belt unpowered)"})`);
   } finally {
     await browser.close();
   }
