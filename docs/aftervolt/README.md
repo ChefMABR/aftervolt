@@ -11,7 +11,7 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 <<<<<<< HEAD
 ## Pickup — 2026-11-27 (pixi-objects)
 
-Renderer R3 done (display only; `pixi-renderer.js`, a split of `drawFrontierObjects` into `frontierObjectList` plus `frontierDrawWorkers`, a `pose` argument on `drawWorker`, `drawFuelLegBelt`/`drawFuelLegHead` split out of `drawFrontierFuelLeg`, and a `mapObjects` seam in `world.js`; Canvas output is unchanged). With the WebGL map on, structures, workers, shadows and the fuel belt are sprites from the existing art, ordered by `groundDrawOrder`; ground and structure bakes share a 6 ms per-frame budget (stale textures keep showing, missing ones wait). Details and numbers in docs/context/renderer.md. Next: R4 `pixi-belts`; Look 2 A2 can start once R3 is merged.
+Renderer R3 done (display only; `pixi-renderer.js`, a split of `drawFrontierObjects` into `frontierObjectList` plus `frontierDrawWorkers`, a `pose` argument on `drawWorker`, `drawFuelLegBelt`/`drawFuelLegHead` split out of `drawFrontierFuelLeg`, and a `mapObjects` seam in `world.js`; Canvas output is unchanged). With the WebGL map on, structures, workers, shadows and the fuel belt are sprites from the existing art, ordered by `groundDrawOrder`; ground and structure bakes share a 6 ms per-frame budget (stale textures keep showing, missing ones wait). Details and numbers in docs/context/renderer.md. Next: R4 `pixi-belts`; Look 2 A2 can start once R3 is merged. Follow-up (review findings): the belt no longer vanishes when its head is off screen, and every baked ground texture is uploaded at bake time (prefetched chunks were freed before first upload).
 =======
 ## Pickup — 2026-11-27 (blueprint-queue)
 

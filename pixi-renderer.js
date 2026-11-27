@@ -118,6 +118,9 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     // No texture garbage collection: a freed canvas could not be uploaded again. Cells are dropped
     // (and rebuilt when needed) by the least-recently-shown rule below instead.
     const source = new PIXI.CanvasSource({ resource: el, resizeCanvas: false, autoGarbageCollect: false });
+    // Upload now: a chunk baked off screen (the prefetch ring) is not drawn this frame, and its
+    // canvas is freed right after the frame.
+    state.app.renderer.texture.initSource(source);
     return new PIXI.Texture({ source });
   }
 
@@ -471,13 +474,13 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     // Structures. First work out which records need a bake, then bake missing ones before stale ones.
     const fresh = [];
     const recs = new Map();
-    let leg = null;
+    // The belt is culled per segment, so it must not depend on its head being on screen.
+    const leg = list.find(entry => entry.leg)?.leg ?? null;
     for (const entry of list) {
       const box = entryBox(entry);
       if (!overlaps(box, v)) continue;
       const rec = touch(things.recs, entry.key, now);
       recs.set(entry, rec);
-      if (entry.leg) leg = entry.leg;
       const paint = entry.leg ? () => drawFuelLegHead(entry.leg) : entry.paint;
       const sig = dueSig(entry, rec, now);
       if (sig) fresh.push({ rec, sig, box, paint });
