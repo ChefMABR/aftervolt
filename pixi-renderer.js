@@ -221,6 +221,10 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     return new PIXI.Texture({ source });
   }
 
+  // Look 2 D1: a sprite sheet that loads (or the ?sprites=off switch) changes this, and every bake
+  // made before it counts as stale, so a frame from a sheet replaces the code art it stood in for.
+  const sheetVersion = () => (typeof spriteSheetVersion === "function" ? spriteSheetVersion() : 0);
+
   function dropCell(cell) {
     for (const sprite of [cell.floor, cell.props]) if (sprite) sprite.texture.destroy(true);
     state.ground.pixels -= cell.pixels;
@@ -270,7 +274,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       + (propSprite ? propSprite.texture.source.pixelWidth * propSprite.texture.source.pixelHeight : 0);
     state.ground.bakes++;
     state.ground.pixels += pixels;
-    return { floor: floorSprite, props: propSprite, pixels, scale, far };
+    return { floor: floorSprite, props: propSprite, pixels, scale, far, sheets: sheetVersion() };
   }
 
   // Bake budget. Baking paints a whole chunk or structure with the Canvas art and uploads it, a few
@@ -285,7 +289,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
 
   function drawGround() {
     const { ground, world, floors, props } = state;
-    const scale = Math.min(4, groundChunkScale()), far = farView(), map = colony.map;
+    const scale = Math.min(4, groundChunkScale()), far = farView(), map = colony.map, sheets = sheetVersion();
     if (ground.map !== map) clearGround({ map, scale, far });
     const s = view.scale * camera.zoom;
     world.scale.set(s);
@@ -322,7 +326,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     }
     for (const entry of visible) {
       const cell = ground.cells.get(entry[0]);
-      if (cell && (cell.scale !== scale || cell.far !== far) && canBake()) bakeInto(entry);
+      if (cell && (cell.scale !== scale || cell.far !== far || cell.sheets !== sheets) && canBake()) bakeInto(entry);
     }
     if (bakesThisPhase === 0) {
       const next = ring.find(entry => !ground.cells.has(entry[0]));
@@ -341,7 +345,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       const cell = ground.cells.get(key);
       if (cell) used.add(cell);
     }
-    const behind = ([key]) => { const cell = ground.cells.get(key); return !cell || cell.scale !== scale || cell.far !== far; };
+    const behind = ([key]) => { const cell = ground.cells.get(key); return !cell || cell.scale !== scale || cell.far !== far || cell.sheets !== sheets; };
     Object.assign(ground, { scale, far, shown: used.size, pending: visible.filter(behind).length });
     for (const [key, cell] of ground.cells) {
       if (ground.pixels <= GROUND_TEXTURE_PIXELS) break;
@@ -387,7 +391,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
   // bounds), rest is the entry's own state.
   function entrySig(entry, rec, now) {
     const b = entry.bounds;
-    const base = `${things.scale}|${farView() ? 1 : 0}|${b.x},${b.y},${b.w},${b.d},${entry.height ?? ""}§`;
+    const base = `${things.scale}|${things.sheets}|${farView() ? 1 : 0}|${b.x},${b.y},${b.w},${b.d},${entry.height ?? ""}§`;
     if (entry.look) return `${base}${entry.look()}`;
     if (entry.live !== "still") {
       // Sim time in steps, shifted per entry so the rebakes land on different frames.
@@ -415,6 +419,27 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     rec.sprite.width = box.width;
     rec.sprite.height = box.height;
     Object.assign(rec, { sig, tick: colony.tick, checked: now, box });
+  }
+
+  // Look 2 B5: a tree that sways (life-art.js treeSway) keeps its texture and is sheared about its
+  // trunk base with the sprite's skew, the same shear the Canvas path applies around paint().
+  function swaySprite(rec, entry) {
+    const shear = entry.sway ? entry.sway() : 0;
+    if (!shear && !rec.swayed) return;
+    const { sprite, box } = rec;
+    if (!shear) {
+      sprite.anchor.set(0, 0);
+      sprite.skew.x = 0;
+      sprite.position.set(box.left, box.top);
+      rec.swayed = false;
+      return;
+    }
+    const [bx, by] = iso(...entry.swayAt);
+    sprite.anchor.set((bx - box.left) / box.width, (by - box.top) / box.height);
+    sprite.position.set(bx, by);
+    // Pixi's skew.x adds sin(skew) * y to x; a lean east above the base needs the opposite sign.
+    sprite.skew.x = -Math.asin(Math.max(-0.5, Math.min(0.5, shear)));
+    rec.swayed = true;
   }
 
   // Keep a baked look for reuse. A new base (zoom step, far view, moved) makes every older look
@@ -493,8 +518,12 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       const [ox, oy] = iso(0, 0);
       // Campfire views are Object.create(worker): a spread would drop the inherited colour and pose.
       const ghost = Object.assign(Object.create(worker), { x: 0, y: 0 });
-      const texture = bakeTexture(ox - 24, oy - 56, 48, 68, things.scale, () => drawWorker(ghost, active, { ...pose, stride: step / 4 * 0.08 }));
-      found = { texture, dx: -24, dy: -56, used: 0 };
+      // Look 2 D1: a sheet frame may reach past the drawn body's box, so the box grows to hold it.
+      const sprite = typeof workerSpriteBounds === "function" ? workerSpriteBounds(pose.action, facing) : null;
+      const left = Math.min(-24, Math.floor(sprite?.left ?? 0) - 2), top = Math.min(-56, Math.floor(sprite?.top ?? 0) - 2);
+      const right = Math.max(24, Math.ceil(sprite?.right ?? 0) + 2), bottom = Math.max(12, Math.ceil(sprite?.bottom ?? 0) + 2);
+      const texture = bakeTexture(ox + left, oy + top, right - left, bottom - top, things.scale, () => drawWorker(ghost, active, { ...pose, stride: step / 4 * 0.08 }));
+      found = { texture, dx: left, dy: top, width: right - left, height: bottom - top, used: 0 };
       things.workerTex.set(key, found);
       things.workerBakes++;
     }
@@ -645,12 +674,14 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       things.colony = colony;
       things.beltBoxes = null;
     }
-    if (things.scale !== scale) {
+    const sheets = sheetVersion();
+    if (things.scale !== scale || things.sheets !== sheets) {
       freeLooks(things.workerTex);
       freeLooks(things.shadowTex);
       things.itemLook?.texture.destroy(true);
       things.itemLook = null;
       things.scale = scale;
+      things.sheets = sheets;
     }
     things.frame++;
     const v = thingsView();
@@ -726,12 +757,15 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
         const [sx, sy] = iso(w.x, w.y);
         sprite.texture = look.texture;
         sprite.position.set(sx + look.dx, sy + look.dy);
-        sprite.width = 48;
-        sprite.height = 68;
+        sprite.width = look.width;
+        sprite.height = look.height;
         ordered.push(sprite);
       } else {
         const rec = recs.get(entry.structure);
-        if (rec?.box) ordered.push(rec.sprite);
+        if (rec?.box) {
+          swaySprite(rec, entry.structure);
+          ordered.push(rec.sprite);
+        }
       }
     }
     state.belts.removeChildren();

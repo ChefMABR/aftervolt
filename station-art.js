@@ -68,7 +68,7 @@ function drawBunkhouse(site) {
   frameBlock(frame, 0.24, 0.3, 1.52, 1.34, 26, 3, LOOK.roof);
   frameBlock(frame, 0.45, 0.55, 1.1, 0.84, 29, 3, LOOK.roof);
   for (const u of [0.35, 1.4]) frameBlock(frame, u, 0.4, 0.22, 0.22, 28, 9, LOOK.brick);
-  drawChimneySmoke(frame, site);
+  drawChimneySmoke(frame, site, 37);
 }
 
 // A home's name on the map and in its card: Shelter N, Cabin N (once its shelter is upgraded) or Bunkhouse N.
@@ -81,9 +81,7 @@ function homeName(site) {
 // The farm plot and camp-growth fields (moved from frontier-art.js with Look 2 C1, which added the blight look).
 function drawFrontierFarm(farm) {
   const frame = structureFrame(farm, FARM_SIZE, FARM_SIZE);
-  const growing = farm.crop === "growing";
   const ready = farm.crop === "ready";
-  const harvested = farm.crop === "harvested";
   const soil = farm.status !== "commissioned" ? "#76664d90" : ready ? "#6b6a3c" : "#5e4a38";
   frameFloor(frame, 0, 0, FARM_SIZE, FARM_SIZE, 1, soil, ready ? "#e2d385" : "#ae996b");
   const pad = frame.pad();
@@ -94,19 +92,18 @@ function drawFrontierFarm(farm) {
     return;
   }
   // Crop rows run along the frame's width, so a turned farm still reads as rows: dark furrows,
-  // bright crops (green growing, gold ripe) and a post at each corner.
+  // the plants at their growth stage (life-art.js: sprouts to ripe heads that ripple in the wind)
+  // and a post at each corner.
   // Look 2 C1: blight browns a share of the plants as the harvest it hits comes near (effect-art.js).
-  const blight = (growing || ready) && typeof blightShare === "function" ? blightShare() : 0;
+  const stage = cropStage(farm);
+  const sway = cropSwayFrame(stage);
+  const blight = cropBlight(stage);
   for (let row = 0; row < 4; row++) {
     const u = 0.19 + row * 0.46;
     frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#43342a");
     for (let column = 0; column < 5; column++) {
       const v = 0.23 + column * 0.32;
-      const sick = blight && plantBlighted(blight, farm, row, column);
-      if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, (ready ? 11
-        : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS)) * (sick ? 0.6 : 1),
-      sick ? BLIGHT_COLORS[(row + column) % 2] : ready ? frontierItemColor.Crops : ["#a9d084", "#7fa860", "#5a8044"]);
-      else frameFloor(frame, u + 0.03, v, 0.14, 0.11, 3, harvested ? "#a48e58" : "#876650");
+      drawCropPlant(frame, u, v, stage, sway, blight > 0 && plantBlighted(blight, farm, row, column), row, column);
     }
   }
   for (const [u, v] of [[0.0, 0.0], [1.9, 0.0], [0.0, 1.9], [1.9, 1.9]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 6, LOOK.plank);

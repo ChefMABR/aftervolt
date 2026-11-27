@@ -49,6 +49,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `build-menu.js`, `build-queue.js` | Build menu under the map, ghost and blueprint outlines; the dock's Build tab (display only) |
 | `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
+| `sprite-sheets.js` | Sprite sheets beside the code art: a `.js` sheet file with a `data:` URI image calls `registerSpriteSheet`; `item:` and `worker:` frames replace the drawn art, a missing sheet or frame falls back to it; `?sprites=off` (display only) |
 | `pixi-renderer.js` | Renderer R1 to R6: the default WebGL map base (ground chunk textures, structure, worker, belt, sliding item and shadow sprites, the underlay layer, the night light map) under `#map` via PixiJS; `?renderer=canvas` or the View switch gives Canvas, also the no-WebGL fallback (display only) |
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
@@ -59,6 +60,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `badge-art.js` | Machine-state badges: small, on the east roof corner, neighbours in one state merged with a count, dots in far view (display only) |
 | `effect-art.js` | Effects: footfall dust, falling trees, build puffs, delivery sparkles; the dust storm, pit fire, cold-night frost and blight looks; drawn on `#map` in both renderers; `nightLights` (every night light source) (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
+| `life-art.js` | World life: trees sway in a rolling wind (a shear about the trunk base, no rebake), crop growth stages that ripple, birds over wide water by day, smoke from lived-in huts (display only) |
 | `coast-art.js` | Shores (rounded corners, sand fillets, bank faces with foam), cliffs (rock masses, lit top edge, far-view ridges), water glints and river ripples; painted into the ground chunks for both renderers (display only) |
 | `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |

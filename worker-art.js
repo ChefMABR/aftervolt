@@ -165,6 +165,39 @@ function workerAction(worker) {
   return { action, frame, stride, cargo };
 }
 
+// Which frame of a sprite strip of `count` frames a pose shows: work poses use their own frame,
+// walking and hauling follow the stride (the WebGL worker cache keys on both already).
+function workerSpriteIndex(pose, count) {
+  if ((pose.action === "walk" || pose.action === "haul") && count > 1) {
+    return Math.round(((pose.stride ?? 0) / 0.08 + 1) / 2 * (count - 1));
+  }
+  return pose.frame ?? 0;
+}
+
+// The sheet frame for a worker's body, or null: { key, frame }.
+function workerSpriteFrame(action, facing) {
+  if (typeof spriteSheets !== "object") return null;
+  for (const key of [`worker:${action}:${facing}`, `worker:${action}`]) {
+    const frame = spriteSheets.frame(key);
+    if (frame) return { key, frame };
+  }
+  return null;
+}
+
+// Where that frame lands around the worker's feet (screen units), so the WebGL bake box holds it.
+function workerSpriteBounds(action, facing) {
+  const found = workerSpriteFrame(action, facing);
+  if (!found) return null;
+  const { sw, sh, scale, anchor } = found.frame;
+  const w = sw * scale, h = sh * scale;
+  return { left: -w * anchor[0], top: -h * anchor[1], right: w * (1 - anchor[0]), bottom: h * (1 - anchor[1]) };
+}
+
+function drawWorkerSprite(action, facing, pose, sx, sy) {
+  const found = workerSpriteFrame(action, facing);
+  return Boolean(found) && drawSpriteAt(pen, found.key, sx, sy, workerSpriteIndex(pose, found.frame.count));
+}
+
 // A tool's head at screen point `head`, its handle running from `grip` (both screen points).
 function drawToolHead(kind, grip, head) {
   const len = Math.hypot(head[0] - grip[0], head[1] - grip[1]) || 1;
@@ -233,6 +266,15 @@ function drawWorker(worker, active, pose = workerAction(worker)) {
     pen.lineWidth = 1;
   }
   const cargo = pose.cargo !== undefined ? pose.cargo : workerCargo(worker);
+  // Look 2 D1: a sprite sheet body (`worker:<action>:<facing>`, else `worker:<action>`) replaces the
+  // drawn one; the shadow, ring and carried item stay code-drawn.
+  if (drawWorkerSprite(action, facing, pose, sx, sy)) {
+    if (cargo && !seated && ITEM_ART[cargo]) {
+      const [ix, iy] = iso(x + dx * 0.27, y + dy * 0.27, 6);
+      drawItemSprite(pen, cargo, ix, iy, 17);
+    }
+    return;
+  }
   const drawCargo = () => {
     if (!cargo || seated) return;
     const cx = x + dx * 0.27;

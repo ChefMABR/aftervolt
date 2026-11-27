@@ -33,6 +33,7 @@ function makeContext() {
     fill() { if (points && points.length) calls.push({ name: "fill", points: points.slice(), fillStyle: this.fillStyle }); },
     stroke() { if (points && points.length) calls.push({ name: "stroke", points: points.slice(), strokeStyle: this.strokeStyle }); },
     save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, setLineDash() {},
+    transform(...args) { record("transform", args); },
     clearRect() {}, fillRect() {}, strokeRect() {}, drawImage() {},
     ellipse() {}, arc() {}, rect() {}, quadraticCurveTo() {}, bezierCurveTo() {},
     measureText: text => ({ width: String(text).length * 7 }),
@@ -82,7 +83,7 @@ function loadScene(colony) {
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of ["anim-clock.js", "item-art.js", "canvas-art.js", "worker-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "frontier-art.js"]) {
+  for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "frontier-art.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return { context, ctx, sandbox };
@@ -149,7 +150,7 @@ const labelSandbox = {
 };
 labelSandbox.globalThis = labelSandbox;
 const labelContext = vm.createContext(labelSandbox);
-for (const file of ["anim-clock.js", "item-art.js", "canvas-art.js", "worker-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "frontier-art.js"]) {
+for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
 // Names are a view layer, off by default; turn it on to check where each name hangs.
@@ -589,23 +590,28 @@ assert.ok(workerFills(0, "worker.facing = 'north';").includes(lookWorker.plank[1
 const cargoFills = workerFills(0, "worker.haul = { pickedUp: true, item: 'Ore' };");
 assert.ok(cargoFills.length > workerFills(0).length, "a carried load is still drawn");
 
-// --- 12. Look-motion: chimney smoke at dusk and water glints, both still under reduced motion ---
-const smokeCount = (depth, reducedMotion) => vm.runInContext(`(() => {
-  const real = nightDepth, was = reduced;
-  nightDepth = () => ${depth}; reduced = ${reducedMotion};
+// --- 12. Look-motion: chimney smoke from a lived-in hut and water glints, both still under reduced motion ---
+// Look 2 B5: a hut someone sleeps in smokes thinly by day and fully from dusk; an empty one stays cold.
+const smokeHut = '{ id: "shelter-x", kind: "shelter", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} }';
+const smokeCount = (depth, reducedMotion, site = smokeHut) => vm.runInContext(`(() => {
+  const real = nightDepth;
+  nightDepth = () => ${depth}; animClock.reduced = ${reducedMotion};
   try {
-    return chimneySmoke({ tile: [20, 20] }, 4).length;
-  } finally { nightDepth = real; reduced = was; }
+    return chimneySmoke(${site}).length;
+  } finally { nightDepth = real; animClock.reduced = false; }
 })()`, context);
-assert.equal(smokeCount(0, false), 0, "a hut chimney is cold by day");
+assert.equal(smokeCount(0, false), 2, "a lived-in hut lets up a thin wisp by day");
 assert.equal(smokeCount(1, false), 3, "a hut chimney lets up three puffs at night");
 assert.equal(smokeCount(1, true), 0, "no smoke moves under reduced motion");
-const puffs = vm.runInContext("(() => { const real = nightDepth; nightDepth = () => 1; try { return [0, 2.5, 5.1].map(t => chimneySmoke({ tile: [20, 20] }, t)); } finally { nightDepth = real; } })()", context);
-assert.notDeepEqual(puffs[0], puffs[1], "smoke puffs move with the clock");
+assert.equal(smokeCount(1, false, '{ kind: "bunkhouse", tile: [20, 20], status: "commissioned", beds: [{ settler: null }, { settler: null }] }'), 0, "an empty bunkhouse is cold");
+assert.equal(smokeCount(0, false, '{ kind: "bunkhouse", tile: [20, 20], status: "commissioned", beds: [{ settler: null }, { settler: "Ivo" }] }'), 2, "one sleeper is enough");
+assert.equal(smokeCount(1, false, '{ kind: "shelter", tile: [20, 20], status: "planned" }'), 0, "a hut being built has no fire");
+const puffs = vm.runInContext("(() => { const real = nightDepth; nightDepth = () => 1; try { return [0, 2500, 5100].map(ms => { animClock.tick(ms); return chimneySmoke(" + smokeHut + "); }); } finally { nightDepth = real; animClock.tick(0); } })()", context);
+assert.notDeepEqual(puffs[0], puffs[1], "smoke puffs move with the animation clock");
 assert.ok(puffs.flat().every(puff => puff.phase >= 0 && puff.phase < 1 && puff.alpha >= 0 && puff.alpha <= 0.55), "puffs stay in range and fade as they rise");
-const smokeFills = (depth, reducedMotion) => campFills(`(() => { const real = nightDepth, was = reduced; nightDepth = () => ${depth}; reduced = ${reducedMotion}; try { drawFrontierShelter({ id: "shelter-1", tile: [20, 20], orientation: 0, entrance: [20, 22], status: "commissioned", staged: {} }); } finally { nightDepth = real; reduced = was; } })()`);
-assert.ok(smokeFills(1, false).includes("#e4e1d8"), "the night hut paints its smoke");
-assert.ok(!smokeFills(1, true).includes("#e4e1d8") && !smokeFills(0, false).includes("#e4e1d8"), "no smoke by day or when reduced");
+const smokeFills = (depth, reducedMotion) => campFills(`(() => { const real = nightDepth; nightDepth = () => ${depth}; animClock.reduced = ${reducedMotion}; try { drawFrontierShelter(${smokeHut}); } finally { nightDepth = real; animClock.reduced = false; } })()`);
+assert.ok(smokeFills(1, false).includes("#e4e1d8") && smokeFills(0, false).includes("#e4e1d8"), "the lived-in hut paints its smoke by day and night");
+assert.ok(!smokeFills(1, true).includes("#e4e1d8"), "no smoke when reduced, also switched on mid-game");
 const glintStats = vm.runInContext(`(() => {
   const tiles = glintTiles();
   const water = groundTiles().filter(tile => tile.water).length;
