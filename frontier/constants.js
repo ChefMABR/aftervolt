@@ -82,6 +82,15 @@ const COMFORT_REASON = Object.freeze({
   loom: "The reed beds give fibre. Cloth keeps the crew warm, and wears out.",
   press: "Lamps need oil. Pressed from wood resin, it burns through the night.",
 });
+// M5.6 ticket 6: with `upkeep: true`, the kiln, glassworks, salvage bench, joinery, loom and lamp press wear: after
+// WEAR_BATCHES batches a station stops until the crew repairs it (REPAIR_COST boards from a stockpile, then REPAIR_TICKS
+// of work). The workbench can be upgraded in place to a carpentry shop (SHOP_COST boards), which cuts a repair to
+// SHOP_REPAIR_COST. The charcoal pit and the furnace never wear: the power chain stays as it was.
+const SHOP_COST = Object.freeze({ Boards: 6 });
+const WEAR_BATCHES = 6;
+const REPAIR_COST = Object.freeze({ Boards: 3 });
+const SHOP_REPAIR_COST = Object.freeze({ Boards: 1 });
+const REPAIR_TICKS = 300;
 const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });

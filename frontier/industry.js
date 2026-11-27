@@ -56,7 +56,7 @@ frontierMixin(FrontierColony, class {
   // goods: false leaves out the trade goods batches (M5 ticket 5).
   boardBatchTarget(goods = true) {
     const base = BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
-      + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH);
+      + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH) + Math.ceil(this.upkeepBoardsNeeded() / BOARDS_PER_BATCH);
     const extra = this.extraBatches("bench", goods);
     if (!extra) return base;
     const craft = this.benchOperator()?.job;
@@ -114,7 +114,7 @@ frontierMixin(FrontierColony, class {
   // short of its target, or a ready crop to bring in.
   growthWorkAvailable() {
     return Object.values(this.industry).some(site => site && site.status === "commissioned"
-      && site.batches < this.industryBatchTarget(site.kind)) || this.farm?.crop === "ready";
+      && !this.stationDown(site.kind) && site.batches < this.industryBatchTarget(site.kind)) || this.farm?.crop === "ready";
   }
 
   industryBatchTarget(kind, goods = true) {
@@ -187,7 +187,7 @@ frontierMixin(FrontierColony, class {
         }
       }
       const batches = this.industryBatchTarget(kind);
-      if (site.status !== "commissioned" || site.batches >= batches) continue;
+      if (site.status !== "commissioned" || site.batches >= batches || this.stationDown(kind)) continue;
       if (kind === "charcoal" && this.pitOnFire()) continue;
       const operator = this.industryOperator(kind);
       const pitPaused = kind === "charcoal" && (site.autoFed || this.pitUnattendedReady());
@@ -238,6 +238,8 @@ frontierMixin(FrontierColony, class {
             : "Waiting for a reachable build site and an available worker.";
     else if (!reach(site.entrance)) waiting = "Loading route blocked.";
     else if (site.status !== "commissioned") waiting = site.status === "building" ? "Commissioning." : "Deliver the construction bill.";
+    else if (this.stationWorn(kind)) waiting = `Worn out after ${WEAR_BATCHES} batches. Waiting for ${this.repairCost().Boards} boards to repair it.`;
+    else if (this.stationDown(kind)) waiting = "Being repaired.";
     else if (operator) waiting = `${operator.name} holds the operator slot.`;
     else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS
       ? "Running with nobody on it." : "Power is under the pit floor. The batch is paused.";
