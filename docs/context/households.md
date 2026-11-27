@@ -1,31 +1,32 @@
 # M5.8 Households and people (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Tickets 1 to 10 (`food-ledger` to `settler-candidates`) **done 2026-11-27**; ticket 11 `requests-focus` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Tickets 1 to 11 (`food-ledger` to `requests-focus`) **done 2026-11-27**; ticket 12 `households-gate` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
 - **Why:** the colony stops at 8 people and grows slowly even to that. Households makes people the long, grindy growth curve: every new mouth needs food made every day and a bed, and children cost care before they work. Specs 22 and 03, backlog "Workers".
 - **Roadmap gate:** a full house blocks growth until the crew builds housing; a child grows into a worker; a trait changes a choice the observer can name.
 
 ## Tickets (one PR each; each new building gets its art in its own ticket)
 
-- 1 to 10 (`food-ledger`, `food-growth`, `kitchen-fishery`, `beds-bunkhouse`, `households`, `children`, `rehousing`, `traits`, `skills`, `settler-candidates`): done, see Built so far.
-- 11 `requests-focus`: a worker sometimes asks for something (a lamp, a day off, a job they like) and granting it lifts morale; the operator can ask a worker to keep a focus (hauling, the furnace) from the Crew pane.
+- 1 to 11 (`food-ledger` to `requests-focus`): done, see Built so far.
 - 12 `households-gate`: v7 197 and v8 197 with New Colony flags, 30 sim days: an ordered shelter on day 2 stands by day 6; a full house blocks growth until the crew builds housing; a child is born and becomes a worker; a trait changes a choice the observer names; idle does not rise above today's; crew reaches at least 12; a save taken during a pending birth loads to the same outcome with no duplicate people or beds. Then `households` on for New Colony.
 
 Content after M5.8: about 26 items, about 26 building types (kitchen, jetty, bunkhouse added). Content stays need-led, so the 32-item target is not chased.
 
 ## Built so far
 
-Full per-ticket notes are in `docs/aftervolt/roadmap-archive.md` (grep "M5.8 Households: built so far"). Here is the one-line map:
+Full per-ticket notes are in `docs/aftervolt/roadmap-archive.md` (grep "M5.8 Households: built so far"). One-line map:
 
 - 1 `food-ledger`: `frontier/food-ledger.js`, read only; `foodLedger(eatenPerDay)` feeds the Food hover cards. `tests/hud-food-ledger.js`.
 - 2 `food-growth`: `frontier/households.js`; a field when crops a day fall short of the crew plus one; a shelter waits for that surplus (`householdShelterWait`). `tests/households-food-growth.js`.
-- 3 `kitchen-fishery` (schema 13): `frontier/kitchen.js`; Fish, Stew, kitchen, jetty with 2 fishing grounds; `mealsPerDay()`. The schema 13 migration splices fishing-ground nodes into older saves. `tests/households-kitchen.js`.
+- 3 `kitchen-fishery` (schema 13): `frontier/kitchen.js`; Fish, Stew, kitchen, jetty with 2 fishing grounds; `mealsPerDay()`. `tests/households-kitchen.js`.
 - 4 `beds-bunkhouse`: `frontier/housing.js`; beds (huts 4, shelter or cabin 1, bunkhouse 4, cap 16), settlers walk in from the map edge (`arrive`), housing only when every bed is taken (`housingWait`). `tests/households-beds.js` (~80 s).
 - 5 `households`: `frontier/families.js`; settlers in cabin or bunk beds pair up, a household keeps a bed for a birth due in `BIRTH_DAYS` (2); `heldBeds`, `peopleCount`. `tests/households-births.js`.
 - 6 `children`: families.js; a parent's `care` job brings half rations home; a child grows into a worker after `CHILD_GROW_DAYS` (6); art `child-art.js`. `tests/households-children.js`.
 - 7 `rehousing` (with upkeep): `frontier/rehousing.js`; roofs wear after `ROOF_WEAR_DAYS` (8), a leak pauses growth, boards and a `roof` job mend it; `rehousingCard()` on the Crew pane. `tests/households-rehousing.js`.
 - 8 `traits`: `frontier/people.js`; trait = `FRONTIER_TRAIT_ORDER[name index % 4]`, not saved; each changes one choice and only hands work to a free worker; `traitWhy`; Crew card `crew-card.js`; `traits: false`. `tests/households-traits.js`.
 - 9 `skills`: people.js; practice days per family (`worker.skills`) speed work up to +25%; `skilledChoice` hands station, farm, camp and build work to a free, more practised later worker on even ticks. `skills: false`. `tests/households-skills.js`.
-- 10 `settler-candidates`: people.js; the next bed asks (question kind `candidate`): its own entry or its `FRONTIER_CANDIDATES` entry (other trait), each arriving fully practised in a best skill; unanswered in half a day the crew picks; pick at `continuity.questions.candidate`. `candidates: false`. `tests/households-candidates.js`. Day-30 crew: Rich 197 11 plus a child, Standard 7 (12 and 12 off; Standard is chaotic, a 1-energy nudge gives 8).
+- 10 `settler-candidates`: people.js; the next bed asks (kind `candidate`) which of two people comes; the crew picks in half a day. `candidates: false`. `tests/households-candidates.js`.
+- 11 `requests-focus`: people.js; Crew pane focus row (`setFocus`, `focusCard`, `crew-card.js`): a focused worker leaves other station, farm and build work to free hands. With stakes on, every 2 days a worker may ask (kind `request`) for a quarter day off, half a day on their best work, or an own lamp; yes +10 morale, no -5; saved at `continuity.requests`. `requests: false`. `tests/households-requests.js`.
+- **Day-30 people, v8 New Colony, requests on (off):** 197 Rich 12 (12), Standard 4 (7); 9001 Rich 7 (10), Standard 6 (12); 4242 Rich 7 (8), Standard 8 (8); 5150 both 4 (4). The crew is chaotic: one granted quarter day off on day 2 swings 9001 Standard 12 to 6, as "no break" (-20 to -40 a day) drives morale. The gate must allow for it.
 - **Gaps left:** left alone, v8 197 makes no baby by day 30 (bunkhouse 2 waits on food), so the gate needs food to grow. Islands stays at 5 (camp goal turns). (The storage jam with every slot covered and no stone or wood in store is fixed: [camp-growth.md](camp-growth.md).) The fish forecast assumes about 7 fish a day; measured catch is about 5.
 
 ## Gotchas for the builder
@@ -37,6 +38,6 @@ Full per-ticket notes are in `docs/aftervolt/roadmap-archive.md` (grep "M5.8 Hou
 - A bed record may name a grown child (`isChildName`): the bed checks accept it at any `occupants`, and `loadHouseholds` ties each child-named worker to a grown child in that bed.
 - `households.js` reads only saved state; keep it that way so a load decides the same (the test plays a day-4 save on to day 8 and compares).
 - `industryBatchIn/Out(kind)`, `industryOutputCap(kind)` and `industryFuelItem(kind)` (constants.js) give a station's batch sizes (default 3 in, 2 out, buffer 4, charcoal); use them, not the literal 3 and 2. `industryInput(kind)` is the kitchen's pot item.
-- Nodes load by position (`saveNodes`): a ticket that adds constructor nodes for a flag must also splice them into older saves made with that flag (the schema 13 migration does this for the fishing grounds; `tests/households-kitchen.js` loads such a save).
-- Many `frontier/*.js` files are CRLF; keep their line endings. `goals.js` is over budget: new rules go in `frontier/families.js` (children) or `households.js`, and `people.js` for ticket 11 (it holds traits, skills and candidates).
+- Nodes load by position (`saveNodes`): a ticket that adds constructor nodes for a flag must also splice them into older saves made with that flag (schema 13 does it for the fishing grounds).
+- Many `frontier/*.js` files are CRLF; keep their line endings. `goals.js` is over budget: new rules go in `frontier/families.js` (children) or `households.js`, and `people.js` (traits, skills, candidates, requests and focus).
 - A bed's sleeper may be either candidate of that bed entry: check names with `bedNameFits(slot, k, name)`, build with `bedEntry`. Workers get `skills` at creation (`{}`, or a newcomer's best skill) so a load keeps key order.

@@ -95,6 +95,8 @@ class FrontierColony {
       ...(configuration.skills === false ? { skills: false } : {}),
       // M5.8 Households ticket 10: candidates false lets settlers walk in with no choice on the radio (older households suites pin it).
       ...(configuration.candidates === false ? { candidates: false } : {}),
+      // M5.8 Households ticket 11: requests false keeps workers from asking for things (older households suites pin it).
+      ...(configuration.requests === false ? { requests: false } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

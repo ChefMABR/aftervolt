@@ -57,6 +57,8 @@ function saveContinuity(ctx) {
         && typeof state.decision.trigger === "string" && typeof state.decision.why === "string"
         && snapshot(state.decision.evidence) && choices(state.decision.choices), "continuous goal decision");
     valid(state.questions === undefined || run.validQuestions(state.questions, state, tick), "crew questions");
+    // Households ticket 11: focuses, own lamps and when the next request may come (frontier/people.js).
+    valid(state.requests === undefined || run.validRequests(state.requests, tick), "crew requests");
     run.continuity = state;
   }
 }

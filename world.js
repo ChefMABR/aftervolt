@@ -741,7 +741,7 @@ function refresh() {
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
   refreshHud(); refreshResourceBar(colony); if (typeof refreshAlerts === "function") refreshAlerts(colony);
   if (typeof refreshBuildMenu === "function") refreshBuildMenu(colony);
-  if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected);
+  if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected, (name, family) => colony.frontier && colony.setFocus(name, family) && refresh());
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();

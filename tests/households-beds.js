@@ -15,7 +15,7 @@ const map = mapgenPreset("rich", 197);
 const flags = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 8, size: "standard", seed: 197,
   patchSettings: map.patchSettings, mapSettings: map, stakes: true, contracts: true, bricks: true, glass: true, salvage: true,
   comforts: true, upkeep: true };
-const colony = new Colony({ ...flags, households: true, traits: false, skills: false });
+const colony = new Colony({ ...flags, households: true, traits: false, skills: false, requests: false });
 const day = colony.dayTicks() * 60;
 
 // The founders fill the huts: four beds, none free, and growth names housing as what it waits for.

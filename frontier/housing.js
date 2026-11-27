@@ -174,6 +174,8 @@ frontierMixin(FrontierColony, class {
     if (!this.householdsOn() || this.tick % 60 !== 0) return;
     // Households ticket 10: the next bed first asks the operator which of two candidates comes (frontier/people.js).
     this.offerCandidates();
+    // Households ticket 11: a worker's request waits for the candidates (frontier/people.js).
+    this.advanceRequests();
     if (this.workers.some(worker => worker.job?.stage === "arrive")) return;
     if (this.householdArrivalWait() !== null) return;
     const slot = this.freeBed();
