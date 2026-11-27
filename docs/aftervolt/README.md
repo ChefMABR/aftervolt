@@ -4,9 +4,15 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+<<<<<<< HEAD
 ## Pickup — 2026-11-27 (mapgen-gate)
 
 - Map generator v8 ticket 7: `tests/frontier-mapgen-gate.js` (80 maps, workshop reached, richness by distance, perf) and v8 becomes the default (`world.js` page start and dialog, `tests/m01.js`). `terrain.js`: v8 asks for at least 2 patches per resource (one beyond the pocket) and, from attempt 3, camps only on well-connected land. Open: Sparse stalls on 7 of 20 seeds (crew-planner gap, STATUS.md).
+=======
+## Pickup — 2026-11-27 (visual-audit)
+
+Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; Look 2 plan with 13 display-only tickets and the AI sprite generator research in `docs/context/art-plan.md`. Waiting on chef's approval; first ticket `art-item-icons`.
+>>>>>>> origin/main
 
 ## Pickup — 2026-11-27 (mapgen-large-maps)
 
@@ -27,6 +33,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 ## Pickup — 2026-11-27 (salvage)
 
 - M5.6 ticket 4: with `salvage: true`, three scrap piles sit in the foundry ruins near camp (`frontier/salvage.js`, item `Scrap`, finite), and once the furnace runs the crew builds a salvage bench (industry kind `salvage`, Scrap 3 in, Radio parts 2 out, no fuel) and makes 3 batches. Nothing spends radio parts yet (the relay arc, M6.5, will). Saves are schema 11; `tests/frontier-salvage.js`. Opt-in like bricks and glass, so the page and older suites are unchanged until ticket 7.
+- M5.6 ticket 6: with `upkeep: true`, the kiln, glassworks, salvage bench, joinery, loom and lamp press wear after 6 batches and stop until repaired (`frontier/upkeep.js`: 3 boards from a stockpile, 300 ticks down). Once one has worn, the workbench upgrades in place to a carpentry shop (6 boards) and repairs cost 1 board. `colony.upkeep` is saved as `save.upkeep` and `upkeep.boards` joins the board accounting. Content registry: 23 buildings. Checks in `tests/frontier-upkeep.js`. Next: ticket 7 `more-gate`.
 - M5.6 ticket 5: with `comforts: true` (and glass on), reed beds grow on the shore (`frontier/comforts.js`, item `Reeds`), and once the glassworks fires the crew builds a joinery, a loom and a lamp press (industry kinds `joinery`, `loom`, `press`; Furniture, Clothing and Lamp oil). The camp uses what they make straight from a stockpile (`advanceComforts`): furniture once per worker, clothes that wear out in 3 sim days, lamps (1 glass each, one per two workers) that burn oil every night. With stakes on each comfort lifts morale (`moraleComforts`). Saves are schema 12 with `save.comforts`; `tests/frontier-comforts.js`. Next: ticket 6 `upgrades-upkeep`.
 
 ## Pickup — 2026-11-27 (mapgen-v8-resources)

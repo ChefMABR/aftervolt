@@ -10,6 +10,8 @@ class FrontierColony {
   industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null };
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
+  // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
+  upkeep = { shop: false, repaired: {}, until: {}, boards: 0, repairs: 0 };
   workshop = null;
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
@@ -70,6 +72,8 @@ class FrontierColony {
       ...(configuration.salvage === true ? { salvage: true } : {}),
       // M5.6 ticket 5: comforts true adds reed beds, a joinery, a loom and a lamp press (needs glass). Off unless asked for.
       ...(configuration.comforts === true ? { comforts: true } : {}),
+      // M5.6 ticket 6: upkeep true adds a carpentry shop upgrade and wear and repair on the new stations. Off unless asked for.
+      ...(configuration.upkeep === true ? { upkeep: true } : {}),
       // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
       ...(configuration.contracts === true ? { contracts: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).

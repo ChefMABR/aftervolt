@@ -62,7 +62,7 @@ function refreshInspectorHeading() {
 function frontierLocations() {
   return [
     ["farm", "Farm"], ...colony.piles().map(pile => [pile.id, pileLabel(pile.id)]),
-    ...(colony.bench ? [["bench", "Workbench"]] : []),
+    ...(colony.bench ? [["bench", colony.upkeep?.shop ? "Carpentry shop" : "Workbench"]] : []),
     ...Object.values(colony.industry).filter(Boolean).map(site => [site.kind, INDUSTRY[site.kind].label]),
     ...(colony.workshop ? [["workshop", "Workshop"]] : []),
     ...(colony.power?.generator ? [["generator", "Generator"]] : []),
@@ -308,7 +308,7 @@ function mapTipContent(target) {
   if (key.startsWith("cabin-")) return { title: `Cabin ${key.split("-")[1]}`, rows: [status ?? [null, "Brick cabin: warmer and dry"]] };
   if (key.startsWith("field-")) return { title: `Field ${key.split("-")[1]}`, rows: [status ?? [null, `Growing ${colony.farm?.crop ?? "crops"}`]] };
   if (key === "farm") return { title: "Farm", rows: [status ?? [null, `Crop ${site.crop}`]] };
-  if (key === "bench") return { title: "Workbench", rows: [status ?? [null, "Saws wood into boards"]] };
+  if (key === "bench") return { title: colony.upkeep?.shop ? "Carpentry shop" : "Workbench", rows: [status ?? [null, colony.upkeep?.shop ? "Saws wood into boards; cheap repairs" : "Saws wood into boards"]] };
   if (key === "post") return { title: "Trade post", rows: [status ?? [null, colony.market?.caravan?.status === "camped" ? "Caravan here" : "Waiting for the caravan"]] };
   return { title: key, rows: [] };
 }

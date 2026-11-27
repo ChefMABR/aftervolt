@@ -170,6 +170,7 @@ frontierMixin(FrontierColony, class {
     }
     this.advanceForestry();
     this.advanceComforts();
+    this.advanceUpkeep();
     this.advanceMorale();
     this.advanceStakes();
     this.reassessColony();
