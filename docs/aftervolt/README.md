@@ -12,6 +12,10 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 - Code health ticket 5: `reassessColony` (~490 lines) is now `goalsFacts`, `goalsChoices` and `goalsHelpers` in `frontier/goals.js`, then 16 rank-order steps in the new `frontier/goals-steps.js` (added to `FRONTIER_MODULES` and `index.html`); each step returns true once it decides. Bodies moved verbatim. Behaviour-neutral: 10 colonies over 20 days, with random operator answers and pins, give identical saves at every 1,000 ticks. Next code-health ticket: `test-helpers`.
 
+## Pickup — 2026-11-27 (player-tools-gate)
+
+P1 ticket 5 done, so P1 Player tools is done. `tests/frontier-player-tools-gate.js` (stockpile, field and kiln ordered on day 2 on v7 197 with New Colony flags, built by day 6, runway never dry, resource bar shows every held item, round trip) and a "Build menu" tour step in `tour.js`. An ordered shelter waits for crops past day 6 on this map (known gap). Next in the order: M5.8 Households, which needs a plan chef approves. Notes in [player-tools.md](../context/player-tools.md).
+
 ## Pickup — 2026-11-27 (save-split)
 
 - Code health ticket 4: `fromSave` (~1,140 lines) is now `saveContext` plus 28 `save<Section>(ctx)` calls in `frontier/save.js`; sections moved verbatim into `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` (added to `FRONTIER_MODULES` and `index.html`). Behaviour-neutral: 21,000 mutated saves load or fail with identical results. Next code-health ticket: `goals-split`.
