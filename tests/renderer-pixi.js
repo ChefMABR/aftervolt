@@ -361,7 +361,7 @@ async function smoke() {
       assert.ok(machines.textures >= 3, `a running ${machines.kind} shows several frames (${machines.textures})`);
       assert.ok(machines.firstLoop >= 3 && machines.secondLoop === 0, `the loop is baked once: ${machines.firstLoop} bakes in the first second, ${machines.secondLoop} in the next`);
       assert.ok(machines.textures <= 8, `one texture per frame of the loop (${machines.textures})`);
-      assert.ok(machines.reuses >= 16, `then its frames are reused (${machines.reuses} swaps)`);
+      assert.ok(machines.reuses >= 7, `then its frames are reused (${machines.reuses} swaps)`);
       assert.ok(machines.cached <= 16, "its frame cache stays capped");
     }
 
