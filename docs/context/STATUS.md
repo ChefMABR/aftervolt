@@ -13,9 +13,9 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | Look (visuals) | Done 2026-11-27. Only the optional sprite pilot is left, and needs chef. [visuals.md](visuals.md) |
 | M5.5 Stakes | Done 2026-11-27, gate `tests/frontier-stakes-gate.js`. On by default for New Colony. [stakes.md](stakes.md) |
 | M5.6 More to build | **Done 2026-11-27** (7 tickets: content registry, clay bricks, sand glass, salvage, crew goods, upgrades and upkeep, gate; 24 items, 13 recipes, 23 buildings). New Colony plays with `bricks`, `glass`, `salvage`, `comforts` and `upkeep` on (`MORE_TO_BUILD` in `world.js`); saves keep their own flags. Gate `tests/frontier-more-gate.js`: v7 197, 16 days, 7 new building types built by the crew, idle 34.7% to 26.0%. [expansion.md](expansion.md) |
-| M5.7 Contracts | Tickets 1–2 done (`contract-offers`, `contract-delivery`; opt-in `contracts: true`). Next: ticket 3 `contract-gate`. [contracts.md](contracts.md) |
+| M5.7 Contracts | Done 2026-11-27: all 3 tickets; New Colony plays with `contracts: true`; gate `tests/frontier-contracts-gate.js`. [contracts.md](contracts.md) |
 | Map generator v8 | **Done 2026-11-27** (7 tickets: settings, climate, resources, cliffs and rivers, setup UI, large and huge sizes, gate). **v8 is the New Colony default** (page start and dialog, Standard preset, seed 197); Classic v7 stays selectable and saves keep their version. The gate (`tests/frontier-mapgen-gate.js`, 80 maps) passes on Standard, Rich and Islands; Sparse is slow, see Known bugs. [map-generation.md](map-generation.md) |
-| P1 Player tools | Planned 2026-11-27, waiting for chef's approval: resource bar, alerts with Locate, build menu and blueprints, build queue. Slot: right after M5.7 `contract-gate`. Item art lane runs beside it. [player-tools.md](player-tools.md) |
+| P1 Player tools | Planned 2026-11-27, waiting for chef's approval: resource bar, alerts with Locate, build menu and blueprints, build queue. Slot: right after M5.7 (done). Item art lane runs beside it. [player-tools.md](player-tools.md) |
 | M5.8 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
 ## In flight
@@ -41,9 +41,8 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- M5.7 `contract-gate`.
 - Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27 as written: next ticket `art-item-icons`, one visual PR at a time. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
-- P1 Player tools after `contract-gate`, once chef approves [player-tools.md](player-tools.md): ticket 1 `hud-resource-bar`.
+- P1 Player tools, once chef approves [player-tools.md](player-tools.md): ticket 1 `hud-resource-bar`.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 

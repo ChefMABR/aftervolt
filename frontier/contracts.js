@@ -178,6 +178,14 @@ frontierMixin(FrontierColony, class {
   }
 
   // The Goals pane card, or null with no contract to show.
+  // Counts of closed contracts for the HUD: "Past contracts: 2 filled, 1 failed." Null before the first closes.
+  contractHistory() {
+    const counts = {};
+    for (const entry of this.market.contracts?.log ?? []) counts[entry.status] = (counts[entry.status] ?? 0) + 1;
+    const parts = ["filled", "failed", "declined", "lapsed"].filter(status => counts[status]).map(status => `${counts[status]} ${status}`);
+    return parts.length ? `Past contracts: ${parts.join(", ")}.` : null;
+  }
+
   contractCard() {
     const state = this.market.contracts;
     if (!state) return null;
@@ -189,6 +197,7 @@ frontierMixin(FrontierColony, class {
       filled: "Filled.", failed: "Failed.", declined: "Declined.", lapsed: "Lapsed." }[contract.status];
     return { id: contract.id, status: contract.status, item: contract.item, quantity: contract.quantity, reward: contract.reward,
       text: `Caravan contract: ${terms}. ${status}${contract.outcome ? ` ${contract.outcome}` : ""}`,
+      history: this.contractHistory(),
       canDecide: contract.status === "offered" && this.market.caravan.status === "camped" };
   }
 });
