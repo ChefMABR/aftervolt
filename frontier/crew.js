@@ -51,8 +51,8 @@ frontierMixin(FrontierColony, class {
       if (this.householdsOn() && this.homeSites().some(site => site.status === "supplying") && this.chooseCampWork(worker)) return;
       if (this.chooseIndustryWork(worker, food)) return;
       if (this.continuity.decision?.chosen !== "food" && (this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
-      if (this.chooseClearing(worker)) return;
-      if (this.choosePlanting(worker)) return;
+      // Households ticket 8: a Tinkerer leaves clearing and planting to the others (frontier/people.js).
+      if (!this.tinkererSkipsField(worker) && (this.chooseClearing(worker) || this.choosePlanting(worker))) return;
       if (this.chooseDistrictWork(worker)) return;
       if (this.chooseTradeWork(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no

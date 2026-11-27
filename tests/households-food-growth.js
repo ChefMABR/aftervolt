@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo } = require("./helpers");
 
 const flags = frontierConfig({ flags: NEW_COLONY });
-const colony = new Colony({ ...flags, households: true });
+const colony = new Colony({ ...flags, households: true, traits: false });
 const day = dayTicks(colony);
 const crew = colony.workers.length;
 assert.equal(colony.householdsOn(), true);

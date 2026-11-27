@@ -125,7 +125,7 @@ frontierMixin(FrontierColony, class {
   }
 
   moraleReasons(worker, record) {
-    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker), this.moraleComforts(worker), this.moraleEvent()].filter(Boolean);
+    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker), this.moraleComforts(worker), this.moraleEvent(worker)].filter(Boolean);
   }
 
   // Stakes on: move each worker's morale by the pulls that hold this tick. Called once a tick.
@@ -287,6 +287,8 @@ frontierMixin(FrontierColony, class {
     // A break ends early for a hungry worker, who goes to eat.
     if (record.breakUntil !== null && this.tick < record.breakUntil && worker.energy >= 48) return true;
     if (this.continuity.active?.kind !== "spirits" || record.score >= 60) return false;
+    // Households ticket 8: an Early riser keeps working unless morale is well down (frontier/people.js).
+    if (this.earlyRiserWorks(worker, record.score)) return false;
     if (worker.energy < 60 && this.eatCarried(worker)) return true;
     const resting = this.workers.filter((other, index) => other !== worker && this.morale[index].breakUntil > this.tick).length;
     // Keep at least half the crew working while others rest.

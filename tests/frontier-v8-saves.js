@@ -15,9 +15,9 @@ const fullFuelHaul = colony => colony.workers.find(worker => worker.job?.purpose
 
 const runs = [
   { seed: 9001, preset: "standard", flags: NEW_COLONY, days: 3, check: colony => colony.workshop?.orientation % 2 === 1, what: "a turned workshop" },
-  { seed: 197, preset: "rich", flags: { ...NEW_COLONY, households: true }, days: 15,
+  { seed: 197, preset: "rich", flags: { ...NEW_COLONY, households: true, traits: false }, days: 15,
     check: (colony, seen) => seen.woodYield, what: "a wood-yield trip" },
-  { seed: 4242, preset: "standard", flags: { ...NEW_COLONY, households: true }, days: 6.5,
+  { seed: 4242, preset: "standard", flags: { ...NEW_COLONY, households: true, traits: false }, days: 6.5,
     check: (colony, seen) => seen.fullFuel, what: `a ${FURNACE_FUEL}-charcoal fuel haul` },
 ];
 

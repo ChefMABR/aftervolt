@@ -14,7 +14,7 @@ const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 
 for (const households of [false, true]) {
   const label = households ? "households" : "plain";
-  const colony = new Colony({ ...flags, ...(households ? { households: true } : {}) });
+  const colony = new Colony({ ...flags, ...(households ? { households: true, traits: false } : {}) });
   const day = dayTicks(colony);
   runUntil(colony, () => colony.continuity.startedTick !== null && colony.farm?.harvests >= 2 && !colony.campBuilding(), 8 * day);
   assert.ok(colony.continuity.startedTick !== null, `${label}: the camp is running`);
