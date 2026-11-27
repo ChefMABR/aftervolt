@@ -10,7 +10,11 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 ## Pickup — 2026-11-27 (dead-code)
 
-- Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 74/74 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.
+- Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 75/75 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.
+
+## Pickup — 2026-11-27 (hud-resource-bar)
+
+P1 ticket 1 done (display only, no save change). `frontier/resource-ledger.js`: `resourceLedger()` (stored + carried + machine buffers per item, state from the pressure ledger and food forecast), `foodRunway()` in days, and observer-side `ResourceRateLedger` (hourly samples, trend over the last sim day, "seen" items). `resource-bar.js` draws the bar from `refresh()`; chips use `itemIconHtml`, pulse on change (CSS, off under reduced motion). `tests/hud-resources.js`; `tests/m01.js` loads `resource-bar.js`. Not built: made/used per day split (needs production counters). Next: `hud-alerts`.
 
 ## Pickup — 2026-11-27 (art-anim-clock)
 
@@ -27,10 +31,6 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 ## Pickup — 2026-11-27 (art-item-icons)
 
 - Look 2 A1: `item-art.js` draws every item as its own shape (24 icons), used for stockpile goods, carried and staged goods, hover cards and the Inventory table. Display only, no rule or save change. Test `tests/frontier-item-art.js`; the art test loaders now include `item-art.js`. Next: B1 `art-anim-clock`. Notes: [art-plan.md](../context/art-plan.md).
-
-## Pickup — 2026-11-27 (visual-audit)
-
-Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; Look 2 plan with 13 display-only tickets and the AI sprite generator research in `docs/context/art-plan.md`. Waiting on chef's approval; first ticket `art-item-icons`.
 
 
 ## Read in this order

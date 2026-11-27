@@ -27,6 +27,8 @@
 <button id="hud-blocker" type="button"><span>Blockers</span><strong id="hud-blocker-value"></strong></button>
 <button id="hud-power" type="button"><span>Fuel and power</span><strong id="hud-power-value"></strong></button>
 </nav>
+<nav id="resource-bar" class="resource-bar" aria-label="Colony resources"></nav>
+<div id="resource-card" class="resource-card" role="tooltip" hidden></div>
 <section id="fuel-line" class="fuel-line" aria-label="Fuel line diagnostics" hidden>
 <h2 id="fuel-line-title">Fuel line</h2>
 <ol id="fuel-line-stages">
@@ -223,6 +225,7 @@
 <script src="frontier/save.js"></script>
 <script src="frontier/diagnostics.js"></script>
 <script src="frontier/pressure.js"></script>
+<script src="frontier/resource-ledger.js"></script>
 <script src="frontier/morale.js"></script>
 <script src="frontier/stakes.js"></script>
 <script src="frontier/space.js"></script>
@@ -243,6 +246,7 @@
 <script src="frontier-art.js"></script>
 <script src="sound.js"></script>
 <script src="tour.js"></script>
+<script src="resource-bar.js"></script>
 <script src="world.js"></script>
 </body>
 </html>
