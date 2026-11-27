@@ -271,6 +271,8 @@ header{min-height:58px;padding:9px clamp(10px,2vw,26px);background:#171e23;posit
 .map-legend .running{background:#5fd38d}.map-legend .idle{background:#c9d1d6}.map-legend .waiting{background:#f2b84b}.map-legend .blocked{background:#ef6a5a}.map-legend .none{background:#1a2129;box-shadow:inset 0 0 0 1.5px #e3e8e7}
 .map-tip{position:absolute;z-index:3;max-width:min(320px,calc(100% - 16px));pointer-events:none;background:#111a23f4;border:1px solid var(--edge);border-left:3px solid var(--teal);border-radius:6px;padding:9px 12px;display:grid;gap:3px;font-size:13px;color:var(--muted)}
 .map-tip[hidden]{display:none}
+.item-icon{flex:none;vertical-align:middle;image-rendering:auto}
+.inventory-inspector th .item-icon{margin-right:6px;margin-bottom:2px}
 .map-tip strong{color:var(--ink);font-size:15px;margin-bottom:2px}
 .map-tip span{display:flex;align-items:baseline;gap:6px}
 @media (prefers-reduced-motion: reduce){.map-view input,.map-view input::after{transition:none}}

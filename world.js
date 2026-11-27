@@ -252,7 +252,10 @@ const POWER_WORDS = { disconnected: "No load", idle: "Idle", "fuel-starved": "Ou
 
 // Title and rows for the card: each row is [dot colour or null, text].
 function mapTipContent(target) {
-  if (target.worker) return { title: target.worker.name, rows: [[target.worker.color, frontierJobLabel(target.worker)]] };
+  if (target.worker) {
+    const carried = Object.entries(target.worker.cargo).filter(([, count]) => count);
+    return { title: target.worker.name, rows: [[target.worker.color, frontierJobLabel(target.worker)], ...carried.map(([item, count]) => [`item:${item}`, `${count} ${item === "Tools" ? "hand-tool kit" : item}`])] };
+  }
   const { key, site } = target;
   const reading = colony.power?.reading;
   const built = site.status === "commissioned";
@@ -298,7 +301,11 @@ function mapTipContent(target) {
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
   }
-  if (key.startsWith("stockpile-")) return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status] };
+  if (key.startsWith("stockpile-")) {
+    const goods = built ? Object.entries(site.inventory ?? {}).filter(([, count]) => count).sort((a, b) => b[1] - a[1]).slice(0, 6) : [];
+    return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status,
+      ...goods.map(([item, count]) => [`item:${item}`, `${count} ${item}`])] };
+  }
   if (key.startsWith("shelter-")) {
     const cabin = colony.cabins?.[Number(key.split("-")[1]) - 1];
     return { title: cabin?.status === "commissioned" ? `Cabin ${key.split("-")[1]}` : `Shelter ${key.split("-")[1]}`,
@@ -333,7 +340,10 @@ function refreshMapTip() {
   heading.textContent = title;
   mapTip.replaceChildren(heading, ...rows.filter(Boolean).map(([dot, text]) => {
     const row = document.createElement("span");
-    if (dot) {
+    if (typeof dot === "string" && dot.startsWith("item:")) {
+      const icon = itemIconImage(dot.slice(5), 18);
+      if (icon) row.append(icon);
+    } else if (dot) {
       const mark = document.createElement("i");
       mark.style.background = dot;
       row.append(mark);
@@ -1031,7 +1041,7 @@ byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site")
 
 function observerCountTable(id, label, columns, rows) {
   byId(id).innerHTML = `<table aria-label="${label}"><thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(([name, ...counts]) => `<tr><th scope="row">${name}</th>${counts.map(count => `<td>${count}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    <tbody>${rows.map(([name, ...counts]) => `<tr><th scope="row">${itemIconHtml(name, 20)}${name}</th>${counts.map(count => `<td>${count}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 const entityLinkSignatures = new Map();
