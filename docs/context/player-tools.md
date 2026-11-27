@@ -1,6 +1,6 @@
 # P1 Player tools: resource HUD and build orders
 
-- **Status:** approved by chef 2026-11-27. Ticket 1 `hud-resource-bar` done 2026-11-27 (bar above the map: `frontier/resource-ledger.js` rules-side ledger and rate window, `resource-bar.js` display, `tests/hud-resources.js`; trend is net change over the last sim day, the made/used split is not tracked yet). Ticket 2 `hud-alerts` done 2026-11-27 (`alerts.js`, `tests/hud-alerts.js`; see Alerts below). Next: `blueprint-orders`. Slot: right after M5.7 Contracts (`contract-gate`), before M5.8 Households. The M5.6 and map v8 lanes keep running beside it, one ticket at a time.
+- **Status:** approved by chef 2026-11-27. Ticket 1 `hud-resource-bar` done 2026-11-27 (bar above the map: `frontier/resource-ledger.js` rules-side ledger and rate window, `resource-bar.js` display, `tests/hud-resources.js`; trend is net change over the last sim day, the made/used split is not tracked yet). Ticket 2 `hud-alerts` done 2026-11-27 (`alerts.js`, `tests/hud-alerts.js`; see Alerts below). Ticket 3 `blueprint-orders` done 2026-11-27 (see Blueprints below). Next: `blueprint-queue`. Slot: right after M5.7 Contracts (`contract-gate`), before M5.8 Households. The M5.6 and map v8 lanes keep running beside it, one ticket at a time.
 - **Why:** chef (2026-11-27): "i wanna add in a better resource hud ... and the ability to que buildings myself. so like other colony sims. i can place a blueprint of a building and they will get to it when they can", and "a better hud which will make it feel like more of a game rather than a idle sim". Blueprints sat late in I3; chef agreed to bring the HUD and simple blueprints forward.
 - **Rule kept:** the crew still plays itself. An operator order is one more goal it weighs (like a pin), ranked below emergencies. A run where nobody places a blueprint plays and saves exactly as `main` does, so no `blueprints: true` flag is needed; the save block is optional, like contracts.
 - **Original design:** the HUD and build menu are our own layout, glyphs and words, drawn in the current Canvas and DOM (see [visuals.md](visuals.md)). Nothing is copied from another game.
@@ -29,6 +29,14 @@
 5. `player-tools-gate`: on v7 197 the player places 3 blueprints on day 2 and the crew finishes them all by day 6 without starving; the HUD shows every item the colony holds; a tour step points at the Build menu; docs.
 
 Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets; its first ticket (item icons) goes before `hud-resource-bar` so the bar's chips use the same drawn icons. The visual audit thread writes its tickets.
+
+## Blueprints (ticket 3, done)
+
+- Rules: `frontier/blueprints.js`. `placeBlueprint(kind, tile, orientation)` returns `{ok,id}` or `{ok:false,reason}`; `cancelBlueprint`, `moveBlueprint(id, +-1)`, `blueprintFit` (read-only, reasons: water, cliff, built, campfire, deposit, doorway, other blueprint, cap, too far, no water for a field, cuts a route), `blueprintMenu`, `blueprintWhy` (waiting for stock, food, kits, or skipped). Kinds: stockpile, field, shelter (cabin and M5.6 buildings are ticket 4). Max 8 waiting.
+- The crew takes it through the existing `camp` goal: `campPlan` asks `blueprintPlan` first, which bypasses the camp rest and an operator hold; `proposeCamp` turns the first startable blueprint into the usual marked site (stockpile marked `operator: true`, free of the map's expansion slots but still capped by their count). Crew proposals avoid blueprint tiles (`chooseFootprint` options).
+- Decision made here: a shelter blueprint waits (outline stays) until food is plentiful and no kit is owed, then is built and its settler arrives together; no empty shelter state. Alternative from the plan (build early, stand empty) needs a saved empty-shelter state.
+- Save: optional `save.blueprints { next, list }`, absent until the first order. Caps are not re-checked on load; a blueprint over a filled cap just waits as "Skipped".
+- Display: `build-menu.js` (menu under the map, ghost, outlines, order chips with cancel; draw layer is `buildPaint`/`drawBuildOverlay`, using only `iso`, `pen`, `animPhase`). Touch: tap sets the ghost, tap again or Place confirms. Test: `tests/frontier-blueprints.js`.
 
 ## Alerts (ticket 2, done)
 

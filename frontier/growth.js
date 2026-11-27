@@ -44,6 +44,9 @@ frontierMixin(FrontierColony, class {
   // first (a full pile stalls every station), then food output.
   campPlan(food) {
     if (this.campBuilding()) return null;
+    // An operator blueprint (frontier/blueprints.js) comes before the crew's own picks.
+    const ordered = this.blueprints.length ? this.blueprintPlan(food) : null;
+    if (ordered) return ordered;
     const piles = this.piles().filter(pile => pile.inventory);
     const capacity = piles.length * STOCKPILE_CAPACITY;
     const free = piles.reduce((sum, pile) => sum + this.stockpileFree(pile.id), 0);
@@ -119,17 +122,21 @@ frontierMixin(FrontierColony, class {
     if (plan.kind === "stockpile") {
       const demand = [this.farm, this.bench, this.industry.furnace, this.industry.charcoal]
         .filter(site => site?.status === "commissioned").map(site => site.entrance);
-      const site = this.chooseFootprint("expansion", demand);
+      const site = plan.site ?? this.chooseFootprint("expansion", demand);
       if (!site) return null;
       const id = this.placeStockpile(worker, site, plan.why);
       this.pile(id).camp = true;
+      if (plan.blueprint) {
+        this.pile(id).operator = true;
+        this.takeBlueprint(plan.blueprint);
+      }
       return id;
     }
     const field = plan.kind === "field";
     // A cabin stands where its shelter stands: same tiles, same door.
     const shelter = plan.kind === "cabin" ? this.shelters[this.cabins.length] : null;
     const site = plan.kind === "cabin" ? shelter && { tile: [...shelter.tile], entrance: [...shelter.entrance], orientation: shelter.orientation }
-      : field ? this.campFieldSite() : this.campShelterSite();
+      : plan.site ?? (field ? this.campFieldSite() : this.campShelterSite());
     if (!site) return null;
     const list = field ? this.fields : plan.kind === "cabin" ? this.cabins : this.shelters;
     const id = `${plan.kind}-${list.length + 1}`;
@@ -140,7 +147,8 @@ frontierMixin(FrontierColony, class {
     this.cache.clear();
     this.navigationRevision++;
     this.note(`${plan.kind}-proposed`, worker, { site: id, tile: [...site.tile] });
-    this.say(worker.name, field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`
+    if (plan.blueprint) this.takeBlueprint(plan.blueprint);
+    this.say(worker.name, plan.blueprint ? `On it. ${plan.why}` : field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`
       : plan.kind === "cabin" ? `We have bricks. I marked shelter ${list.length} for a cabin: ${plan.why}`
       : `We have food to spare. I marked a shelter near camp at ${site.tile.join(",")}: ${plan.why}`);
     return id;

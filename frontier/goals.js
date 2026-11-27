@@ -148,7 +148,7 @@ frontierMixin(FrontierColony, class {
             : !tradeFresh ? "The crew has traded with this caravan already."
               : tradeOrders.length ? tradeOrders.map(entry => entry.why).join(" ")
                 : "Nothing is above its reserves to sell, and nothing short fits the budget." },
-      { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && this.tick >= (state.campCooldown ?? 0),
+      { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && (this.tick >= (state.campCooldown ?? 0) || Boolean(campPlan.blueprint)),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle." : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
       { action: "Replant felled stands", feasible: Boolean(replantPlan) && !blocked && !urgent && this.tick >= (state.replantCooldown ?? 0),
@@ -188,7 +188,7 @@ frontierMixin(FrontierColony, class {
     const openable = (kind, early) => !blocked && !urgent && (kind === "pressure"
       ? kitsPossible && !yieldWait && food.margin >= 5 && (early || this.tick >= (state.pressureCooldown ?? 0))
       : kind === "space" ? dry && clearLand && food.margin >= 5
-        : kind === "camp" ? Boolean(campPlan) && !yieldTarget && !yieldWait && (early || this.tick >= (state.campCooldown ?? 0))
+        : kind === "camp" ? Boolean(campPlan) && !yieldTarget && !yieldWait && (early || this.tick >= (state.campCooldown ?? 0) || Boolean(campPlan.blueprint))
           : kind === "ambition" && !yieldTarget && !yieldWait && food.margin >= 5
             && (early || this.tick >= (state.ambitionCooldown ?? 0)) && this.growthWorkAvailable());
     const pinHeld = kind => pinReady && pin !== kind && PIN_OUTRANKED.includes(kind);
@@ -342,7 +342,7 @@ frontierMixin(FrontierColony, class {
     // still planted.
     if (state.active?.kind === "replant") {
       const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict)
-        || campPlan && this.tick >= (state.campCooldown ?? 0) && !pinHeld("camp") || (wantPost || tradeOrders.length > 0) && !pinHeld("trade");
+        || campPlan && (this.tick >= (state.campCooldown ?? 0) || campPlan.blueprint) && !pinHeld("camp") || (wantPost || tradeOrders.length > 0) && !pinHeld("trade");
       if (preempt || !planting && !replantPlan) {
         state.replantCooldown = this.tick + Math.round(this.dayTicks() * 60 * FORESTRY_REST_DAYS);
         const planted = this.groves().filter(node => node.planted >= state.active.startedTick).length;
@@ -465,13 +465,15 @@ frontierMixin(FrontierColony, class {
     }
     // Camp growth: with nothing wrong and spare hands, build what the camp is short of.
     // It ranks above a growth target, so an open ambition goal steps aside for it.
-    if ((!state.active || state.active.kind === "ambition") && canOpen("camp")) {
+    // An operator blueprint opens it even through a hold or a rest: the operator asked for it.
+    if ((!state.active || state.active.kind === "ambition") && (canOpen("camp") || campPlan?.blueprint && openable("camp", true))) {
       const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
       const id = sponsor ? this.proposeCamp(sponsor, campPlan) : null;
       if (id) {
         if (state.active) this.finishFollowOn("Set aside: the camp has room to grow first.");
         start("camp");
         state.active.site = id;
+        if (campPlan.blueprint) state.active.answer = "The operator ordered it.";
         setDecision("camp", campPlan.why);
         return;
       }

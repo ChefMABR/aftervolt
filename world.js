@@ -242,6 +242,10 @@ if (matchMedia("(max-width: 520px)").matches) byId("map-view").open = false;
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   if (event.target.closest?.("input, select, textarea, dialog[open]")) return;
+  if (typeof buildOnKey === "function" && buildOnKey(event)) {
+    event.preventDefault();
+    return;
+  }
   if (event.key === "Escape" && crewSelected) {
     deselectCrew();
     event.preventDefault();
@@ -383,6 +387,7 @@ canvas.addEventListener("pointerdown", event => {
 canvas.addEventListener("pointermove", event => {
   const point = pointerPosition(event);
   if (!drag) {
+    if (typeof buildOnMove === "function" && buildOnMove(mapPoint(point))) return;
     setHoveredSite(siteAt(...mapPoint(point)), [event.clientX, event.clientY]);
     return;
   }
@@ -396,6 +401,7 @@ canvas.addEventListener("pointermove", event => {
 canvas.addEventListener("pointerup", event => {
   if (drag?.id !== event.pointerId || drag.moved) return;
   const [x, y] = mapPoint(pointerPosition(event));
+  if (typeof buildOnClick === "function" && buildOnClick([x, y], event)) return;
   const hit = colony.workers.map((candidate, index) => {
     const [sx, sy] = iso(...drawnPosition(candidate), 13);
     return { index, distance: Math.hypot(x - sx, y - sy) };
@@ -432,7 +438,10 @@ canvas.addEventListener("pointerup", event => {
 canvas.addEventListener("lostpointercapture", event => {
   if (drag?.id === event.pointerId) drag = undefined;
 });
-canvas.addEventListener("pointerleave", () => setHoveredSite(undefined));
+canvas.addEventListener("pointerleave", () => {
+  setHoveredSite(undefined);
+  if (typeof buildOnLeave === "function") buildOnLeave();
+});
 canvas.addEventListener("wheel", event => {
   event.preventDefault();
   const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 350 : 1;
@@ -495,6 +504,7 @@ function render() {
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawWaterGlints(Date.now());
   drawFrontierObjects(worker);
+  if (typeof drawBuildOverlay === "function") drawBuildOverlay();
   drawPowerOverlay(Date.now());
   ctx.restore();
   drawNight();
@@ -732,6 +742,7 @@ function refresh() {
   byId("relay-plan-controls").hidden = true;
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
   refreshHud(); refreshResourceBar(colony); if (typeof refreshAlerts === "function") refreshAlerts(colony);
+  if (typeof refreshBuildMenu === "function") refreshBuildMenu(colony);
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();
@@ -2170,6 +2181,7 @@ const alertOpen = {
 let alerts = null;
 function refreshAlerts(current) { alerts?.refresh(current); }
 if (typeof startAlerts === "function") alerts = startAlerts({ document, clock: tick => dayClock(tick), locate: locateAlert, open: alertOpen });
+if (typeof startBuildMenu === "function") startBuildMenu({ document, redraw: render, changed: refresh, canvas });
 if (typeof startSound === "function") {
   sound = startSound({
     document, storage, AudioContextClass: globalThis.AudioContext ?? globalThis.webkitAudioContext,

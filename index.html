@@ -54,7 +54,7 @@
 <p id="map-legend" class="map-legend"><span><i class="running"></i>Running</span><span><i class="idle"></i>Idle</span><span><i class="waiting"></i>Waiting</span><span><i class="blocked"></i>Blocked</span><span><i class="none"></i>No power</span></p>
 </details>
 <div id="map-tip" class="map-tip" role="status" hidden></div>
-<div class="map-tools"><p id="map-help">Drag to pan, scroll to zoom. Hover a building or pole to see what it does; click to inspect it.</p><div><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="home" type="button">Home</button><button id="map-inventory" type="button">Inventory</button><button id="map-plan" type="button">Plan</button></div></div><div id="stock" class="stock" aria-label="Depot inventory"></div>
+<div class="map-tools"><p id="map-help">Drag to pan, scroll to zoom. Hover a building or pole to see what it does; click to inspect it.</p><div><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="home" type="button">Home</button><button id="map-inventory" type="button">Inventory</button><button id="map-plan" type="button">Plan</button></div></div><nav id="build-menu" class="build-menu" aria-label="Build menu" hidden></nav><div id="stock" class="stock" aria-label="Depot inventory"></div>
 </section>
 <aside class="context-dock" aria-label="Colony inspector" id="context-dock">
 <div class="dock-heading"><h2 id="inspector-heading" tabindex="-1">Crew</h2><span id="inspector-context"></span></div>
@@ -241,6 +241,7 @@
 <script src="frontier/comforts.js"></script>
 <script src="frontier/upkeep.js"></script>
 <script src="frontier/contracts.js"></script>
+<script src="frontier/blueprints.js"></script>
 <script src="anim-clock.js"></script>
 <script src="item-art.js"></script>
 <script src="canvas-art.js"></script>
@@ -249,6 +250,7 @@
 <script src="tour.js"></script>
 <script src="resource-bar.js"></script>
 <script src="alerts.js"></script>
+<script src="build-menu.js"></script>
 <script src="world.js"></script>
 </body>
 </html>

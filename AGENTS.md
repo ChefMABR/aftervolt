@@ -45,6 +45,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `index.html`, `world.css` | Page layout and styling |
 | `world.js` | Canvas scene, camera, HUD, panes, save/load UI (display only) |
 | `resource-bar.js` | Resource bar above the map: chips, hover card (display only) |
+| `build-menu.js` | Build menu under the map, ghost and blueprint outlines (display only) |
 | `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
@@ -61,6 +62,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure and resource ledgers |
 | `frontier/save.js` | `exportSave` / `fromSave` validation (one saved-field check per rule; schema in `docs/context/saves.md`) |
 | `frontier/space.js`, `growth.js`, `forestry.js` | Districts and land clearing, camp growth and settlers, replanting |
+| `frontier/blueprints.js` | Operator blueprints: fit, place, cancel, move; the camp goal builds them |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
 | `frontier/morale.js`, `stakes.js`, `questions.js` | Morale and leaving, seeded events, operator questions and pins |
 | `frontier/content.js`, `bricks.js`, `glass.js`, `salvage.js` | Content registry and the M5.6 opt-in content (bricks, glass, salvage) |
