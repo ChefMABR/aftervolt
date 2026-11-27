@@ -29,8 +29,16 @@ const isMoving = motion => motion === "running" || motion === "slow";
 function industryMotion(site) {
   if (site?.status !== "commissioned") return "idle";
   if (colony.industryOperator(site.kind)?.job.started) return "running";
-  if (site.kind === "charcoal" && site.autoFed) return (colony.power?.reading?.pitAllocatedW ?? 0) < PIT_MIN_WATTS ? "stalled" : "running";
-  return site.output >= INDUSTRY_OUTPUT ? "stalled" : "idle";
+  // An auto-fed pit cooks on pole power; advanceCharcoalPit (frontier/belts.js) holds it for the same reasons.
+  if (site.kind === "charcoal" && site.autoFed) {
+    const held = (colony.power?.reading?.pitAllocatedW ?? 0) < PIT_MIN_WATTS || site.output + 2 > INDUSTRY_OUTPUT
+      || colony.pitCovered?.() === false || colony.pitOnFire?.() === true;
+    return held ? "stalled" : "running";
+  }
+  if (site.output >= INDUSTRY_OUTPUT) return "stalled";
+  // Loaded with input but out of fuel: the fire is banked, waiting for charcoal.
+  const fuel = INDUSTRY[site.kind]?.fuel ?? 0;
+  return fuel && site.input >= 3 && (site.fuel ?? 0) < fuel ? "stalled" : "idle";
 }
 
 function generatorMotion(generator) {
@@ -44,13 +52,14 @@ function workshopMotion(workshop) {
   if (!colony.workshopElectrified()) return "running";
   const allocated = colony.power?.reading?.allocatedW ?? 0;
   if (allocated < WORKSHOP_MIN_WATTS) return "stalled";
-  return (colony.power?.reading?.throttle ?? 100) < 100 ? "slow" : "running";
+  // The workshop's own share, not the grid throttle (which also counts the pit).
+  return allocated < (colony.power?.reading?.loadsW?.workshop ?? WORKSHOP_WATTS) ? "slow" : "running";
 }
 
 function benchMotion(bench) {
   if (bench?.status !== "commissioned") return "idle";
   const job = colony.benchOperator?.()?.job;
-  return job?.started && job.stage === "craft" ? "running" : "idle";
+  return job?.started && (job.stage === "craft" || job.stage === "fabricate") ? "running" : "idle";
 }
 
 // The frame a machine shows: its own beat while it moves, the still pose (0) otherwise and in the far view.
@@ -219,10 +228,22 @@ function industryLook(site) {
   return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}`, site.kind, motion);
 }
 
+// Its paint also draws the camp's cables, so their ends and liveness are part of the look. The cable
+// list is rebuilt only when the poles change (tile, status, liveness), not every frame.
+let generatorCables = { key: null, text: "" };
+function generatorCableText() {
+  const live = new Set(colony.livePoles().map(pole => pole.id));
+  const key = (colony.power?.poles ?? []).map(pole => `${pole.id}:${pole.tile}:${pole.status}:${live.has(pole.id) ? 1 : 0}`).join(";");
+  if (generatorCables.key !== key) {
+    const text = frontierCables().map(({ a, b, live: on }) => `${a[0] | 0},${a[1] | 0},${b[0] | 0},${b[1] | 0},${on ? 1 : 0}`).join(";");
+    generatorCables = { key, text };
+  }
+  return generatorCables.text;
+}
+
 function generatorLook(generator) {
   const motion = generatorMotion(generator);
-  // Its paint also draws the camp's cables, so their ends and liveness are part of the look.
-  const cables = frontierCables().map(({ a, b, live }) => `${a[0] | 0},${a[1] | 0},${b[0] | 0},${b[1] | 0},${live ? 1 : 0}`).join(";");
+  const cables = `${generator.tile}|${generatorCableText()}`;
   const state = `${generator.status}|${generator.orientation}|${JSON.stringify(generator.staged)}|${colony.power?.reading?.connection}|${cables}`;
   return machineLook(state, "generator", motion);
 }
