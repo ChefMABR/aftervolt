@@ -231,7 +231,10 @@ function workshopLook(workshop) {
   const motion = workshopMotion(workshop);
   const reading = colony.power?.reading;
   const batch = Boolean(colony.fabricationOperator("workshop")?.job.started);
-  const state = `${workshop.status}|${workshop.orientation}|${JSON.stringify(workshop.staged)}|${batch ? 1 : 0}|${colony.workshopElectrified() ? 1 : 0}|${reading?.allocatedW ?? 0}`;
+  // The windows read the power only as none, under the minimum, short of full, or full.
+  const allocated = reading?.allocatedW ?? 0;
+  const power = !allocated ? 0 : allocated < WORKSHOP_MIN_WATTS ? 1 : allocated < WORKSHOP_WATTS ? 2 : 3;
+  const state = `${workshop.status}|${workshop.orientation}|${JSON.stringify(workshop.staged)}|${batch ? 1 : 0}|${colony.workshopElectrified() ? 1 : 0}|${power}`;
   return machineLook(state, "workshop", motion);
 }
 

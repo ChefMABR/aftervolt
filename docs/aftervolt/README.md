@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-machines-working)
+
+Look 2 B3 done (display only). New `machine-art.js` (after `stockpile-art.js` in `index.html` and the art test sandboxes): running machines move in an 8-frame loop from `animFrame` (fire, sparks, smoke, flywheel, saw, shuttle, beam, grinder arm), slow at half speed, stalled ones show embers and a rest pose. Machine entries carry a `look()`; `pixi-renderer.js` keeps up to 16 baked looks per record and swaps them, so a loop bakes once. Tests: `tests/frontier-machine-art.js`, a frame-cache check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-machines/`. Next: A3 `art-deposits`.
+
 ## Pickup — 2026-11-27 (goals-split)
 
 - Code health ticket 5: `reassessColony` (~490 lines) is now `goalsFacts`, `goalsChoices` and `goalsHelpers` in `frontier/goals.js`, then 16 rank-order steps in the new `frontier/goals-steps.js` (added to `FRONTIER_MODULES` and `index.html`); each step returns true once it decides. Bodies moved verbatim. Behaviour-neutral: 10 colonies over 20 days, with random operator answers and pins, give identical saves at every 1,000 ticks. Next code-health ticket: `test-helpers`.

@@ -40,16 +40,16 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground` and R3 `pixi-objects` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and the fuel belt are sprites baked from the Canvas art with a per-frame bake budget (panning JS render time 15 to 4 ms on a standard map, 19 to 3 ms huge at zoom 0.3, headless; parity mean difference 0.1). Known: map underlay (grid, routes) draws above the sprites. Next R4 `pixi-belts`; Look 2 continues beside it (A2 done).
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground` and R3 `pixi-objects` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and the fuel belt are sprites baked from the Canvas art with a per-frame bake budget (panning JS render time 15 to 4 ms on a standard map, 19 to 3 ms huge at zoom 0.3, headless; parity mean difference 0.1). Known: map underlay (grid, routes) draws above the sprites. Next R4 `pixi-belts`; Look 2 continues beside it (A2, B3 done).
 
 Nothing is scheduled without chef; ask before starting any of these.
 
 - M5.8 Households is next in the approved order. Plan with 12 tickets in [households.md](households.md), approved 2026-11-27; next ticket 1 `food-ledger`; ticket 2 fixes the ordered-shelter gap below.
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1 and A2 done, next B3. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2 and B3 done, next A3 `art-deposits`. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). B1 `art-anim-clock` done 2026-11-27 (`anim-clock.js`: `animFrame(kind, fps, frames, offset)` whole frames and `animPhase(kind, seconds, offset)` smooth 0..1, one instant per drawn frame, still pose under reduced motion; new motion code calls these, not `Date.now()` or `colony.time`). A2 `art-stockpiles` done 2026-11-27 (`stockpile-art.js`: wood as a log pile, stone, ore, clay, sand and scrap as heaps, seed and charcoal as sacks, boards, bricks and alloy on pallets, made goods in crates, the rest as rising icons; every stack grows with its count; Canvas and Pixi alike). Next in Look 2: B3 `art-machines-working`, see [art-plan.md](art-plan.md).
+Look 2 done so far (display only, details in [art-plan.md](art-plan.md)): A1 item icons (`item-art.js`; every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (`anim-clock.js`: motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpile goods (`stockpile-art.js`), B3 working machines (`machine-art.js`, 2026-11-27: running machines move in an 8-frame loop, slow at half speed, stalled ones bank their fire and rest; Pixi bakes each frame once via `look()`). Next: A3 `art-deposits`.
 
 ## Open decisions for chef
 
