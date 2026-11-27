@@ -52,7 +52,7 @@ const GROUND_INK = LOOK.ground;
 const GROUND_SUN = 0.1;
 const GROUND_SEAM = "#3c38320a";
 // Share of free tiles in each biome that carry a small prop, drawn low so workers never hide behind one.
-const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, scrub: 0.1 });
+const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, sand: 0.1, marsh: 0.22, scrub: 0.1 });
 let groundCache = null;
 
 // Far view (look-map-views): zoomed out past FAR_ZOOM the map shows the layout, not the detail.
@@ -132,6 +132,15 @@ function drawGroundProp(x, y, { kind, u, v, size, count }) {
       const [bx, by] = iso(px + i * 0.1, py - i * 0.05, 0);
       line([[bx, by], [bx + (i - 1) * 1.2, by - 6 - size * 5]], "#9db36d", 1);
     }
+  } else if (kind === "marsh") {
+    // Reed clumps, lower and darker than silt reeds.
+    for (let i = 0; i < count + 1; i++) {
+      const [bx, by] = iso(px + i * 0.12, py - i * 0.06, 0);
+      line([[bx, by], [bx + (i - 1) * 1.5, by - 4 - size * 4]], "#5f7f55", 1.2);
+    }
+  } else if (kind === "sand") {
+    // A flat pale pebble or two.
+    for (let i = 0; i < Math.min(count, 2); i++) block(px + i * 0.16, py + i * 0.1, 0.08 + size * 0.05, 0.08, 0, 1 + size, ["#e6d6a6", "#c6b27f", "#a89466"]);
   } else if (kind === "brine") {
     // Pale pebbles.
     for (let i = 0; i < count; i++) block(px + i * 0.14, py + (i % 2) * 0.12, 0.1 + size * 0.06, 0.1, 0, 2 + size * 2, ["#cdbf98", "#9f9271", "#7b7056"]);
