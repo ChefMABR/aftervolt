@@ -52,8 +52,8 @@ assert.equal(fingerprint(v7(197)), "9aefd81d5d2ed7b6", "v7 seed 197 changed");
 assert.equal(fingerprint(v7(4242)), "9c286b2180664656", "v7 seed 4242 changed");
 
 // v8 fingerprints and determinism.
-assert.equal(fingerprint(frontierMap(config(197))), "004955bd152dad7a", "v8 seed 197 changed");
-assert.equal(fingerprint(frontierMap(config(4242))), "32d23a5755dfd426", "v8 seed 4242 changed");
+assert.equal(fingerprint(frontierMap(config(197))), "e5574da181bea8b9", "v8 seed 197 changed");
+assert.equal(fingerprint(frontierMap(config(4242))), "c988cd6eab370d03", "v8 seed 4242 changed");
 assert.equal(fingerprint(frontierMap(config(197))), fingerprint(frontierMap(config(197))));
 assert.notEqual(fingerprint(frontierMap(config(197))), fingerprint(v7(197)));
 

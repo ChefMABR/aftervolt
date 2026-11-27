@@ -87,6 +87,6 @@ function generateClimateFrontier(configuration) {
   const settings = mapgenSettings({ ...given, seed: configuration.seed, size: configuration.size ?? given.size,
     patchSettings: given.patchSettings ?? configuration.patchSettings });
   const map = generateTerrainFrontier({ ...configuration, size: settings.size, patchSettings: settings.patchSettings },
-    climateBiomes(settings));
+    climateBiomes(settings), { start: settings.start, trees: settings.trees });
   return { ...map, biomeLegend: Object.values(FRONTIER_BIOMES_V8) };
 }
