@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Ticket 1 `tech-registry` done 2026-11-27; ticket 2 `research-locks` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 `tech-registry` and 2 `research-locks` done 2026-11-27; ticket 3 `paper-instruments` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
@@ -47,6 +47,13 @@ Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart)
 - Tier 3: Drainage (ability `drain`), Coppicing (`coppice`), Radio repair (`radio-mast`), Field survey (`scout-post`). Buildings not built yet sit in `RESEARCH_PLANNED` with their ticket; the ticket that adds the content row drops the planned line. Abilities are `RESEARCH_ABILITIES`.
 - `researchProblems(techs, content)` lists every fault (cycle, unknown need, sample, building, recipe or ability, a lock with no tech, a tech that unlocks nothing, today's content locked or uncovered); `tests/frontier-research.js` forges each. `contentCounts()` gains `technologies`.
 - A tech may need one of its own tier; it never needs a higher one.
+
+## Locks (ticket 2, done)
+
+- Flag `research: true` (off unless asked for). `research.known` (tech ids, registry order) starts with every known tier, so nothing buildable today is locked; `tests/research-locks.js` forges a lock on the farm and kiln to prove each gate.
+- API in `frontier/research.js`: `knows(tech)`, `available(id, kind)` (kind `building`, `recipe` or `ability`), `researchLock`, `researchNeed` ("Needs Drainage."), `researchTechs()` (the one registry read; tests patch it).
+- Gates: `blueprintGate` (Build menu greys the entry with the reason), `blueprintFit` (order refused), `blueprintWhy` ("Waiting for research: ..."), `buildVetoed` (every crew proposal skips a locked kind as if vetoed) and `proposeIndustry` (no station, ordered or not). A new recipe or ability calls `available(id, "recipe")` where the crew would pick it (ticket 3 on).
+- Save (schema 14): `save.research` `{ known }`, only with research on, checked last in `saveResearch`: registry ids once each in order, every known tier, every need met. Schema 13 or older starts with every known tech; on any load a tech counts as known when one of its buildings stands (`researchStands`). A research-off save must have none.
 
 ## Scope notes
 

@@ -11,9 +11,9 @@ frontierMixin(FrontierColony, class {
     return this.workers.find(({ job }) => job?.machine === kind && job.stage === "process");
   }
 
-  // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed.
+  // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed. A station research has not unlocked never is.
   proposeIndustry(worker, kind, plan = null) {
-    if (!plan && this.buildVetoed(kind)) return;
+    if (!this.available(kind) || !plan && this.buildVetoed(kind)) return;
     const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : this.chooseFootprint(kind));
     if (!site) return;
     const recipe = INDUSTRY[kind];
