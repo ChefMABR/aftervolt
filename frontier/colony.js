@@ -7,7 +7,9 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null };
+  // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
+  comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   workshop = null;
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
@@ -66,6 +68,8 @@ class FrontierColony {
       ...(configuration.glass === true ? { glass: true } : {}),
       // M5.6 ticket 4: salvage true adds scrap piles in the ruins and a salvage bench. Off unless asked for.
       ...(configuration.salvage === true ? { salvage: true } : {}),
+      // M5.6 ticket 5: comforts true adds reed beds, a joinery, a loom and a lamp press (needs glass). Off unless asked for.
+      ...(configuration.comforts === true ? { comforts: true } : {}),
       // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
       ...(configuration.contracts === true ? { contracts: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
@@ -90,6 +94,8 @@ class FrontierColony {
     this.nodes.push(...this.sandNodes());
     // Scrap piles (M5.6 ticket 4) come after the sand bars for the same reason.
     this.nodes.push(...this.scrapNodes());
+    // Reed beds (M5.6 ticket 5) come last.
+    this.nodes.push(...this.reedNodes());
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }

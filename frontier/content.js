@@ -32,6 +32,10 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Glass", tier: 1, source: "recipe", why: "Panes for a cabin's windows, so a cabin costs sand as well as clay." },
   { id: "Scrap", tier: 0, source: "ruin", why: "Stripped from piles in the foundry ruins; finite, it never grows back." },
   { id: "Radio parts", tier: 1, source: "recipe", why: "Made from scrap at the salvage bench; the relay arc will spend them." },
+  { id: "Reeds", tier: 0, source: "shore", why: "Cut from reed beds on the shore (they grow back); woven into clothing." },
+  { id: "Furniture", tier: 1, source: "recipe", why: "A bed and a chair for each worker, once: furnished workers rest better." },
+  { id: "Clothing", tier: 1, source: "recipe", why: "A set lasts three days and wears out, so the loom always has work." },
+  { id: "Lamp oil", tier: 1, source: "recipe", why: "Each lamp burns a measure every night, so the press always has work." },
 ]);
 
 // station: the building or station kind that makes it. Amounts come from the rule constants.
@@ -46,6 +50,9 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "bricks", station: "kiln", inputs: { Clay: 3 }, output: "Bricks", count: 2, why: "Clay fired into bricks for the cabin upgrade." },
   { id: "glass", station: "glassworks", inputs: { Sand: 3 }, output: "Glass", count: 2, why: "Sand melted into panes for the cabins' windows." },
   { id: "radio-parts", station: "salvage", inputs: { Scrap: 3 }, output: "Radio parts", count: 2, why: "Scrap stripped down to parts for the relay." },
+  { id: "furniture", station: "joinery", inputs: { Wood: 3 }, output: "Furniture", count: 2, why: "Timber cut into beds and chairs for the crew." },
+  { id: "clothing", station: "loom", inputs: { Reeds: 3 }, output: "Clothing", count: 2, why: "Reeds woven into clothes that wear out." },
+  { id: "lamp-oil", station: "press", inputs: { Wood: 3 }, output: "Lamp oil", count: 2, why: "Resin pressed from wood to burn in the lamps." },
 ]);
 
 // Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
@@ -69,6 +76,9 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "kiln", label: INDUSTRY.kiln.label, tier: 1, cost: INDUSTRY.kiln.cost, makes: ["Bricks"], why: "Fires clay into bricks once a shelter stands and a cabin is wanted." },
   { id: "glassworks", label: INDUSTRY.glassworks.label, tier: 1, cost: INDUSTRY.glassworks.cost, makes: ["Glass"], why: "Melts shore sand into glass once the kiln fires and a cabin wants windows." },
   { id: "salvage", label: INDUSTRY.salvage.label, tier: 1, cost: INDUSTRY.salvage.cost, makes: ["Radio parts"], why: "Strips ruin scrap into radio parts once the furnace runs." },
+  { id: "joinery", label: INDUSTRY.joinery.label, tier: 1, cost: INDUSTRY.joinery.cost, makes: ["Furniture"], why: "Cuts furniture for each worker once the glassworks fires." },
+  { id: "loom", label: INDUSTRY.loom.label, tier: 1, cost: INDUSTRY.loom.cost, makes: ["Clothing"], why: "Weaves reeds into clothes; a set wears out in three days." },
+  { id: "press", label: INDUSTRY.press.label, tier: 1, cost: INDUSTRY.press.cost, makes: ["Lamp oil"], why: "Presses oil for the lamps, which burn it every night and need glass." },
   { id: "cabin", label: "Cabin", tier: 2, cost: CABIN_COST, why: "Upgrades a shelter in place: warmer, dry, and lifts its settler's morale." },
 ]);
 
