@@ -7,7 +7,7 @@
 
 ## What the player gets
 
-1. **Resource bar** across the top of the map: one chip per item the colony has seen (glyph, count, trend arrow), grouped Food, Raw (wood, stone, clay, ore, sand, scrap), Made (boards, charcoal, alloy, bricks, glass, tool kits, radio parts), then credits, crew (count and mood) and power. A chip turns amber or red from the pressure ledger's state. Hover shows on hand, reserved, incoming, made and used per day, and where it is stored; click opens the Inventory. The food runway reads in days, not "sim s".
+1. **Resource bar** across the top of the map: one chip per item the colony has seen (its drawn icon from Item art, count, trend arrow), grouped Food, Raw (wood, stone, clay, ore, sand, scrap), Made (boards, charcoal, alloy, bricks, glass, tool kits, radio parts), then credits, crew (count and mood) and power. A chip turns amber or red from the pressure ledger's state. Hover shows on hand, reserved, incoming, made and used per day, and where it is stored; click opens the Inventory. The food runway reads in days, not "sim s".
 2. **Alerts and feed:** a short stack of toasts for things that need the player (crew question, contract offer, event forecast, a blocked machine, a settler arriving or leaving) with **Locate** and a link to the card. A feed in the Radio pane keeps the last 30. Replaces nothing; the radio log stays.
 3. **Build menu** under the map: buildings the crew knows how to build, each with its cost and whether stock covers it. Pick one and a ghost follows the cursor: green where it fits, red with the reason where not (blocked tile, cuts a route, too far from camp, cap reached). R rotates, click places, Esc cancels.
 4. **Build queue:** placed blueprints are drawn as pale outlines on the map, numbered in order, and listed in a Build pane with each one's state ("waiting for 4 wood", "staging 2/4 boards", "building 40%"). The player can move one up or down or cancel it; staged materials go back to storage. The crew's own proposals show in the same list (marked "crew"), so the player can see and veto what the crew plans.
@@ -27,6 +27,8 @@
 3. `blueprint-orders`: `placeBlueprint`, `cancelBlueprint`, `moveBlueprint` (operator commands), the `build` goal, and the save check, for stockpile, field and shelter. Build menu with ghost, outlines on the map. Test: `tests/frontier-blueprints.js` (v7 197: a placed field and shelter are built in order; a save loads at every ~2,000 ticks; a run with none saves as `main`).
 4. `blueprint-queue`: Build pane with states and reasons, reorder and cancel with refund, crew proposals listed as blueprints, cabin upgrade and the flagged M5.6 buildings. Test grows the suite (cancel refunds every staged item; a crew proposal cancelled is not proposed again for a day).
 5. `player-tools-gate`: on v7 197 the player places 3 blueprints on day 2 and the crew finishes them all by day 6 without starving; the HUD shows every item the colony holds; a tour step points at the Build menu; docs.
+
+Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets: `item-icons` goes before `hud-resource-bar` so the bar's chips use the same drawn icons, then `item-stockpile-art` and `item-cargo-deposits` one at a time.
 
 ## Choices for chef (recommended answer first; the plan uses it unless chef says otherwise)
 

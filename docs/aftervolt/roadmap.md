@@ -105,6 +105,7 @@ The user named these while the pit work was in flight. They are not tickets. Do 
 | I1 Process industry | Batteries, water and utilities, pole tiers 2 and 3, belt manifold, 60-tick inserter (held pitches) |
 | M6.5 The relay | Colony milestones with the day reached, scenarios with a start, target and result screen, colony charts, ending |
 | I2 Freight and vehicles | Second district grows into a camp linked by a road, overpasses, covered belts and bridges |
+| Item art lane (display only, beside P1) | Each item drawn as what it is (stone cobbles, berry clusters, logs, ingots...) as an icon, in stockpiles, carried and as deposits; plan in [visuals.md](../context/visuals.md) |
 | P1 Player tools | Resource bar, event feed with Locate, blueprints the operator places for the next field, shelter or stockpile, build queue |
 | I3 Controls and robots | Standing policies (ration size, work day, trade budget, spare kits, settlers may join), saved blueprint layouts, copy and paste |
 | M7 Polish | Resident (take over a worker), operator chat and worker chat, peer-to-peer trade, add and remove workers, sandbox add and remove, named save slots, settings panel, difficulty presets (none for now, chef 2026-11-26), keyboard shortcuts and narrow-window checks, pixel-art gallery |
