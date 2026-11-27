@@ -5,7 +5,13 @@ frontierMixin(FrontierColony, class {
   proposeFarm(worker, forecast) {
     if (this.farm) return;
     const renewedGoal = Boolean(this.workshop);
-    if (!renewedGoal && (forecast.portions > 7 || forecast.margin >= 5 || this.freeStock("Wood") < FARM_COST.Wood)) return;
+    // v8 (Sparse seeds): a crew with its rations still packed waited to eat them down before planting,
+    // and industry waits for a harvest whenever berries are short of its forage reserve, so the crew
+    // sat idle for most of a day. On v8 the farm goes in as soon as either the margin or the berries are thin.
+    const v8 = this.configuration.generatorVersion >= 8;
+    const secure = v8 ? forecast.margin >= 5 && forecast.berries >= this.workers.length * 2
+      : forecast.portions > 7 || forecast.margin >= 5;
+    if (!renewedGoal && (secure || this.freeStock("Wood") < FARM_COST.Wood)) return;
     const site = this.chooseFootprint("farm");
     if (!site) return;
     this.farm = {

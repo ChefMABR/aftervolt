@@ -16,6 +16,8 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 ## Tickets (order)
 
+**Paused after B1 (2026-11-27)** while chef decides on the PixiJS renderer ([renderer.md](renderer.md)). If Pixi is adopted, R1 to R3 go before A2, B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL).
+
 | # | Ticket | What the player sees |
 | --- | --- | --- |
 | A1 | `art-item-icons` **done 2026-11-27** (`item-art.js`: `ITEM_ART`, `drawItemIcon(g, item, x, y, size)`, `drawItemSprite` for the map, `itemIconUrl/Image/Html` for DOM; drawn on stockpile goods, carried goods, staged goods at the workshop, generator, poles and pit output, the stockpile and worker hover cards and the Inventory table; the belt keeps its block until B4) | `ITEM_ART`: one drawn shape per item (log, rough stone, clay lump, ore chunk with glints, charcoal sack, alloy ingot, fittings, tool kit, drive gear, berry basket, plank, wheat sheaf, seed bag, brick, sand pile, scrap, radio board, glass pane, reed bundle, chair, folded cloth, oil flask; each new item adds a row), drawn at icon, stack and carry size. Hover card and Inventory use it; the HUD bar later too. |
