@@ -8,7 +8,7 @@
 // children and births are refused; a member who leaves leaves the household and the birth stays.
 const assert = require("node:assert/strict");
 const Colony = require("../simulation");
-const { mapgenPreset, BIRTH_DAYS, FRONTIER_CHILDREN, HOUSEHOLD_CREW_CAP } = require("../frontier");
+const { mapgenPreset, BIRTH_DAYS, FRONTIER_CHILDREN, HOUSEHOLD_CREW_CAP, HOUSEHOLD_SETTLE_DAYS } = require("../frontier");
 
 const map = mapgenPreset("rich", 197);
 const flags = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 8, size: "standard", seed: 197,
@@ -23,7 +23,7 @@ assert.equal(colony.householdList().length, 0);
 assert.equal(colony.peopleCount(), 4);
 assert.equal(JSON.parse(colony.exportSave()).households, undefined);
 
-const seen = { formed: null, pending: null, pendingSave: null, slot: null, born: null };
+const seen = { formed: null, left: null, pending: null, pendingSave: null, slot: null, born: null };
 while (colony.tick < 24 * day && !seen.born) {
   colony.step();
   const list = colony.householdList();
@@ -34,6 +34,17 @@ while (colony.tick < 24 * day && !seen.born) {
       "both adults sleep in a cabin or bunkhouse bed");
     assert.equal(first.id, "household-1");
     assert.match(colony.messages[0].message, new RegExp(`^${first.names[0]} and ${first.names[1]} have made a home together`));
+  }
+  // Every bed is taken on this map until a second bunkhouse, so once the first household has settled in, a settler from
+  // outside it leaves (the Stakes way out, at an idle moment with nothing but tools and food in hand). The household acts
+  // before arrivals, so it keeps the freed bed for a baby before a newcomer can walk in to it.
+  if (seen.formed && !seen.left && colony.tick >= seen.formed + HOUSEHOLD_SETTLE_DAYS * day && colony.freeBed() < 0 && !list.some(entry => entry.birth)) {
+    const index = colony.workers.findIndex(worker => colony.bedOf(worker) >= 0 && !list[0].names.includes(worker.name) && !worker.job && !worker.nextTile
+      && Object.entries(worker.cargo).every(([item, count]) => ["Tools", "Berries", "Crops", "Stew"].includes(item) || count === 0));
+    if (index >= 0) {
+      seen.left = colony.workers[index].name;
+      colony.settlerLeaves(colony.workers[index], index);
+    }
   }
   const expecting = list.find(entry => entry.birth);
   if (expecting && !seen.pending) {

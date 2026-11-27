@@ -38,7 +38,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 - **v5 seed 197 with goods on** (no `tradeGoods: false`): a save at tick 58,000 fails to load with "splitter record". Suites pin goods off, so CI misses it. Needs its own fix in `frontier/save.js`.
 - **An ordered shelter waits a long time on v7 197 without `households`** (8 stored crops, which the store rarely shows). With the flag it stands on day 7.3 (plan target day 6: the tool-kit rule and the camp goal's turn take the last day).
 - **Households crew after beds (16 days):** Rich 8, Standard 7, Sparse 6, 9001 6, 4242 6, Islands 5 (camp goal turns). A storage jam with no stone or wood in store parks the logistics goal and blocks the camp goal (households.md); needs its own ticket.
-- **Some 16-day New Colony saves fail to load** (found 2026-11-27, also on `main` without `households`): v8 9001 Standard "workshop footprint" or "stockpile storage", v8 197 Rich "continuous goal history" and "stockpile storage" (with households on, tick 135,000: the main stockpile holds 25 of 24 slots, so a delivery overfills it). Needs its own fix.
+- **Some 16-day New Colony saves fail to load** (found 2026-11-27, also on `main` without `households`): v8 9001 Standard "workshop footprint" or "stockpile storage", v8 197 Rich "continuous goal history" and "stockpile storage" were a wood-yield trip overfilling the main stockpile (fixed 2026-11-27 in households ticket 5); re-check 9001 Standard.
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
 ## Next

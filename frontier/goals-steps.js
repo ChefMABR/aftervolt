@@ -92,7 +92,10 @@ frontierMixin(FrontierColony, class {
     if (state.active?.kind === "wood-yield") {
       if (yieldTarget) {
         setDecision("wood-yield", `Gather wood at ${yieldTarget.tile.join(",")} (${yieldTarget.remaining} left).`);
-        const gatherer = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48
+        // The wood goes to the main stockpile, which does not count it as claimed: hand the trip out only while that
+        // pile has room for it and every other wood trip on the way, or the delivery overfills it (found in households ticket 5).
+        const onTheWay = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "wood-yield" ? job.count : 0), 0);
+        const gatherer = this.stockpileFree() - onTheWay >= 3 && this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48
           && this.route(worker.tile, yieldTarget.tile) !== null);
         if (gatherer) {
           gatherer.job = { stage: "gather", purpose: "wood-yield", item: "Wood", count: 3, node: yieldTarget.id, work: 0 };
