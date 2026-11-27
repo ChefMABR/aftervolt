@@ -80,10 +80,11 @@ function saveShelters(ctx) {
     if (moved) {
       // Households ticket 4: a finished shelter is an empty bed (0 people so far) until a settler walks in.
       valid((run.stakesOn() || run.householdsOn()) && shelter.status === "commissioned" && whole(shelter.occupants)
-        && (shelter.occupants >= 1 || run.householdsOn() && shelter.settler === null)
+        && (shelter.occupants >= 1 || run.householdsOn() && (shelter.settler === null || run.isChildName(shelter.settler)))
         && shelter.occupants <= SETTLER_OCCUPANTS
         && (shelter.settler === null ? whole(shelter.vacantSince) && shelter.vacantSince >= shelter.commissionedTick && shelter.vacantSince <= tick
-          : shelter.settler === run.settlerEntry(index, shelter.occupants - 1)[0] && shelter.vacantSince === null), "camp shelter occupant");
+          : (run.householdsOn() && run.isChildName(shelter.settler) || shelter.occupants >= 1 && shelter.settler === run.settlerEntry(index, shelter.occupants - 1)[0])
+            && shelter.vacantSince === null), "camp shelter occupant");
     }
     run.shelters.push(shelter);
     run.cache.clear();
