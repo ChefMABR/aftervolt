@@ -97,6 +97,22 @@ delete legacy.industry.jetty;
 for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo),
   ...legacy.extraPiles.map(pile => pile.inventory)].filter(Boolean)) { delete inventory.Fish; delete inventory.Stew; }
 assert.equal(Colony.fromSave(JSON.stringify(legacy)).exportSave(), current, "a schema 12 save migrates");
+// A households run saved before this ticket (no fishing grounds, no stew tally) also loads and gains both.
+const early = new Colony({ ...flags, households: true });
+while (early.tick < 2 * day) early.step();
+const earlyCurrent = early.exportSave();
+const earlyLegacy = JSON.parse(earlyCurrent);
+earlyLegacy.schemaVersion = 12;
+delete earlyLegacy.industry.kitchen;
+delete earlyLegacy.industry.jetty;
+delete earlyLegacy.stewMeals;
+earlyLegacy.nodes = earlyLegacy.nodes.filter(node => node.item !== "Fish");
+for (const inventory of [earlyLegacy.harvested, earlyLegacy.storage, ...earlyLegacy.workers.map(worker => worker.cargo),
+  ...earlyLegacy.extraPiles.map(pile => pile.inventory)].filter(Boolean)) { delete inventory.Fish; delete inventory.Stew; }
+const earlyLoaded = Colony.fromSave(JSON.stringify(earlyLegacy));
+assert.equal(earlyLoaded.exportSave(), earlyCurrent, "a schema 12 households save migrates");
+while (earlyLoaded.tick < 3 * day) { earlyLoaded.step(); early.step(); }
+assert.equal(earlyLoaded.exportSave(), early.exportSave(), "the migrated households run plays on the same");
 
 console.log(`households-kitchen ok: kitchen day ${(seen.kitchenAt / day).toFixed(1)}, jetty day ${(seen.jettyAt / day).toFixed(1)}, `
   + `${kitchen.batches} pots (${kitchen.cooked.Crops} crops, ${kitchen.cooked.Fish} fish), ${colony.stewMeals} stew eaten, `
