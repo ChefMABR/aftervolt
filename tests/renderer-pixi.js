@@ -62,6 +62,8 @@ async function smoke() {
       const g = copy.getContext("2d");
       g.drawImage(el, 0, 0);
       const drawn = g.getImageData(0, 0, copy.width, copy.height).data;
+      terrainView = undefined; // Pixi does not redraw the 2D ground, so draw the Canvas one to compare
+      refreshTerrain();
       const base = terrainLayer.getContext("2d").getImageData(0, 0, terrainLayer.width, terrainLayer.height).data;
       let filled = 0, diff = 0;
       for (let i = 0; i < drawn.length; i += 4 * 97) {
@@ -84,14 +86,49 @@ async function smoke() {
     assert.ok(pixi.meanDiff < 2, `the WebGL base matches the terrain layer (mean difference ${pixi.meanDiff.toFixed(2)})`);
     assert.equal(pixi.topId, "map", "#map stays on top and keeps the pointer");
 
-    // Panning still works and re-uploads the terrain.
-    const panned = await page.evaluate(() => {
-      const before = globalThis.aftervoltRenderer.state.uploadedView;
-      moveCamera(camera.x + 120, camera.y + 40);
+    // R2: the ground is chunk textures. Panning moves the world container and bakes nothing for
+    // chunks already seen; it does not redraw the 2D terrain layer; uploaded canvases are freed.
+    const ground = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
       render();
-      return before !== globalThis.aftervoltRenderer.state.uploadedView;
+      const bakesBefore = state.ground.bakes;
+      terrainView = { ...camera };
+      const view0 = terrainView;
+      const x0 = state.world.position.x;
+      moveCamera(camera.x + 40, camera.y + 10);
+      render();
+      return { cells: state.ground.cells.size, shown: state.ground.shown, moved: state.world.position.x !== x0,
+        newBakes: state.ground.bakes - bakesBefore, terrainUntouched: terrainView === view0,
+        freed: [...state.ground.cells.values()].every(cell => [cell.floor, cell.props].every(sprite => !sprite || sprite.texture.source.resource.width === 0)),
+        pixels: state.ground.pixels };
     });
-    assert.ok(panned, "a camera move re-uploads the terrain texture");
+    assert.ok(ground.cells > 0 && ground.shown > 0, "ground chunks are cached and shown");
+    assert.ok(ground.moved, "a camera move changes the world transform");
+    assert.ok(ground.newBakes <= 2, `a small pan bakes at most the chunks that scroll in (${ground.newBakes})`);
+    assert.ok(ground.terrainUntouched, "Pixi does not redraw the 2D terrain layer");
+    assert.ok(ground.freed, "uploaded chunk canvases are freed");
+
+    // Far zoom (props drop away) and close zoom still draw the ground with no gaps inside the map.
+    for (const zoom of [0.35, 1.8]) {
+      const gaps = await page.evaluate(zoom => {
+        const el = document.getElementById("pixi-map");
+        camera.zoom = zoom;
+        const [cx, cy] = iso(colony.map.width / 2, colony.map.height / 2);
+        moveCamera(cx, cy);
+        render();
+        const copy = document.createElement("canvas");
+        copy.width = el.width;
+        copy.height = el.height;
+        const g = copy.getContext("2d");
+        g.drawImage(el, 0, 0);
+        const { data } = g.getImageData(el.width * 0.4, el.height * 0.4, el.width * 0.2, el.height * 0.2);
+        let clear = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] < 32) clear++;
+        camera.zoom = 1;
+        return clear / (data.length / 4);
+      }, zoom);
+      assert.ok(gaps < 0.01, `no seams at zoom ${zoom} (${(gaps * 100).toFixed(2)}% see-through; Canvas has about the same)`);
+    }
 
     // The View switch goes back to Canvas and is remembered.
     await page.click("label:has(#renderer-pixi)");
