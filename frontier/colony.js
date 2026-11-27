@@ -64,6 +64,8 @@ class FrontierColony {
       ...(configuration.bricks === true ? { bricks: true } : {}),
       // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
       ...(configuration.contracts === true ? { contracts: true } : {}),
+      // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
+      ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);
