@@ -14,7 +14,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | M5.5 Stakes | Done 2026-11-27, gate `tests/frontier-stakes-gate.js`. On by default for New Colony. [stakes.md](stakes.md) |
 | M5.6 More to build | Tickets 1–5 done (content registry, clay bricks, sand glass, salvage, crew goods: 24 items, 13 recipes, 22 buildings). Flags `bricks`, `glass`, `salvage`, `comforts` stay opt-in until ticket 7. Next: ticket 6 `upgrades-upkeep`. [expansion.md](expansion.md) |
 | M5.7 Contracts | Tickets 1–2 done (`contract-offers`, `contract-delivery`; opt-in `contracts: true`). Next: ticket 3 `contract-gate`. [contracts.md](contracts.md) |
-| Map generator v8 | Tickets 1–5 done (settings, climate, resources, cliffs and rivers, New Colony setup UI). v7 197 stays the default; v8 is opt-in with `generatorVersion: 8`. Next: ticket 6 `mapgen-large-maps`. [map-generation.md](map-generation.md) |
+| Map generator v8 | Tickets 1–6 done (settings, climate, resources, cliffs and rivers, New Colony setup UI, large and huge sizes). v7 197 stays the default; v8 is opt-in with `generatorVersion: 8`. Next: ticket 7 `mapgen-gate`. [map-generation.md](map-generation.md) |
 | P1 Player tools | Planned 2026-11-27, waiting for chef's approval: resource bar, alerts with Locate, build menu and blueprints, build queue. Slot: right after M5.7 `contract-gate`. Item art lane runs beside it. [player-tools.md](player-tools.md) |
 | M5.8 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
@@ -39,7 +39,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- M5.6 `upgrades-upkeep` (ticket 6); M5.7 `contract-gate`; map generator v8 `mapgen-large-maps` (ticket 6).
+- M5.6 `upgrades-upkeep` (ticket 6); M5.7 `contract-gate`; map generator v8 `mapgen-gate` (ticket 7).
 - P1 Player tools after `contract-gate`, once chef approves [player-tools.md](player-tools.md): ticket 1 `hud-resource-bar`.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
@@ -54,4 +54,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 68 suites, about 10 minutes (run it detached; the tool timeout is shorter).
+- Full suite: `node tests/run-all.js`, 69 suites, about 10 minutes (run it detached; the tool timeout is shorter).

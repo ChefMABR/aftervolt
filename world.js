@@ -1773,6 +1773,9 @@ function syncWorldControls() {
 function showWorldMode() {
   const on = worldMode();
   byId("setup-world").hidden = !on;
+  // Large and Huge are New world (v8) sizes; Classic keeps its three.
+  for (const id of ["setup-size-large", "setup-size-huge"]) byId(id).disabled = !on;
+  if (!on && ["large", "huge"].includes(setupSize.value)) setupSize.value = "expansive";
   if (on && !draftWorld) draftWorld = mapgenPreset("standard", setupSeed.valueAsNumber >= 0 ? setupSeed.valueAsNumber : 197);
   if (on) syncWorldControls();
 }

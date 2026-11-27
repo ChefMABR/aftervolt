@@ -173,21 +173,103 @@ function drawGroundProp(x, y, { kind, u, v, size, count }) {
   }
 }
 
+// One tile's floor, shore edges and wake line (everything except props and cliffs).
+function paintGroundTile(tile) {
+  const z = tile.water ? -7 : 0;
+  floor(tile.x, tile.y, 1, 1, z, tile.color, GROUND_SEAM);
+  for (const { dx, dy, color, width } of tile.edges) {
+    const u = dx > 0 ? 1 - width : 0, v = dy > 0 ? 1 - width : 0;
+    floor(tile.x + (dx ? u : 0), tile.y + (dy ? v : 0), dx ? width : 1, dy ? width : 1, z, color);
+  }
+  if (tile.mark && !farView()) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#d8f2ec55" : "#f3edb83d");
+}
+
+// Large maps (ticket 6, display only): the floors of a 12 by 12 block of tiles are painted once (maps of 10,000 tiles or more) into
+// their own small canvas and then blitted, so panning a 192 by 132 map costs a few drawImage calls
+// instead of thousands of polygons. Chunks are made when first seen, at the current zoom, and the
+// oldest are dropped past GROUND_CHUNK_PIXELS. Zoomed in far enough that a chunk would be huge, the
+// few visible tiles are drawn directly as before.
+const GROUND_CHUNK = 12;
+const GROUND_CHUNK_PIXELS = 24e6; // total canvas pixels kept (about 96 MB)
+const GROUND_CHUNK_MIN_TILES = 10000;
+const GROUND_CHUNK_MAX_SCALE = 2;
+let groundChunks = null;
+
+function groundChunkScale() {
+  const wanted = (typeof view === "undefined" ? 1 : view.scale) * camera.zoom;
+  return Math.max(0.25, Math.ceil(wanted * 4) / 4);
+}
+
+function groundChunk(cx, cy, scale, far) {
+  const map = colony.map;
+  if (!groundChunks || groundChunks.map !== map || groundChunks.scale !== scale || groundChunks.far !== far) {
+    groundChunks = { map, scale, far, cells: new Map(), pixels: 0 };
+  }
+  const key = cy * 1000 + cx;
+  const found = groundChunks.cells.get(key);
+  if (found) {
+    groundChunks.cells.delete(key);
+    groundChunks.cells.set(key, found);
+    return found;
+  }
+  const x0 = cx * GROUND_CHUNK, y0 = cy * GROUND_CHUNK;
+  const x1 = Math.min(map.width, x0 + GROUND_CHUNK), y1 = Math.min(map.height, y0 + GROUND_CHUNK);
+  const corners = [iso(x0, y1, -9), iso(x1, y0, 3), iso(x0, y0, 3), iso(x1, y1, -9)];
+  const left = Math.floor(Math.min(...corners.map(c => c[0]))) - 2, right = Math.ceil(Math.max(...corners.map(c => c[0]))) + 2;
+  const top = Math.floor(Math.min(...corners.map(c => c[1]))) - 2, bottom = Math.ceil(Math.max(...corners.map(c => c[1]))) + 2;
+  const canvasEl = document.createElement("canvas");
+  canvasEl.width = Math.ceil((right - left) * scale);
+  canvasEl.height = Math.ceil((bottom - top) * scale);
+  const chunkCtx = canvasEl.getContext("2d");
+  chunkCtx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+  const outer = pen;
+  pen = chunkCtx;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) paintGroundTile(groundTiles()[y * map.width + x]);
+  pen = outer;
+  const chunk = { canvas: canvasEl, left, top, width: right - left, height: bottom - top };
+  groundChunks.cells.set(key, chunk);
+  groundChunks.pixels += canvasEl.width * canvasEl.height;
+  while (groundChunks.pixels > GROUND_CHUNK_PIXELS && groundChunks.cells.size > 1) {
+    const [oldKey, old] = groundChunks.cells.entries().next().value;
+    groundChunks.cells.delete(oldKey);
+    groundChunks.pixels -= old.canvas.width * old.canvas.height;
+  }
+  return chunk;
+}
+
 function drawFrontierGround() {
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   const visible = [];
-  for (const tile of groundTiles()) {
-    const [sx, sy] = iso(tile.x, tile.y);
-    if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
-    visible.push(tile);
-    const z = tile.water ? -7 : 0;
-    floor(tile.x, tile.y, 1, 1, z, tile.color, GROUND_SEAM);
-    for (const { dx, dy, color, width } of tile.edges) {
-      const u = dx > 0 ? 1 - width : 0, v = dy > 0 ? 1 - width : 0;
-      floor(tile.x + (dx ? u : 0), tile.y + (dy ? v : 0), dx ? width : 1, dy ? width : 1, z, color);
+  const tiles = groundTiles();
+  const scale = groundChunkScale();
+  const chunked = tiles.length >= GROUND_CHUNK_MIN_TILES && scale <= GROUND_CHUNK_MAX_SCALE;
+  if (chunked) {
+    const far = farView();
+    const map = colony.map;
+    const across = Math.ceil(map.width / GROUND_CHUNK), down = Math.ceil(map.height / GROUND_CHUNK);
+    for (let cy = 0; cy < down; cy++) for (let cx = 0; cx < across; cx++) {
+      const x0 = cx * GROUND_CHUNK, y0 = cy * GROUND_CHUNK, x1 = x0 + GROUND_CHUNK, y1 = y0 + GROUND_CHUNK;
+      const sx0 = iso(x0, y1)[0], sx1 = iso(x1, y0)[0], sy0 = iso(x0, y0)[1] - 12, sy1 = iso(x1, y1)[1] + 12;
+      if (sx1 < left - 32 || sx0 > right + 32 || sy1 < top - 40 || sy0 > bottom + 10) continue;
+      const chunk = groundChunk(cx, cy, scale, far);
+      pen.drawImage(chunk.canvas, chunk.left, chunk.top, chunk.width, chunk.height);
+      // Props and cliffs only matter up close, so far out no per-tile work is left.
+      if (far) continue;
+      for (let y = y0; y < Math.min(map.height, y1); y++) for (let x = x0; x < Math.min(map.width, x1); x++) {
+        const tile = tiles[y * map.width + x];
+        const [sx, sy] = iso(x, y);
+        if (sx >= left - 32 && sx <= right + 32 && sy >= top - 40 && sy <= bottom + 10) visible.push(tile);
+      }
     }
-    if (tile.mark && !farView()) floor(tile.x + tile.mark.u, tile.y + tile.mark.v, tile.mark.length, 0.035, tile.water ? -6 : 1, tile.water ? "#d8f2ec55" : "#f3edb83d");
+    visible.sort((a, b) => a.y - b.y || a.x - b.x);
+  } else {
+    for (const tile of tiles) {
+      const [sx, sy] = iso(tile.x, tile.y);
+      if (sx < left - 32 || sx > right + 32 || sy < top - 40 || sy > bottom + 10) continue;
+      visible.push(tile);
+      paintGroundTile(tile);
+    }
   }
   // Props after every floor, back to front, so a prop never sits under the next tile's floor.
   if (farView()) return;

@@ -929,3 +929,7 @@ node tests/frontier-patches.js
 ```
 
 `node scenarios/frontier-idle.js --summary` prints per-worker waits. It is not part of the gate above.
+
+## Pickup - 2026-11-27 (contract-delivery)
+
+- M5.7 ticket 2: an accepted contract reserves its goods (`contractOwed`, in `tradeReserve`) so the bench and furnace make them and ordinary sales skip them; on the due visit the crew sells exactly that many into a caravan bid at the contract price and the contract closes `filled` (paid) or `failed`. Code `frontier/contracts.js`, `frontier/market.js` (`advanceCaravan` calls `advanceContract`), test `tests/frontier-contracts.js`. Next: ticket 3 `contract-gate`.
