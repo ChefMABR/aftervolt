@@ -1,11 +1,14 @@
 ﻿"use strict";
 
 const FRONTIER_GENERATOR_VERSION = 8; // map generator v8 is the default since the gate (2026-11-27); saves keep their own version
+// M5.6 ticket 7: New Colony plays with the More to build chains on. Saves keep their own configuration.
+const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
   mapSettings: mapgenPreset("standard", 197), // the same world the New Colony dialog offers first
   stakes: true, // M5.5 ticket 6: New Colony plays with morale and events. Saves keep their own setting.
+  ...MORE_TO_BUILD,
 });
 const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
@@ -1878,11 +1881,11 @@ function draftConfiguration() {
     // The seed and size boxes win, as in every other version; the rest comes from the world settings.
     const mapSettings = { ...draftWorld, seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches };
     return { scenario: "frontier", terrain: "frontier-generated", generatorVersion: 8, seed: mapSettings.seed, size: mapSettings.size,
-      patchSettings: draftPatches, mapSettings, stakes: true };
+      patchSettings: draftPatches, mapSettings, stakes: true, ...MORE_TO_BUILD };
   }
   return {
     scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
-    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true,
+    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true, ...MORE_TO_BUILD,
   };
 }
 
