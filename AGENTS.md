@@ -53,6 +53,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `machine-art.js` | Running machines move: fire flicker, sparks, smoke, flywheel, saw, arm; a loop of 8 frames from `anim-clock.js`, a `look()` per machine entry for the Pixi frame cache (display only) |
+| `deposit-art.js` | Deposits look like what they hold (ore rocks, boulders, clay pit, sand ripples, scrap heap, berry bush, wild grass, reeds) and shrink as they are worked (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
 | `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
