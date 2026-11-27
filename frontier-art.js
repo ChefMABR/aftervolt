@@ -16,6 +16,8 @@ const frontierItemColor = {
   Seed: ["#e8e2a0", "#bbac72", "#786b49"],
   Bricks: ["#c98d6c", "#a3664a", "#7c4c36"],
   Sand: ["#e6d7a2", "#c2ae78", "#8f7f56"],
+  Scrap: ["#a88c78", "#7d6656", "#56443a"],
+  "Radio parts": ["#9fd0a8", "#5f9a6e", "#3d6a4a"],
   Glass: ["#cfeae6", "#8fbdb8", "#5d8a88"],
 };
 
@@ -568,6 +570,14 @@ function drawFrontierMachine(site) {
       const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
       frameBlock(frame, 0.76 + rise * 0.1, 0.68 + rise * 0.1, 0.22, 0.22, 36 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
     }
+  } else if (site.kind === "salvage") {
+    // A salvage bench: a low stone-footed work table under a rust-coloured scrap heap with a small green board on top.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 1.3, 0.8, 7, 10, LOOK.earth);
+    frameBlock(frame, 0.4, 0.4, 0.5, 0.5, 17, 8, frontierItemColor.Scrap);
+    frameBlock(frame, 0.7, 0.55, 0.45, 0.4, 17, 4, frontierItemColor.Scrap);
+    frameBlock(frame, 0.95, 0.85, 0.4, 0.3, 21, 2, frontierItemColor["Radio parts"]);
+    if (active) frameBlock(frame, 1.05, 0.95, 0.12, 0.12, 24, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else {
     // A charcoal pit: a stone-ringed earth mound with a vent, embers at the door and smoke when burning.
     frameBlock(frame, 0.18, 0.18, 1.55, 1.5, 1, 5, LOOK.rock);
@@ -1338,7 +1348,7 @@ function drawMachineBadge(x, y, state, progress) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
