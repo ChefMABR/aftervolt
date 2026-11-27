@@ -83,7 +83,7 @@ frontierMixin(FrontierColony, class {
     // Households: food made per day and a day in the pantry instead of a stored-crop snapshot.
     const fed = this.householdsOn() ? this.householdShelterWait() === null : crops >= plenty;
     // Households ticket 4 (frontier/housing.js): housing is built only when every bed is taken; a free bed waits for its settler.
-    const bedFree = this.householdsOn() ? this.freeBed() >= 0 || this.workers.length >= HOUSEHOLD_CREW_CAP : Boolean(this.vacantShelter());
+    const bedFree = this.householdsOn() ? this.freeBed() >= 0 || this.peopleCount() >= HOUSEHOLD_CREW_CAP : Boolean(this.vacantShelter());
     if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && !this.buildVetoed("shelter") && food.ready && fed
       && !bedFree && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];

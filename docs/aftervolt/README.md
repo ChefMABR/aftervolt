@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (households)
+
+Households ticket 5 done, opt-in `households: true`, no schema bump. New `frontier/families.js` (after `housing.js` in `FRONTIER_MODULES` and `index.html`): two settlers in cabin or bunkhouse beds pair into a household (seeded, stable `household-N`); a settled household with a free bed and food for one more keeps the bed, the radio forecasts the birth, and it is applied once at its due tick (`save.households`). Children and pending births count as people; a child is only a name holding a bed until ticket 6. Test `tests/households-births.js`. Next: ticket 6 `children`.
+
 ## Pickup — 2026-11-27 (beds-bunkhouse)
 
 Households ticket 4 done, opt-in `households: true`, no schema bump. New `frontier/housing.js` (after `kitchen.js` in `FRONTIER_MODULES` and `index.html`): housing is beds (huts 4, shelter 1, bunkhouse 4, cap 16); a finished home is saved empty beds and a settler walks in from the map edge (job stage `arrive`) when food allows; full housing names its reason; the bunkhouse (boards, bricks, glass, furniture) follows the 4 shelters, its bill kept from the caravan and made by its stations; orderable in the Build menu. A wanted stockpile with no open expansion slot no longer blocks camp growth (households only). Bunkhouse art in `station-art.js`. Test `tests/households-beds.js`. Crew at day 16 up on 4 of 6 v8 maps (households.md). Screenshots: project files `households-beds/`. Next: ticket 5 `households`.

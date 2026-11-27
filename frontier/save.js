@@ -17,6 +17,8 @@ frontierMixin(FrontierColony, class {
       ...(this.upkeepOn() ? { upkeep: this.upkeep } : {}),
       // M5.8 Households ticket 4: bunkhouses and their beds, only once one is marked.
       ...(this.bunkhouses.length ? { bunkhouses: this.bunkhouses } : {}),
+      // M5.8 Households ticket 5: households, their children and pending births, only once one forms.
+      ...(this.householdList().length ? { households: this.households } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -59,6 +61,7 @@ frontierMixin(FrontierColony, class {
     saveContinuity(ctx);
     saveForestry(ctx);
     saveStakes(ctx);
+    saveHouseholds(ctx);
     saveFinish(ctx);
     return ctx.run;
   }

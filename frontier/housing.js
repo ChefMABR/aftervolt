@@ -64,9 +64,12 @@ frontierMixin(FrontierColony, class {
 
   // The first built bed nobody sleeps in that can still take someone (a bed takes SETTLER_OCCUPANTS people over time), or -1.
   freeBed() {
+    // Households ticket 5: a bed kept for a pending birth or held by a child is not free (frontier/families.js).
+    const held = this.heldBeds();
     for (let slot = 0; slot < this.bedSlots(); slot++) {
       const record = this.bedRecord(slot);
-      if (this.bedSite(slot)?.status === "commissioned" && record.settler === null && (record.occupants ?? 1) < SETTLER_OCCUPANTS) return slot;
+      if (this.bedSite(slot)?.status === "commissioned" && record.settler === null && (record.occupants ?? 1) < SETTLER_OCCUPANTS
+        && !held.has(slot)) return slot;
     }
     return -1;
   }
@@ -86,7 +89,7 @@ frontierMixin(FrontierColony, class {
   // Why nobody can join the crew right now, or null when a settler may walk in.
   householdArrivalWait() {
     if (this.farm?.status !== "commissioned") return "Waiting for the farm.";
-    if (this.workers.length >= HOUSEHOLD_CREW_CAP) return `The camp is full: ${HOUSEHOLD_CREW_CAP} people is the most it can house for now.`;
+    if (this.peopleCount() >= HOUSEHOLD_CREW_CAP) return `The camp is full: ${HOUSEHOLD_CREW_CAP} people is the most it can house for now.`;
     if (this.freeBed() < 0) return this.housingWait();
     if (this.kitDemand()) return "A bed is free, but a tool kit is owed first.";
     return this.householdShelterWait();
@@ -95,7 +98,7 @@ frontierMixin(FrontierColony, class {
   // Full housing: the reason growth waits, in plain words.
   housingWait() {
     const beds = this.bedCount();
-    const full = `Every bed is taken: ${this.workers.length} people in ${beds} bed${beds === 1 ? "" : "s"}.`;
+    const full = `Every bed is taken: ${this.peopleCount()} people in ${beds} bed${beds === 1 ? "" : "s"}.`;
     const going = this.homeSites().find(site => site.status !== "commissioned");
     if (going) return `${full} ${going.id} is going up.`;
     const bill = cost => Object.entries(cost).map(([item, count]) => `${count} ${item.toLowerCase()}`).join(", ");
@@ -109,9 +112,9 @@ frontierMixin(FrontierColony, class {
   // The next bunkhouse, once every shelter stands, every bed is taken and food allows one more person.
   bunkhousePlan(food, fed) {
     if (!this.bunkhouseOn() || this.shelters.length < SHELTER_CAP || this.bunkhouses.length >= BUNKHOUSE_CAP || this.buildVetoed("bunkhouse")
-      || !food.ready || !fed || this.freeBed() >= 0 || this.kitDemand() || this.workers.length >= HOUSEHOLD_CREW_CAP
+      || !food.ready || !fed || this.freeBed() >= 0 || this.kitDemand() || this.peopleCount() >= HOUSEHOLD_CREW_CAP
       || !this.campAffordable(BUNKHOUSE_COST)) return null;
-    return { kind: "bunkhouse", why: `Every bed is taken: ${this.workers.length} people in ${this.bedCount()} beds, and food allows one more. `
+    return { kind: "bunkhouse", why: `Every bed is taken: ${this.peopleCount()} people in ${this.bedCount()} beds, and food allows one more. `
       + `A bunkhouse near camp sleeps ${BUNK_BEDS} (bunkhouse ${this.bunkhouses.length + 1} of ${BUNKHOUSE_CAP}).` };
   }
 

@@ -206,6 +206,7 @@ frontierMixin(FrontierColony, class {
     this.note("settler-left", worker, { site: shelter.id });
     this.workers.splice(index, 1);
     this.morale.splice(index, 1);
+    this.householdLoses(worker);
     const bed = this.bedRecord(slot);
     Object.assign(bed, { occupants: bed.occupants ?? 1, settler: null, vacantSince: this.tick });
     this.cache.clear();
