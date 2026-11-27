@@ -118,7 +118,7 @@ class FrontierColony {
 
   urgencyTicks(baseTicks) { return baseTicks * this.pace.urgency; }
 
-  surface(x, y) { return this.map.water(x, y) ? "water" : "land"; }
+  surface(x, y) { return this.map.water(x, y) ? "water" : this.map.cliff && this.map.cliff(x, y) ? "cliff" : "land"; }
 
   farmWaterAccess([x, y]) {
     return this.configuration.generatorVersion >= 3
@@ -164,7 +164,7 @@ class FrontierColony {
   walkable(tile, extra, blocked = this.blockedTiles()) {
     const [x, y] = tile;
     return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.map.width && y < this.map.height
-      && this.surface(x, y) !== "water"
+      && this.surface(x, y) === "land"
       && !this.closedTiles.has(frontierKey(tile))
       && !blocked.has(frontierKey(tile))
       && !(extra && frontierFootprint(extra[0], extra[1], extra[2], extra[3] ?? 0).some(point => frontierSameTile(point, tile)));

@@ -96,7 +96,7 @@ function groundTiles() {
     const jitter = groundUnit(seed, x, y, 0x2b1d) - 0.5;
     const sun = ((map.width - x) + (map.height - y)) / (map.width + map.height) - 0.5;
     const base = water ? LOOK.water : nearCamp ? GROUND_INK.camp : GROUND_INK[here] || GROUND_INK.scrub;
-    const tile = { x, y, water, color: groundShade(base, drift + jitter * 0.05 + sun * GROUND_SUN * 2), edges: [], prop: null, mark: null };
+    const tile = { x, y, water, cliff: here === "cliff", color: groundShade(base, drift + jitter * 0.05 + sun * GROUND_SUN * 2), edges: [], prop: null, mark: null };
     // Soft edges: a thin band of each differing neighbour's colour along the shared side.
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const there = biome(x + dx, y + dy);
@@ -118,6 +118,12 @@ function groundTiles() {
   }
   groundCache = { map, tiles };
   return tiles;
+}
+
+// A cliff tile: a low rock face, a little different in height from tile to tile so a ridge reads as stone.
+function drawCliff({ x, y }) {
+  const rise = 9 + groundUnit(colony.configuration.seed >>> 0, x, y, 0x9c) * 6;
+  block(x, y, 1, 1, 0, rise, ["#a39c8c", "#7d776b", "#5d584f"]);
 }
 
 function drawGroundProp(x, y, { kind, u, v, size, count }) {
@@ -179,7 +185,10 @@ function drawFrontierGround() {
   }
   // Props after every floor, back to front, so a prop never sits under the next tile's floor.
   if (farView()) return;
-  for (const tile of visible) if (tile.prop) drawGroundProp(tile.x, tile.y, tile.prop);
+  for (const tile of visible) {
+    if (tile.cliff) drawCliff(tile);
+    else if (tile.prop) drawGroundProp(tile.x, tile.y, tile.prop);
+  }
 }
 
 function drawCampMarker() {
