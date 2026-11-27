@@ -238,6 +238,9 @@ frontierMixin(FrontierColony, class {
     if (list === undefined) return;
     valid(this.householdsOn() && Array.isArray(list) && list.length > 0, "households");
     const longest = BIRTH_DAYS * 151 * 3 * 60;
+    // Growing up follows the day length at the time, and the operator may change it later (Codex review on #131), so a
+    // child is checked against the shortest and longest days the pace control allows (0.25 to 3).
+    const growShortest = Math.round(CHILD_GROW_DAYS * 151 * 0.25 * 60), growLongest = Math.round(CHILD_GROW_DAYS * 151 * 3 * 60);
     const named = new Set();
     const numbers = [];
     const slots = new Set();
@@ -260,8 +263,8 @@ frontierMixin(FrontierColony, class {
         if (legacy) Object.assign(child, { fedTick: child.bornTick, meals: 0, grownTick: null });
         valid(record(child) && Object.keys(child).length === 6 && whole(child.child) && child.child < FRONTIER_CHILDREN.length
           && whole(child.bornTick) && child.bornTick > since && child.bornTick <= tick && whole(child.meals)
-          && (child.grownTick === null ? bedOk(child.slot) && (legacy || child.bornTick + this.childGrowTicks() > tick)
-            : whole(child.grownTick) && child.grownTick - child.bornTick >= this.childGrowTicks() && child.grownTick <= tick
+          && (child.grownTick === null ? bedOk(child.slot) && (legacy || tick - child.bornTick < growLongest)
+            : whole(child.grownTick) && child.grownTick - child.bornTick >= growShortest && child.grownTick <= tick
               && whole(child.slot) && child.slot < this.bedSlots())
           && whole(child.fedTick) && child.fedTick >= child.bornTick && child.fedTick <= (child.grownTick ?? tick), "household child");
         numbers.push(child.child);

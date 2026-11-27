@@ -80,6 +80,19 @@ assert.equal(fromCare.exportSave(), colony.exportSave(), "the loaded run reaches
 const grownSave = colony.exportSave();
 assert.equal(Colony.fromSave(grownSave).exportSave(), grownSave, "a save with a grown child round-trips");
 
+// A grown child's save still loads after the operator changes the day length (Codex review on #131), and so does a
+// child at home when the days get shorter.
+for (const dayLength of [3, 0.25]) {
+  const paced = Colony.fromSave(grownSave);
+  paced.setPace({ dayLength });
+  const save = paced.exportSave();
+  assert.equal(Colony.fromSave(save).exportSave(), save, `a grown child loads at day length ${dayLength}`);
+  const young = Colony.fromSave(seen.careSave);
+  young.setPace({ dayLength });
+  const youngSave = young.exportSave();
+  assert.equal(Colony.fromSave(youngSave).exportSave(), youngSave, `a child at home loads at day length ${dayLength}`);
+}
+
 // Forged children are refused.
 const forge = (save, change) => {
   const record = JSON.parse(save);
@@ -90,7 +103,7 @@ const careChild = save => save.households.flatMap(entry => entry.children)[0];
 const carerOf = save => save.workers.find(worker => worker.job?.stage === "care");
 assert.throws(forge(seen.careSave, save => { careChild(save).meals++; }), /meal accounting/);
 assert.throws(forge(seen.careSave, save => { careChild(save).fedTick = save.tick + 1; }), /household child/);
-assert.throws(forge(seen.careSave, save => { careChild(save).bornTick = save.tick - growTicks; }), /household child/);
+assert.throws(forge(seen.careSave, save => { careChild(save).bornTick = save.tick - growTicks * 3; }), /household child/);
 assert.throws(forge(seen.careSave, save => { carerOf(save).job.child = 1; }), /care job/);
 assert.throws(forge(seen.careSave, save => { carerOf(save).job.tile = [...save.project.entrance]; }), /care job/);
 assert.throws(forge(seen.careSave, save => { carerOf(save).job.extra = 1; }), /care job/);
