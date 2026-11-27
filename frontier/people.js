@@ -412,9 +412,11 @@ frontierMixin(FrontierColony, class {
     return this.continuity.requests?.lamps.length ?? 0;
   }
 
-  // A worker's own lamp is lit whenever the camp's lamps burn.
+  // A worker's own lamp is lit once it is built and has oil: own lamps come after the camp's shared ones in the
+  // comforts count, so the i-th own lamp burns when more than the shared cap plus i lamps are lit tonight.
   ownLampLit(worker) {
-    return this.continuity.requests?.lamps.includes(worker.name) === true && this.comforts?.lit > 0;
+    const index = this.continuity.requests?.lamps.indexOf(worker.name) ?? -1;
+    return index >= 0 && (this.comforts?.lit ?? 0) > Math.ceil(this.workers.length / 2) + index;
   }
 
   // The family a worker likes best: their most practised focus family (skills on), or null.
@@ -494,7 +496,8 @@ frontierMixin(FrontierColony, class {
       record.stretch = 0;
       record.breakUntil = this.tick + Math.round(REQUEST_REST_DAYS * this.dayTicks() * 60);
     } else if (open.want === "job") {
-      state.focus[open.from] = { family: open.family, until: this.tick + Math.round(REQUEST_FOCUS_DAYS * this.dayTicks() * 60), by: "request" };
+      // An operator's focus given since they asked stands: it is a standing order, the request only half a day.
+      if (state.focus[open.from]?.by !== "operator") state.focus[open.from] = { family: open.family, until: this.tick + Math.round(REQUEST_FOCUS_DAYS * this.dayTicks() * 60), by: "request" };
     } else state.lamps.push(open.from);
     this.say(open.from, open.want === "dayoff" ? "Thank you. I will rest by the fire." : open.want === "job" ? "Thank you. I will keep to it."
       : "Thank you. A lamp of my own.");

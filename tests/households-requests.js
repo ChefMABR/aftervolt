@@ -126,16 +126,24 @@ assert.equal(colony.answerQuestion(1), true);
 assert.equal(recordOf(colony, third.from).score, Math.max(0, low - REQUEST_DECLINE));
 assert.ok(colony.messages.some(message => message.message === "All right. Maybe another time."));
 
-// A lamp of their own: one more lamp in the camp's count, lit when the camp's lamps burn; a leaver takes it with them.
+// A lamp of their own: one more lamp in the camp's count, lit only once more lamps burn than the shared ones; a leaver
+// takes it with them.
 const lampFor = colony.workers.at(-1).name;
 const cap = colony.lampCap();
 colony.settleRequest({ from: lampFor, want: "lamp", options: [{ action: "grant" }, { action: "decline" }] }, 0, "operator");
 assert.equal(colony.lampCap(), cap + 1);
-colony.comforts.lit = 1;
+colony.comforts.lit = cap;
+assert.equal(colony.ownLampLit(colony.workers.at(-1)), false, "not lit while only the shared lamps burn");
+colony.comforts.lit = cap + 1;
 assert.equal(colony.ownLampLit(colony.workers.at(-1)), true);
 assert.ok(colony.moraleComforts(colony.workers.at(-1)).text.includes("a lamp lit"));
 colony.dropRequests(colony.workers.at(-1));
 assert.equal(colony.lampCap(), cap);
+
+// An operator focus given while a job request waits is kept when the request is granted.
+colony.setFocus(lampFor, "haul");
+colony.settleRequest({ from: lampFor, want: "job", family: "craft", options: [{ action: "grant" }, { action: "decline" }] }, 0, "crew");
+assert.deepEqual(colony.continuity.requests.focus[lampFor], { family: "haul", until: null, by: "operator" });
 
 const asks = colony.continuity.questions.log.filter(entry => entry.kind === "request");
 console.log(`households-requests: hauling focus ${haulTicks} vs ${plainTicks} station ticks in 4 days; `
