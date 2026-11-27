@@ -35,6 +35,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 - **Idle once spare floors are met:** nothing wears if every worker has Tools and the spare-kit floor is stocked, so the crew idles.
 - **More to build on v8 maps (16 days, flags on, commissioned stations plus cabin and shop):** 197 Standard 8, Rich 8, Islands 7, Sparse 3, 9001 5, 4242 4 (was 1, fixed 2026-11-27). 4242 is slow from day 4 to 12 (spirits breaks, trade, replant), not stuck. Clay has no patch beyond the pocket on some seeds.
 - **Goods are wood-limited on v7 197:** about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood is approved (2026-11-26) but not built.
+- **v8 4242 Standard with `households`:** one save at day 6.07 fails "industry haul" (New Colony flags, load every 500 ticks; also on `main` before #132). Needs its own fix.
 - **v5 seed 197 with goods on** (no `tradeGoods: false`): a save at tick 58,000 fails to load with "splitter record". Suites pin goods off, so CI misses it. Needs its own fix in `frontier/save.js`.
 - **An ordered shelter waits a long time on v7 197 without `households`** (8 stored crops, which the store rarely shows). With the flag it stands on day 7.3 (plan target day 6: the tool-kit rule and the camp goal's turn take the last day).
 - **Households crew after beds (16 days):** Rich 8, Standard 7, Sparse 6, 9001 6, 4242 6, Islands 5 (camp goal turns).
