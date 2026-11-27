@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-badges)
+
+Look 2 C3 done (display only). New `badge-art.js` (after `station-art.js` in `index.html` and the art test lists): `drawMachineBadge` moved here from `frontier-art.js`; `drawPowerOverlay` now calls `drawMachineBadges()`. Badges are about 6.5 px on screen at any zoom, sit on the east roof corner below the peak (chimneys and smoke stay visible), neighbours in one state with no batch merge into one badge with a count chip and pips, and far view shows a 2 px dot per machine. Still drawn on `#map` before the night, so they dim in Canvas and WebGL. Test `tests/frontier-badge-art.js`. Screenshots: project files `look2-badges/`. Next: C1 `art-effects`.
+
 ## Pickup — 2026-11-27 (art-worker-actions)
 
 Look 2 B2 done (display only). New `worker-art.js` (after `canvas-art.js` in `index.html`, `tests/m01.js`, `frontier-render.js` and `frontier-campfire.js`): `drawWorker` and the worker palette moved here; `workerAction(worker)` shows chop (trees, clearing), mine (ore, stone, scrap), dig (clay, sand, pit fire), pick (berries, reeds, seeds, survey, harvest), hammer (build, bench, workshop, machines), hoe (plant, water, replant), fish, stir (kitchen), haul (load in both arms), eat (a moment after a meal), and sit or sleep at the campfire (`campfireNaps` in `frontier-art.js`). Work poses show only at the job tile. Pixi `workerLook` keys textures by pose and frame. Test `tests/frontier-worker-art.js`. Screenshots: project files `look2-poses/`. Next: C3 `art-badges`.

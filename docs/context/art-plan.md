@@ -16,7 +16,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 ## Tickets (order)
 
-**On Pixi (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)); R1 to R3 are done, A2 and B3 are done. B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL). A3 and B2 are done. Next: C3 `art-badges`.
+**On Pixi (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)); R1 to R3 are done, A2 and B3 are done. B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL). A3, B2 and C3 are done. Next: C1 `art-effects`.
 
 | # | Ticket | What the player sees |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 | B4 | `art-belt-motion` (sliding done in renderer R4, 2026-11-27; rollers and arm left) | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |
 | A3 | `art-deposits` **done 2026-11-27** (`deposit-art.js`: `drawDeposit`, `depositHeight`; trees unchanged; worked-out ore, stone and scrap leave a scar and rubble, renewable kinds show a bare bush, cut reeds, a flooded pit or flat ripples; far-view blocks shrink; `tests/frontier-deposit-art.js`) | Each deposit has its own shape (ore vein rocks with glints, boulders, clay pits, sand ripples, scrap heaps, berry bushes with berries) and shrinks as it is worked. |
 | B2 | `art-worker-actions` **done 2026-11-27** (`worker-art.js`: `workerAction(worker)` gives `{ action, frame, stride, cargo }`, `drawWorker` moved here from `canvas-art.js`; work poses only at the job tile; extra poses dig, pick, fish and stir; eat shows for `EAT_SHOW_TICKS` after a meal; campfire nappers sleep, talkers sit; `tests/frontier-worker-art.js`) | Poses of 4 frames for chop, mine, haul, hammer, hoe, eat and sleep, plus a carried item drawn from `ITEM_ART`. |
-| C3 | `art-badges` | Badges shrink and sit on the roof corner; a row of the same state merges into one badge; far view shows a dot. |
+| C3 | `art-badges` **done 2026-11-27** (`badge-art.js`: about 6.5 px on screen at any zoom (3.5 to 7 map units), on the east roof corner at 60% height; neighbours within 3.2 tiles in one state with no batch merge into one badge with a count chip, the others keep a pip; progress rings never merge; far view draws one 2 px dot per machine; dims at night in both renderers because it is drawn before the night pass; `tests/frontier-badge-art.js`) | Badges shrink and sit on the roof corner; a row of the same state merges into one badge; far view shows a dot. |
 | C1 | `art-effects` | Dust at footfalls, a felled tree tips over, a build finishes with a puff, delivery sparkle; events get their own look: dust storm haze, pit fire flames, frost on the cold night, blighted crops. |
 | C2 | `art-coasts-cliffs` | Diagonal and rounded shore pieces with foam, cliffs with rock faces and a lit top edge, rivers with a flow shimmer; no seams at far zoom. |
 | B5 | `art-world-life` | Trees sway, crops show growth stages, birds over water, chimney smoke by day while a hut is in use. |

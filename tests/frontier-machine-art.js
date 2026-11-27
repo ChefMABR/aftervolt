@@ -68,7 +68,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 const context = vm.createContext(sandbox);
-for (const file of ["anim-clock.js", "item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "frontier-art.js"]) {
+for (const file of ["anim-clock.js", "item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 }
 const run = code => vm.runInContext(code, context);
