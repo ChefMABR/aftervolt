@@ -1,6 +1,6 @@
 "use strict";
 
-// Renderer R1 `pixi-seam` and R2 `pixi-ground` (display only; plan in docs/context/renderer.md).
+// Renderer R1 `pixi-seam`, R2 `pixi-ground` and R3 `pixi-objects` (display only; plan in docs/context/renderer.md).
 // A WebGL map base drawn with PixiJS (vendor/pixi.min.js, loaded only when the player turns it on)
 // on its own canvas under #map. world.js keeps drawing overlays, night and labels on #map, which
 // stays on top and keeps every pointer event, so hit testing does not change.
@@ -9,6 +9,13 @@
 // functions the Canvas path uses (floors in one texture, props and cliffs in a second one drawn
 // above every floor), uploaded, and its 2D canvas freed. A camera move only changes the world
 // container's transform, and the 2D terrain layer is no longer redrawn while Pixi is on.
+//
+// R3: the objects are sprites too. Every structure from frontierObjectList() is its own baked
+// texture (the entry's own paint(), rebaked when its signature changes), workers come from a
+// frame cache (colour, facing, stride step, cargo), the fuel belt is baked in short segments,
+// and shadows are shared parallelogram sprites under one group-alpha filter. The sprites are
+// ordered by groundDrawOrder, exactly like the Canvas path. Bakes are spread over frames by a
+// time budget; a stale texture keeps showing until its replacement is ready.
 //
 // Choice: ?renderer=pixi or ?renderer=canvas wins, then the View panel switch (remembered in this
 // browser). Canvas is the fallback whenever WebGL is missing, Pixi fails to start or the GPU
@@ -26,7 +33,10 @@ if (typeof module === "object" && module.exports) module.exports = { chooseRende
 
 if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
   const state = { kind: "canvas", unavailable: "", app: null, world: null, floors: null, props: null, starting: null,
-    ground: { map: null, scale: 0, far: false, cells: new Map(), pixels: 0, bakes: 0, shown: 0 } };
+    shadows: null, belts: null, objects: null, campers: [], shadowFilter: null,
+    ground: { map: null, scale: 0, far: false, cells: new Map(), pixels: 0, bakes: 0, shown: 0, pending: 0 },
+    things: { colony: null, scale: 0, recs: new Map(), segments: new Map(), workerTex: new Map(), shadowTex: new Map(),
+      workerSprites: [], shadowSprites: [], order: [], frame: 0, bakes: 0, shown: 0, pending: 0, workerBakes: 0 } };
   const pixiCanvas = document.createElement("canvas");
   pixiCanvas.id = "pixi-map";
   pixiCanvas.className = "pixi-map";
@@ -79,7 +89,12 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     state.world = new PIXI.Container();
     state.floors = new PIXI.Container();
     state.props = new PIXI.Container();
-    state.world.addChild(state.floors, state.props);
+    state.shadows = new PIXI.Container();
+    state.shadowFilter = new PIXI.AlphaFilter({ alpha: 1 });
+    state.shadows.filters = [state.shadowFilter];
+    state.belts = new PIXI.Container();
+    state.objects = new PIXI.Container();
+    state.world.addChild(state.floors, state.props, state.shadows, state.belts, state.objects);
     app.stage.addChild(state.world);
   }
 
@@ -155,13 +170,23 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       + (propSprite ? propSprite.texture.source.pixelWidth * propSprite.texture.source.pixelHeight : 0);
     state.ground.bakes++;
     state.ground.pixels += pixels;
-    return { floor: floorSprite, props: propSprite, pixels };
+    return { floor: floorSprite, props: propSprite, pixels, scale, far };
   }
+
+  // Bake budget. Baking paints a whole chunk or structure with the Canvas art and uploads it, a few
+  // milliseconds each, so a frame may only start new bakes while it is under BAKE_BUDGET_MS (the
+  // first one is always allowed, so something is baked every frame). What is not ready waits for a
+  // later frame: a stale texture keeps showing in its place, a missing one is not drawn yet.
+  const BAKE_BUDGET_MS = 6;
+  let bakeStart = 0;
+  let bakesThisPhase = 0;
+  function beginPhase() { bakeStart = performance.now(); bakesThisPhase = 0; }
+  function canBake() { return bakesThisPhase === 0 || performance.now() - bakeStart < BAKE_BUDGET_MS; }
 
   function drawGround() {
     const { ground, world, floors, props } = state;
     const scale = Math.min(4, groundChunkScale()), far = farView(), map = colony.map;
-    if (ground.map !== map || ground.scale !== scale || ground.far !== far) clearGround({ map, scale, far });
+    if (ground.map !== map) clearGround({ map, scale, far });
     const s = view.scale * camera.zoom;
     world.scale.set(s);
     world.position.set(canvas.viewW / 2 * view.scale - camera.x * s, canvas.viewH / 2 * view.scale - camera.y * s);
@@ -169,22 +194,53 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     props.removeChildren();
     const [left, top] = mapPoint([0, 0]);
     const [right, bottom] = mapPoint([canvasW(), canvasH()]);
+    const chunkW = GROUND_CHUNK * (iso(1, 0)[0] - iso(0, 1)[0]), chunkH = GROUND_CHUNK * (iso(1, 1)[1] - iso(0, 0)[1]);
     const across = Math.ceil(map.width / GROUND_CHUNK), down = Math.ceil(map.height / GROUND_CHUNK);
-    const used = new Set();
+    const visible = [], ring = [];
     for (let cy = 0; cy < down; cy++) for (let cx = 0; cx < across; cx++) {
       const x0 = cx * GROUND_CHUNK, y0 = cy * GROUND_CHUNK, x1 = x0 + GROUND_CHUNK, y1 = y0 + GROUND_CHUNK;
       const sx0 = iso(x0, y1)[0], sx1 = iso(x1, y0)[0], sy0 = iso(x0, y0)[1] - 12 - PROP_MARGIN, sy1 = iso(x1, y1)[1] + 12;
-      if (sx1 < left - 32 || sx0 > right + 32 || sy1 < top - 40 || sy0 > bottom + 10) continue;
       const key = cy * 1000 + cx;
-      let cell = ground.cells.get(key);
-      if (cell) ground.cells.delete(key);
-      else cell = bakeCell(cx, cy, scale, far);
+      if (!(sx1 < left - 32 || sx0 > right + 32 || sy1 < top - 40 || sy0 > bottom + 10)) visible.push([key, cx, cy]);
+      else if (!(sx1 < left - chunkW || sx0 > right + chunkW || sy1 < top - chunkH || sy0 > bottom + chunkH)) ring.push([key, cx, cy]);
+    }
+    const used = new Set();
+    const bakeInto = ([key, cx, cy]) => {
+      const fresh = bakeCell(cx, cy, scale, far);
+      bakesThisPhase++;
+      const old = ground.cells.get(key);
+      if (old) dropCell(old);
+      ground.cells.set(key, fresh);
+    };
+    beginPhase();
+    // Missing visible chunks first, then stale ones (scale or far view changed; the old texture
+    // keeps showing), then one chunk of the ring just off screen so a pan finds it baked.
+    for (const entry of visible) {
+      if (!ground.cells.has(entry[0]) && canBake()) bakeInto(entry);
+    }
+    for (const entry of visible) {
+      const cell = ground.cells.get(entry[0]);
+      if (cell && (cell.scale !== scale || cell.far !== far) && canBake()) bakeInto(entry);
+    }
+    if (bakesThisPhase === 0) {
+      const next = ring.find(entry => !ground.cells.has(entry[0]));
+      if (next) bakeInto(next);
+    }
+    for (const [key] of visible) {
+      const cell = ground.cells.get(key);
+      if (!cell) continue;
+      ground.cells.delete(key);
       ground.cells.set(key, cell); // most recently shown goes last
       used.add(cell);
       floors.addChild(cell.floor);
       if (cell.props) props.addChild(cell.props);
     }
-    ground.shown = used.size;
+    for (const [key] of ring) {
+      const cell = ground.cells.get(key);
+      if (cell) used.add(cell);
+    }
+    const behind = ([key]) => { const cell = ground.cells.get(key); return !cell || cell.scale !== scale || cell.far !== far; };
+    Object.assign(ground, { scale, far, shown: used.size, pending: visible.filter(behind).length });
     for (const [key, cell] of ground.cells) {
       if (ground.pixels <= GROUND_TEXTURE_PIXELS) break;
       if (used.has(cell)) continue;
@@ -193,14 +249,316 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     }
   }
 
+  // ---- R3: objects -------------------------------------------------------------------------
+  // Structures: one record per entry key of frontierObjectList(): a sprite whose texture is the
+  // entry's own paint(), rebaked when its signature changes. "still" entries (trees, stockpiles)
+  // change only when what they read changes (checked when a sim tick passes, and every few
+  // seconds as a safety net); "state" entries repaint when a tick passes; "anim" ones also at
+  // ANIM_FPS, because their smoke and flicker follow colony.time.
+  const ANIM_FPS = 8;
+  const STATE_FPS = 4;
+  const STILL_RECHECK_MS = 15000;
+  const THING_KEEP_FRAMES = 600;
+  const WORKER_CACHE_MAX = 500;
+  const BELT_SEGMENT = 8;
+  const things = state.things;
+
+  function thingsView() {
+    const [left, top] = mapPoint([0, 0]);
+    const [right, bottom] = mapPoint([canvasW(), canvasH()]);
+    return { left: left - 40, top: top - 60, right: right + 40, bottom: bottom + 40 };
+  }
+  const overlaps = (box, v) => box.left + box.width >= v.left && box.left <= v.right && box.top + box.height >= v.top && box.top <= v.bottom;
+
+  function entryBox({ bounds: b, height = 40 }) {
+    const pts = [iso(b.x, b.y), iso(b.x + b.w, b.y), iso(b.x, b.y + b.d), iso(b.x + b.w, b.y + b.d)];
+    const left = Math.floor(Math.min(...pts.map(p => p[0]))) - 24, right = Math.ceil(Math.max(...pts.map(p => p[0]))) + 24;
+    const top = Math.floor(Math.min(...pts.map(p => p[1]))) - height - 50, bottom = Math.ceil(Math.max(...pts.map(p => p[1]))) + 14;
+    return { left, top, width: right - left, height: bottom - top };
+  }
+
+  // A signature is `base§rest`: base is what a camera or map change invalidates (scale, far view,
+  // bounds), rest is the entry's own state.
+  function entrySig(entry, rec, now) {
+    const b = entry.bounds;
+    const base = `${things.scale}|${farView() ? 1 : 0}|${b.x},${b.y},${b.w},${b.d},${entry.height ?? ""}§`;
+    if (entry.live !== "still") {
+      // Sim time in steps, shifted per entry so the rebakes land on different frames.
+      const anim = entry.live === "anim" && !reduced;
+      return `${base}${Math.floor(colony.time * (anim ? ANIM_FPS : STATE_FPS) + rec.phase * 4)}`;
+    }
+    // Trees are fully described by their node; anything else is also reread every STILL_RECHECK_MS.
+    const recheck = rec.box && !entry.key.startsWith("node:") && now - rec.checked >= STILL_RECHECK_MS;
+    if (rec.box && !recheck && rec.tick === colony.tick && rec.sig.startsWith(base)) return rec.sig;
+    return `${base}${JSON.stringify(entry.watch)}${recheck ? `|${Math.floor(now)}` : ""}`;
+  }
+
+  function bakeEntry(entry, rec, box, sig, now) {
+    const texture = bakeTexture(box.left, box.top, box.width, box.height, things.scale, entry.paint);
+    if (rec.sprite.texture !== PIXI.Texture.EMPTY) rec.sprite.texture.destroy(true);
+    rec.sprite.texture = texture;
+    rec.sprite.position.set(box.left, box.top);
+    rec.sprite.width = box.width;
+    rec.sprite.height = box.height;
+    Object.assign(rec, { sig, tick: colony.tick, checked: now, box });
+    things.bakes++;
+    bakesThisPhase++;
+  }
+
+  // The signature a record must be baked for, or "" when its texture is current.
+  function dueSig(entry, rec, now) {
+    const sig = entrySig(entry, rec, now);
+    if (rec.box && sig === rec.sig) {
+      rec.tick = colony.tick;
+      return "";
+    }
+    return sig;
+  }
+
+  // A fixed 0..1 per key (FNV-1a), so the same entry always lands on the same frames.
+  function keyPhase(key) {
+    let hash = 2166136261;
+    for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
+    return (hash >>> 0) / 4294967296;
+  }
+
+  function touch(map, key, now) {
+    let rec = map.get(key);
+    if (!rec) {
+      rec = { sprite: new PIXI.Sprite(PIXI.Texture.EMPTY), sig: "", tick: -1, checked: now, box: null, seen: 0, phase: keyPhase(String(key)) };
+      map.set(key, rec);
+    }
+    rec.seen = things.frame;
+    return rec;
+  }
+
+  function dropRec(map, key) {
+    const rec = map.get(key);
+    if (rec.sprite.texture !== PIXI.Texture.EMPTY) rec.sprite.texture.destroy(true);
+    rec.sprite.destroy();
+    map.delete(key);
+  }
+
+  // A worker stands at the origin of its own small texture, in one of a handful of stride steps.
+  function workerLook(worker, active) {
+    const { facing } = workerPose(worker);
+    const step = worker.nextTile && !reduced ? Math.round(Math.sin(colony.time * 18) * 4) : 0;
+    const cargo = worker.haul?.pickedUp ? worker.haul.item : worker.job?.stage === "deliver" ? worker.job.item : "";
+    const key = `${worker.color}|${facing}|${step}|${cargo}|${active ? 1 : 0}|${things.scale}`;
+    let found = things.workerTex.get(key);
+    if (!found) {
+      const [ox, oy] = iso(0, 0);
+      const ghost = { ...worker, x: 0, y: 0 };
+      const texture = bakeTexture(ox - 24, oy - 56, 48, 68, things.scale, () => drawWorker(ghost, active, { stride: step / 4 * 0.08 }));
+      found = { texture, dx: -24, dy: -56, used: 0 };
+      things.workerTex.set(key, found);
+      things.workerBakes++;
+    }
+    found.used = things.frame;
+    return found;
+  }
+
+  function shadowLook(w, d) {
+    const key = `${w.toFixed(3)}|${d.toFixed(3)}|${things.scale}`;
+    let found = things.shadowTex.get(key);
+    if (!found) {
+      const pts = floorPoints(0, 0, w, d, 0);
+      const left = Math.floor(Math.min(...pts.map(p => p[0]))) - 1, top = Math.floor(Math.min(...pts.map(p => p[1]))) - 1;
+      const right = Math.ceil(Math.max(...pts.map(p => p[0]))) + 1, bottom = Math.ceil(Math.max(...pts.map(p => p[1]))) + 1;
+      const texture = bakeTexture(left, top, right - left, bottom - top, things.scale, () => {
+        pen.beginPath();
+        pts.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y));
+        pen.closePath();
+        pen.fillStyle = "#1e1812";
+        pen.fill();
+      });
+      found = { texture, left, top, width: right - left, height: bottom - top };
+      things.shadowTex.set(key, found);
+    }
+    return found;
+  }
+
+  function freeLooks(cache) {
+    for (const entry of cache.values()) entry.texture.destroy(true);
+    cache.clear();
+  }
+
+  // The fuel belt, baked in BELT_SEGMENT-tile pieces: only pieces on screen are baked, and a
+  // piece repaints when its slots, power or colour change.
+  function beltSegments(leg) {
+    const cache = things.beltBoxes;
+    if (cache?.tiles === leg.tiles && cache.length === leg.tiles.length) return cache.boxes;
+    const boxes = [];
+    for (let from = 0; from < leg.tiles.length; from += BELT_SEGMENT) {
+      const to = Math.min(leg.tiles.length, from + BELT_SEGMENT);
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (let i = from; i < to; i++) {
+        const [x, y] = leg.tiles[i];
+        for (const [px, py] of [iso(x, y), iso(x + 1, y), iso(x, y + 1), iso(x + 1, y + 1)]) {
+          left = Math.min(left, px); right = Math.max(right, px); top = Math.min(top, py); bottom = Math.max(bottom, py);
+        }
+      }
+      left = Math.floor(left) - 4; top = Math.floor(top) - 16; right = Math.ceil(right) + 4; bottom = Math.ceil(bottom) + 6;
+      boxes.push({ from, to, box: { left, top, width: right - left, height: bottom - top } });
+    }
+    things.beltBoxes = { tiles: leg.tiles, length: leg.tiles.length, boxes };
+    return boxes;
+  }
+
+  function updateBelt(leg, v, now, fresh) {
+    const flags = fuelLegState(leg);
+    const head = `${flags.powered ? 1 : 0}${flags.blocked ? 1 : 0}${flags.held ? 1 : 0}|${things.scale}|${farView() ? 1 : 0}`;
+    const sprites = [];
+    const segments = beltSegments(leg);
+    for (let index = 0; index < segments.length; index++) {
+      const { from, to, box } = segments[index];
+      if (!overlaps(box, v)) continue;
+      const rec = touch(things.segments, index, now);
+      let slots = "";
+      for (let i = from; i < to; i++) slots += leg.belt[i] ? "1" : "0";
+      const sig = `${head}|${slots}|${leg.tiles.length}`;
+      if (sig !== rec.sig || !rec.box) fresh.push({ rec, sig, box, paint: () => drawFuelLegBelt(leg, from, to, false) });
+      sprites.push(rec);
+    }
+    return sprites;
+  }
+
+  function updateObjects(selectedWorker) {
+    const now = performance.now();
+    const scale = Math.min(4, groundChunkScale());
+    if (things.colony !== colony) {
+      for (const map of [things.recs, things.segments]) for (const key of [...map.keys()]) dropRec(map, key);
+      things.colony = colony;
+      things.beltBoxes = null;
+    }
+    if (things.scale !== scale) {
+      freeLooks(things.workerTex);
+      freeLooks(things.shadowTex);
+      things.scale = scale;
+    }
+    things.frame++;
+    const v = thingsView();
+    const list = frontierObjectList();
+    const workers = frontierDrawWorkers();
+    state.campers = workers;
+    // Shadows: shared parallelogram textures, one sprite per tall object, under one group alpha.
+    const alpha = shadowAlpha();
+    state.shadows.visible = alpha > 0.02;
+    const shadowAlphaValue = Number((/([\d.]+)\)\s*$/.exec(LOOK.shadow) ?? [0, 0.28])[1]);
+    state.shadowFilter.alpha = shadowAlphaValue * alpha;
+    let shadowsShown = 0;
+    if (state.shadows.visible) {
+      const [ox, oy] = iso(0, 0);
+      for (const rect of frontierShadowRects(list)) {
+        const [sx, sy] = iso(rect.x, rect.y);
+        if (sx < v.left || sx > v.right || sy < v.top || sy > v.bottom + 40) continue;
+        const look = shadowLook(rect.w, rect.d);
+        let sprite = things.shadowSprites[shadowsShown];
+        if (!sprite) {
+          sprite = things.shadowSprites[shadowsShown] = new PIXI.Sprite(look.texture);
+          state.shadows.addChild(sprite);
+        }
+        sprite.visible = true;
+        sprite.texture = look.texture;
+        sprite.position.set(sx - ox + look.left, sy - oy + look.top);
+        sprite.width = look.width;
+        sprite.height = look.height;
+        shadowsShown++;
+      }
+    }
+    for (let i = shadowsShown; i < things.shadowSprites.length; i++) things.shadowSprites[i].visible = false;
+
+    // Structures. First work out which records need a bake, then bake missing ones before stale ones.
+    const fresh = [];
+    const recs = new Map();
+    let leg = null;
+    for (const entry of list) {
+      const box = entryBox(entry);
+      if (!overlaps(box, v)) continue;
+      const rec = touch(things.recs, entry.key, now);
+      recs.set(entry, rec);
+      if (entry.leg) leg = entry.leg;
+      const paint = entry.leg ? () => drawFuelLegHead(entry.leg) : entry.paint;
+      const sig = dueSig(entry, rec, now);
+      if (sig) fresh.push({ rec, sig, box, paint });
+    }
+    const belt = leg ? updateBelt(leg, v, now, fresh) : [];
+    beginPhase();
+    for (const missing of [true, false]) {
+      for (const item of fresh) {
+        if (item.done || !!item.rec.box === missing || !canBake()) continue;
+        bakeEntry({ paint: item.paint }, item.rec, item.box, item.sig, now);
+        item.done = true;
+      }
+    }
+    things.pending = fresh.filter(item => !item.done).length;
+
+    // Order: groundDrawOrder merges workers into the structure order, like the Canvas path.
+    const ordered = [];
+    for (const rec of belt) if (rec.box) ordered.push(rec.sprite);
+    const beltCount = ordered.length;
+    let workerCount = 0;
+    for (const entry of groundDrawOrder(list, workers)) {
+      if (entry.worker) {
+        const w = entry.worker;
+        const look = workerLook(w, (w.source ?? w) === selectedWorker);
+        let sprite = things.workerSprites[workerCount];
+        if (!sprite) sprite = things.workerSprites[workerCount] = new PIXI.Sprite(look.texture);
+        workerCount++;
+        const [sx, sy] = iso(w.x, w.y);
+        sprite.texture = look.texture;
+        sprite.position.set(sx + look.dx, sy + look.dy);
+        sprite.width = 48;
+        sprite.height = 68;
+        ordered.push(sprite);
+      } else {
+        const rec = recs.get(entry.structure);
+        if (rec?.box) ordered.push(rec.sprite);
+      }
+    }
+    state.belts.removeChildren();
+    if (beltCount) state.belts.addChild(...ordered.slice(0, beltCount));
+    const objectsOrder = ordered.slice(beltCount);
+    const last = things.order;
+    if (objectsOrder.length !== last.length || objectsOrder.some((sprite, i) => sprite !== last[i])) {
+      state.objects.removeChildren();
+      if (objectsOrder.length) state.objects.addChild(...objectsOrder);
+      things.order = objectsOrder;
+    }
+    things.shown = objectsOrder.length + beltCount;
+
+    // Housekeeping: forget what has been off screen a while; trim the worker frame cache.
+    for (const map of [things.recs, things.segments]) {
+      for (const [key, rec] of map) if (things.frame - rec.seen > THING_KEEP_FRAMES) dropRec(map, key);
+    }
+    if (things.workerTex.size > WORKER_CACHE_MAX) {
+      for (const [key, look] of things.workerTex) if (look.used !== things.frame) { look.texture.destroy(true); things.workerTex.delete(key); }
+    }
+  }
+
+  // The campfire bubbles are text on the 2D overlay, above the sprites.
+  function drawBubbles() {
+    for (const worker of state.campers) drawCampfireBubble(worker);
+  }
+
   function pixiMapBase() {
     const { app } = state;
     if (app.renderer.width !== canvas.width || app.renderer.height !== canvas.height) app.renderer.resize(canvas.width, canvas.height);
     drawGround();
+    updateObjects(crewSelected ? colony.workers[selected] : undefined);
     app.renderer.render(app.stage);
     // Uploaded: the 2D copies are no longer needed (they would double the texture memory).
     for (const el of freshCanvases.splice(0)) el.width = el.height = 0;
+    // Bakes still waiting for budget: draw again next frame, also when the game is paused.
+    if ((state.ground.pending || things.pending) && !retrying && typeof requestAnimationFrame === "function") {
+      retrying = true;
+      requestAnimationFrame(() => {
+        retrying = false;
+        if (state.kind === "pixi") render();
+      });
+    }
   }
+  let retrying = false;
 
   // Keep the WebGL canvas exactly under #map (same box, same object-fit), above the page background.
   function place() {
@@ -215,6 +573,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
   function show(kind) {
     state.kind = kind;
     mapBase = kind === "pixi" ? pixiMapBase : canvasMapBase;
+    mapObjects = kind === "pixi" ? drawBubbles : drawFrontierObjects;
     host.classList.toggle("renderer-pixi", kind === "pixi");
     pixiCanvas.hidden = kind !== "pixi";
     if (toggle) toggle.checked = kind === "pixi";
