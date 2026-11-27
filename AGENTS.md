@@ -57,6 +57,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `deposit-art.js` | Deposits look like what they hold (ore rocks, boulders, clay pit, sand ripples, scrap heap, berry bush, wild grass, reeds) and shrink as they are worked (display only) |
 | `station-art.js` | Camp kitchen, fishing jetty and fishing ground art (display only) |
 | `badge-art.js` | Machine-state badges: small, on the east roof corner, neighbours in one state merged with a count, dots in far view (display only) |
+| `effect-art.js` | Effects: footfall dust, falling trees, build puffs, delivery sparkles; the dust storm, pit fire, cold-night frost and blight looks; drawn on `#map` in both renderers (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
 | `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |

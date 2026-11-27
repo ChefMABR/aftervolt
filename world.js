@@ -524,6 +524,7 @@ function render() {
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawWaterGlints(Date.now());
   mapObjects(worker);
+  if (typeof drawMapEffects === "function") drawMapEffects(); // Look 2 C1 (effect-art.js), both renderers
   if (typeof drawBuildOverlay === "function") drawBuildOverlay();
   drawPowerOverlay(Date.now());
   ctx.restore();
@@ -590,6 +591,8 @@ function nightLights() {
   }
   // The fuel belt glows where charcoal moves while it runs.
   lights.push(...fuelLegLights());
+  // A pit fire lights the night (effect-art.js).
+  if (typeof effectLights === "function") lights.push(...effectLights());
   for (const site of Object.values(colony.industry)) {
     if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;
     const box = structureFrame(site, 2, 2).box;

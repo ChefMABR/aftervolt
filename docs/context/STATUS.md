@@ -46,11 +46,11 @@ Current state, open work and known bugs. Read this, then only the system note yo
 Nothing is scheduled without chef; ask before starting any of these.
 
 - M5.8 Households continues: tickets 1 to 3 done, next ticket 4 `beds-bunkhouse` ([households.md](households.md)).
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2, B3, A3, B2 and C3 done, next C1 `art-effects`. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2, B3, A3, B2, C3 and C1 done, next C2 `art-coasts-cliffs`. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 done so far (display only, details in [art-plan.md](art-plan.md)): A1 item icons (`item-art.js`; every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (`anim-clock.js`: motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpile goods (`stockpile-art.js`), B3 working machines (`machine-art.js`, 2026-11-27: running machines move in an 8-frame loop, slow at half speed, stalled ones bank their fire and rest; Pixi bakes each frame once via `look()`), A3 deposits (`deposit-art.js`, 2026-11-27: each deposit kind has its own shape and shrinks as it is worked; empty ones show a scar or a bare form), B2 worker poses (`worker-art.js`, 2026-11-27: `workerAction` picks chop, mine, dig, pick, hammer, hoe, fish, stir, haul, eat, sit or sleep from the job and the campfire; 4-frame loops on the clock, Pixi keys worker textures by pose and frame), C3 badges (`badge-art.js`, 2026-11-27: small, on the east roof corner, a row of machines in one state shows one badge with a count and pips, far view shows dots). Next: C1 `art-effects`.
+Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (`item-art.js`: every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (`anim-clock.js`: motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpile goods, B3 working machines, A3 deposits, B2 worker poses, C3 badges, C1 effects (`effect-art.js`: footfall dust, falling trees, build puffs, drop-off sparkles, storm haze, pit fire, frost, blight). Next: C2 `art-coasts-cliffs`.
 
 ## Open decisions for chef
 

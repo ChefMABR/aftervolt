@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-effects)
+
+Look 2 C1 done (display only). New `effect-art.js` (after `badge-art.js` in `index.html`, `tests/m01.js` and `frontier-render.js`); `render()` calls `drawMapEffects()` after the objects and before the night, on `#map` in both renderers. From new `colony.events` entries and worker steps: footfall dust, a chopped-out tree tips over away from the cutter and lands in dust, a finished building puffs with chips, drop-offs sparkle. From the stakes state: dust storm haze and blowing streaks, pit fire flames, smoke and embers (plus a night light in `nightLights`), frost on a cold night (harsher if the huts were cold), blight browning plants in `drawFrontierFarm`. Nothing spawns under reduced motion. Test `tests/frontier-effect-art.js`. Screenshots: project files `look2-effects/`. Next: C2 `art-coasts-cliffs`.
+
 ## Pickup — 2026-11-27 (art-badges)
 
 Look 2 C3 done (display only). New `badge-art.js` (after `station-art.js` in `index.html` and the art test lists): `drawMachineBadge` moved here from `frontier-art.js`; `drawPowerOverlay` now calls `drawMachineBadges()`. Badges are about 6.5 px on screen at any zoom, sit on the east roof corner below the peak (chimneys and smoke stay visible), neighbours in one state with no batch merge into one badge with a count chip and pips, and far view shows a 2 px dot per machine. Still drawn on `#map` before the night, so they dim in Canvas and WebGL. Test `tests/frontier-badge-art.js`. Screenshots: project files `look2-badges/`. Next: C1 `art-effects`.

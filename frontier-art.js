@@ -436,14 +436,17 @@ function drawFrontierFarm(farm) {
   }
   // Crop rows run along the frame's width, so a turned farm still reads as rows: dark furrows,
   // bright crops (green growing, gold ripe) and a post at each corner.
+  // Look 2 C1: blight browns a share of the plants as the harvest it hits comes near (effect-art.js).
+  const blight = (growing || ready) && typeof blightShare === "function" ? blightShare() : 0;
   for (let row = 0; row < 4; row++) {
     const u = 0.19 + row * 0.46;
     frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#43342a");
     for (let column = 0; column < 5; column++) {
       const v = 0.23 + column * 0.32;
-      if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, ready ? 11
-        : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS),
-      ready ? frontierItemColor.Crops : ["#a9d084", "#7fa860", "#5a8044"]);
+      const sick = blight && plantBlighted(blight, farm, row, column);
+      if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, (ready ? 11
+        : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS)) * (sick ? 0.6 : 1),
+      sick ? BLIGHT_COLORS[(row + column) % 2] : ready ? frontierItemColor.Crops : ["#a9d084", "#7fa860", "#5a8044"]);
       else frameFloor(frame, u + 0.03, v, 0.14, 0.11, 3, harvested ? "#a48e58" : "#876650");
     }
   }
