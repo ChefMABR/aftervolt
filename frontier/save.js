@@ -13,6 +13,8 @@ frontierMixin(FrontierColony, class {
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
       // M5.6 ticket 5: what the camp has made use of, only with comforts on.
       ...(this.comfortsOn() ? { comforts: this.comforts } : {}),
+      // M5.6 ticket 6: carpentry shop and repairs, only with upkeep on.
+      ...(this.upkeepOn() ? { upkeep: this.upkeep } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
       ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
@@ -507,6 +509,20 @@ frontierMixin(FrontierColony, class {
         && c.worn.every((issued, index) => whole(issued) && issued <= save.tick && (index === 0 || issued >= c.worn[index - 1]))
         && (c.lamps === 0 || run.industry.press?.status === "commissioned") && c.burned <= c.night * 64 + 64, "comforts");
       run.comforts = { furnished: c.furnished, lamps: c.lamps, issued: c.issued, burned: c.burned, night: c.night, lit: c.lit, worn: [...c.worn] };
+    }
+    // M5.6 ticket 6: the carpentry shop and station repairs, only with upkeep on.
+    valid(run.upkeepOn() ? record(save.upkeep) : save.upkeep === undefined, "upkeep record");
+    if (run.upkeepOn()) {
+      const u = save.upkeep;
+      const kinds = value => record(value) && Object.keys(value).every(kind => ROAMING_INDUSTRY.includes(kind) && whole(value[kind]));
+      valid(Object.keys(u).length === 5 && typeof u.shop === "boolean" && kinds(u.repaired) && kinds(u.until) && whole(u.boards) && whole(u.repairs)
+        && Object.entries(u.repaired).every(([kind, batches]) => batches <= (run.industry[kind]?.batches ?? 0))
+        && Object.values(u.until).every(until => until <= save.tick + REPAIR_TICKS)
+        && Object.keys(u.until).every(kind => Object.hasOwn(u.repaired, kind)) && u.repairs >= Object.keys(u.repaired).length
+        && (!u.shop || run.bench?.status === "commissioned" && u.repairs + u.boards > 0)
+        && u.boards >= u.repairs * SHOP_REPAIR_COST.Boards + (u.shop ? SHOP_COST.Boards : 0)
+        && u.boards <= u.repairs * REPAIR_COST.Boards + (u.shop ? SHOP_COST.Boards : 0), "upkeep");
+      run.upkeep = { shop: u.shop, repaired: { ...u.repaired }, until: { ...u.until }, boards: u.boards, repairs: u.repairs };
     }
     const cabins = save.cabins ?? [];
     valid(Array.isArray(cabins) && cabins.length <= shelters.length && (!cabins.length || run.brickOn()), "camp cabins");
@@ -1051,7 +1067,7 @@ frontierMixin(FrontierColony, class {
       "tool accounting");
     const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
     valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
-      + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
+      + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") + run.upkeep.boards === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
     const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals
       + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);
     valid(!harvested.Crops && crops + (run.stakesOn() ? save.stakes?.more?.blight?.lost ?? 0 : 0) === run.cropsGrown(), "crop accounting");

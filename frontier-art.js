@@ -365,6 +365,11 @@ function drawFrontierWorkbench(bench) {
     for (const [u, v] of [[0.08, 0.08], [1.82, 0.08], [0.08, 0.82], [1.82, 0.82]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 22, LOOK.plank);
     frameBlock(frame, 0.0, 0.0, 2.0, 1.0, 23, 2, LOOK.thatch);
     frameBlock(frame, 0.1, 0.1, 1.8, 0.8, 25, 2, LOOK.thatch);
+    // Upgraded to a carpentry shop (M5.6 ticket 6): a plank sign over the front and a rack of cut boards.
+    if (typeof colony !== "undefined" && colony.upkeep?.shop) {
+      frameBlock(frame, 0.7, 0.9, 0.6, 0.06, 17, 4, frontierItemColor.Furniture);
+      frameBlock(frame, 1.55, 0.3, 0.3, 0.3, 1, 12, frontierItemColor.Boards);
+    }
   } else {
     if (bench.staged.Wood) frameBlock(frame, 0.21, 0.24, 0.65, 0.36, 1, 8, frontierItemColor.Wood);
     if (bench.staged.Stone) frameBlock(frame, 1.14, 0.27, 0.42, 0.42, 1, 7, frontierItemColor.Stone);
@@ -1604,7 +1609,7 @@ function frontierLabelEntries() {
     ...Object.values(colony.industry).filter(Boolean).map(site =>
       [site, INDUSTRY[site.kind].label, centre(site, 2, 2), site.kind === "furnace" ? 46 : 32]),
     ...colony.piles().map(pile => [pile, `${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
-    ...(colony.bench ? [[colony.bench, colony.bench.status === "commissioned" ? "Workbench" : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
+    ...(colony.bench ? [[colony.bench, colony.bench.status === "commissioned" ? (colony.upkeep?.shop ? "Carpentry shop" : "Workbench") : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
     ...(colony.farm ? [[colony.farm, `Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
     ...(colony.shelters ?? []).map(shelter => [shelter, `${colony.cabins?.[colony.shelters.indexOf(shelter)]?.status === "commissioned" ? "Cabin" : "Shelter"} ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
     ...(colony.fields ?? []).map(field => [field, `Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
