@@ -7,6 +7,9 @@ The long-term experience is watching the crew discover a problem, propose differ
 ## Pickup — 2026-11-27 (mapgen-v8-cliffs-rivers)
 
 - Map generator v8 ticket 4: `reliefApply` (`frontier/climate.js`) lays rivers (downhill to lakes) and elevation-contour cliffs with gaps after everything else; nodes, sites and camp do not move. Cliffs are biome `cliff`, `map.cliff(x, y)`, impassable (`surface` "cliff", `walkable` needs "land"); every port and deposit stays reachable. Next is ticket 5 `mapgen-setup-ui`. Test: `tests/frontier-relief.js`.
+## Pickup — 2026-11-27 (salvage)
+
+- M5.6 ticket 4: with `salvage: true`, three scrap piles sit in the foundry ruins near camp (`frontier/salvage.js`, item `Scrap`, finite), and once the furnace runs the crew builds a salvage bench (industry kind `salvage`, Scrap 3 in, Radio parts 2 out, no fuel) and makes 3 batches. Nothing spends radio parts yet (the relay arc, M6.5, will). Saves are schema 11; `tests/frontier-salvage.js`. Next: ticket 5 `crew-goods`. Opt-in like bricks and glass, so the page and older suites are unchanged until ticket 7.
 
 ## Pickup — 2026-11-27 (mapgen-v8-resources)
 

@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 10, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 11, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -25,7 +25,7 @@ frontierMixin(FrontierColony, class {
     const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
     const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
       && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-    valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+    valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
     const run = new FrontierColony(save.configuration);
     valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
     const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -106,6 +106,17 @@ frontierMixin(FrontierColony, class {
         entry.Glass = 0;
       }
       if (record(save.industry) && !Object.hasOwn(save.industry, "glassworks")) save.industry.glassworks = null;
+    }
+    // Schema 11 (M5.6 ticket 4) adds Scrap and Radio parts to every inventory and a salvage slot to the industry record.
+    if (save.schemaVersion < 11) {
+      const inventories = [harvested, storage, ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+        ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+      for (const entry of inventories.filter(value => value !== null)) {
+        valid(record(entry) && ["Scrap", "Radio parts"].every(item => !Object.hasOwn(entry, item) || entry[item] === 0), "legacy salvage inventory");
+        entry.Scrap = 0;
+        entry["Radio parts"] = 0;
+      }
+      if (record(save.industry) && !Object.hasOwn(save.industry, "salvage")) save.industry.salvage = null;
     }
     const materials = Object.keys(STOCKPILE_COST);
     const powerEra = save.schemaVersion >= 8 || record(save.power);
@@ -216,8 +227,8 @@ frontierMixin(FrontierColony, class {
         const site = industry[kind];
         if (site === null) continue;
         // The kiln and glassworks have no fixed map site: they stand on open land near camp (frontier/bricks.js, glass.js).
-        const roaming = kind === "kiln" || kind === "glassworks";
-        valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : run.map.sites[kind])
+        const roaming = kind === "kiln" || kind === "glassworks" || kind === "salvage";
+        valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : run.map.sites[kind])
           && project?.status === "commissioned" && bench?.status === "commissioned", "industry site");
         validateSite(site, roaming ? [site.tile] : run.map.sites[kind], recipe.cost, 2, 2, recipe.label);
         const [x, y] = site.tile;
@@ -483,6 +494,7 @@ frontierMixin(FrontierColony, class {
       run.cabins.push(cabin);
     }
     valid(!run.industry.kiln || shelters[0]?.status === "commissioned" && run.industry.kiln.proposedTick >= shelters[0].commissionedTick, "brick kiln");
+    valid(!run.industry.salvage || run.industry.furnace?.status === "commissioned", "salvage bench");
     valid(!run.industry.glassworks || run.industry.kiln?.status === "commissioned" && shelters[0]?.status === "commissioned", "glassworks");
     // Market (M5 ticket 1). Older saves have none: an empty book and no credits.
     if (save.market !== undefined) {
@@ -706,7 +718,7 @@ frontierMixin(FrontierColony, class {
             "industry-input": site.status === "commissioned" && job.item === recipe.input,
             "industry-fuel": site.kind === "furnace" && site.status === "commissioned" && job.item === "Charcoal",
             "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
-              || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass"),
+              || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts"),
           };
           const nodeJob = Boolean(job.node);
           valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= 3
@@ -947,20 +959,21 @@ frontierMixin(FrontierColony, class {
       && (save.departedMeals === undefined || run.stakesOn() && whole(save.departedMeals) && save.departedMeals > 0)
       && run.workers.reduce((sum, worker) => sum + worker.meals, 0) + (save.departedMeals ?? 0) === rationMeals + berryMeals + cropMeals
       && run.workers.reduce((sum, worker) => sum + worker.cargo.Rations, 0) + rationMeals === 16, "meal accounting");
-    const { charcoal, furnace, kiln, glassworks } = run.industry;
+    const { charcoal, furnace, kiln, glassworks, salvage } = run.industry;
     const batchesUsed = kind => (run.industry[kind]?.batches ?? 0)
       + Number(run.industryOperator(kind)?.job.started ?? false)
       + Number(kind === "charcoal" && run.industry.charcoal?.autoFed === true);
-    for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed", "Sand"]) {
+    for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed", "Sand", "Scrap"]) {
       const physical = run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0)
         + (project?.staged[item] || 0) + (bench?.staged[item] || 0) + (farm?.staged[item] || 0) + run.stored(item) + run.extraPiles.reduce((sum, pile) => sum + (pile.staged[item] || 0), 0)
-        + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (kiln?.staged[item] ?? 0) + (glassworks?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
+        + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (kiln?.staged[item] ?? 0) + (glassworks?.staged[item] ?? 0) + (salvage?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
         + (run.district?.site.staged[item] ?? 0) + run.marketHeld(item) + (run.market.post?.staged[item] ?? 0)
         + run.campSites().reduce((sum, site) => sum + (site.staged[item] || 0), 0)
         + (item === "Wood" ? (charcoal?.input ?? 0) + (batchesUsed("charcoal") + (save.stakes?.more?.fire?.lost ?? 0)) * 3 : 0)
         + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
         + (item === "Clay" ? (kiln?.input ?? 0) + batchesUsed("kiln") * 3 : 0)
         + (item === "Sand" ? (glassworks?.input ?? 0) + batchesUsed("glassworks") * 3 : 0)
+        + (item === "Scrap" ? (salvage?.input ?? 0) + batchesUsed("salvage") * 3 : 0)
         + (item === "Berries" ? berryMeals : 0)
         + (item === "Seed" && farm ? farm.seed + Number(farm.plantedTick !== null) : 0)
         + (item === "Wood" && bench ? bench.input + bench.batches * WOOD_PER_BATCH
@@ -979,6 +992,9 @@ frontierMixin(FrontierColony, class {
     // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows.
     valid(!harvested.Glass && (glassworks?.batches ?? 0) * 2 === (glassworks?.output ?? 0) + run.stored("Glass") + inCargo("Glass")
       + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0), "glass accounting");
+    // Radio parts: every part made is in the bench's output, a stockpile or a cart (nothing spends them yet).
+    valid(!harvested["Radio parts"] && (salvage?.batches ?? 0) * 2 === (salvage?.output ?? 0) + run.stored("Radio parts") + inCargo("Radio parts"),
+      "radio parts accounting");
     const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
       const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
       return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
