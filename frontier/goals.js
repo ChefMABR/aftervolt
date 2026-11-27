@@ -182,8 +182,8 @@ frontierMixin(FrontierColony, class {
       { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && (this.tick >= (state.campCooldown ?? 0) || Boolean(campPlan.blueprint)),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle."
-          // Households ticket 4: full housing names what growth waits for (frontier/housing.js).
-          : this.householdsOn() && this.freeBed() < 0 && this.householdShelterWait() === null ? this.housingWait() : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer." },
+          // Households tickets 4 and 7: a leaking roof or full housing names what growth waits for (housing.js, rehousing.js).
+          : this.rehousingWait() ?? (this.householdsOn() && this.freeBed() < 0 && this.householdShelterWait() === null ? this.housingWait() : "Storage has room, food keeps pace with the crew, and there is not yet enough to spare for a newcomer.") },
       { action: "Replant felled stands", feasible: Boolean(replantPlan) && !blocked && !urgent && this.tick >= (state.replantCooldown ?? 0),
         reason: replantPlan ? replantPlan.why : planting ? `${planting} seed${planting === 1 ? " is" : "s are"} going in.`
           : !this.forestry.seeds ? "No tree seeds are kept. A felled stand sometimes leaves some."

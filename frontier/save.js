@@ -15,6 +15,8 @@ frontierMixin(FrontierColony, class {
       ...(this.comfortsOn() ? { comforts: this.comforts } : {}),
       // M5.6 ticket 6: carpentry shop and repairs, only with upkeep on.
       ...(this.upkeepOn() ? { upkeep: this.upkeep } : {}),
+      // M5.8 Households ticket 7: mended roofs and paid mends, only with households and upkeep on.
+      ...(this.rehousingOn() ? { rehousing: this.rehousing } : {}),
       // M5.8 Households ticket 4: bunkhouses and their beds, only once one is marked.
       ...(this.bunkhouses.length ? { bunkhouses: this.bunkhouses } : {}),
       // M5.8 Households ticket 5: households, their children and pending births, only once one forms.
@@ -48,6 +50,8 @@ frontierMixin(FrontierColony, class {
     saveUpkeep(ctx);
     saveCabins(ctx);
     saveBunkhouses(ctx);
+    // After every home: roofs, paid mends and roof jobs (frontier/rehousing.js).
+    saveRehousing(ctx);
     // After the bunkhouses: clothes worn are checked against the whole crew, bunk settlers too.
     saveComforts(ctx);
     saveMarket(ctx);

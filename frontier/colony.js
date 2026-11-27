@@ -34,6 +34,8 @@ class FrontierColony {
   cabins = [];
   // M5.8 Households ticket 4: bunkhouses (frontier/housing.js), 4 beds each, once every shelter stands.
   bunkhouses = [];
+  // M5.8 Households ticket 7: mended roofs and paid roof mends (frontier/rehousing.js), saved only with rehousing on.
+  rehousing = { roofs: {}, mending: [] };
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();

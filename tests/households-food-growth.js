@@ -55,6 +55,8 @@ delete oldSave.configuration.households;
 // Ticket 3: a households run also carries its fishing grounds and the stew it ate; a run without the flag has neither.
 oldSave.nodes = oldSave.nodes.filter(node => node.item !== "Fish");
 delete oldSave.stewMeals;
+// Ticket 7: and its roof record (households with upkeep).
+delete oldSave.rehousing;
 const old = Colony.fromSave(JSON.stringify(oldSave));
 assert.equal(old.householdsOn(), false);
 assert.match(old.blueprintWhy(old.blueprints[0], old.foodReserve()), /crops a new settler needs are stored/);

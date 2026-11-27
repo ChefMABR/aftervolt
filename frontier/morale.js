@@ -111,6 +111,9 @@ frontierMixin(FrontierColony, class {
   // commissioned shelter, which is how they arrive today.
   moraleShelter(worker) {
     if (FRONTIER_CREW.some(([name]) => name === worker.name)) return { id: "shelter", delta: 0, pull: 0, text: "housed in the camp huts" };
+    // Households ticket 7: a leaking roof sends its people to sleep at the campfire (frontier/rehousing.js).
+    const leaking = this.campfireSleeper(worker);
+    if (leaking) return { id: "shelter", delta: -10, pull: MORALE_PULL.unsheltered, text: `sleeping at the campfire: the roof of ${this.homeLabel(leaking)} leaks` };
     const settler = this.bedOf(worker);
     if (settler >= SHELTER_CAP) return { id: "shelter", delta: 0, pull: 0, text: `a bunk in ${this.bedLabel(settler)}` };
     if (settler >= 0 && this.cabins[settler]?.status === "commissioned") {

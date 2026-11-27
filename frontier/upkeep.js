@@ -34,7 +34,8 @@ frontierMixin(FrontierColony, class {
   upkeepBoardsNeeded() {
     if (!this.upkeepOn()) return 0;
     const worn = ROAMING_INDUSTRY.filter(kind => this.stationWorn(kind)).length;
-    return this.upkeep.boards + worn * this.repairCost().Boards + (this.shopWanted() ? SHOP_COST.Boards : 0);
+    // Households ticket 7: worn home roofs owe their mend too (frontier/rehousing.js).
+    return this.upkeep.boards + worn * this.repairCost().Boards + (this.shopWanted() ? SHOP_COST.Boards : 0) + this.roofBoardsOwed();
   }
 
   // Take `count` boards out of the stockpiles, or none at all.
