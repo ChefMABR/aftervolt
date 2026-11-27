@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (v8-saves)
+
+Two v8 New Colony save-load bugs fixed. `saveWorkshop` (frontier/save-sites.js) now checks the workshop with `frontierFootprint(tile, 3, 2, orientation)`, so a turned workshop (2 x 3) no longer reads as overlapping its neighbour ("workshop footprint", 9001 Standard from day 1). `stockpileFree` (frontier/hauling.js) counts wood-yield trips into the main stockpile, so other hauls stop filling it while one is out ("stockpile storage", 197 Rich households day 13.8); the load check `storage overclaimed` still leaves them out so older saves load. New suite `tests/frontier-v8-saves.js`.
+
 ## Pickup — 2026-11-27 (households)
 
 Households ticket 5 done, opt-in `households: true`, no schema bump. New `frontier/families.js` (after `housing.js` in `FRONTIER_MODULES` and `index.html`): two settlers in cabin or bunkhouse beds pair into a household (seeded, stable `household-N`); a settled household with a free bed and food for one more keeps the bed, the radio forecasts the birth, and it is applied once at its due tick (`save.households`). Children and pending births count as people; a child is only a name holding a bed until ticket 6. Test `tests/households-births.js`. Next: ticket 6 `children`.
