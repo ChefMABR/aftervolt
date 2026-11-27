@@ -220,6 +220,8 @@ frontierMixin(FrontierColony, class {
   // A child grows into a worker with their own name, at the door of the bed they grew up in.
   childGrows(household, child) {
     child.grownTick = this.tick;
+    // A parent on the way home to mind them stops: the care job only minds a child at home (Codex review on #131).
+    for (const worker of this.workers) if (worker.job?.stage === "care" && worker.job.child === child.child) worker.job = null;
     const name = this.childName(child.child);
     Object.assign(this.bedRecord(child.slot), { settler: name, vacantSince: null });
     const worker = this.addSettler(this.bedSite(child.slot), child.slot);
@@ -253,10 +255,12 @@ frontierMixin(FrontierColony, class {
       let since = household.formedTick;
       for (const child of household.children) {
         // A child born before ticket 6 was saved as { child, slot, bornTick }: they have just been fed and are still at home.
-        if (record(child) && Object.keys(child).length === 3) Object.assign(child, { fedTick: child.bornTick, meals: 0, grownTick: null });
+        // One already 6 days old loads at home and grows up on the next tick (Codex review on #131).
+        const legacy = record(child) && Object.keys(child).length === 3;
+        if (legacy) Object.assign(child, { fedTick: child.bornTick, meals: 0, grownTick: null });
         valid(record(child) && Object.keys(child).length === 6 && whole(child.child) && child.child < FRONTIER_CHILDREN.length
           && whole(child.bornTick) && child.bornTick > since && child.bornTick <= tick && whole(child.meals)
-          && (child.grownTick === null ? bedOk(child.slot) && child.bornTick + this.childGrowTicks() > tick
+          && (child.grownTick === null ? bedOk(child.slot) && (legacy || child.bornTick + this.childGrowTicks() > tick)
             : whole(child.grownTick) && child.grownTick - child.bornTick >= this.childGrowTicks() && child.grownTick <= tick
               && whole(child.slot) && child.slot < this.bedSlots())
           && whole(child.fedTick) && child.fedTick >= child.bornTick && child.fedTick <= (child.grownTick ?? tick), "household child");

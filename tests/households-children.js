@@ -109,5 +109,40 @@ const upgraded = Colony.fromSave(JSON.stringify(old));
 assert.deepEqual(upgraded.households.flatMap(record => record.children)[0], { child: 0, slot: entry.slot, bornTick: entry.bornTick,
   fedTick: entry.bornTick, meals: 0, grownTick: null });
 
+// A parent still minding the child when they grow up drops the care job, so a save at that moment loads (Codex review on #131).
+const minding = Colony.fromSave(seen.careSave);
+const due = careChild(JSON.parse(seen.careSave)).bornTick + growTicks;
+const mindChild = minding.householdList().flatMap(record => record.children)[0];
+// Step a copy to the tick before, find a parent free to go home, and send them to mind the child as it grows up.
+let parentOf = null;
+while (minding.tick < due - 1) {
+  minding.step();
+  if (minding.tick >= due - 4000 && !parentOf) parentOf = minding.workers.find(worker => minding.householdOf(worker.name)?.children.includes(mindChild) && !worker.job) ?? null;
+  if (parentOf) parentOf.job = parentOf.job?.stage === "care" ? { ...parentOf.job, work: 0 } : { stage: "care", purpose: "care", tile: [...minding.bedSite(mindChild.slot).entrance], child: mindChild.child, work: 0 };
+}
+assert.ok(parentOf, "a parent is free near the end of childhood");
+assert.equal(parentOf.job?.stage, "care");
+const beforeGrowing = minding.exportSave();
+minding.step();
+assert.notEqual(mindChild.grownTick, null);
+assert.ok(!minding.workers.some(worker => worker.job?.stage === "care"), "no care job outlives the child's growing up");
+const mindSave = minding.exportSave();
+assert.equal(Colony.fromSave(mindSave).exportSave(), mindSave, "a save on the tick the child grows up loads");
+
+// A ticket 5 child already 6 days old (saved at the last tick before growing up, one tick later) loads at home and
+// grows up on the next tick (Codex review on #131).
+const aged = JSON.parse(beforeGrowing);
+aged.workers.forEach(worker => { if (worker.job?.stage === "care") worker.job = null; });
+const agedChild = careChild(aged);
+aged.departedMeals = (aged.departedMeals ?? 0) + agedChild.meals;
+for (const key of ["fedTick", "meals", "grownTick"]) delete agedChild[key];
+aged.tick++;
+aged.workers.forEach(worker => { if (worker.job?.stage === "care") worker.job = null; });
+const agedRun = Colony.fromSave(JSON.stringify(aged));
+agedRun.step();
+assert.ok(agedRun.workers.some(worker => worker.name === pip), "an old enough legacy child grows up on the next tick");
+const agedSave = agedRun.exportSave();
+assert.equal(Colony.fromSave(agedSave).exportSave(), agedSave);
+
 console.log(`households-children ok: ${pip} born day ${(seen.born / day).toFixed(1)}, ${child.meals} meals, hungriest `
   + `${(seen.hungriest / day).toFixed(2)} days, grown day ${(seen.grown / day).toFixed(1)}, crew ${colony.workers.length}`);
