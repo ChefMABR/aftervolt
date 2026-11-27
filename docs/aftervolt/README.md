@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (more-gate)
+
+- M5.6 ticket 7: New Colony starts with bricks, glass, salvage, comforts and upkeep on (`MORE_TO_BUILD` in `world.js`, page start and both setup configurations). Gate `tests/frontier-more-gate.js` (v7 197, 16 days, stakes on, against the plain colony): 7 new building types built by the crew, idle 34.7% to 26.0%. M5.6 is done.
+
 ## Pickup — 2026-11-27 (dead-code)
 
 - Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 70/70 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.
@@ -27,10 +31,6 @@ Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; L
 ## Pickup — 2026-11-27 (mapgen-setup-ui)
 
 - Map generator v8 ticket 5: New Colony gets a World generator select (Classic v7 default, New world v8 preview) with presets, grouped sliders, a map code box and a Show resources preview toggle. Display only; `world.js` builds the controls, `preview.js` takes `{ resources }`. The active settings line shows the map code. Checks in `tests/m01.js`. Next: ticket 6 `mapgen-large-maps`.
-
-## Pickup — 2026-11-27 (mapgen-v8-cliffs-rivers)
-
-- Map generator v8 ticket 4: `reliefApply` (`frontier/climate.js`) lays rivers (downhill to lakes) and elevation-contour cliffs with gaps after everything else; nodes, sites and camp do not move. Cliffs are biome `cliff`, `map.cliff(x, y)`, impassable (`surface` "cliff", `walkable` needs "land"); every port and deposit stays reachable. Next is ticket 5 `mapgen-setup-ui`. Test: `tests/frontier-relief.js`.
 
 
 ## Read in this order
