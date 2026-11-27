@@ -87,6 +87,9 @@ assert.equal(geometry(empty.Ore).length > 0, true);
 for (const item of KINDS) assert.notEqual(geometry(empty[item]), geometry(full[item]), `${item} looks different when empty`);
 assert.ok(top(empty.Ore) > top(full.Ore), "a worked-out ore face is flat");
 assert.ok(top(empty.Reeds) > top(full.Reeds), "cut reeds are stubs");
+const coming = paint(node("Scrap", 0, 12, 900));
+assert.ok(coming.length > empty.Scrap.length, "worked-out scrap that comes back shows a first piece on its scar");
+assert.equal(run("depositShare({ remaining: 3 })"), 1, "a deposit with no capacity reads as full");
 
 // 5. The same node paints the same way every time (Pixi bakes it once).
 assert.equal(geometry(paint(node("Scrap", 7))), geometry(paint(node("Scrap", 7))), "drawing is stable");

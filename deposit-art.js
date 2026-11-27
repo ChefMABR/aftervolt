@@ -27,7 +27,8 @@ const DEPOSIT_SCAR = ["#7a6a55aa", "#5a4c3c"];
 
 // How much is left, 0 to 1.
 function depositShare(node) {
-  if (!node.remaining || !node.capacity) return 0;
+  if (!node.remaining) return 0;
+  if (!node.capacity) return 1;
   return Math.max(0, Math.min(1, node.remaining / node.capacity));
 }
 
@@ -278,9 +279,11 @@ function drawDeposit(node) {
   const paint = DEPOSIT_ART[node.item];
   if (!paint) return false;
   const share = depositShare(node);
-  // Worked-out rock and scrap leave a scar and rubble. Pits, sand, bushes, grass and reeds show their bare form.
+  // Worked-out rock and scrap leave a scar and rubble (and a small piece if it comes back). Pits, sand, bushes, grass and reeds show their bare form.
   if (!share && (node.item === "Ore" || node.item === "Stone" || node.item === "Scrap")) {
     depositScar(node, node.item === "Ore" ? frontierItemColor.Ore : node.item === "Scrap" ? frontierItemColor.Scrap : frontierItemColor.Stone);
+    // One that comes back shows a first small piece on the scar.
+    if (node.recovery) paint(node, 0.05);
     return true;
   }
   paint(node, share);
