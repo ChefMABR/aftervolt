@@ -8,6 +8,9 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (fuel-haul-save)
+
+v8 4242 Standard households saves at day 6.07 failed "industry haul": a furnace fuel haul carries up to `FURNACE_FUEL` (4) charcoal, but the industry branch of `saveJobStage` (frontier/save-crew.js) capped every industry haul at 3. Fuel hauls now allow 4. `FURNACE_FUEL` is exported from `frontier.js`; `tests/frontier-v8-saves.js` adds the 4242 run, a save with a full fuel haul and a forged count of 5.
 ## Pickup — 2026-11-27 (children)
 
 Households ticket 6 done, opt-in `households: true`, no schema bump. In `frontier/families.js`: a child eats half rations (hungry 0.8 days after a meal) that a parent brings home on a short `care` job, and grows into a worker with their own name in the bed they grew up in after 6 days (`grownTick`). New display file `child-art.js` (after `worker-art.js`): children play by their door on both renderers. Test `tests/households-children.js`. Next: ticket 7 `rehousing`.
