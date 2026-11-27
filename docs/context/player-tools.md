@@ -16,7 +16,7 @@
 - The crew takes it through the existing `camp` goal: `campPlan` asks `blueprintPlan` first, which bypasses the camp rest and an operator hold; `proposeCamp` turns the first startable blueprint into the usual marked site (stockpile marked `operator: true`, free of the map's expansion slots but still capped by their count). Crew proposals avoid blueprint tiles (`chooseFootprint` options).
 - Decision made here: a shelter blueprint waits (outline stays) until food is plentiful and no kit is owed, then is built and its settler arrives together; no empty shelter state. Alternative from the plan (build early, stand empty) needs a saved empty-shelter state.
 - Save: optional `save.blueprints { next, list }`, absent until the first order. Caps are not re-checked on load; a blueprint over a filled cap just waits as "Skipped".
-- Display: `build-menu.js` (menu under the map, ghost, outlines, order chips with cancel; draw layer is `buildPaint`/`drawBuildOverlay`, using only `iso`, `pen`, `animPhase`). Touch: tap sets the ghost, tap again or Place confirms. Test: `tests/frontier-blueprints.js`.
+- Display: `build-menu.js` (menu under the map, pinned to the screen bottom on wide screens so a taller resource bar cannot push it off screen; shown from the start, greyed with the reason until something can be ordered; ghost, outlines, order chips with cancel; draw layer is `buildPaint`/`drawBuildOverlay`, using only `iso`, `pen`, `animPhase`). Touch: tap sets the ghost, tap again or Place confirms. Test: `tests/frontier-blueprints.js`.
 
 ## Build queue (ticket 4, done)
 

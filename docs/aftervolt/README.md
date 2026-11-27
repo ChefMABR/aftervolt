@@ -12,6 +12,10 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 Households ticket 8 done, with `households: true` (turn off with `traits: false`), no save change. New `frontier/people.js` (after `rehousing.js`): one trait per person from their name (Homebody, Hardy, Tinkerer, Early riser), each changing one choice; `traitWhy` is the observer's why. New display file `crew-card.js` (after `build-queue.js`): Crew pane card with a drawn portrait. Older households suites pin `traits: false`. Test `tests/households-traits.js`. Next: ticket 9 `skills`.
 
+## Pickup — 2026-11-27 (build-menu-visible)
+
+chef saw the Build menu "disappear randomly". It was never hidden mid-game: on wide screens the map column is pinned at the top and the menu sits under the map, so when the resource bar above gains or loses a row the menu slides past the bottom edge (the wheel zooms the map, so it could not be scrolled back). Fix: `world.css` pins `.build-menu` to the screen bottom above 850 px (`.world` now `overflow:clip`, which sticky needs). `build-menu.js` keeps the bar shown at game start, greyed, with "Nothing to order yet" and the reason. Display only.
+
 ## Pickup — 2026-11-27 (rehousing)
 
 Households ticket 7 done, needs `households: true` and `upkeep: true`, no schema bump. New `frontier/rehousing.js` (after `families.js` in `FRONTIER_MODULES` and `index.html`): home roofs wear 8 days after they are built or mended; a leaking home's people sleep at the campfire (morale reason), growth pauses on a "Rehousing" reason, the Crew pane line and a sticky alert have Locate, the boards come from a stockpile and one worker mends the roof at the door (job `roof`). Saved as `save.rehousing`. Test `tests/households-rehousing.js`. Next: ticket 8 `traits`.
