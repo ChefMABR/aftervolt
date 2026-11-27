@@ -76,6 +76,54 @@ frontierMixin(FrontierColony, class {
     return null;
   }
 
+  // Households ticket 12: tool kits hold growth back only when the camp cannot make the kit a worker waits for. Worn sets
+  // give out one at a time (crafting.js), so one worker waiting is ordinary upkeep, and the spare floor is a buffer: waiting
+  // on either kept v8 197 Standard at 4 or 5 people for 30 days. A newcomer brings their own set of tools.
+  growthKitWait() {
+    if (!this.householdsOn()) return this.kitDemand();
+    const short = this.kitShortfall();
+    return short > 0 && !this.kitsMakeable(short) ? short : 0;
+  }
+
+  // With growthKitWait clear, kits wait while the camp's next building is open or may open (the stations keep making them),
+  // or the pressure goal held the goal slot for days and housing never went up.
+  spareKitsWait(campPlan, state) {
+    return this.householdsOn() && !this.growthKitWait()
+      && (state.active?.kind === "camp" || Boolean(campPlan) && (this.tick >= (state.campCooldown ?? 0) || this.campRush(campPlan)));
+  }
+
+  // Households ticket 12: raw items the camp's stalled builds lack, for idle hands to clear land for (space.js): a stockpile,
+  // home or trade post short of its bill, and the next shelter once every bed is taken and food allows one more person.
+  // v7 197 has no stone or free wood left in reach by day 10, and a build that never finishes holds its goal open for good.
+  housingShort() {
+    if (!this.householdsOn()) return [];
+    const short = {};
+    const owe = (bill, staged = {}, claimed = () => 0) => {
+      for (const [item, cost] of Object.entries(bill)) short[item] = (short[item] ?? 0) + cost - (staged[item] ?? 0) - claimed(item);
+    };
+    const pile = this.extraPiles.find(site => site.status === "supplying");
+    if (pile) owe(EXTRA_COST, pile.staged, item => this.stagingClaims(pile, item));
+    for (const site of this.homeSites().filter(entry => entry.status === "supplying")) owe(this.campCost(site.kind), site.staged, item => this.campClaims(site, item));
+    const post = this.market.post;
+    if (post?.status === "supplying") owe(TRADE_POST_COST, post.staged, item => this.postClaims(item));
+    if (this.shelters.length < SHELTER_CAP && this.freeBed() < 0 && this.peopleCount() < HOUSEHOLD_CREW_CAP
+      && this.homeSites().every(site => site.status === "commissioned") && !this.householdShelterWait()) owe(SHELTER_COST);
+    return Object.entries(short).map(([item, owed]) => ({ item, missing: owed - this.campStock(item), why: "the camp's next building" }))
+      .filter(entry => entry.missing > 0);
+  }
+
+  // The next shelter could go up now: every bed is taken, food allows one more person, and stock covers it.
+  shelterReady() {
+    return this.shelters.length < SHELTER_CAP && this.freeBed() < 0 && this.peopleCount() < HOUSEHOLD_CREW_CAP && !this.householdShelterWait()
+      && !this.growthKitWait() && this.campAffordable(SHELTER_COST);
+  }
+
+  // A camp plan the operator asked for opens through the camp goal's rest: a blueprint, or (households ticket 12) a field
+  // toward a shelter they ordered, which otherwise waited its turn behind every other goal (v8 197: day 6.6 to 6.9).
+  campRush(plan) {
+    return Boolean(plan?.blueprint || plan?.forOrder);
+  }
+
   // A bill plus the next stockpile's, while a stockpile site is left: fields dug early
   // must not spend the stone and wood the next stockpile needs, or storage fills and every station
   // waits to haul its output (measured on v7 197 and v8 Sparse).
@@ -100,10 +148,12 @@ frontierMixin(FrontierColony, class {
     if (this.farm?.status !== "commissioned" || this.fields.length >= FIELD_CAP || this.buildVetoed("field") || !food.ready
       || !this.householdAffordable(FIELD_COST)) return null;
     const plan = this.householdFood();
-    if (plan.short <= 0) return null;
-    const shelter = this.blueprints.some(entry => entry.kind === "shelter") ? "the shelter you ordered" : "the next settler";
+    // Households ticket 12: no field without ground for it, or the plan kept the camp goal from building anything else.
+    if (plan.short <= 0 || !this.campFieldSite()) return null;
+    const ordered = this.blueprints.some(entry => entry.kind === "shelter");
+    const shelter = ordered ? "the shelter you ordered" : "the next settler";
     const after = Math.floor(this.cropsPerDay(1));
-    return { kind: "field", why: `The farm makes about ${Math.floor(plan.made)} crops a day and ${plan.people} people would eat about `
+    return { kind: "field", ...ordered ? { forOrder: true } : {}, why: `The farm makes about ${Math.floor(plan.made)} crops a day and ${plan.people} people would eat about `
       + `${Math.ceil(plan.need)}, so ${shelter} needs ${plan.short} more a day. A field beside the farm brings it to about ${after} `
       + `(field ${this.fields.length + 1} of ${FIELD_CAP}).` };
   }

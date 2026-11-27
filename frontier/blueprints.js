@@ -230,7 +230,7 @@ frontierMixin(FrontierColony, class {
         if (!food.ready) return "Waiting for food: the crew is hungry right now.";
       } else if (!food.ready || crops < plenty) return `Waiting for food: ${crops} of the ${plenty} crops a new settler needs are stored.`;
       if (this.householdsOn() ? this.freeBed() >= 0 : this.vacantShelter()) return "Waiting: an empty shelter is filled first.";
-      if (this.kitDemand()) return "Waiting for tool kits to be made.";
+      if (this.growthKitWait()) return "Waiting for tool kits to be made.";
     }
     const fit = this.blueprintFit(entry.kind, entry.tile, entry.orientation, entry.id);
     return fit.ok ? null : `Skipped: ${fit.reason}`;

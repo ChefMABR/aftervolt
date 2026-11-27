@@ -1,8 +1,8 @@
 ﻿"use strict";
 
 const FRONTIER_GENERATOR_VERSION = 8; // map generator v8 is the default since the gate (2026-11-27); saves keep their own version
-// M5.6 ticket 7: New Colony plays with the More to build chains on. Saves keep their own configuration.
-const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
+// M5.6 ticket 7: New Colony plays with the More to build chains on; M5.8 ticket 12 adds Households. Saves keep their own configuration.
+const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true, households: true };
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,

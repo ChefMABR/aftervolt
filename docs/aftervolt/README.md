@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (households-gate)
+
+Households ticket 12, the gate, done; New Colony now plays with `households: true` (`MORE_TO_BUILD` in `world.js`), saves keep their flags. The day-30 drops came from the "no break" stretch having no ceiling: with households on (`morale.js`) the crew rests in turns, a stretch counts at most a day and a break starts a new one. Growth stalls fixed in `households.js` (`growthKitWait`, `spareKitsWait`, `shelterReady`, `campRush`, `housingShort` for land clearing in `space.js`); `freeHand` in `people.js`. Gate `tests/households-gate.js` (~5 min). v7 197 idle rises with the bigger crew (STATUS Known bugs).
+
 ## Pickup — 2026-11-27 (requests-focus)
 
 Households ticket 11 done, with `households: true` (requests also need stakes; turn off with `requests: false`), no schema bump. In `frontier/people.js`: the Crew pane focus row (`crew-card.js` `refreshCrewFocus`) keeps a worker to hauling, stations, farm or building; requests every 2 days on the crew question card (kind `request`): a quarter day off, half a day on their best work, or a lamp of their own; yes +10 morale, no -5, the crew says yes unanswered. Saved at `continuity.requests`. Older households suites pin `requests: false`. Day-30 people dropped on 4 of 8 v8 maps (see households.md); ticket 12 gate is next.

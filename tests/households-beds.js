@@ -41,7 +41,7 @@ const run = (target, until, watch = false) => {
       seen.walker = walker.name;
       seen.start = [...walker.tile];
       seen.door = [...walker.job.tile];
-      seen.logged = target.events.at(-1).type === "settler-arrived" && target.events.at(-1).site === "shelter-1"
+      seen.logged = target.events.some(event => event.tick === target.tick && event.type === "settler-arrived" && event.site === "shelter-1")
         && /Wren is walking in from the edge of the map/.test(target.messages[0].message);
     }
     if (walker && seen.walkSave === null && !frontierSame(walker.tile, seen.start)) seen.walkSave = target.exportSave();
@@ -53,7 +53,9 @@ const run = (target, until, watch = false) => {
 };
 const frontierSame = (a, b) => a[0] === b[0] && a[1] === b[1];
 
-run(colony, 12 * day, true);
+// Stop once the first settler is in and growth has waited on a full house (by day 12): the bunkhouse part below finishes
+// the shelters itself, and the crew grows faster since households ticket 12.
+for (let until = 12 * day; colony.tick < until && !(seen.arrivedAt !== null && seen.fullWhy !== null);) run(colony, colony.tick + 60, true);
 assert.ok(seen.emptySave, "the first shelter stands");
 assert.equal(seen.walker, "Wren", "the first settler takes the first shelter's bed");
 const wren = colony.workers.find(worker => worker.name === "Wren");

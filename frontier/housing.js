@@ -91,7 +91,7 @@ frontierMixin(FrontierColony, class {
     if (this.farm?.status !== "commissioned") return "Waiting for the farm.";
     if (this.peopleCount() >= HOUSEHOLD_CREW_CAP) return `The camp is full: ${HOUSEHOLD_CREW_CAP} people is the most it can house for now.`;
     if (this.freeBed() < 0) return this.housingWait();
-    if (this.kitDemand()) return "A bed is free, but a tool kit is owed first.";
+    if (this.growthKitWait()) return "A bed is free, but a tool kit is owed first.";
     return this.householdShelterWait();
   }
 
@@ -112,7 +112,7 @@ frontierMixin(FrontierColony, class {
   // The next bunkhouse, once every shelter stands, every bed is taken and food allows one more person.
   bunkhousePlan(food, fed) {
     if (!this.bunkhouseOn() || this.shelters.length < SHELTER_CAP || this.bunkhouses.length >= BUNKHOUSE_CAP || this.buildVetoed("bunkhouse")
-      || !food.ready || !fed || this.freeBed() >= 0 || this.kitDemand() || this.peopleCount() >= HOUSEHOLD_CREW_CAP
+      || !food.ready || !fed || this.freeBed() >= 0 || this.growthKitWait() || this.peopleCount() >= HOUSEHOLD_CREW_CAP
       || !this.campAffordable(BUNKHOUSE_COST)) return null;
     return { kind: "bunkhouse", why: `Every bed is taken: ${this.peopleCount()} people in ${this.bedCount()} beds, and food allows one more. `
       + `A bunkhouse near camp sleeps ${BUNK_BEDS} (bunkhouse ${this.bunkhouses.length + 1} of ${BUNKHOUSE_CAP}).` };

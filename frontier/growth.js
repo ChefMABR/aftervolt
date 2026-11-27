@@ -50,8 +50,9 @@ frontierMixin(FrontierColony, class {
     const piles = this.piles().filter(pile => pile.inventory);
     const capacity = piles.length * STOCKPILE_CAPACITY;
     const free = piles.reduce((sum, pile) => sum + this.stockpileFree(pile.id), 0);
-    // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it.
-    const share = this.householdsOn() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
+    // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it, unless the next
+    // shelter is waiting on nothing but its turn (ticket 12: stockpile after stockpile held v8 197 at 5 people for 13 days).
+    const share = this.householdsOn() && !this.shelterReady() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
     if (piles.length && free < capacity * share && this.campAffordable(EXTRA_COST) && !this.buildVetoed("stockpile")
       && this.extraPiles.length < this.extraPileCap() && this.expansionSiteOpen()) {
       return { kind: "stockpile", why: `Storage is ${free < capacity * CAMP_STORAGE_SHARE ? "nearly full" : "filling up"}: ${free} of ${capacity} slots free. `
@@ -85,7 +86,7 @@ frontierMixin(FrontierColony, class {
     // Households ticket 4 (frontier/housing.js): housing is built only when every bed is taken; a free bed waits for its settler.
     const bedFree = this.householdsOn() ? this.freeBed() >= 0 || this.peopleCount() >= HOUSEHOLD_CREW_CAP : Boolean(this.vacantShelter());
     if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && !this.buildVetoed("shelter") && food.ready && fed
-      && !bedFree && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
+      && !bedFree && !this.growthKitWait() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];
       const plentiful = this.householdsOn()
         ? this.industry.kitchen?.status === "commissioned"

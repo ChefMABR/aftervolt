@@ -7,7 +7,7 @@
 //   another worker is free (food runs and the first stockpile's supplies always go).
 // - Hardy: shrugs off a cold night: no morale pull from the huts going cold.
 // - Tinkerer: prefers station work, so leaves clearing land and planting trees to a free worker.
-// - Early riser: on the Lift spirits goal, takes a break only below EARLY_RISER_BREAK morale, not below 60.
+// - Early riser: on the Lift spirits goal or a rest turn (morale.js), takes a break only below EARLY_RISER_BREAK morale.
 // `traits: false` in the configuration keeps households play without traits (the suites from tickets 2 to 7 pin it,
 // so their measured days stand). The trait is not saved: a load gives the same name the same trait. The last time a trait changed a choice
 // (`traitNotes`, display only, not saved) is the observer's "why" on the Crew pane card (crew-card.js).
@@ -28,7 +28,7 @@ const FRONTIER_TRAITS = Object.freeze({
   homebody: { label: "Homebody", line: `Keeps to near work: leaves trips more than ${HOMEBODY_REACH} tiles from camp to others.` },
   hardy: { label: "Hardy", line: "Shrugs off a cold night: the huts going cold does not lower their morale." },
   tinkerer: { label: "Tinkerer", line: "Prefers station work: leaves clearing land and planting trees to the others." },
-  earlyRiser: { label: "Early riser", line: `Takes fewer breaks: on Lift spirits they rest only when morale is under ${EARLY_RISER_BREAK}.` },
+  earlyRiser: { label: "Early riser", line: `Takes fewer breaks: on Lift spirits or a turn by the fire they rest only when morale is under ${EARLY_RISER_BREAK}.` },
 });
 const FRONTIER_TRAIT_ORDER = Object.freeze(["homebody", "hardy", "tinkerer", "earlyRiser"]);
 const SKILL_FAMILIES = Object.freeze(["gather", "haul", "build", "craft", "farm"]);
@@ -85,14 +85,14 @@ frontierMixin(FrontierColony, class {
     const [cx, cy] = this.map.camp;
     const distance = Math.abs(node.tile[0] - cx) + Math.abs(node.tile[1] - cy);
     // Only when someone else is free to go: the trip is left to them, not dropped.
-    if (distance <= HOMEBODY_REACH || !this.workers.some(other => other !== worker && !other.job && !this.hasTrait(other, "homebody"))) return false;
+    if (distance <= HOMEBODY_REACH || !this.workers.some(other => other !== worker && this.freeHand(other) && !this.hasTrait(other, "homebody"))) return false;
     this.traitChoice(worker, `they left a trip for ${node.item.toLowerCase()} ${distance} tiles from camp to someone else.`);
     return true;
   }
 
   // Tinkerer: clearing land and planting trees are left to the others while one of them is free to do it.
   tinkererSkipsField(worker) {
-    if (!this.hasTrait(worker, "tinkerer") || !this.workers.some(other => other !== worker && !other.job && !this.hasTrait(other, "tinkerer"))) return false;
+    if (!this.hasTrait(worker, "tinkerer") || !this.workers.some(other => other !== worker && this.freeHand(other) && !this.hasTrait(other, "tinkerer"))) return false;
     if (!["space", "replant"].includes(this.continuity.active?.kind)) return false;
     this.traitChoice(worker, "they left clearing and planting to someone else and kept to station work.");
     return true;
@@ -146,12 +146,17 @@ frontierMixin(FrontierColony, class {
     return worker.job?.stage === "deliver" ? this.practise(worker, "haul", effort) : effort;
   }
 
+  // Households ticket 12: a worker with no job who is not on a break by the fire, so can take work handed to them.
+  freeHand(worker) {
+    return !worker.job && !this.onBreak(worker);
+  }
+
   // True when a free worker later in this tick's order is SKILL_HANDOFF more skilled at `family`: they take it.
   skillDefers(worker, family) {
     if (!this.skillsOn() || this.tick % 2) return false;
     const own = this.skillBonus(worker, family);
     const later = this.workers.slice(this.workers.indexOf(worker) + 1);
-    const other = later.find(next => !next.job && next.energy >= 48 && this.skillBonus(next, family) >= own + SKILL_HANDOFF);
+    const other = later.find(next => this.freeHand(next) && next.energy >= 48 && this.skillBonus(next, family) >= own + SKILL_HANDOFF);
     if (!other) return false;
     this.skillHandoffs ??= {};
     this.skillHandoffs[other.name] = { tick: this.tick, family, from: worker.name };
@@ -378,7 +383,7 @@ frontierMixin(FrontierColony, class {
   focusSkips(worker, family) {
     const focus = this.focusOf(worker);
     if (!focus || focus === family) return false;
-    if (!this.workers.some(other => other !== worker && !other.job && other.energy >= 48 && [null, family].includes(this.focusOf(other)))) return false;
+    if (!this.workers.some(other => other !== worker && this.freeHand(other) && other.energy >= 48 && [null, family].includes(this.focusOf(other)))) return false;
     this.focusChoice(worker, `kept to ${FOCUS_LABELS[focus].toLowerCase()} and left the ${family} work to someone free.`);
     return true;
   }
@@ -387,7 +392,7 @@ frontierMixin(FrontierColony, class {
   focusDefers(worker, family) {
     if (this.tick % 2 || this.focusOf(worker) === family) return false;
     const later = this.workers.slice(this.workers.indexOf(worker) + 1);
-    const other = later.find(next => !next.job && next.energy >= 48 && this.focusOf(next) === family);
+    const other = later.find(next => this.freeHand(next) && next.energy >= 48 && this.focusOf(next) === family);
     if (!other) return false;
     this.focusChoice(other, `took the ${family} work from ${worker.name}, as asked.`);
     return true;
@@ -432,7 +437,7 @@ frontierMixin(FrontierColony, class {
     const fits = {
       // Only while someone else is free to cover: a day off that leaves the rest short overworks them.
       dayoff: () => record.breakUntil === null && record.stretch >= REQUEST_STRETCH_DAYS * this.dayTicks() * 60
-        && this.workers.some(other => other !== worker && !other.job),
+        && this.workers.some(other => other !== worker && this.freeHand(other)),
       job: () => !state.focus[worker.name] && this.likedWork(worker) !== null,
       lamp: () => this.comfortsOn() && this.industry.press?.status === "commissioned" && !state.lamps.includes(worker.name) && state.lamps.length < REQUEST_LAMPS,
     };

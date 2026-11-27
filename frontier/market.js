@@ -623,13 +623,13 @@ frontierMixin(FrontierColony, class {
     });
     let budget = this.tradeBudget();
     const held = market.treasury + market.escrow;
-    const buys = short.flatMap(({ item, missing }) => {
+    const buys = short.flatMap(({ item, missing, why }) => {
       const ask = this.caravanOrder("sell", item);
       const quantity = ask ? Math.min(missing, this.orderLeft(ask), Math.floor(budget / ask.price)) : 0;
       if (quantity <= 0) return [];
       budget -= quantity * ask.price;
       return [{ side: "buy", item, quantity, price: ask.price, expires,
-        why: `${this.tradeUnits(missing, item)} short for tool kits and none left in reach. Buying ${quantity} at ${ask.price} credits each, within half of the ${held} credits held.` }];
+        why: `${this.tradeUnits(missing, item)} short for ${why ?? "tool kits"} and none left in reach. Buying ${quantity} at ${ask.price} credits each, within half of the ${held} credits held.` }];
     });
     return { sells, buys };
   }
