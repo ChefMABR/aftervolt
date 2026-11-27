@@ -1451,77 +1451,7 @@ function drawPowerOverlay(time = 0) {
     pen.stroke();
     pen.lineWidth = 1;
   }
-  if (mapView.machines) {
-    for (const { site, width, depth, height, state, progress } of machineStates()) {
-      const box = structureFrame(site, width, depth).box;
-      const [x, y] = iso(box.x + box.w / 2, box.y + box.d / 2, height);
-      drawMachineBadge(x, y, state, progress);
-    }
-  }
-}
-
-// A state badge: a dark disc, a ring that fills as the batch in hand progresses, and a glyph that
-// says the state without colour (play, pause, hourglass, cross, no power).
-function drawMachineBadge(x, y, state, progress) {
-  const color = state === "none" ? "#e3e8e7" : MACHINE_STATE_COLORS[state];
-  pen.beginPath();
-  pen.arc(x, y, 8, 0, Math.PI * 2);
-  pen.fillStyle = "#101820";
-  pen.fill();
-  pen.lineWidth = 2;
-  pen.strokeStyle = "#3a4650";
-  pen.stroke();
-  if (progress !== null) {
-    pen.beginPath();
-    pen.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, progress));
-    pen.strokeStyle = color;
-    pen.stroke();
-  } else {
-    pen.beginPath();
-    pen.arc(x, y, 8, 0, Math.PI * 2);
-    pen.strokeStyle = color;
-    pen.stroke();
-  }
-  pen.lineWidth = 1;
-  pen.fillStyle = color;
-  pen.strokeStyle = color;
-  pen.beginPath();
-  if (state === "running") {
-    pen.moveTo(x - 2.5, y - 3.5);
-    pen.lineTo(x + 3.5, y);
-    pen.lineTo(x - 2.5, y + 3.5);
-    pen.closePath();
-    pen.fill();
-  } else if (state === "idle") {
-    pen.rect(x - 3, y - 3.5, 2, 7);
-    pen.rect(x + 1, y - 3.5, 2, 7);
-    pen.fill();
-  } else if (state === "waiting") {
-    pen.moveTo(x - 3, y - 3.5);
-    pen.lineTo(x + 3, y - 3.5);
-    pen.lineTo(x - 3, y + 3.5);
-    pen.lineTo(x + 3, y + 3.5);
-    pen.closePath();
-    pen.fill();
-  } else if (state === "blocked") {
-    pen.lineWidth = 2;
-    pen.moveTo(x - 3, y - 3);
-    pen.lineTo(x + 3, y + 3);
-    pen.moveTo(x + 3, y - 3);
-    pen.lineTo(x - 3, y + 3);
-    pen.stroke();
-    pen.lineWidth = 1;
-  } else {
-    // No power: a bolt struck through.
-    pen.moveTo(x + 1.5, y - 4);
-    pen.lineTo(x - 2, y + 0.5);
-    pen.lineTo(x, y + 0.5);
-    pen.lineTo(x - 1.5, y + 4);
-    pen.lineTo(x + 2, y - 0.5);
-    pen.lineTo(x, y - 0.5);
-    pen.closePath();
-    pen.fill();
-  }
+  if (mapView.machines) drawMachineBadges(); // badge-art.js (Look 2 C3)
 }
 
 const MACHINE_STATE_COLORS = LOOK.state;
