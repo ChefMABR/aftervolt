@@ -149,7 +149,7 @@ frontierMixin(FrontierColony, class {
   spaceClearBiome([x, y]) {
     const { width, height, camp } = this.map;
     if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= height
-      || Math.abs(x - camp[0]) + Math.abs(y - camp[1]) > SPACE_CLEAR_RADIUS || this.map.water(x, y)
+      || Math.abs(x - camp[0]) + Math.abs(y - camp[1]) > SPACE_CLEAR_RADIUS || this.map.water(x, y) || this.map.cliff?.(x, y)
       || Math.abs(x - camp[0]) <= 1 && Math.abs(y - camp[1]) <= 1
       || this.map.nodes.some(([, , nx, ny]) => nx === x && ny === y)
       || Object.values(this.map.sites).some(sites => sites.some(([sx, sy]) => x >= sx - 1 && x <= sx + 4 && y >= sy - 1 && y <= sy + 4))) return null;
@@ -188,7 +188,7 @@ frontierMixin(FrontierColony, class {
     const tiles = [];
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       if (Math.abs(x - camp[0]) + Math.abs(y - camp[1]) > SPACE_CLEAR_RADIUS || taken.has(x + "," + y)
-        || this.map.water(x, y) || this.closedTiles.has(x + "," + y) || reachable && !reachable.has(x + "," + y)) continue;
+        || this.map.water(x, y) || this.map.cliff?.(x, y) || this.closedTiles.has(x + "," + y) || reachable && !reachable.has(x + "," + y)) continue;
       const biome = this.map.biomeAt ? this.map.biomeAt(x, y) : "scrub";
       if (SPACE_CLEAR_YIELD[biome]) tiles.push({ tile: [x, y], biome });
     }
@@ -251,7 +251,7 @@ frontierMixin(FrontierColony, class {
     const { width, height, camp } = this.map;
     const mapNodes = new Set(this.map.nodes.map(([, , x, y]) => x + "," + y));
     const land = (x, y) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(([px, py]) =>
-      px >= 0 && py >= 0 && px < width && py < height && !this.map.water(px, py) && !mapNodes.has(px + "," + py));
+      px >= 0 && py >= 0 && px < width && py < height && !this.map.water(px, py) && !this.map.cliff?.(px, py) && !mapNodes.has(px + "," + py));
     const lines = {
       north: Array.from({ length: width - 2 }, (_, i) => [i, 1]), south: Array.from({ length: width - 2 }, (_, i) => [i, height - 3]),
       west: Array.from({ length: height - 2 }, (_, i) => [1, i]), east: Array.from({ length: height - 2 }, (_, i) => [width - 3, i]),
