@@ -1,7 +1,7 @@
 "use strict";
 
-// Renderer R1 `pixi-seam` to R5 `pixi-night` (display only; plan in docs/context/renderer.md).
-// A WebGL map base drawn with PixiJS (vendor/pixi.min.js, loaded only when the player turns it on)
+// Renderer R1 `pixi-seam` to R6 `pixi-default` (display only; plan in docs/context/renderer.md).
+// A WebGL map base drawn with PixiJS (vendor/pixi.min.js, loaded only when the WebGL map is on)
 // on its own canvas under #map. world.js keeps drawing overlays and labels on #map, which
 // stays on top and keeps every pointer event, so hit testing does not change.
 //
@@ -25,17 +25,18 @@
 // wash and every light's pool erased out of it (blend "erase", Canvas destination-out); it is drawn
 // over the sprites, then the warm glows are added (blend "add", Canvas lighter). The light list,
 // colours and gradient stops are world.js's own (nightLightsOnScreen, NIGHT_*), so it matches Canvas.
+// #map then darkens only what it drew itself with the same mask (drawOverlayNight).
 //
-// Choice: ?renderer=pixi or ?renderer=canvas wins, then the View panel switch (remembered in this
-// browser). Canvas is the fallback whenever WebGL is missing, Pixi fails to start or the GPU
-// drops the context.
+// R6: WebGL is the default. ?renderer=pixi or ?renderer=canvas wins, then the View panel switch
+// (remembered in this browser; only a remembered "canvas" keeps Canvas). Canvas is the fallback
+// whenever WebGL is missing, Pixi fails to start or the GPU drops the context.
 
 const PIXI_SCRIPT = "vendor/pixi.min.js";
 const RENDERER_STORAGE_KEY = "aftervolt-renderer";
 
 function chooseRenderer(query, stored) {
   if (query === "pixi" || query === "canvas") return query;
-  return stored === "pixi" ? "pixi" : "canvas";
+  return stored === "canvas" ? "canvas" : "pixi";
 }
 
 if (typeof module === "object" && module.exports) module.exports = { chooseRenderer, PIXI_SCRIPT, RENDERER_STORAGE_KEY };
@@ -751,6 +752,17 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     }
   }
 
+  // The night is drawn in WebGL under #map, so #map darkens only what it drew itself (badges,
+  // bubbles, glints, route, ghost, power overlay) with the Canvas mask; source-atop keeps its
+  // clear pixels clear.
+  function drawOverlayNight() {
+    if (!paintNightMask()) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
+    ctx.restore();
+  }
+
   // The campfire bubbles are text on the 2D overlay, above the sprites.
   function drawBubbles() {
     for (const worker of state.campers) drawCampfireBubble(worker);
@@ -793,7 +805,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     mapBase = kind === "pixi" ? pixiMapBase : canvasMapBase;
     mapObjects = kind === "pixi" ? drawBubbles : drawFrontierObjects;
     mapUnderlay = kind === "pixi" ? () => {} : canvasMapUnderlay;
-    mapNight = kind === "pixi" ? () => {} : drawNight;
+    mapNight = kind === "pixi" ? drawOverlayNight : drawNight;
     host.classList.toggle("renderer-pixi", kind === "pixi");
     pixiCanvas.hidden = kind !== "pixi";
     if (toggle) toggle.checked = kind === "pixi";

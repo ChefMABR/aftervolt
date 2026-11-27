@@ -43,7 +43,7 @@ async function timePanning(rows) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-    await page.goto(`file://${path.join(__dirname, "..", "index.html")}`);
+    await page.goto(`file://${path.join(__dirname, "..", "index.html")}?renderer=canvas`); // Canvas baseline (the page default is WebGL since R6)
     await page.waitForFunction(() => typeof gameReady !== "undefined" && gameReady);
     const out = [];
     for (const row of rows) {

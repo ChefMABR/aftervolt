@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (pixi-default)
+
+Renderer R6 done (display only): the WebGL map is the default (`chooseRenderer`: only a remembered or `?renderer=canvas` keeps Canvas; no WebGL falls back). chef's RTX 3070 run is in docs/context/renderer.md and DECISIONS.md. Fixed the R5 gap: under Pixi `mapNight` is `drawOverlayNight`, which darkens `#map`'s badges and bubbles with the night mask (`source-atop`); `overlayNightDim` is gone. Parity shots in project files `pixi-default/`. The renderer plan is complete.
+
 ## Pickup — 2026-11-27 (food-growth)
 
 Households ticket 2 done, opt-in `households: true` (no save change beyond the flag). New `frontier/households.js` (last in `FRONTIER_MODULES` and `index.html`): fields are dug when crops a day fall short of meals for the crew plus one, and a shelter waits for that surplus and a day in the pantry; the wait names the shortfall. With the flag storage grows at half free and big harvests leave a quarter of slots free. Test `tests/households-food-growth.js`. Sweep and gaps in docs/context/households.md. Next: ticket 3 `kitchen-fishery`.

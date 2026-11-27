@@ -1,10 +1,11 @@
 "use strict";
 
-// Renderer R1 `pixi-seam`, R3 `pixi-objects`, R4 `pixi-belts` and R5 `pixi-night`: the renderer choice, the page wiring, and a headless Chromium smoke test.
+// Renderer R1 `pixi-seam`, R3 `pixi-objects`, R4 `pixi-belts`, R5 `pixi-night` and R6 `pixi-default`: the renderer choice, the page wiring, and a headless Chromium smoke test.
 // The smoke test opens index.html over file:// (as a player double-clicking it would) and checks:
 // ?renderer=pixi starts the WebGL map under #map; it shows the same base pixels as the terrain
 // layer; #map stays on top and keeps the pointer; the View switch goes back to Canvas and is
-// remembered; and with no WebGL the page falls back to Canvas with the switch disabled.
+// remembered; a page with no query and nothing remembered opens on WebGL; and with no WebGL the
+// page falls back to Canvas with the switch disabled.
 // Without Playwright installed (a plain Node setup) the browser part is skipped, not failed.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -12,11 +13,12 @@ const path = require("node:path");
 const { chooseRenderer, PIXI_SCRIPT } = require("../pixi-renderer");
 
 const root = path.join(__dirname, "..");
-assert.equal(chooseRenderer(null, null), "canvas", "Canvas is the default");
+assert.equal(chooseRenderer(null, null), "pixi", "WebGL is the default (R6)");
+assert.equal(chooseRenderer(null, "canvas"), "canvas", "a remembered Canvas switch is kept");
 assert.equal(chooseRenderer(null, "pixi"), "pixi", "the remembered switch is used");
 assert.equal(chooseRenderer("canvas", "pixi"), "canvas", "the URL wins over the remembered switch");
-assert.equal(chooseRenderer("pixi", null), "pixi");
-assert.equal(chooseRenderer("webgpu", "nonsense"), "canvas", "unknown values fall back to Canvas");
+assert.equal(chooseRenderer("pixi", "canvas"), "pixi", "the URL wins over a remembered Canvas");
+assert.equal(chooseRenderer("webgpu", "nonsense"), "pixi", "unknown values get the default");
 
 // The page loads the seam after world.js and loads PixiJS itself only on demand.
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -310,8 +312,18 @@ async function smoke() {
       }
       const children = state.app.stage.children;
       const result = { depth: nightDepth(), lights: state.night.lights, onTop: children.indexOf(state.night.sprite) > children.indexOf(state.upper),
-        shown: state.night.sprite.visible, rendered: state.night.renders > rendersBefore, noop: mapNight !== drawNight,
-        dim: overlayNightDim(), meanDiff: diff / n / 3, bigFraction: big / n };
+        shown: state.night.sprite.visible, rendered: state.night.renders > rendersBefore, overlayNight: mapNight.name === "drawOverlayNight",
+        meanDiff: diff / n / 3, bigFraction: big / n };
+      // #map's own drawings (badges, bubbles) darken with the night; its clear pixels stay clear.
+      ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+      ctx.clearRect(0, 0, canvas.viewW, canvas.viewH);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 4, 4);
+      mapNight();
+      const px = (x, y) => ctx.getImageData(x, y, 1, 1).data;
+      const [lit, clear] = [px(1, 1), px(Math.round(canvas.width / 2) + 40, canvas.height - 3)];
+      result.overlayDark = lit[3] === 255 && lit[0] < 160;
+      result.clearStays = clear[3] === 0;
       colony.tick = keep;
       render();
       result.dayHidden = nightDepth() > 0 || (!state.night.sprite.visible && !state.night.glowLayer.visible);
@@ -320,7 +332,9 @@ async function smoke() {
     assert.equal(night.depth, 1, "the check runs in full night");
     assert.ok(night.shown && night.onTop && night.rendered, "the light map is drawn above the sprites");
     assert.ok(night.lights >= 3, `lights cut pools out of the dark (${night.lights} on screen)`);
-    assert.ok(night.noop && night.dim < 1, "#map draws no night of its own under Pixi, and its glints dim instead");
+    assert.ok(night.overlayNight, "#map draws only the overlay night under Pixi");
+    assert.ok(night.overlayDark, "what #map draws itself (badges, bubbles) darkens at night");
+    assert.ok(night.clearStays, "#map stays see-through at night, so the WebGL light map shows");
     assert.ok(night.meanDiff < 1.5, `Pixi's night frame matches Canvas (mean difference ${night.meanDiff.toFixed(2)})`);
     assert.ok(night.bigFraction < 0.02, `few night pixels differ strongly (${(night.bigFraction * 100).toFixed(2)}%)`);
     assert.ok(night.dayHidden, "by day the light map is hidden");
@@ -388,6 +402,20 @@ async function smoke() {
     await page.waitForTimeout(300);
     assert.deepEqual(errors, [], "no page errors in either renderer");
 
+    // R6: a first visit (no query, nothing remembered) opens on the WebGL map with the switch on.
+    const fresh = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const first = await fresh.newPage();
+    const firstErrors = [];
+    first.on("pageerror", error => firstErrors.push(String(error)));
+    await first.goto(pageUrl(""));
+    await first.waitForFunction(() => globalThis.aftervoltRenderer?.state.ready);
+    await first.evaluate(() => globalThis.aftervoltRenderer.state.ready);
+    const opened = await first.evaluate(() => ({ kind: globalThis.aftervoltRenderer.kind, checked: document.getElementById("renderer-pixi").checked,
+      base: mapBase !== canvasMapBase }));
+    assert.deepEqual(opened, { kind: "pixi", checked: true, base: true }, "the WebGL map is the default");
+    assert.deepEqual(firstErrors, []);
+    await fresh.close();
+
     // No WebGL: Canvas, with the switch disabled and a note saying why.
     const plain = await browser.newContext();
     await plain.addInitScript(() => {
@@ -399,12 +427,12 @@ async function smoke() {
     const noGl = await plain.newPage();
     const noGlErrors = [];
     noGl.on("pageerror", error => noGlErrors.push(String(error)));
-    await noGl.goto(pageUrl("?renderer=pixi"));
+    await noGl.goto(pageUrl(""));
     await noGl.waitForFunction(() => globalThis.aftervoltRenderer?.state.ready);
     await noGl.evaluate(() => globalThis.aftervoltRenderer.state.ready);
     const fallback = await noGl.evaluate(() => ({ kind: globalThis.aftervoltRenderer.kind, disabled: document.getElementById("renderer-pixi").disabled,
       note: document.getElementById("renderer-note").textContent, pixiLoaded: Boolean(globalThis.PIXI) }));
-    assert.equal(fallback.kind, "canvas", "no WebGL falls back to Canvas");
+    assert.equal(fallback.kind, "canvas", "no WebGL falls back to Canvas, also on a first visit");
     assert.equal(fallback.disabled, true);
     assert.match(fallback.note, /WebGL/);
     assert.equal(fallback.pixiLoaded, false, "PixiJS is not even loaded without WebGL");

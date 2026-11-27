@@ -36,7 +36,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 3. **Stop only for a design decision the user must make.** Otherwise keep going ticket by ticket.
 4. **Tech direction (decided 2026-11-25, see below).** Stay on JavaScript. A build step is now allowed, but only once the file split is done and the TypeScript/bundler ticket names it. Until then the game still opens by double-clicking `index.html`. No second runtime or engine.
 5. **Git is the backup.** Do not create `_backup/` folders; the history on GitHub is the safety net (see "Git rules" below).
-6. **One vendored library: PixiJS** (chef, 2026-11-27). It lives in `vendor/` as shipped (minified UMD plus its licence), loaded by `pixi-renderer.js` only when the WebGL map is on, so double-click still works. Never edit a vendored file; upgrade by replacing it and noting the version here. Any other library (GSAP, Howler.js...) needs chef's yes in `DECISIONS.md` first. Art stays renderer-free: art functions paint a 2D context, Pixi only composites.
+6. **One vendored library: PixiJS** (chef, 2026-11-27). It lives in `vendor/` as shipped (minified UMD plus its licence), loaded by `pixi-renderer.js` only when the WebGL map is on (the default), so double-click still works. Never edit a vendored file; upgrade by replacing it and noting the version here. Any other library (GSAP, Howler.js...) needs chef's yes in `DECISIONS.md` first. Art stays renderer-free: art functions paint a 2D context, Pixi only composites.
 7. Do not build anything in the "User ideas backlog" or "Pitch" sections of the roadmap unless the user names it as a ticket.
 
 ## File map (short; per-function detail in `docs/context/FILE_MAP.md`)
@@ -49,7 +49,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `build-menu.js`, `build-queue.js` | Build menu under the map, ghost and blueprint outlines; the dock's Build tab (display only) |
 | `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
-| `pixi-renderer.js` | Renderer R1 seam, R2 ground, R3 objects, R4 belts and R5 night: WebGL map base (ground chunk textures, structure, worker, belt, sliding item and shadow sprites, the underlay layer, the night light map) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
+| `pixi-renderer.js` | Renderer R1 to R6: the default WebGL map base (ground chunk textures, structure, worker, belt, sliding item and shadow sprites, the underlay layer, the night light map) under `#map` via PixiJS; `?renderer=canvas` or the View switch gives Canvas, also the no-WebGL fallback (display only) |
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `machine-art.js` | Running machines move: fire flicker, sparks, smoke, flywheel, saw, arm; a loop of 8 frames from `anim-clock.js`, a `look()` per machine entry for the Pixi frame cache (display only) |

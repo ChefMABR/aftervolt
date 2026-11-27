@@ -15,7 +15,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [operator-voice.md](operator-voice.md) | Crew questions and the quick wins after them |
 | [forestry.md](forestry.md) | Tree seeds and replanting |
 | [visuals.md](visuals.md) | Art direction, hover and view-panel rule, the Look step's ticket order |
-| [renderer.md](renderer.md) | PixiJS trial: spike, measurements, file:// limits, recommendation and R1 to R6 tickets, GSAP and Howler slots |
+| [renderer.md](renderer.md) | PixiJS renderer (WebGL default since R6): spike, real-GPU numbers, file:// limits, R1 to R6 tickets, GSAP and Howler slots |
 | [art-plan.md](art-plan.md) | Look 2: visual audit, item art, animation and effects tickets, AI sprite generator choice |
 | [stakes.md](stakes.md) | M5.5 Stakes: morale (built), settlers leaving, seeded events |
 | [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 tickets (approved 2026-11-26) |
