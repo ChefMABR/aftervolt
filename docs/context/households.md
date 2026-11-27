@@ -1,20 +1,18 @@
 # M5.8 Households and people (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Ticket 1 `food-ledger` **done 2026-11-27**; ticket 2 `food-growth` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Tickets 1 `food-ledger` and 2 `food-growth` **done 2026-11-27**; ticket 3 `kitchen-fishery` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
 - **Why:** the colony stops at 8 people and grows slowly even to that. Households makes people the long, grindy growth curve: every new mouth needs food made every day and a bed, and children cost care before they work. Specs 22 and 03, backlog "Workers".
 - **Roadmap gate:** a full house blocks growth until the crew builds housing; a child grows into a worker; a trait changes a choice the observer can name.
 
-## What we measured (2026-11-27, New Colony flags, seed 197, 12 to 16 days)
+## What we measured (2026-11-27, New Colony flags, seed 197)
 
-- **Food is the real growth limit, and the shelter rule cannot see it.** 4 workers eat about 2 meals a day each. The farm makes 6 crops a harvest, about 4 a day: half the diet. Berries make up the other half (v8: 55 berry meals vs 57 crop meals by day 14).
-- **Stored crops stay near 0 because workers carry them.** Each worker keeps up to 2 food in hand (`frontierFood(worker) < 2` in `crew.js`), so about 10 food sits in pockets while the store reads 0 to 6. The shelter rule asks for 8 *stored* crops (`SHELTER_CROPS_PER_WORKER`), so it waits for a snapshot, not for a surplus. That is the P1 gap: an ordered shelter on day 2 waits past day 6.
-- **The first field comes late** (v7 day 10, v8 day 7): it waits until the crew has eaten 90% of crops grown, but berries fill the gap, so the count lags.
-- Crew size: v7 4 to 5 by day 16, v8 4 to 5 by day 14.
+- Before ticket 2: the farm made about 4 crops a day (6 a harvest, one harvest every 1.37 days), half the diet; berries the rest. Workers carry up to 2 food each, so the store read 0 to 6 and the 8-stored-crops shelter rule waited for a snapshot. First field v7 day 10.7, v8 day 6.7.
+- One person eats about 1.9 meals a day measured, 2.4 forecast (`mealsPerPerson`, everyone working).
 
 ## Tickets (one PR each; each new building gets its art in its own ticket)
 
 1. `food-ledger` (read only): done, see Built so far.
-2. `food-growth` (fixes the P1 gap): with `households: true`, a field is dug when crops made per day fall short of meals eaten (berries and rations are filling the gap); a settler joins when the daily crop surplus covers one more person and the pantry holds a day of food. An ordered shelter's wait reason names the shortfall ("needs 2 more crops a day") and the crew digs a field toward it. Target: on v7 197 a shelter ordered on day 2 stands by day 6.
+2. `food-growth`: done, see Built so far.
 3. `kitchen-fishery`: a camp kitchen (Crops 2 and Wood 1 in, 3 Stew out; one stew is one meal) stretches the harvest, and a fishing jetty on the shore (Fish, regrows like reeds) feeds it. Built when fields are capped and the ledger is short. New items Fish and Stew; smoke and steam drawn on the anim clock.
 4. `beds-bunkhouse`: housing becomes beds. Founders' huts 4, a shelter or cabin 1, a bunkhouse 4 (boards, bricks, glass and 4 furniture). A settler walks in from the map edge when a bed is free and food allows, so an empty bed is a saved state. Full housing blocks growth with a named reason. Cap 16 people in this milestone.
 5. `households`: two adults in a cabin or bunkhouse may form a household (seeded, named "Wren and Corin"), saved with stable ids. A household with a reserved bed and a food forecast that holds may expect a child; the pending birth is forecast on the radio and saved with its tick, and applied exactly once.
@@ -30,8 +28,10 @@ Content after M5.8: about 26 items, about 26 building types (kitchen, jetty, bun
 
 ## Built so far
 
-- Ticket 1 `food-ledger` (read only): `frontier/food-ledger.js`. `foodCounts()` reads saved counters (made: `cropsGrown()`, `harvested.Berries`; eaten: `cropMeals`, `berryMeals`, `rationMeals`); `foodLedger(eatenPerDay)` gives the pantry with pockets and days left (measured rate, else the `foodMealsPerDay()` forecast). Observer `FoodLedger` (fed every tick in `world.js`, never saved) keeps made/eaten per day; `yesterday` only for a day watched whole. Shown in the Food and runway hover cards. Test `tests/hud-food-ledger.js` (v7 197 day 2: made 8, all berries; ate 9, 7 of them rations).
-- Ticket 2 reads `foodCounts()` and `foodLedger()`, never the unsaved observer window.
+- Ticket 1 `food-ledger` (read only): `frontier/food-ledger.js`. `foodCounts()` (saved counters), `foodLedger(eatenPerDay)` (pantry with pockets, days left); observer `FoodLedger` (never saved) keeps made/eaten per day for the Food hover cards. Test `tests/hud-food-ledger.js`.
+- Ticket 2 `food-growth` (`households: true`, in `colony.configuration`; no new save state): `frontier/households.js`. `cropsPerDay()` is the farm plus commissioned fields at the harvest rhythm (grow time plus `HOUSEHOLD_FARM_TURNAROUND` 1,600 ticks). A field is dug when crops a day fall short of `mealsPerPerson()` for the crew plus one (no harvest-count or eaten-share wait); its why names the ordered shelter and the shortfall. A shelter (crew pick or order) waits for that surplus and a pantry (`foodLedger().total` plus a harvest due within half a day) holding a day for the bigger crew; the wait reads "the crew needs N more crops a day". Side rules with the flag, both needed against storage jams: the camp adds a stockpile under half free (not a quarter) before fields, and fields keep the next stockpile's bill (`householdAffordable`); crops hauled from the farm leave a quarter of slots free (`householdCropRoom`), the rest waits at the farm. Test `tests/households-food-growth.js` (~28 s).
+- Measured, first shelter day off to on (shelter ordered day 2, 16 days): v7 197 12.2 to 7.3 (crew pick 7.5); v7 9001 none to 9.6; v8 197 Standard 8.8 to 7.8, Rich 6.6 to 6.5, Islands 8.3 to 7.6, Sparse 14.8 to 12.3; v8 9001 12.4 to 11.6; v8 4242 13.3 to none (its third field waits on the camp goal's turn). Idle within 3 points; food never dry. The plan's day-6 target is missed on v7 197 by the tool-kit rule and the camp goal's turn after the fields stand on day 5.3.
+- **Gap left for ticket 3:** 3 fields make about 13 crops a day, enough for 5 people at the forecast, so with the flag the crew stops at 5 (Rich and Islands reached 6 by day 16 without it). The kitchen and fishery lift this.
 
 ## Gotchas for the builder
 
@@ -39,4 +39,5 @@ Content after M5.8: about 26 items, about 26 building types (kitchen, jetty, bun
 - Names: every new name goes into `FRONTIER_NAMES`; old event logs must still validate.
 - `addSettler` keeps the crew in shelter order and morale records in crew order; beds must keep that rule or move both together.
 - Leaving (`stakes.md`) empties a shelter today; with beds it frees a bed, and a household loses a member.
+- `households.js` reads only saved state; keep it that way so a load decides the same (the test plays a day-4 save on to day 8 and compares).
 - Many `frontier/*.js` files are CRLF; keep their line endings. `goals.js` is over budget: new rules go in `frontier/households.js` (and `people.js` for tickets 8 to 11).

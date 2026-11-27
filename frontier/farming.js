@@ -64,7 +64,7 @@ frontierMixin(FrontierColony, class {
       }
     }
     if (farm.status !== "commissioned") return false;
-    const haulCrops = () => this.assignHaul(worker, "farm-stock", "Crops", this.farmFoodFree());
+    const haulCrops = () => this.assignHaul(worker, "farm-stock", "Crops", this.householdsOn() ? Math.min(this.farmFoodFree(), this.householdCropRoom()) : this.farmFoodFree());
     if (this.workers.some(member => FARM_JOBS.includes(member.job?.stage))) return haulCrops();
     let stage;
     if (farm.crop === "planting" && farm.plantedTick !== null) stage = "water";

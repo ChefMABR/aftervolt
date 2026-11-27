@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (food-growth)
+
+Households ticket 2 done, opt-in `households: true` (no save change beyond the flag). New `frontier/households.js` (last in `FRONTIER_MODULES` and `index.html`): fields are dug when crops a day fall short of meals for the crew plus one, and a shelter waits for that surplus and a day in the pantry; the wait names the shortfall. With the flag storage grows at half free and big harvests leave a quarter of slots free. Test `tests/households-food-growth.js`. Sweep and gaps in docs/context/households.md. Next: ticket 3 `kitchen-fishery`.
+
 ## Pickup — 2026-11-27 (food-ledger)
 
 Households ticket 1 done (read only, no flag). New `frontier/food-ledger.js` (in `FRONTIER_MODULES` and `index.html` after `resource-ledger.js`): `foodLedger()` counts the pantry with pockets and days left; observer `FoodLedger` (fed every tick in `world.js`, never saved) keeps made vs eaten per day by item. Food chip and runway hover cards show them. Test `tests/hud-food-ledger.js`. Next: ticket 2 `food-growth`.

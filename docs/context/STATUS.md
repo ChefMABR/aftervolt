@@ -16,7 +16,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | M5.7 Contracts | Done 2026-11-27: all 3 tickets; New Colony plays with `contracts: true`; gate `tests/frontier-contracts-gate.js`. [contracts.md](contracts.md) |
 | Map generator v8 | **Done 2026-11-27** (7 tickets: settings, climate, resources, cliffs and rivers, setup UI, large and huge sizes, gate). **v8 is the New Colony default** (page start and dialog, Standard preset, seed 197); Classic v7 stays selectable and saves keep their version. The gate (`tests/frontier-mapgen-gate.js`, 80 maps) has every preset's workshop by tick 20,000 since the early-stall fix (2026-11-27, `tests/frontier-early-stall.js`). [map-generation.md](map-generation.md) |
 | P1 Player tools | **Done 2026-11-27** (resource bar, alerts, Build menu and blueprints, build queue, gate). Always on: no flag, a run with no orders saves as before. Gate `tests/frontier-player-tools-gate.js`: v7 197 with New Colony flags, a stockpile, field and kiln ordered on day 2 stand on their tiles by day 4 (limit day 6), runway never dry, the bar shows every held item; tour step for the Build menu. [player-tools.md](player-tools.md) |
-| M5.8 Households | Plan approved 2026-11-27. Ticket 1 `food-ledger` done (Food hover: made vs eaten, pantry with pockets); ticket 2 `food-growth` next: [households.md](households.md) |
+| M5.8 Households | Plan approved 2026-11-27. Tickets 1 `food-ledger` and 2 `food-growth` done (with `households: true`, fields and settlers follow crops made per day; v7 197 ordered shelter day 12.2 to 7.3); ticket 3 `kitchen-fishery` next: [households.md](households.md) |
 | M6 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
 ## In flight
@@ -35,7 +35,8 @@ Current state, open work and known bugs. Read this, then only the system note yo
 - **More to build on v8 maps (16 days, flags on, commissioned stations plus cabin and shop):** 197 Standard 8, Rich 8, Islands 7, Sparse 3, 9001 5, 4242 4 (was 1, fixed 2026-11-27). 4242 is slow from day 4 to 12 (spirits breaks, trade, replant), not stuck. Clay has no patch beyond the pocket on some seeds.
 - **Goods are wood-limited on v7 197:** about 17 ore sits unused because charcoal needs wood. Clearing land for goods wood is approved (2026-11-26) but not built.
 - **v5 seed 197 with goods on** (no `tradeGoods: false`): a save at tick 58,000 fails to load with "splitter record". Suites pin goods off, so CI misses it. Needs its own fix in `frontier/save.js`.
-- **An ordered shelter waits a long time on v7 197 (New Colony flags):** it waits for 8 stored crops (approved rule), and stored crops stay at 0 to 6 through day 6, so the gate orders a kiln instead. Cause (measured 2026-11-27): the farm makes about half the diet, berries the rest, and workers carry up to 2 food each, so the store reads near 0. Households ticket 2 `food-growth` fixes it.
+- **An ordered shelter waits a long time on v7 197 without `households`** (8 stored crops, which the store rarely shows). With the flag it stands on day 7.3 (plan target day 6: the tool-kit rule and the camp goal's turn take the last day). With the flag the crew stops at 5 (3 fields feed 5) until ticket 3, and v8 4242 gets no shelter by day 16 (its third field waits on the camp goal's turn).
+- **Some 16-day New Colony saves fail to load** (found 2026-11-27, also on `main` without `households`): v8 9001 Standard "workshop footprint" or "stockpile storage", v8 197 Rich "continuous goal history". Needs its own fix in the save checks.
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
 ## Next
@@ -44,12 +45,12 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- M5.8 Households is next in the approved order. Plan with 12 tickets in [households.md](households.md), approved 2026-11-27; ticket 1 done, next ticket 2 `food-growth` (fixes the ordered-shelter gap above).
+- M5.8 Households continues: tickets 1 and 2 done, next ticket 3 `kitchen-fishery` ([households.md](households.md)).
 - Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1 and A2 done, next B3. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). B1 `art-anim-clock` done 2026-11-27 (`anim-clock.js`: `animFrame(kind, fps, frames, offset)` whole frames and `animPhase(kind, seconds, offset)` smooth 0..1, one instant per drawn frame, still pose under reduced motion; new motion code calls these, not `Date.now()` or `colony.time`). A2 `art-stockpiles` done 2026-11-27 (`stockpile-art.js`: wood as a log pile, stone, ore, clay, sand and scrap as heaps, seed and charcoal as sacks, boards, bricks and alloy on pallets, made goods in crates, the rest as rising icons; every stack grows with its count; Canvas and Pixi alike). Next in Look 2: B3 `art-machines-working`, see [art-plan.md](art-plan.md).
+Look 2 A1 item icons, B1 anim clock and A2 stockpile art are done (details in [art-plan.md](art-plan.md) and [visuals.md](visuals.md)); new items add a row to `ITEM_ART`, new motion uses `anim-clock.js`. Next: B3 `art-machines-working`.
 
 ## Open decisions for chef
 
@@ -60,4 +61,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 84 suites, about 10 minutes (run it detached; the tool timeout is shorter).
+- Full suite: `node tests/run-all.js`, 85 suites, about 10 minutes (run it detached; the tool timeout is shorter).

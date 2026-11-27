@@ -81,6 +81,8 @@ class FrontierColony {
       ...(configuration.upkeep === true ? { upkeep: true } : {}),
       // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
       ...(configuration.contracts === true ? { contracts: true } : {}),
+      // M5.8 Households ticket 2: households true grows the camp on food made per day (frontier/households.js). Off unless asked for.
+      ...(configuration.households === true ? { households: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

@@ -50,9 +50,12 @@ frontierMixin(FrontierColony, class {
     const piles = this.piles().filter(pile => pile.inventory);
     const capacity = piles.length * STOCKPILE_CAPACITY;
     const free = piles.reduce((sum, pile) => sum + this.stockpileFree(pile.id), 0);
-    if (piles.length && free < capacity * CAMP_STORAGE_SHARE && this.campAffordable(EXTRA_COST) && !this.buildVetoed("stockpile")
+    // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it.
+    const share = this.householdsOn() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
+    if (piles.length && free < capacity * share && this.campAffordable(EXTRA_COST) && !this.buildVetoed("stockpile")
       && this.extraPiles.length < (this.map.sites.expansion?.length ?? 0)) {
-      return { kind: "stockpile", why: `Storage is nearly full: ${free} of ${capacity} slots free. Another stockpile adds ${STOCKPILE_CAPACITY} slots.` };
+      return { kind: "stockpile", why: `Storage is ${free < capacity * CAMP_STORAGE_SHARE ? "nearly full" : "filling up"}: ${free} of ${capacity} slots free. `
+        + `Another stockpile adds ${STOCKPILE_CAPACITY} slots.` };
     }
     // A field only when the crew eats nearly every crop it grows and the store is low, so the
     // harvest grows with the crew's appetite instead of piling crops into storage.
@@ -63,7 +66,10 @@ frontierMixin(FrontierColony, class {
     const grown = this.cropsGrown() - (last?.grownAt ?? 0);
     const eaten = this.cropMeals - (last?.eatenAt ?? 0);
     const harvests = this.farm?.harvests - (last?.harvestsAt ?? 0);
-    if (this.farm?.status === "commissioned" && harvests >= 2 && this.fields.length < FIELD_CAP && !this.buildVetoed("field")
+    // Households ticket 2 (frontier/households.js): fields follow crops made against meals eaten per day.
+    const householdField = this.householdsOn() ? this.householdFieldPlan(food) : null;
+    if (householdField) return householdField;
+    if (!this.householdsOn() && this.farm?.status === "commissioned" && harvests >= 2 && this.fields.length < FIELD_CAP && !this.buildVetoed("field")
       && food.ready && crops < wanted && eaten >= grown * FIELD_EATEN_SHARE && this.campAffordable(FIELD_COST)) {
       const perHarvest = FARM_YIELD + this.fieldYield();
       return { kind: "field", why: `The crew ate ${eaten} of the last ${grown} crops grown, and only ${crops} are stored `
@@ -74,10 +80,15 @@ frontierMixin(FrontierColony, class {
     // and another set of tools to keep up.
     const plenty = this.workers.length * SHELTER_CROPS_PER_WORKER;
     // Stakes: a shelter that a settler left is filled again before another is built.
-    if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && !this.buildVetoed("shelter") && food.ready && crops >= plenty
+    // Households: food made per day and a day in the pantry instead of a stored-crop snapshot.
+    const fed = this.householdsOn() ? this.householdShelterWait() === null : crops >= plenty;
+    if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && !this.buildVetoed("shelter") && food.ready && fed
       && !this.vacantShelter() && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];
-      return { kind: "shelter", why: `Food is plentiful: ${crops} crops stored for ${this.workers.length} workers, and no tool kit is owed. `
+      const plentiful = this.householdsOn()
+        ? `the farm makes about ${Math.floor(this.cropsPerDay())} crops a day, enough for ${this.workers.length + 1} people`
+        : `${crops} crops stored for ${this.workers.length} workers`;
+      return { kind: "shelter", why: `Food is plentiful: ${plentiful}, and no tool kit is owed. `
         + `A shelter near camp lets ${name} join the crew (shelter ${this.shelters.length + 1} of ${SHELTER_CAP}).` };
     }
     // A cabin (M5.6 ticket 2): bricks in store upgrade the next shelter in place.
