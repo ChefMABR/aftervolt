@@ -373,7 +373,8 @@ function drawFrontierWorkbench(bench) {
 function drawFarNode(node) {
   const [nx, ny] = node.tile;
   const colors = node.remaining ? frontierItemColor[node.item] : ["#7c7758", "#55523f", "#454637"];
-  const size = node.item === "Wood" ? 0.62 : 0.42;
+  // Look 2 A3: a deposit's block shrinks with what is left, so worked patches read from far too.
+  const size = node.item === "Wood" ? 0.62 : 0.42 * (node.remaining && node.capacity ? 0.6 + 0.4 * Math.min(1, node.remaining / node.capacity) : 1);
   block(nx + (1 - size) / 2, ny + (1 - size) / 2, size, size, 0, node.item === "Wood" ? 14 : 6, colors);
 }
 
@@ -401,6 +402,8 @@ function drawFrontierNode(node) {
     }
     return;
   }
+  // Look 2 A3: every other deposit has its own shape and shrinks as it is worked (deposit-art.js).
+  if (node.item !== "Wood" && drawDeposit(node)) return;
   if (!node.remaining) {
     block(nx + 0.33, ny + 0.34, 0.26, 0.24, 0, 5, node.recovery ? ["#7c7758", "#55523f", "#454637"] : colors);
     floor(nx + 0.16, ny + 0.16, 0.66, 0.66, 1, "#402c223d", node.recovery ? "#c68f9c" : "#a28067");
@@ -942,6 +945,7 @@ function frontierNodeHeight(node) {
     const stage = colony.groveStage(node);
     return stage === "seedling" ? 6 : stage === "sapling" ? 24 : 36;
   }
+  if (node.item !== "Wood" && typeof depositHeight === "function") return depositHeight(node);
   if (!node.remaining) return 5;
   return node.item === "Wood" ? 46 : 8;
 }

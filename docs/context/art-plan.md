@@ -16,7 +16,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 ## Tickets (order)
 
-**On Pixi (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)); R1 to R3 are done, A2 and B3 are done. B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL). Next: A3 `art-deposits`.
+**On Pixi (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)); R1 to R3 are done, A2 and B3 are done. B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL). A3 is done. Next: B2 `art-worker-actions`.
 
 | # | Ticket | What the player sees |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 | A2 | `art-stockpiles` **done 2026-11-27** (`stockpile-art.js`: `STOCK_STYLE`, `drawStockGood`, `drawStockpileGoods`; five bays, the one on the drop-off pad stays free; more kinds than bays shows the largest stacks; Berries, Crops, Reeds, Furniture, Clothing, Tools stand as rising icons; same art under Canvas and Pixi) | Stockpile goods stack as their item: log piles, stone heaps, sacks, plank and brick pallets, glass crates, berry baskets. Height grows with the count. |
 | B3 | `art-machines-working` **done 2026-11-27** (`machine-art.js`, 8-frame loops, Pixi frame cache; `tests/frontier-machine-art.js`) | Running machines move (fire, sparks, smoke, flywheel, arm); idle is still, stalled banks its fire. |
 | B4 | `art-belt-motion` (sliding done in renderer R4, 2026-11-27; rollers and arm left) | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |
-| A3 | `art-deposits` | Each deposit has its own shape (ore vein rocks with glints, boulders, clay pits, sand ripples, scrap heaps, berry bushes with berries) and shrinks as it is worked. |
+| A3 | `art-deposits` **done 2026-11-27** (`deposit-art.js`: `drawDeposit`, `depositHeight`; trees unchanged; worked-out ore, stone and scrap leave a scar and rubble, renewable kinds show a bare bush, cut reeds, a flooded pit or flat ripples; far-view blocks shrink; `tests/frontier-deposit-art.js`) | Each deposit has its own shape (ore vein rocks with glints, boulders, clay pits, sand ripples, scrap heaps, berry bushes with berries) and shrinks as it is worked. |
 | B2 | `art-worker-actions` | Poses of 4 frames for chop, mine, haul, hammer, hoe, eat and sleep, plus a carried item drawn from `ITEM_ART`. |
 | C3 | `art-badges` | Badges shrink and sit on the roof corner; a row of the same state merges into one badge; far view shows a dot. |
 | C1 | `art-effects` | Dust at footfalls, a felled tree tips over, a build finishes with a puff, delivery sparkle; events get their own look: dust storm haze, pit fire flames, frost on the cold night, blighted crops. |
