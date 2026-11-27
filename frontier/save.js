@@ -110,7 +110,7 @@ function saveFaceSouth(ctx) {
 
 // Older schema versions gain the inventory fields and station slots added since (one block per schema).
 function saveLegacy(ctx) {
-  const { harvested, record, save, storage, valid, workers } = ctx;
+  const { harvested, record, run, save, storage, valid, workers } = ctx;
   const bench = save.schemaVersion === 1 ? null : save.bench;
   const farm = save.schemaVersion < 3 ? null : save.farm;
   const cropMeals = save.schemaVersion < 3 ? 0 : save.cropMeals;
@@ -196,6 +196,16 @@ function saveLegacy(ctx) {
       for (const item of added) entry[item] = 0;
     }
     if (record(save.industry)) for (const kind of KITCHEN_KINDS) if (!Object.hasOwn(save.industry, kind)) save.industry[kind] = null;
+    // A households run from before this ticket gains the fishing grounds (untouched, closed until a jetty) and a stew tally of 0.
+    if (run.kitchenOn()) {
+      const first = run.nodes.findIndex(node => node.item === "Fish");
+      if (first >= 0 && Array.isArray(save.nodes)) {
+        valid(save.nodes.length >= first && save.nodes.every(node => node?.item !== "Fish"), "legacy fishing grounds");
+        save.nodes.splice(first, 0, ...run.nodes.filter(node => node.item === "Fish").map(node => ({ ...node, tile: [...node.tile] })));
+      }
+      valid(save.stewMeals === undefined, "legacy stew meals");
+      save.stewMeals = 0;
+    }
   }
   ctx.bench = bench;
   ctx.cropMeals = cropMeals;
