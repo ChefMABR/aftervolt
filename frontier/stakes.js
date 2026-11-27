@@ -69,9 +69,6 @@ frontierMixin(FrontierColony, class {
 
   pitOnFire() { return Boolean(this.stakes?.more?.fire.current); }
 
-  // Batches the pit fire has lost: their wood is gone, so the save's wood accounting counts them.
-  fireLost() { return this.stakes?.more?.fire.lost ?? 0; }
-
   // Crops a blight has taken: the save's crop accounting counts them.
   blightLost() { return this.stakes?.more?.blight.lost ?? 0; }
 

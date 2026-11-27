@@ -6,7 +6,7 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 
 - Biggest files: `world.js` 2,160 lines / 110 KB (85 functions, lines up to 885 chars), `frontier-art.js` 1,509 / 80 KB, `frontier/save.js` 1,158 / 100 KB, `frontier/goals.js` 621 / 44 KB, `frontier/market.js` 723 / 39 KB, `frontier/map.js` 656 (frozen, leave alone).
 - Two functions are the real problem for agents: `fromSave` in `save.js` (one ~1,140-line function) and `reassessColony` in `goals.js` (one ~500-line function). Reading either costs 10 to 30 KB to change one rule.
-- Dead code: almost none. Of 604 named functions only `fireLost` (stakes.js) and `cabinFor` (bricks.js) are never referenced; check and drop or use.
+- Dead code: none left after ticket 3 (`fireLost`, `cabinFor` removed 2026-11-27). A repo-wide scan of method names found no others.
 - Flags: `stakes`, `bricks`, `glass`, `salvage`, `contracts` are opt-in until their gate tickets. Not dead; when a gate flips the flag on, delete the off branch in that ticket.
 - Tests: 8.6k lines of plain suites; each repeats its own setup (`require`, `Colony`, `configuration`). A shared `tests/helpers.js` would cut tokens, but touching 60 suites conflicts with every lane: do it only for new suites first.
 - Docs: `AGENTS.md` was 19 KB (file map rows up to 1.2 KB); now short map + `FILE_MAP.md`. `STATUS.md` 13.7 KB, with Look/Stakes/M5.6 paragraphs that duplicate `visuals.md`, `stakes.md`, `expansion.md`. `docs/aftervolt/README.md` (53 KB Pickup log) and `roadmap-archive.md` (127 KB) are history: never read whole, candidates to trim.
@@ -18,7 +18,7 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 | --- | --- | --- |
 | 1 | `docs-slim`: short AGENTS.md map, FILE_MAP.md, size budgets, this file | done (#80) |
 | 2 | `status-trim`: STATUS.md to under 8 KB; move detail to system notes | done 2026-11-27 (4.5 KB) |
-| 3 | `dead-code`: remove or use `fireLost`, `cabinFor`; re-run the unused-name scan | todo |
+| 3 | `dead-code`: remove or use `fireLost`, `cabinFor`; re-run the unused-name scan | done 2026-11-27: both removed; a scan of 395 methods in `frontier/` and `world.js` found no other unused name |
 | 4 | `save-split`: break `fromSave` into per-section validators in new `frontier/save-*.js` files (inventory, industry, market, stakes, ...); same errors, same order | todo |
 | 5 | `goals-split`: break `reassessColony` into named steps (`goalsFood`, `goalsWorkshop`, ...) in `goals.js` plus new files | todo |
 | 6 | `test-helpers`: `tests/helpers.js` (colony builder, tick runner); use in new suites, port old ones only when touched | todo |

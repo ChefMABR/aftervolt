@@ -55,9 +55,4 @@ frontierMixin(FrontierColony, class {
   cabinCost() { return this.glassOn() ? CABIN_GLAZED_COST : CABIN_COST; }
 
   campCost(kind) { return kind === "cabin" ? this.cabinCost() : CAMP_COST[kind]; }
-
-  cabinFor(shelter) {
-    const index = this.shelters.indexOf(shelter);
-    return index < 0 ? null : this.cabins[index] ?? null;
-  }
 });
