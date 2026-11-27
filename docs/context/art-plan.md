@@ -1,0 +1,44 @@
+# Look 2: item art, animation and effects (plan, awaiting chef)
+
+chef 2026-11-27: "visuals is what will make this game amazing", with the big factory games as the bar, above all for animation. Reference for feel only: no art, sprites or data from another game. Display only, like the Look step ([visuals.md](visuals.md)): `frontier-art.js`, `canvas-art.js`, `world.js`, `world.css`, no rule or save change. One `ticket/art-*` PR at a time. The Item art slot in [player-tools.md](player-tools.md) is lane A here; A1 goes before `hud-resource-bar`.
+
+## Audit (2026-11-27, headless Chromium, v7 and v8 seed 197, ticks 4k to 420k, zoom 0.18 to 2.5, day, dusk, night)
+
+Screenshots in the project files under `visual-audit/` (never in the repo).
+- **Items are recolours.** All 18 items (`frontierItemColor`) draw as the same crate block in a different colour, in stockpiles, on the belt and in a worker's arms. Stone, ore, scrap and alloy are four greys; berries and bricks are two pinks.
+- **Deposits read alike.** Ore, stone and scrap nodes are the same small dark cube on a brown pad; only the ground tint differs. Depletion does not show.
+- **Machines do not move.** Pit, furnace, kiln and workshop change a door or window colour; nothing turns, flickers or puffs except pit smoke. The fuel belt's charcoal steps tile to tile instead of sliding.
+- **Workers have one pose.** Walk stride only; chopping, mining, building, farming and eating look the same as standing.
+- **Badges cover the art.** The state badge sits on the roof peak at every zoom, hiding the chimney or vent; three hourglasses in a row read as noise.
+- **Coasts and cliffs are blocks.** Shores are stair-stepped squares with a dark rim; v8 cliffs are plain grey boxes; at far zoom the tile seams show.
+- **Night is a flat tint** outside the lamp pools; works that run at night give no light of their own except the furnace mouth.
+- Works well: the palette, hover cards, lamp pools, the camp buildings, readable worker caps.
+
+## Tickets (order)
+
+| # | Ticket | What the player sees |
+| --- | --- | --- |
+| A1 | `art-item-icons` | `ITEM_ART`: one drawn shape per item (log, rough stone, clay lump, ore chunk with glints, charcoal sack, alloy ingot, fittings, tool kit, drive gear, berry basket, plank, wheat sheaf, seed bag, brick, sand pile, scrap, radio board, glass pane), drawn at icon, stack and carry size. Hover card and Inventory use it; the HUD bar later too. |
+| B1 | `art-anim-clock` | One animation clock and frame helper (`animFrame(kind, fps, frames)`), gated by reduced motion, with a frame-time check in `scenarios/frontier-perf.js`. No visible change; every later motion ticket uses it. |
+| A2 | `art-stockpiles` | Stockpile goods stack as their item: log piles, stone heaps, sacks, plank and brick pallets, glass crates, berry baskets. Height grows with the count. |
+| B3 | `art-machines-working` | Running machines move: furnace and kiln fire flicker and sparks, pit smoke billows, generator flywheel turns and exhaust puffs, workshop and salvage bench sparks and a swinging arm, glassworks glow. Idle is still; blocked shows a stalled pose. |
+| B4 | `art-belt-motion` | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |
+| A3 | `art-deposits` | Each deposit has its own shape (ore vein rocks with glints, boulders, clay pits, sand ripples, scrap heaps, berry bushes with berries) and shrinks as it is worked. |
+| B2 | `art-worker-actions` | Poses of 4 frames for chop, mine, haul, hammer, hoe, eat and sleep, plus a carried item drawn from `ITEM_ART`. |
+| C3 | `art-badges` | Badges shrink and sit on the roof corner; a row of the same state merges into one badge; far view shows a dot. |
+| C1 | `art-effects` | Dust at footfalls, a felled tree tips over, a build finishes with a puff, delivery sparkle; events get their own look: dust storm haze, pit fire flames, frost on the cold night, blighted crops. |
+| C2 | `art-coasts-cliffs` | Diagonal and rounded shore pieces with foam, cliffs with rock faces and a lit top edge, rivers with a flow shimmer; no seams at far zoom. |
+| B5 | `art-world-life` | Trees sway, crops show growth stages, birds over water, chimney smoke by day while a hut is in use. |
+| D1 | `art-sprite-cache` | Loader for PNG sprite sheets (frames, anchor, scale) beside the code drawing; a missing sheet falls back to the code art. Still opens by double-click. |
+| D2 | `art-sprite-pilot` | With a connected generator: the 18 item icons and one worker (walk, chop) made by AI next to the code-drawn ones; chef picks per item which stays. |
+
+Each ticket: before/after day and night pair in the project files, `tests/frontier-render.js` section, perf `--browser` stays at 60 fps at zoom 1.
+
+## AI sprite generator (needs chef to connect one; see DECISIONS when chosen)
+
+- Recommended first: **PixelLab** (hosted MCP `https://api.pixellab.ai/mcp`, API token): isometric tiles, 4 and 8 direction characters, text-to-animation; about 1 to 8 cents a generation.
+- Second: **Retro Diffusion** (hosted MCP `https://mcp.retrodiffusion.ai/mcp`, API key): isometric, sprite sheets, tilesets; 3 to 25 cents, prepaid.
+- Later, for machines: **Meshy** (local MCP, Pro plan): text or image to 3D model, rendered to sprite sheets the way big factory games pre-render theirs.
+- General image tools (Leonardo, Stability) have no sprite, direction or sheet tools; not recommended.
+- **Gotcha:** both pixel tools make pixel art, not the flat-shaded diorama we draw. D2 is a side-by-side pilot so chef can choose; a full pixel restyle would be its own decision.
+- In cloud threads the key goes in the environment as `PIXELLAB_API_TOKEN` (or `RETRO_DIFFUSION_API_KEY`) with the host allowed; D1 then adds a `.mcp.json` entry that reads it. Never commit a key.

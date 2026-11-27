@@ -51,6 +51,8 @@ M5.6 More to build (chef chose to start it now, 2026-11-26): ticket 1 content re
 
 ## Open decisions for chef
 
+- Look 2 plan ([art-plan.md](art-plan.md)): visual audit 2026-11-27, 13 display-only tickets (item art, machine and worker animation, effects, coasts, sprite pilot). Awaiting approval, and chef connecting an AI sprite generator (PixelLab recommended).
+
 
 - Clear land for goods wood: approved 2026-11-26 as a small M5 ticket, not started.
 - M5.5 Stakes plan: approved, choices answered 2026-11-26; all 6 tickets built (see above).

@@ -1,5 +1,7 @@
 # Visuals (the "Look" step)
 
+- **Next: Look 2** (item art, animation, effects, sprite pilot) is planned in [art-plan.md](art-plan.md), with the 2026-11-27 audit.
+
 - **Why:** chef said the game looks bad and could not tell from the map what a power pole does. Plan: https://claude.ai/artifact/UhtnKz87eT6oBds4Z9Xy3w . Concept renders (day, power hover, night) are in the project files under `visual-overhaul/`; chef approved that look 2026-11-26.
 - **Style (decided):** clean code-drawn diorama in the current Canvas renderer. Flat-shaded low-poly isometric, one light direction, soft ground shadows. No PixiJS, no bought art. Painted sprites may replace single objects later through a sprite cache.
 - **Mood (decided):** warm overgrown frontier. Sunlit greens and ochres, timber and stone, warm lamps at night; steel and electric light arrive as the colony industrializes.
