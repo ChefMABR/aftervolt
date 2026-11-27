@@ -1,10 +1,13 @@
 ﻿"use strict";
 
 const FRONTIER_GENERATOR_VERSION = 7;
+// M5.6 ticket 7: New Colony plays with the More to build chains on. Saves keep their own configuration.
+const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
   stakes: true, // M5.5 ticket 6: New Colony plays with morale and events. Saves keep their own setting.
+  ...MORE_TO_BUILD,
   contracts: true, // M5.7 ticket 3: the caravan offers contracts. Saves keep their own setting.
 });
 const frameClock = new ColonyFrameClock(colony);
@@ -1878,11 +1881,11 @@ function draftConfiguration() {
     // The seed and size boxes win, as in every other version; the rest comes from the world settings.
     const mapSettings = { ...draftWorld, seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches };
     return { scenario: "frontier", terrain: "frontier-generated", generatorVersion: 8, seed: mapSettings.seed, size: mapSettings.size,
-      patchSettings: draftPatches, mapSettings, stakes: true, contracts: true };
+      patchSettings: draftPatches, mapSettings, stakes: true, contracts: true, ...MORE_TO_BUILD };
   }
   return {
     scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
-    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true, contracts: true,
+    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true, contracts: true, ...MORE_TO_BUILD,
   };
 }
 

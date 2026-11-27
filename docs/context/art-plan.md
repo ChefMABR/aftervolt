@@ -1,4 +1,4 @@
-# Look 2: item art, animation and effects (plan, awaiting chef)
+# Look 2: item art, animation and effects (approved by chef 2026-11-27)
 
 chef 2026-11-27: "visuals is what will make this game amazing", with the big factory games as the bar, above all for animation. Reference for feel only: no art, sprites or data from another game. Display only, like the Look step ([visuals.md](visuals.md)): `frontier-art.js`, `canvas-art.js`, `world.js`, `world.css`, no rule or save change. One `ticket/art-*` PR at a time. The Item art slot in [player-tools.md](player-tools.md) is lane A here; A1 goes before `hud-resource-bar`.
 
