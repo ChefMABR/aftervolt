@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (mapgen-v8-resources)
+
+- Map generator v8 ticket 3: `terrain.js` takes optional `rules` ({ start, trees }) from `climate.js`; v7 passes none and is unchanged. Camps are chosen so every starter pocket sits inside the `start` radius; patches beyond it get richer (to about 5x) and wider with distance, only 30% lie within `2 x start`, shapes come from `terrainMaskGrow` (noise mask, no random calls), and `trees` scales Wood patches. Fingerprints for v8 197 and 4242 were re-pinned in `tests/frontier-climate.js`; new test `tests/frontier-resources.js`. Next: ticket 4 `mapgen-v8-cliffs-rivers`. Details: `docs/context/map-generation.md`.
+
 ## Pickup — 2026-11-27 (mapgen-v8-climate)
 
 - Map generator v8 ticket 2: `frontier/climate.js` (`generateClimateFrontier`, `climateFields`, `climateBiomes`) is `generatorVersion: 8`. It reuses v7's camp, site and patch layout through a biome hook in `terrain.js` (v7 maps unchanged, pinned in `tests/frontier-climate.js`). Reads `mapSettings` roughness, water and lakeSize; trees, cliffs and start are read in tickets 3 and 4. Adds `sand` and `marsh` biomes (no resources, not clearable yet). Next is ticket 3 `mapgen-v8-resources`. Test: `tests/frontier-climate.js`.
