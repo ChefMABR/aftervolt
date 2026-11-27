@@ -39,7 +39,8 @@ frontierMixin(FrontierColony, class {
   // The food picture for one more settler: crops made against meals eaten, and the pantry.
   householdFood() {
     const people = this.workers.length + 1;
-    const made = this.cropsPerDay();
+    // Households ticket 3: with the kitchen cooking, crops and fish go half as far again (frontier/kitchen.js).
+    const made = this.mealsPerDay();
     const need = people * this.mealsPerPerson();
     const pantry = this.foodLedger().total + this.householdCropDue();
     return { people, made, need, short: Math.max(0, Math.ceil(need - made)), pantry, pantryNeed: Math.ceil(need) };
@@ -58,6 +59,10 @@ frontierMixin(FrontierColony, class {
   householdShelterWait() {
     const food = this.householdFood();
     if (food.short > 0) {
+      if (this.industry.kitchen?.status === "commissioned") {
+        return `Waiting for food: the crew needs ${food.short} more meal${food.short === 1 ? "" : "s"} a day. The kitchen and fields make about `
+          + `${Math.floor(food.made)} a day and ${food.people} people would eat about ${Math.ceil(food.need)}.`;
+      }
       return `Waiting for food: the crew needs ${food.short} more crop${food.short === 1 ? "" : "s"} a day. The farm makes about `
         + `${Math.floor(food.made)} a day and ${food.people} people would eat about ${Math.ceil(food.need)}.`;
     }

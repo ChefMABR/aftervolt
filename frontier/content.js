@@ -36,6 +36,8 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Furniture", tier: 1, source: "recipe", why: "A bed and a chair for each worker, once: furnished workers rest better." },
   { id: "Clothing", tier: 1, source: "recipe", why: "A set lasts three days and wears out, so the loom always has work." },
   { id: "Lamp oil", tier: 1, source: "recipe", why: "Each lamp burns a measure every night, so the press always has work." },
+  { id: "Fish", tier: 0, source: "shore", why: "Caught at fishing grounds by the jetty (they refill); the kitchen cooks it." },
+  { id: "Stew", tier: 1, source: "recipe", why: "A meal: two crops or two fish make three, so the same fields feed more people." },
 ]);
 
 // station: the building or station kind that makes it. Amounts come from the rule constants.
@@ -53,6 +55,8 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "furniture", station: "joinery", inputs: { Wood: 3 }, output: "Furniture", count: 2, why: "Timber cut into beds and chairs for the crew." },
   { id: "clothing", station: "loom", inputs: { Reeds: 3 }, output: "Clothing", count: 2, why: "Reeds woven into clothes that wear out." },
   { id: "lamp-oil", station: "press", inputs: { Wood: 3 }, output: "Lamp oil", count: 2, why: "Resin pressed from wood to burn in the lamps." },
+  { id: "stew", station: "kitchen", inputs: { Crops: industryBatchIn("kitchen"), Wood: KITCHEN_WOOD }, output: "Stew", count: industryBatchOut("kitchen"), why: "A pot of crops over a wood fire: more meals from each harvest." },
+  { id: "fish-stew", station: "kitchen", inputs: { Fish: industryBatchIn("kitchen"), Wood: KITCHEN_WOOD }, output: "Stew", count: industryBatchOut("kitchen"), why: "The same pot filled with fish from the jetty." },
 ]);
 
 // Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
@@ -80,6 +84,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "loom", label: INDUSTRY.loom.label, tier: 1, cost: INDUSTRY.loom.cost, makes: ["Clothing"], why: "Weaves reeds into clothes; a set wears out in three days." },
   { id: "press", label: INDUSTRY.press.label, tier: 1, cost: INDUSTRY.press.cost, makes: ["Lamp oil"], why: "Presses oil for the lamps, which burn it every night and need glass." },
   { id: "carpentry-shop", label: "Carpentry shop", tier: 2, cost: SHOP_COST, why: "Upgrades the workbench in place once a station wears out: every repair takes fewer boards." },
+  { id: "kitchen", label: INDUSTRY.kitchen.label, tier: 1, cost: INDUSTRY.kitchen.cost, makes: ["Stew"], why: "Cooks stew once every field is dug and the crew still eats more than it grows." },
+  { id: "jetty", label: INDUSTRY.jetty.label, tier: 1, cost: INDUSTRY.jetty.cost, yields: "Fish", why: "Opens the fishing grounds once the kitchen cooks, so the pot needs no field." },
   { id: "cabin", label: "Cabin", tier: 2, cost: CABIN_COST, why: "Upgrades a shelter in place: warmer, dry, and lifts its settler's morale." },
 ]);
 

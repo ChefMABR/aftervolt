@@ -39,6 +39,12 @@ frontierMixin(FrontierColony, class {
   chooseFoodPickup(worker) {
     const free = FRONTIER_CAPACITY - countSlots(worker.cargo);
     if (!free) return false;
+    // Households ticket 3: cooked stew in a stockpile is taken before crops (frontier/kitchen.js).
+    const stew = this.kitchenOn() && this.piles().find(pile => this.freeStock("Stew", pile.id) > 0 && this.route(worker.tile, pile.entrance) !== null);
+    if (stew) {
+      worker.job = { stage: "pickup", purpose: "stock-meal", item: "Stew", count: Math.min(2, free, this.freeStock("Stew", stew.id)), work: 0, ...this.pileRef(stew) };
+      return true;
+    }
     const farm = this.farmAccess(worker) && this.farmFoodFree() > 0;
     const stock = this.piles().find(pile => this.freeStock("Crops", pile.id) > 0
       && this.route(worker.tile, pile.entrance) !== null);

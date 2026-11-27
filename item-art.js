@@ -305,6 +305,35 @@ const ITEM_ART = {
     itemEllipse(g, 11, 17, 2.4, 1.4, "#ffffffcc", false);
     itemLine(g, [[16, 3], [17, -1]], "#f0b04a", 1.6);
   },
+  Fish(g, c) {
+    // A fish on its side, head to the left, forked tail, a dark eye and a pale belly line.
+    itemPoly(g, [[27, 11], [31, 7], [30, 16], [31, 25], [27, 21]], c[1]);
+    itemPath(g, [[3, 16], [8, 10], [16, 8], [24, 11], [28, 16], [24, 21], [16, 24], [8, 22]]);
+    g.fillStyle = c[0];
+    g.fill();
+    g.strokeStyle = ITEM_INK;
+    g.lineWidth = 1;
+    g.stroke();
+    itemPoly(g, [[9, 11], [16, 9], [22, 11], [16, 14]], c[1], false);
+    itemLine(g, [[7, 19], [16, 21], [24, 19]], "#eef4f5", 1.2);
+    itemLine(g, [[12, 11], [13, 21]], c[2], 1);
+    itemEllipse(g, 7.5, 14.5, 1.3, 1.3, "#1d1a17", false);
+  },
+  Stew(g, c) {
+    // A wooden bowl of stew, steaming: brown broth with a crop and a piece of fish in it.
+    for (const x of [11, 16, 21]) itemLine(g, [[x, 11], [x - 1.5, 7], [x + 0.5, 3]], "#ffffffaa", 1.3);
+    itemEllipse(g, 16, 17, 12.5, 4, "#8a5a30");
+    itemPath(g, [[3.5, 17], [28.5, 17], [24, 26], [8, 26]]);
+    g.fillStyle = "#a8743f";
+    g.fill();
+    g.strokeStyle = ITEM_INK;
+    g.lineWidth = 1;
+    g.stroke();
+    itemEllipse(g, 16, 17, 10.8, 3, c[1], false);
+    itemEllipse(g, 12, 16.6, 2.4, 1.2, "#e0cf7b", false);
+    itemEllipse(g, 19.5, 17.2, 2.8, 1.1, "#c3d2d8", false);
+    itemLine(g, [[9, 28], [23, 28]], "#00000040", 1.4);
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.

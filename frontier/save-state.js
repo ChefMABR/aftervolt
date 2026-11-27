@@ -133,6 +133,7 @@ function saveFinish(ctx) {
     tick, valid } = ctx;
   Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
   if (save.departedMeals) run.departedMeals = save.departedMeals;
+  run.stewMeals = save.stewMeals ?? 0;
   // P1 ticket 3: operator blueprints. Older saves have none.
   if (save.blueprints !== undefined) {
     valid(run.validBlueprints(save.blueprints, tick), "blueprints");

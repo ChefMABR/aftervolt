@@ -89,7 +89,7 @@ function saveIndustry(ctx) {
       if (site === null) continue;
       // The kiln and glassworks have no fixed map site: they stand on open land near camp (frontier/bricks.js, glass.js).
       const roaming = ROAMING_INDUSTRY.includes(kind);
-      valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : run.map.sites[kind])
+      valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : KITCHEN_KINDS.includes(kind) ? run.kitchenOn() : run.map.sites[kind])
         && project?.status === "commissioned" && bench?.status === "commissioned", "industry site");
       validateSite(site, roaming ? [site.tile] : run.map.sites[kind], recipe.cost, 2, 2, recipe.label);
       const [x, y] = site.tile;
@@ -98,11 +98,19 @@ function saveIndustry(ctx) {
       valid(footprint.every(tile => run.walkable(tile) && !frontierSameTile(tile, run.map.camp)
         && !ports.some(port => frontierSameTile(port, tile)) && !run.nodes.some(node => frontierSameTile(node.tile, tile))),
       "industry footprint");
-      valid(whole(site.input) && site.input <= INDUSTRY_INPUT && whole(site.output) && site.output <= INDUSTRY_OUTPUT
+      valid(whole(site.input) && site.input <= INDUSTRY_INPUT && whole(site.output) && site.output <= industryOutputCap(kind)
         && whole(site.fuel) && site.fuel <= (recipe.fuel ? FURNACE_FUEL : 0)
         && whole(site.batches) && site.batches <= industryCap(Boolean(recipe.fuel), Boolean(save.workshop), save.fabrication?.spareRequested === true, kind)
         && (site.status === "commissioned" || !(site.input || site.output || site.fuel || site.batches))
         && (kind !== "furnace" || run.industry.charcoal?.status === "commissioned"), "industry buffers");
+      // The kitchen's pot holds one food at a time and counts the pots put on by kind (frontier/kitchen.js); the jetty
+      // never takes a batch and stands only beside a cooking kitchen (or by the operator's order).
+      valid(kind === "kitchen" ? KITCHEN_POT_ITEMS.includes(site.pot) && record(site.cooked)
+        && Object.keys(site.cooked).length === 2 && KITCHEN_POT_ITEMS.every(item => whole(site.cooked[item]))
+        && site.cooked.Crops + site.cooked.Fish - site.batches >= 0 && site.cooked.Crops + site.cooked.Fish - site.batches <= 1
+        : site.pot === undefined && site.cooked === undefined, "kitchen pot");
+      valid(kind !== "jetty" || site.batches === 0 && site.input === 0 && site.output === 0
+        && (run.buildOrdered(site) || run.industry.kitchen?.status === "commissioned"), "fishing jetty");
       run.industry[kind] = site;
       run.cache.clear();
       valid(ports.every(port => run.route(port, site.entrance) !== null), "industry entrance");

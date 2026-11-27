@@ -42,6 +42,9 @@ frontierMixin(FrontierColony, class {
       }
       if ((this.power.generator || this.powerReady()) && this.choosePowerWork(worker)) return;
       if (this.chooseWorkshopWork(worker)) return;
+      // Households ticket 3: a shelter under way is supplied before station batches; the kitchen keeps every station
+      // busy, and the next settler's home would otherwise wait for a quiet moment that never comes.
+      if (this.householdsOn() && this.shelters.some(site => site.status === "supplying") && this.chooseCampWork(worker)) return;
       if (this.chooseIndustryWork(worker, food)) return;
       if (this.continuity.decision?.chosen !== "food" && (this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
       if (this.chooseClearing(worker)) return;
@@ -165,7 +168,7 @@ frontierMixin(FrontierColony, class {
       if (node.recoveryTick === this.tick) {
         node.recoveryTick = null;
         node.remaining = node.capacity;
-        this.say("Camp", node.item === "Clay" ? "A clay bank has silted up again." : node.item === "Sand" ? "A sand bar has washed back." : node.item === "Reeds" ? "A reed bed has grown back." : "A berry patch is ripe again.");
+        this.say("Camp", node.item === "Clay" ? "A clay bank has silted up again." : node.item === "Sand" ? "A sand bar has washed back." : node.item === "Reeds" ? "A reed bed has grown back." : node.item === "Fish" ? "The fish are back at a fishing ground." : "A berry patch is ripe again.");
       }
     }
     this.advanceForestry();
@@ -223,6 +226,7 @@ frontierMixin(FrontierColony, class {
     if (!item) return false;
     worker.cargo[item]--;
     if (item === "Crops") this.cropMeals++;
+    else if (item === "Stew") this.stewMeals++;
     else if (item === "Berries") this.berryMeals++;
     else this.rationMeals++;
     worker.meals++;
@@ -386,16 +390,18 @@ frontierMixin(FrontierColony, class {
       const site = this.industry[job.machine];
       const recipe = INDUSTRY[job.machine];
       if (!job.started) {
+        // The kitchen's wood goes on the fire as the pot goes on (frontier/kitchen.js).
+        if (job.machine === "kitchen") this.startKitchenPot(site);
         this.countGoodsBatch(job.machine);
-        site.input -= 3;
+        site.input -= industryBatchIn(job.machine);
         site.fuel -= recipe.fuel;
         job.started = true;
       }
       job.work += effort;
       if (job.work < this.workTicks(recipe.work)) return;
-      site.output += 2;
+      site.output += industryBatchOut(job.machine);
       site.batches++;
-      this.note("industry-processed", worker, { machine: job.machine, item: recipe.output, count: 2 });
+      this.note("industry-processed", worker, { machine: job.machine, item: recipe.output, count: industryBatchOut(job.machine) });
       this.wearTools(worker);
       worker.job = null;
       return;
@@ -517,7 +523,7 @@ frontierMixin(FrontierColony, class {
       } else if (job.purpose === "industry-input") {
         this.industry[job.machine].input += job.count;
       } else if (job.purpose === "industry-fuel") {
-        this.industry.furnace.fuel += job.count;
+        this.industry[job.machine ?? "furnace"].fuel += job.count;
       } else if (job.purpose === "power-supply") {
         const site = this.powerSite(job.powerSite);
         site.staged[job.item] += job.count;

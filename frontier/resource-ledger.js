@@ -9,8 +9,8 @@
 //   short  amber: what is owed will need gathering, or food covers under two days
 //   dry    red: what is owed cannot be covered, or food covers under a day
 const RESOURCE_GROUPS = Object.freeze([
-  { id: "food", label: "Food", items: Object.freeze(["Crops", "Berries", "Rations"]) },
-  { id: "raw", label: "Raw", items: Object.freeze(["Wood", "Stone", "Clay", "Ore", "Sand", "Scrap", "Reeds"]) },
+  { id: "food", label: "Food", items: Object.freeze(["Crops", "Berries", "Rations", "Stew"]) },
+  { id: "raw", label: "Raw", items: Object.freeze(["Wood", "Stone", "Clay", "Ore", "Sand", "Scrap", "Reeds", "Fish"]) },
   { id: "made", label: "Made", items: Object.freeze(["Boards", "Charcoal", "Alloy", "Bricks", "Glass", "Tool kits", "Radio parts",
     "Fittings", "Drive assemblies", "Furniture", "Clothing", "Lamp oil"]) },
 ]);
@@ -35,9 +35,9 @@ frontierMixin(FrontierColony, class {
     for (const [kind, site] of Object.entries(this.industry)) {
       const recipe = INDUSTRY[kind];
       if (!recipe || site?.status !== "commissioned") continue;
-      add(recipe.input, site.input);
+      add(this.industryInput(kind), site.input);
       add(recipe.output, site.output);
-      if (recipe.fuel > 0) add("Charcoal", site.fuel);
+      if (recipe.fuel > 0) add(industryFuelItem(kind), site.fuel);
     }
     if (this.power.generator?.status === "commissioned") add("Charcoal", this.power.generator.fuel);
     add("Charcoal", this.legCharcoal());

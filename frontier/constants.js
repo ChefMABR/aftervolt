@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -65,7 +65,23 @@ const SALVAGE_BATCHES = 3;
 // night (from DUSK to DAWN as a share of the day). With stakes on, each comfort lifts morale (COMFORT_PULL a day).
 // Reed beds grow on the shore like sand bars and wash back REED_RECOVERY ticks after they are cut.
 const COMFORT_KINDS = Object.freeze(["joinery", "loom", "press"]);
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS]);
+// M5.8 Households ticket 3 `kitchen-fishery` (with `households: true`): a camp kitchen cooks a pot of 2 crops or 2 fish over
+// KITCHEN_WOOD wood (cut for its fire and kept in its fuel slot) into 3 stew, one meal each, so a harvest feeds half as many
+// again. A fishing jetty on the shore opens FISH_GROUNDS fishing grounds near camp that refill FISH_RECOVERY ticks after they are
+// fished out (like reed beds); only the kitchen asks for fish. The crew keeps KITCHEN_STEW_PER_WORKER stew a worker in hand.
+const KITCHEN_KINDS = Object.freeze(["kitchen", "jetty"]);
+const KITCHEN_POT_ITEMS = Object.freeze(["Crops", "Fish"]);
+const KITCHEN_WOOD = 1;
+const KITCHEN_STEW_PER_WORKER = 2;
+const FISH_GROUNDS = 2;
+const FISH_CAPACITY = 4;
+const FISH_RECOVERY = 9000;
+const FISH_RADIUS = 14;
+const KITCHEN_REASON = Object.freeze({
+  kitchen: "The fields are all dug and the crew still eats more than it grows. A pot of stew makes two crops feed three.",
+  jetty: "The kitchen cooks whatever it is given. Fish from the shore fill the pot without a field.",
+});
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -107,9 +123,18 @@ const INDUSTRY = Object.freeze({
   joinery: { label: "Joinery", cost: { Wood: 4, Clay: 2 }, input: "Wood", output: "Furniture", fuel: 0, work: 240 },
   loom: { label: "Loom", cost: { Reeds: 4, Clay: 2 }, input: "Reeds", output: "Clothing", fuel: 0, work: 240 },
   press: { label: "Lamp press", cost: { Wood: 3, Clay: 3 }, input: "Wood", output: "Lamp oil", fuel: 0, work: 240 },
+  // batch, yield and buffer default to 3 in, 2 out and INDUSTRY_OUTPUT (industryBatchIn and friends below).
+  kitchen: { label: "Camp kitchen", cost: { Wood: 3, Clay: 3 }, input: "Crops", output: "Stew", fuel: KITCHEN_WOOD, fuelItem: "Wood", work: 240, batch: 2, yield: 3, buffer: 6 },
+  // The jetty makes nothing itself: it opens the fishing grounds (frontier/kitchen.js), so its batch target is always 0.
+  jetty: { label: "Fishing jetty", cost: { Wood: 6 }, input: "Fish", output: "Fish", fuel: 0, work: 240 },
 });
+const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
+const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;
+// The furnace burns charcoal; the kitchen's fire burns wood the crew cuts for it.
+const industryFuelItem = kind => INDUSTRY[kind].fuelItem ?? "Charcoal";
 const INDUSTRY_INPUT = 8;
 const INDUSTRY_OUTPUT = 4;
+const industryOutputCap = kind => INDUSTRY[kind].buffer ?? INDUSTRY_OUTPUT;
 const FURNACE_FUEL = 4;
 const ALLOY_GOAL = 4;
 const INDUSTRY_BATCHES = ALLOY_GOAL / 2;
@@ -206,7 +231,8 @@ const FRONTIER_POWER = Object.freeze({
   splitterDivertTicks: SPLITTER_DIVERT_TICKS,
   pitWatts: PIT_WATTS, pitMinimumWatts: PIT_MIN_WATTS, woodFeedCost: WOOD_FEED_COST,
 });
-const FOOD_ITEMS = ["Crops", "Berries", "Rations"];
+// Stew first: a worker eats a cooked meal before raw crops (only a households run has any).
+const FOOD_ITEMS = ["Stew", "Crops", "Berries", "Rations"];
 const FARM_JOBS = ["plant", "water", "harvest"];
 const WORKSHOP_SURVEYS = ["Ore", "Clay", "Stone", "Wood"];
 const frontierFood = worker => FOOD_ITEMS.reduce((sum, item) => sum + worker.cargo[item], 0);
