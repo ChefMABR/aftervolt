@@ -91,6 +91,11 @@ const card = colony.skillsCard(colony.workers[index]);
 assert.match(card.text, /^Skills: (Gather|Haul|Build|Craft|Farm) \+\d+%(, \w+ \+\d+%)*$/, card.text);
 assert.ok(card.skills.every((entry, at) => at === 0 || card.skills[at - 1].bonus >= entry.bonus), "best skill first");
 assert.equal(nodes["crew-skills"].textContent, `${card.text}. ${card.last.text}`);
+nodes["crew-card"].hidden = true;
+refreshCrewCard(doc, new Colony({ ...config, traits: false }), 0, true);
+assert.equal(nodes["crew-card"].hidden, false, "traits off: the card still shows skills");
+assert.equal(nodes["crew-trait"].textContent, "No trait");
+assert.equal(nodes["crew-skills"].textContent, "Skills: no practice yet.");
 
 // A save keeps practice and plays on to the same state; a forged skill is refused.
 const loaded = roundTrip(colony, "a skills run round-trips");
