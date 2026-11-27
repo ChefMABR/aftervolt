@@ -492,6 +492,9 @@ function canvasMapBase() {
   ctx.drawImage(terrainLayer, 0, 0, canvas.viewW, canvas.viewH);
 }
 let mapBase = canvasMapBase;
+// R3: the same for the objects layer (shadows, structures, workers). Canvas draws them here in
+// order; the Pixi renderer draws them as sprites in mapBase and only the campfire bubbles here.
+let mapObjects = drawFrontierObjects;
 
 function render() {
   animClock.tick();
@@ -512,7 +515,7 @@ function render() {
   drawMapUnderlay(worker);
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawWaterGlints(Date.now());
-  drawFrontierObjects(worker);
+  mapObjects(worker);
   if (typeof drawBuildOverlay === "function") drawBuildOverlay();
   drawPowerOverlay(Date.now());
   ctx.restore();

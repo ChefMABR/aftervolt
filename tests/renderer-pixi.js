@@ -1,6 +1,6 @@
 "use strict";
 
-// Renderer R1 `pixi-seam`: the renderer choice, the page wiring, and a headless Chromium smoke test.
+// Renderer R1 `pixi-seam` and R3 `pixi-objects`: the renderer choice, the page wiring, and a headless Chromium smoke test.
 // The smoke test opens index.html over file:// (as a player double-clicking it would) and checks:
 // ?renderer=pixi starts the WebGL map under #map; it shows the same base pixels as the terrain
 // layer; #map stays on top and keeps the pointer; the View switch goes back to Canvas and is
@@ -27,6 +27,7 @@ assert.ok(fs.existsSync(path.join(root, PIXI_SCRIPT)), "PixiJS is vendored");
 assert.ok(fs.existsSync(path.join(root, "vendor", "PIXI-LICENSE")), "its licence sits beside it");
 assert.match(html, /id="renderer-pixi"/, "the View panel has the renderer switch");
 assert.match(fs.readFileSync(path.join(root, "world.js"), "utf8"), /let mapBase = canvasMapBase;/, "world.js exposes the base-layer seam");
+assert.match(fs.readFileSync(path.join(root, "world.js"), "utf8"), /let mapObjects = drawFrontierObjects;/, "world.js exposes the objects-layer seam");
 
 let playwright;
 try {
@@ -36,6 +37,7 @@ try {
   process.exit(0);
 }
 
+const beltSave = require("../scenarios/frontier-perf").baseSave(); // a colony with a running fuel belt
 const pageUrl = query => `file://${path.join(root, "index.html")}${query}`;
 
 async function smoke() {
@@ -55,7 +57,13 @@ async function smoke() {
       const el = document.getElementById("pixi-map");
       const map = document.getElementById("map");
       // Draw a frame, then read the WebGL canvas back in the same task (before the buffer clears).
-      render();
+      // Only the ground is compared here (the objects have their own check below).
+      const { state } = renderer;
+      state.objects.visible = state.belts.visible = false;
+      state.shadows.renderable = false;
+      for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending) break; }
+      state.objects.visible = state.belts.visible = true;
+      state.shadows.renderable = true;
       const copy = document.createElement("canvas");
       copy.width = el.width;
       copy.height = el.height;
@@ -104,7 +112,7 @@ async function smoke() {
     });
     assert.ok(ground.cells > 0 && ground.shown > 0, "ground chunks are cached and shown");
     assert.ok(ground.moved, "a camera move changes the world transform");
-    assert.ok(ground.newBakes <= 2, `a small pan bakes at most the chunks that scroll in (${ground.newBakes})`);
+    assert.ok(ground.newBakes <= 3, `a small pan bakes at most the chunks that scroll in, spread over frames (${ground.newBakes})`);
     assert.ok(ground.terrainUntouched, "Pixi does not redraw the 2D terrain layer");
     assert.ok(ground.freed, "uploaded chunk canvases are freed");
 
@@ -115,7 +123,8 @@ async function smoke() {
         camera.zoom = zoom;
         const [cx, cy] = iso(colony.map.width / 2, colony.map.height / 2);
         moveCamera(cx, cy);
-        render();
+        // Bakes are spread over frames by a time budget: draw until the chunks on screen are ready.
+        for (let i = 0; i < 300; i++) { render(); if (!globalThis.aftervoltRenderer.state.ground.pending) break; }
         const copy = document.createElement("canvas");
         copy.width = el.width;
         copy.height = el.height;
@@ -129,6 +138,74 @@ async function smoke() {
       }, zoom);
       assert.ok(gaps < 0.01, `no seams at zoom ${zoom} (${(gaps * 100).toFixed(2)}% see-through; Canvas has about the same)`);
     }
+
+    // R3: objects are sprites. A developed colony (a fuel belt, workers, shelters) drawn by Pixi
+    // matches the Canvas frame, bakes are spread over frames, and the belt is baked in segments.
+    const objects = await page.evaluate(async save => {
+      const renderer = globalThis.aftervoltRenderer;
+      const { state } = renderer;
+      replaceColony(Colony.fromSave(save));
+      paused = true; // a still sim, so both renderers see the same state
+      const leg = colony.logistics.leg;
+      leg.belt = leg.belt.map((slot, i) => i % 2 ? "Charcoal" : slot);
+      camera.zoom = 1;
+      const [cx, cy] = iso(...colony.map.camp);
+      moveCamera(cx, cy);
+      const grab = () => { const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height; return c; };
+      await renderer.use("canvas");
+      render();
+      const a = grab();
+      a.getContext("2d").drawImage(canvas, 0, 0);
+      const objectsCanvas = mapObjects === drawFrontierObjects;
+      await renderer.use("pixi");
+      const objectsPixi = mapObjects !== drawFrontierObjects;
+      let frames = 0;
+      let firstFrameBakes = 0;
+      for (; frames < 300; frames++) {
+        const before = state.things.bakes;
+        render();
+        if (!frames) firstFrameBakes = state.things.bakes - before;
+        if (!state.ground.pending && !state.things.pending && frames > 2) break;
+      }
+      render();
+      const b = grab();
+      const g = b.getContext("2d");
+      g.drawImage(document.getElementById("pixi-map"), 0, 0);
+      g.drawImage(canvas, 0, 0);
+      const da = a.getContext("2d").getImageData(0, 0, a.width, a.height).data, db = g.getImageData(0, 0, b.width, b.height).data;
+      let diff = 0, big = 0, n = 0;
+      for (let i = 0; i < da.length; i += 4 * 7) {
+        const d = Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
+        diff += d;
+        if (d > 90) big++;
+        n++;
+      }
+      const things = state.things;
+      return { objectsCanvas, objectsPixi, frames, firstFrameBakes, meanDiff: diff / n / 3, bigFraction: big / n, shown: things.shown,
+        sprites: state.objects.children.length, belts: state.belts.children.length, segments: things.segments.size,
+        legTiles: leg.tiles.length, workerBakes: things.workerBakes, workers: things.workerSprites.length,
+        shadows: things.shadowSprites.filter(sprite => sprite.visible).length, shadowsOn: state.shadows.visible, pending: things.pending };
+    }, beltSave);
+    assert.ok(objects.objectsCanvas && objects.objectsPixi, "the objects seam is Canvas on Canvas and bubbles-only on Pixi");
+    assert.ok(objects.sprites >= 10 && objects.belts >= 1, `structures, workers and belt pieces are sprites (${objects.sprites} and ${objects.belts})`);
+    assert.ok(objects.workers >= 1 && objects.workerBakes >= 1, "workers come from the frame cache");
+    assert.ok(objects.segments * 8 < objects.legTiles + 8 && objects.segments >= 1, `only the belt pieces on screen are baked (${objects.segments} of ${Math.ceil(objects.legTiles / 8)})`);
+    assert.ok(objects.shadowsOn && objects.shadows >= 1, "tall objects have shadow sprites by day");
+    assert.equal(objects.pending, 0, `the bakes finish (${objects.frames} frames)`);
+    assert.ok(objects.firstFrameBakes < objects.shown, "the first frame does not bake everything at once");
+    assert.ok(objects.meanDiff < 1.5, `Pixi's whole frame matches Canvas (mean difference ${objects.meanDiff.toFixed(2)})`);
+    assert.ok(objects.bigFraction < 0.02, `few pixels differ strongly (${(objects.bigFraction * 100).toFixed(2)}%)`);
+    // A sim step changes a state-driven structure; it is rebaked within a few frames, and a still scene bakes nothing.
+    const rebake = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
+      const still = state.things.bakes;
+      for (let i = 0; i < 5; i++) render();
+      const idle = state.things.bakes - still;
+      for (let i = 0; i < 40; i++) { colony.step(); colony.step(); render(); }
+      return { idle, after: state.things.bakes - still };
+    });
+    assert.equal(rebake.idle, 0, "a still frame bakes nothing");
+    assert.ok(rebake.after > 0, "structures that change are rebaked");
 
     // The View switch goes back to Canvas and is remembered.
     await page.click("label:has(#renderer-pixi)");

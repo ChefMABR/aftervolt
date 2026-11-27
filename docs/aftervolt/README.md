@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (pixi-objects)
+
+Renderer R3 done (display only; `pixi-renderer.js`, a split of `drawFrontierObjects` into `frontierObjectList` plus `frontierDrawWorkers`, a `pose` argument on `drawWorker`, `drawFuelLegBelt`/`drawFuelLegHead` split out of `drawFrontierFuelLeg`, and a `mapObjects` seam in `world.js`; Canvas output is unchanged). With the WebGL map on, structures, workers, shadows and the fuel belt are sprites from the existing art, ordered by `groundDrawOrder`; ground and structure bakes share a 6 ms per-frame budget (stale textures keep showing, missing ones wait). Details and numbers in docs/context/renderer.md. Next: R4 `pixi-belts`; Look 2 A2 can start once R3 is merged.
+
 ## Pickup — 2026-11-27 (pixi-ground)
 
 Renderer R2 done (display only, `pixi-renderer.js` and its test only). With the WebGL map on, ground chunks (12 by 12 tiles) are baked once by the existing art functions into a floor texture and a props-and-cliffs texture, canvases freed after upload, least-recently-shown cells dropped past 48M pixels, rebaked on a map, chunk-scale or far-view change. Panning only moves the world container; the 2D terrain layer is not redrawn. Same pixels as Canvas (mean difference 0.01 on v8 197). Headless render() JS time, Canvas to Pixi: standard pan 12.6 to 1.1 ms, zoom 0.4 17.2 to 0.6, huge zoom 0.3 13.0 to 0.9 (p95 21 to 13: a bake on entering new chunks). Next: R3 `pixi-objects`.
