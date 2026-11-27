@@ -54,7 +54,8 @@ frontierMixin(FrontierColony, class {
 
   comfortSite(kind) { return this.landSite(kind, INDUSTRY[kind].input); }
 
-  lampCap() { return Math.ceil(this.workers.length / 2); }
+  // Households ticket 11: lamps granted on request add to the count (frontier/people.js).
+  lampCap() { return Math.ceil(this.workers.length / 2) + this.ownLamps(); }
 
   // Cumulative batches each station should have made (each batch is 2 goods). Furniture: one per worker, ever.
   // Clothing: a set for every worker without one, plus those already issued. Oil: what has burned, plus two
@@ -118,7 +119,7 @@ frontierMixin(FrontierColony, class {
     let pull = 0;
     if (index < c.furnished) { pull += COMFORT_PULL.furnished; have.push("a bed and a chair"); }
     if (index < c.worn.length) { pull += COMFORT_PULL.clothed; have.push("clean clothes"); }
-    if (c.lit > 0 && index < c.lit * 2) { pull += COMFORT_PULL.lamplit; have.push("a lamp lit"); }
+    if (c.lit > 0 && index < c.lit * 2 || this.ownLampLit(worker)) { pull += COMFORT_PULL.lamplit; have.push("a lamp lit"); }
     return { id: "comforts", delta: have.length * 3, pull, text: have.length ? have.join(", ") : "no comforts yet" };
   }
 });

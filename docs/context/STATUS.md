@@ -16,7 +16,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | M5.7 Contracts | Done 2026-11-27: all 3 tickets; New Colony plays with `contracts: true`; gate `tests/frontier-contracts-gate.js`. [contracts.md](contracts.md) |
 | Map generator v8 | **Done 2026-11-27** (7 tickets: settings, climate, resources, cliffs and rivers, setup UI, large and huge sizes, gate). **v8 is the New Colony default** (page start and dialog, Standard preset, seed 197); Classic v7 stays selectable and saves keep their version. The gate (`tests/frontier-mapgen-gate.js`, 80 maps) has every preset's workshop by tick 20,000 since the early-stall fix (2026-11-27, `tests/frontier-early-stall.js`). [map-generation.md](map-generation.md) |
 | P1 Player tools | **Done 2026-11-27** (resource bar, alerts, Build menu and blueprints, build queue, gate). Always on: no flag, a run with no orders saves as before. Gate `tests/frontier-player-tools-gate.js`: v7 197 with New Colony flags, a stockpile, field and kiln ordered on day 2 stand on their tiles by day 4 (limit day 6), runway never dry, the bar shows every held item; tour step for the Build menu. The Build menu stays pinned to the screen bottom on wide screens (it used to slide off when the resource bar grew). [player-tools.md](player-tools.md) |
-| M5.8 Households | Plan approved 2026-11-27. Tickets 1 to 9 done (with `households: true`: food made per day drives fields and settlers; kitchen and jetty; beds, a bunkhouse adds 4, cap 16; households keep a bed for a forecast birth; children eat half rations a parent brings home and grow into workers after 6 days; with upkeep on, roofs wear after 8 days and a leaking home pauses growth until the crew mends it; each person has a trait that changes one choice, shown on a Crew pane card; practice speeds work up to +25% and the more practised free worker takes station, farm and build work; the radio offers two candidates for each bed, the crew picks in half a day; schema 13). Next: ticket 11 `requests-focus`. [households.md](households.md) |
+| M5.8 Households | Plan approved 2026-11-27. Tickets 1 to 11 done (with `households: true`: food made per day drives fields and settlers; kitchen and jetty; beds, bunkhouses, cap 16; households keep a bed for a forecast birth; children grow into workers after 6 days; roofs wear and are mended; each person has a trait (Crew pane card); practice speeds work up to +25%; the radio offers two candidates for each bed; the operator can give a worker a focus from the Crew pane, and workers ask for a day off, a liked job or a lamp; schema 13). Next: ticket 12 `households-gate`. [households.md](households.md) |
 | Renderer (PixiJS) | **Done 2026-11-27** (R1 to R6). The WebGL map is the default (chef's RTX 3070: 83+ fps everywhere, Canvas 15 to 55); the View switch "WebGL map" or `?renderer=canvas` gives Canvas, also the no-WebGL fallback. Night badges and bubbles now dim on WebGL too. [renderer.md](renderer.md) |
 | M6 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
@@ -42,7 +42,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- M5.8 Households: next ticket 11 `requests-focus` ([households.md](households.md)).
+- M5.8 Households: next ticket 12 `households-gate` ([households.md](households.md)): day-30 people moved with requests on (see there).
 - Look 2 ([art-plan.md](art-plan.md)): only the D2 sprite pilot is left; it waits on chef.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
@@ -57,5 +57,5 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
 - v8 New Colony saves: `tests/frontier-v8-saves.js` (~60 s: 9001 Standard, 197 Rich and 4242 Standard households).
-- Households suites of tickets 2 to 7, `frontier-storage-jam` and `frontier-v8-saves` pin `traits: false, skills: false` (rehousing `skills: false, candidates: false`; traits and skills suites `candidates: false`). Day-30 crew, v8 197 with skills: Rich 12, Standard 12; with candidates Rich 11 plus a child, Standard 7 (Standard swings 8 to 12 on a 1-energy nudge).
-- Full suite: `node tests/run-all.js`, 102 suites, about 15 minutes, run detached.
+- Households suites of tickets 2 to 7 (and skills), `frontier-v8-saves` pin `requests: false`; most also `traits: false, skills: false`, later ones `candidates: false`. Day-30 people, v8 197 with everything on: Rich 12, Standard 4 (7 with requests off; Standard is chaotic).
+- Full suite: `node tests/run-all.js`, 104 suites, about 15 minutes, run detached.

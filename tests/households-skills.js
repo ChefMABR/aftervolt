@@ -10,7 +10,7 @@ const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, runTo, roundTrip
 const { SKILL_FAMILIES, SKILL_BONUS, SKILL_FULL_DAYS, SKILL_HANDOFF } = require("../frontier");
 const { refreshCrewCard } = require("../crew-card");
 
-const config = frontierConfig({ version: 8, preset: "rich", flags: { ...NEW_COLONY, households: true, candidates: false } });
+const config = frontierConfig({ version: 8, preset: "rich", flags: { ...NEW_COLONY, households: true, candidates: false, requests: false } });
 const colony = new Colony(config);
 const day = dayTicks(colony);
 

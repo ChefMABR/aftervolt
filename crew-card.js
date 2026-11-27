@@ -78,8 +78,9 @@ function drawCrewPortrait(ctx, worker, trait, size) {
   if (trait) drawTraitEmblem(ctx, trait, 39 * u, 9 * u, 7 * u);
 }
 
-// Fill the card for the worker at `index`; `shown` is whether a worker is selected.
-function refreshCrewCard(document, colony, index, shown) {
+// Fill the card for the worker at `index`; `shown` is whether a worker is selected. `onFocus` is the focus row's hook.
+function refreshCrewCard(document, colony, index, shown, onFocus) {
+  refreshCrewFocus(document, colony, index, shown, onFocus);
   const card = document.getElementById("crew-card");
   if (!card) return;
   const worker = colony.workers[index];
@@ -107,4 +108,29 @@ function refreshCrewCard(document, colony, index, shown) {
   if (canvas.dataset) canvas.dataset.portrait = key;
 }
 
-if (typeof module !== "undefined") module.exports = { refreshCrewCard, drawCrewPortrait, crewNameHash };
+// Households ticket 11: the focus row under the card. One button per kind of work (`colony.focusCard`); pressing the
+// held one clears it. `onFocus(name, family)` is the page's command hook. Hidden with households off or nobody selected.
+function refreshCrewFocus(document, colony, index, shown, onFocus) {
+  const row = document.getElementById("crew-focus");
+  if (!row) return;
+  const worker = colony.workers[index];
+  const focus = shown && worker ? colony.focusCard?.(worker) ?? null : null;
+  row.hidden = !focus;
+  if (!focus) return;
+  const text = document.getElementById("crew-focus-text");
+  if (text && text.textContent !== focus.text) text.textContent = focus.text;
+  const options = document.getElementById("crew-focus-options");
+  const key = `${worker.name}|${focus.family}`;
+  if (!options || options.dataset?.focus === key || !document.createElement) return;
+  options.replaceChildren(...focus.options.map(({ id, label }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(focus.family === id));
+    button.onclick = () => onFocus?.(worker.name, focus.family === id ? null : id);
+    return button;
+  }));
+  if (options.dataset) options.dataset.focus = key;
+}
+
+if (typeof module !== "undefined") module.exports = { refreshCrewCard, refreshCrewFocus, drawCrewPortrait, crewNameHash };
