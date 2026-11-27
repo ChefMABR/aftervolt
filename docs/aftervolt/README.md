@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (food-ledger)
+
+Households ticket 1 done (read only, no flag). New `frontier/food-ledger.js` (in `FRONTIER_MODULES` and `index.html` after `resource-ledger.js`): `foodLedger()` counts the pantry with pockets and days left; observer `FoodLedger` (fed every tick in `world.js`, never saved) keeps made vs eaten per day by item. Food chip and runway hover cards show them. Test `tests/hud-food-ledger.js`. Next: ticket 2 `food-growth`.
+
 ## Pickup — 2026-11-27 (pixi-belts)
 
 Renderer R4 done (display only). Belt items slide between tiles in both renderers: `beltItemPoints` and `fuelLegDrains` in the new `belt-art.js` (Look 2 B4's sliding; rollers and the inserter arm are left). Pixi bakes the belt pieces without cargo and pools one item sprite per item. Fixed the R3 gap: `world.js` `canvasMapUnderlay` is a `mapUnderlay` seam, and under Pixi the grid, routes, supply squares and closed tiles draw in a layer between the ground and the sprites. Details in docs/context/renderer.md. Next: R5 `pixi-night`.
