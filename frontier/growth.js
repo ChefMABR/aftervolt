@@ -86,7 +86,9 @@ frontierMixin(FrontierColony, class {
       && !this.vacantShelter() && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];
       const plentiful = this.householdsOn()
-        ? `the farm makes about ${Math.floor(this.cropsPerDay())} crops a day, enough for ${this.workers.length + 1} people`
+        ? this.industry.kitchen?.status === "commissioned"
+          ? `the kitchen and fields make about ${Math.floor(this.mealsPerDay())} meals a day, enough for ${this.workers.length + 1} people`
+          : `the farm makes about ${Math.floor(this.cropsPerDay())} crops a day, enough for ${this.workers.length + 1} people`
         : `${crops} crops stored for ${this.workers.length} workers`;
       return { kind: "shelter", why: `Food is plentiful: ${plentiful}, and no tool kit is owed. `
         + `A shelter near camp lets ${name} join the crew (shelter ${this.shelters.length + 1} of ${SHELTER_CAP}).` };

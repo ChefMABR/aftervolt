@@ -23,6 +23,8 @@ const frontierItemColor = {
   Furniture: ["#c79a62", "#94693c", "#6a4a2c"],
   Clothing: ["#a6b8d8", "#6f86b0", "#4a5d84"],
   "Lamp oil": ["#f0cf7a", "#c99a3c", "#8f6a28"],
+  Fish: ["#c3d2d8", "#8099a6", "#4f6672"],
+  Stew: ["#d0995a", "#9a6633", "#633f20"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.
@@ -405,6 +407,12 @@ function drawFrontierNode(node) {
   if (!node.remaining) {
     block(nx + 0.33, ny + 0.34, 0.26, 0.24, 0, 5, node.recovery ? ["#7c7758", "#55523f", "#454637"] : colors);
     floor(nx + 0.16, ny + 0.16, 0.66, 0.66, 1, "#402c223d", node.recovery ? "#c68f9c" : "#a28067");
+  } else if (node.item === "Fish") {
+    // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full.
+    floor(nx + 0.12, ny + 0.16, 0.72, 0.64, 0, "#2f566a66", "#8fc1d2");
+    for (let count = 0; count < Math.min(node.remaining, 3); count++) {
+      block(nx + 0.24 + count * 0.2, ny + 0.3 + (count % 2) * 0.18, 0.18, 0.08, 1, 2, colors);
+    }
   } else if (node.item === "Wood") {
     block(nx + 0.30, ny + 0.30, 0.24, 0.22, 0, 28, colors);
     block(nx + 0.11, ny + 0.13, 0.62, 0.58, 20, 17, ["#668064", "#496249", "#334b3d"]);
@@ -642,6 +650,7 @@ function drawFrontierMachine(site) {
   if (site.status !== "commissioned") {
     if (site.staged.Stone) frameBlock(frame, 0.24, 0.25, 0.58, 0.64, 1, 8, frontierItemColor.Stone);
     if (site.staged.Clay) frameBlock(frame, 1.05, 0.42, 0.55, 0.52, 1, 10, frontierItemColor.Clay);
+    if (site.staged.Wood) frameBlock(frame, 0.3, 1.05, 0.9, 0.4, 1, 3 + 2 * Math.min(site.staged.Wood, 4), frontierItemColor.Wood);
     return;
   }
   // Look 2 B3: the motion state and frame of its working parts (machine-art.js).
@@ -691,6 +700,28 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
     frameBlock(frame, 0.45, 0.45, 0.8, 0.8, 7, 8, frontierItemColor.Wood);
     frameBlock(frame, 0.55, 0.55, 0.6, 0.6, 15, 3, frontierItemColor["Lamp oil"]);
+  } else if (site.kind === "kitchen") {
+    // A camp kitchen: a clay hearth under a timber lean-to, a black pot on the fire, a clay chimney and a wood stack.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 5, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 0.12, 0.12, 6, 24, LOOK.plank);
+    frameBlock(frame, 1.46, 0.3, 0.12, 0.12, 6, 24, LOOK.plank);
+    frameBlock(frame, 0.24, 0.22, 1.42, 0.7, 30, 3, frontierItemColor.Boards);
+    frameBlock(frame, 0.45, 0.85, 0.8, 0.62, 6, 7, frontierItemColor.Clay);
+    frameBlock(frame, 0.56, 1.32, 0.56, 0.05, 6, 5, mouth);
+    frameBlock(frame, 0.6, 0.96, 0.5, 0.42, 13, 8, LOOK.metal);
+    frameBlock(frame, 0.66, 1.02, 0.38, 0.3, 21, 1, frontierItemColor.Stew);
+    frameBlock(frame, 1.35, 0.4, 0.26, 0.26, 6, 34, frontierItemColor.Clay);
+    frameBlock(frame, 1.3, 1.05, 0.34, 0.45, 6, 6, frontierItemColor.Wood);
+  } else if (site.kind === "jetty") {
+    // A fishing jetty: a plank deck on posts at the bank, a drying rack hung with fish and a coiled net.
+    for (const [u, v] of [[0.2, 0.2], [1.62, 0.2], [0.2, 1.55], [1.62, 1.55]]) frameBlock(frame, u, v, 0.12, 0.12, 1, 6, LOOK.plank);
+    frameBlock(frame, 0.18, 0.18, 1.58, 1.5, 6, 2, frontierItemColor.Boards);
+    for (const v of [0.5, 0.85, 1.2]) frameFloor(frame, 0.2, v, 1.54, 0.04, 8, "#79563c");
+    frameBlock(frame, 0.4, 0.4, 0.08, 0.08, 8, 18, LOOK.plank);
+    frameBlock(frame, 1.3, 0.4, 0.08, 0.08, 8, 18, LOOK.plank);
+    frameBlock(frame, 0.4, 0.4, 0.98, 0.06, 26, 2, LOOK.plank);
+    for (const u of [0.55, 0.8, 1.05]) frameBlock(frame, u, 0.42, 0.1, 0.05, 15, 10, frontierItemColor.Fish);
+    frameBlock(frame, 1.1, 1.0, 0.45, 0.4, 8, 4, ["#a99a76", "#857654", "#5f553e"]);
   } else if (site.kind === "salvage") {
     // A salvage bench: a low stone-footed work table under a rust-coloured scrap heap with a small green board on top.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -1520,7 +1551,7 @@ function drawMachineBadge(x, y, state, progress) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", joinery: "Joinery", loom: "Loom", press: "Lamp press", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", joinery: "Joinery", loom: "Loom", press: "Lamp press", kitchen: "Camp kitchen", jetty: "Fishing jetty", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
@@ -1569,6 +1600,11 @@ function machineStates() {
     const auto = key === "charcoal" && site.autoFed && !paused;
     const height = key === "furnace" ? 60 : 36;
     const out = recipe.output.toLowerCase();
+    if (key === "jetty") {
+      const fish = colony.nodes.filter(node => node.item === "Fish").reduce((sum, node) => sum + node.remaining, 0);
+      entry(key, site, 2, 2, height, "idle", `The fishing grounds are open: ${fish} fish to catch`);
+      continue;
+    }
     if (operator?.job.started) {
       const progress = share(operator.job.work, colony.workTicks(recipe.work));
       entry(key, site, 2, 2, height, "running", `${operator.name} is making ${out}, ${percent(progress)} done`, progress);
@@ -1577,12 +1613,12 @@ function machineStates() {
       entry(key, site, 2, 2, height, "running", `Cooking ${out} on pole power, ${percent(progress)} done`, progress);
     } else if (paused) {
       entry(key, site, 2, 2, height, "none", `A batch is paused: it gets ${reading?.pitAllocatedW ?? 0} W and needs ${PIT_MIN_WATTS} W`, share(site.autoWork ?? 0, recipe.work));
-    } else if (site.output >= INDUSTRY_OUTPUT) {
+    } else if (key === "kitchen" ? site.output + industryBatchOut(key) > industryOutputCap(key) : site.output >= INDUSTRY_OUTPUT) {
       entry(key, site, 2, 2, height, "blocked", `Holds ${site.output} ${out}: waiting for a hauler to clear it`);
-    } else if (site.input < 3) {
-      entry(key, site, 2, 2, height, "waiting", `Needs 3 ${recipe.input.toLowerCase()} for a batch, holds ${site.input}`);
+    } else if (site.input < industryBatchIn(key)) {
+      entry(key, site, 2, 2, height, "waiting", `Needs ${industryBatchIn(key)} ${colony.industryInput(key).toLowerCase()} for a batch, holds ${site.input}`);
     } else if (recipe.fuel && site.fuel < recipe.fuel) {
-      entry(key, site, 2, 2, height, "waiting", `Needs ${recipe.fuel} charcoal as fuel, holds ${site.fuel}`);
+      entry(key, site, 2, 2, height, "waiting", `Needs ${recipe.fuel} ${industryFuelItem(key).toLowerCase()} as fuel, holds ${site.fuel}`);
     } else {
       entry(key, site, 2, 2, height, "idle", "Loaded and ready: no one has picked up the batch yet");
     }

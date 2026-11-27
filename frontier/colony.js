@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null };
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
@@ -45,6 +45,8 @@ class FrontierColony {
   rationMeals = 0;
   berryMeals = 0;
   cropMeals = 0;
+  // M5.8 Households ticket 3: stew eaten (frontier/kitchen.js), saved only with households on.
+  stewMeals = 0;
   harvested = frontierCounts();
   cache = new Map();
   // Derived answers kept between calls (never saved): see livePoles(), legInsideSupply() and blockedTiles().
@@ -107,6 +109,8 @@ class FrontierColony {
     this.nodes.push(...this.scrapNodes());
     // Reed beds (M5.6 ticket 5) come last.
     this.nodes.push(...this.reedNodes());
+    // Fishing grounds (M5.8 Households ticket 3) come after the reed beds.
+    this.nodes.push(...this.fishNodes());
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }

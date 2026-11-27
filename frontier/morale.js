@@ -163,7 +163,7 @@ frontierMixin(FrontierColony, class {
       if (record.warnedAt === null) {
         if (this.tick - record.miserableSince >= LEAVE_WARN_DAYS * day && !questions?.open && !questions?.pending) this.askLeaving(worker, record);
       } else if (this.tick - record.warnedAt >= LEAVE_NOTICE_DAYS * day && !worker.job && !worker.nextTile
-        && worker.cargo.Tools === 1 && FRONTIER_ITEMS.every(item => ["Tools", "Berries", "Crops"].includes(item) || worker.cargo[item] === 0)) this.settlerLeaves(worker, index);
+        && worker.cargo.Tools === 1 && FRONTIER_ITEMS.every(item => ["Tools", "Berries", "Crops", "Stew"].includes(item) || worker.cargo[item] === 0)) this.settlerLeaves(worker, index);
     }
     if (this.tick % 60 === 0) this.refillShelter();
   }
@@ -195,7 +195,8 @@ frontierMixin(FrontierColony, class {
     // Food in their hands is eaten on the way out, so berries and crops stay counted, and their meals stay in the tally.
     this.berryMeals += worker.cargo.Berries;
     this.cropMeals += worker.cargo.Crops;
-    this.departedMeals = (this.departedMeals ?? 0) + worker.meals + worker.cargo.Berries + worker.cargo.Crops;
+    this.stewMeals += worker.cargo.Stew;
+    this.departedMeals = (this.departedMeals ?? 0) + worker.meals + worker.cargo.Berries + worker.cargo.Crops + worker.cargo.Stew;
     this.note("settler-left", worker, { site: shelter.id });
     this.workers.splice(index, 1);
     this.morale.splice(index, 1);

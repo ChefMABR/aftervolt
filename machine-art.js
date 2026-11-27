@@ -21,6 +21,7 @@ const SMOKE = ["#d8d6cf", "#bdbab2", "#a29f98"];
 const SOOT = ["#9a958c", "#7d786f", "#625e57"];
 const SPARK = ["#fff3c4", "#ffd36a", "#f2a33a"];
 const SAWDUST = ["#f0dcae", "#d9bf88", "#b89a62"];
+const STEAM = ["#ffffff", "#eef3f4", "#d6dee0"];
 
 // One step of a back-and-forth stroke: 0 at frame 0, 1 at frame 4, back to 0.
 const machineStroke = beat => (beat < MACHINE_FRAMES / 2 ? beat : MACHINE_FRAMES - beat) / (MACHINE_FRAMES / 2);
@@ -35,10 +36,10 @@ function industryMotion(site) {
       || colony.pitCovered?.() === false || colony.pitOnFire?.() === true;
     return held ? "stalled" : "running";
   }
-  if (site.output >= INDUSTRY_OUTPUT) return "stalled";
-  // Loaded with input but out of fuel: the fire is banked, waiting for charcoal.
+  if (site.kind === "kitchen" ? site.output + industryBatchOut(site.kind) > industryOutputCap(site.kind) : site.output >= INDUSTRY_OUTPUT) return "stalled";
+  // Loaded with input but out of fuel: the fire is banked, waiting for charcoal (the kitchen's, for wood).
   const fuel = INDUSTRY[site.kind]?.fuel ?? 0;
-  return fuel && site.input >= 3 && (site.fuel ?? 0) < fuel ? "stalled" : "idle";
+  return fuel && site.input >= industryBatchIn(site.kind) && (site.fuel ?? 0) < fuel ? "stalled" : "idle";
 }
 
 function generatorMotion(generator) {
@@ -164,6 +165,19 @@ function drawMachineWork(frame, kind, motion, beat) {
     const press = moving ? [0, 2, 4, 6, 4, 2, 0, 0][beat] : 0;
     frameBlock(frame, 0.3, 0.8, 1.3, 0.15, 20 - press, 4, frontierItemColor.Furniture);
     if (moving && press >= 4) frameBlock(frame, 0.8, 0.8, 0.14, 0.14, 18, 2, FIRE_HOT);
+  } else if (kind === "kitchen") {
+    // M5.8 Households ticket 3: the cook fire flickers under the pot, steam rolls off the stew and smoke leaves the chimney.
+    if (!moving) return;
+    drawMachineFlame(frame, 0.66, 1.34, 0.36, 6, beat);
+    pen.save();
+    pen.globalAlpha = GLOW_PULSE[beat];
+    frameBlock(frame, 0.66, 1.02, 0.38, 0.3, 21, 1, FIRE_HOT);
+    pen.restore();
+    drawMachinePuffs(frame, 0.85, 1.17, 23, beat, { count: 3, rise: 14, size: 0.13, alpha: 0.55, colors: STEAM });
+    drawMachinePuffs(frame, 1.48, 0.53, 41, beat, { count: 3, rise: 20, colors: beat % 2 ? SMOKE : SOOT });
+  } else if (kind === "jetty") {
+    // No working parts: fish are caught at the grounds, not on the deck (and nobody operates it).
+    return;
   } else if (kind === "salvage") {
     // A grinder arm swings over the scrap heap; sparks spray where it bites.
     const swing = moving ? [0, 0.35, 0.7, 0.9, 0.7, 0.35, 0, -0.2][beat] : -0.2;

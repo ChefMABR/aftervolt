@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { industryBatchIn, industryBatchOut, industryOutputCap, industryFuelItem } = require("../frontier");
 
 const root = path.join(__dirname, "..");
 const iso = (x, y, z = 0) => [500 + (x - y) * 31, 145 + (x + y) * 16 - z];
@@ -62,6 +63,7 @@ const sandbox = {
   pileLabel: id => id,
   INDUSTRY: { charcoal: { output: "Charcoal" }, furnace: { output: "Alloy" }, kiln: { output: "Bricks" }, glassworks: { output: "Glass" },
     joinery: { output: "Furniture" }, loom: { output: "Clothing" }, press: { output: "Lamp oil" }, salvage: { output: "Radio parts" } },
+  industryBatchIn, industryBatchOut, industryOutputCap, industryFuelItem,
   INDUSTRY_OUTPUT: 4, PIT_MIN_WATTS: 30, WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, BENCH_WIDTH: 2,
 };
 sandbox.globalThis = sandbox;

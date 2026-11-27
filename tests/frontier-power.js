@@ -180,7 +180,7 @@ const migrated = Colony.fromSave(JSON.stringify(legacy));
 assert.equal(migrated.power.generator, null);
 assert.equal(migrated.power.poles.length, 0);
 migrated.step();
-assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 12);
+assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 13);
 
 const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "frontier-m3a3-full.json"), "utf8");
 assert.equal(JSON.parse(fixture).schemaVersion, 3);

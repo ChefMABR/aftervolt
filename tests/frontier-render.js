@@ -62,6 +62,8 @@ function loadScene(colony) {
     STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
     WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, INDUSTRY_OUTPUT: 4,
     GENERATOR_WATTS: 100, PIT_MIN_WATTS: 30, FABRICATION,
+    // Batch sizes and fuel per station (M5.8 Households ticket 3), the real helpers from frontier.js.
+    ...(({ industryBatchIn, industryBatchOut, industryOutputCap, industryFuelItem, KITCHEN_KINDS }) => ({ industryBatchIn, industryBatchOut, industryOutputCap, industryFuelItem, KITCHEN_KINDS }))(require("../frontier")),
     LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30, GENERATOR_FUEL: 4,
     reduced: false, selected: 0,
     // The few world.js helpers the art reads, copied from their real definitions.

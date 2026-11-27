@@ -9,7 +9,7 @@ frontierMixin(FrontierColony, class {
 
   closestPatchNode(worker, item, destination) {
     const [x, y] = worker.tile;
-    const options = this.nodes.filter(node => node.item === item && node.remaining > this.nodeClaims(node) && !(node.district && this.stormOn()))
+    const options = this.nodes.filter(node => node.item === item && node.remaining > this.nodeClaims(node) && !(node.district && this.stormOn()) && this.nodeOpen(node))
       .map(node => ({ node, minimum: Math.abs(x - node.tile[0]) + Math.abs(y - node.tile[1]) }))
       .sort((a, b) => a.minimum - b.minimum);
     let best;
@@ -30,7 +30,7 @@ frontierMixin(FrontierColony, class {
     if (free === 0 || (["Wood", "Ore"].includes(item) && !worker.cargo.Tools)) return false;
     const node = this.configuration.generatorVersion >= 5
       ? this.closestPatchNode(worker, item, target || pile) : this.nodes.flatMap(node => {
-      if (node.item !== item || node.remaining <= this.nodeClaims(node) || node.district && this.stormOn()
+      if (node.item !== item || node.remaining <= this.nodeClaims(node) || node.district && this.stormOn() || !this.nodeOpen(node)
         || (target || pile) && this.route(node.tile, (target || pile).entrance) === null) return [];
       const path = this.route(worker.tile, node.tile);
       return path === null ? [] : [{ node, distance: path.length
@@ -53,7 +53,7 @@ frontierMixin(FrontierColony, class {
     const reachable = tile => tile && (this.configuration.generatorVersion >= 5 && !this.closedTiles.size
       || this.workers.some(worker => this.route(worker.nextTile || worker.tile, tile) !== null));
     const berries = this.nodes.reduce((sum, node) => sum + (node.item === "Berries" && reachable(node.tile) ? node.remaining : 0), 0);
-    const stock = this.piles().reduce((sum, pile) => sum + (reachable(pile.entrance) ? pile.inventory?.Crops ?? 0 : 0), 0);
+    const stock = this.piles().reduce((sum, pile) => sum + (reachable(pile.entrance) ? (pile.inventory?.Crops ?? 0) + (pile.inventory?.Stew ?? 0) : 0), 0);
     const access = reachable(this.farm?.entrance);
     const farmFood = access ? this.farm.food : 0;
     const harvestSeconds = access && this.farm.readyTick !== null

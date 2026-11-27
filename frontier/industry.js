@@ -14,7 +14,7 @@ frontierMixin(FrontierColony, class {
   // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed.
   proposeIndustry(worker, kind, plan = null) {
     if (!plan && this.buildVetoed(kind)) return;
-    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : this.chooseFootprint(kind));
+    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : this.chooseFootprint(kind));
     if (!site) return;
     const recipe = INDUSTRY[kind];
     this.industry[kind] = { kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name,
@@ -23,9 +23,11 @@ frontierMixin(FrontierColony, class {
         : kind === "glassworks" ? "The kiln fires. Panes of glass can glaze a cabin's windows."
         : kind === "salvage" ? "The ruins hold scrap. Stripped down, it gives radio parts."
         : COMFORT_KINDS.includes(kind) ? COMFORT_REASON[kind]
+        : KITCHEN_KINDS.includes(kind) ? KITCHEN_REASON[kind]
         : "The future workshop needs alloy for its metal fittings.",
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
-      work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}) };
+      work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}),
+      ...(kind === "kitchen" ? { pot: "Crops", cooked: { Crops: 0, Fish: 0 } } : {}) };
     this.cache.clear();
     this.navigationRevision++;
     this.note("industry-proposed", worker, { machine: kind });
@@ -136,6 +138,8 @@ frontierMixin(FrontierColony, class {
     if (kind === "glassworks") return this.glassBatchTarget();
     if (kind === "salvage") return this.salvageBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
+    if (kind === "kitchen") return this.kitchenBatchTarget();
+    if (kind === "jetty") return 0;
     const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
     let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
     // The generator's alloy stays in the furnace target after it is staged, or the drive's pair gets used and never replaced.
@@ -164,7 +168,9 @@ frontierMixin(FrontierColony, class {
       || Boolean(bench?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Radio parts",
         bench.output - this.industryClaims("salvage", "industry-store", "Radio parts", "pickup"), bench))
       || COMFORT_KINDS.some(kind => this.industry[kind]?.status === "commissioned" && this.assignHaul(worker, "industry-store", INDUSTRY[kind].output,
-        this.industry[kind].output - this.industryClaims(kind, "industry-store", INDUSTRY[kind].output, "pickup"), this.industry[kind]));
+        this.industry[kind].output - this.industryClaims(kind, "industry-store", INDUSTRY[kind].output, "pickup"), this.industry[kind]))
+      || Boolean(this.industry.kitchen?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Stew",
+        this.industry.kitchen.output - this.industryClaims("kitchen", "industry-store", "Stew", "pickup"), this.industry.kitchen));
   }
 
   chooseIndustryWork(worker, food) {
@@ -176,8 +182,11 @@ frontierMixin(FrontierColony, class {
     if (this.glassworksWanted()) this.proposeIndustry(worker, "glassworks");
     if (this.salvageWanted()) this.proposeIndustry(worker, "salvage");
     for (const kind of COMFORT_KINDS) if (this.comfortWanted(kind)) this.proposeIndustry(worker, kind);
+    for (const kind of KITCHEN_KINDS) if (this.kitchenWanted(kind)) this.proposeIndustry(worker, kind);
     if (this.blueprints.length) this.takeStationOrder(worker);
-    for (const [kind, site] of Object.entries(this.industry)) {
+    // Households ticket 3: the kitchen and jetty feed the crew, so they come before every other station.
+    const stations = Object.entries(this.industry);
+    for (const [kind, site] of [...stations.filter(([kind]) => KITCHEN_KINDS.includes(kind)), ...stations.filter(([kind]) => !KITCHEN_KINDS.includes(kind))]) {
       if (!site || this.route(worker.tile, site.entrance) === null) continue;
       const recipe = INDUSTRY[kind];
       if (site.status === "supplying") {
@@ -195,17 +204,23 @@ frontierMixin(FrontierColony, class {
       const batches = this.industryBatchTarget(kind);
       if (site.status !== "commissioned" || site.batches >= batches || this.stationDown(kind)) continue;
       if (kind === "charcoal" && this.pitOnFire()) continue;
+      if (kind === "kitchen") this.kitchenChoosePot();
       const operator = this.industryOperator(kind);
       const pitPaused = kind === "charcoal" && (site.autoFed || this.pitUnattendedReady());
-      if (!operator && !pitPaused && site.input >= 3 && site.fuel >= recipe.fuel && site.output + 2 <= INDUSTRY_OUTPUT && worker.cargo.Tools) {
+      const per = industryBatchIn(kind);
+      if (!operator && !pitPaused && site.input >= per && site.fuel >= recipe.fuel && site.output + industryBatchOut(kind) <= industryOutputCap(kind)
+        && worker.cargo.Tools) {
         worker.job = { stage: "process", purpose: "industry", machine: kind, started: false, work: 0 };
         return true;
       }
-      const incoming = this.industryClaims(kind, "industry-input", recipe.input);
-      const missing = Math.min(INDUSTRY_INPUT, (batches - site.batches - Number(operator?.job.started ?? false)) * 3)
+      // The kitchen's fire wood is cut for it (frontier/kitchen.js).
+      if (kind === "kitchen" && this.chooseKitchenWood(worker, site, batches, operator)) return true;
+      const input = this.industryInput(kind);
+      const incoming = this.industryClaims(kind, "industry-input", input);
+      const missing = Math.min(INDUSTRY_INPUT, (batches - site.batches - Number(operator?.job.started ?? false)) * per)
         - site.input - incoming;
-      if (missing > 0 && (this.assignHaul(worker, "industry-input", recipe.input, missing, site)
-        || this.chooseGather(worker, recipe.input, missing, "industry-input", null, site))) return true;
+      if (missing > 0 && (this.assignHaul(worker, "industry-input", input, missing, site)
+        || this.chooseGather(worker, input, missing, "industry-input", null, site))) return true;
       if (kind === "furnace" && this.chooseFuelHaul(worker, site, operator)) return true;
     }
     return false;
@@ -237,6 +252,8 @@ frontierMixin(FrontierColony, class {
       : kind === "glassworks" ? (this.glassOn() ? "Waiting for the brick kiln, then a glassworks site near camp." : "Glass is off in this run.")
       : kind === "salvage" ? (this.salvageOn() ? "Waiting for the furnace, then a salvage bench site near camp." : "Salvage is off in this run.")
       : COMFORT_KINDS.includes(kind) ? (this.comfortsOn() ? "Waiting for the glassworks, then a site near camp." : "Comforts are off in this run.")
+      : kind === "kitchen" ? (this.kitchenOn() ? "Waiting until every field is dug and the crew still eats more than it grows." : "Households are off in this run.")
+      : kind === "jetty" ? (this.kitchenOn() ? "Waiting for the camp kitchen, then a site by the fishing grounds." : "Households are off in this run.")
       : !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
       : this.stored("Boards") < BOARD_GOAL ? "Store six boards for the future workshop first."
         : !food.ready || !this.industryFoodReady(food) ? "Build a reliable food reserve first."
@@ -246,25 +263,28 @@ frontierMixin(FrontierColony, class {
     else if (site.status !== "commissioned") waiting = site.status === "building" ? "Commissioning." : "Deliver the construction bill.";
     else if (this.stationWorn(kind)) waiting = `Worn out after ${WEAR_BATCHES} batches. Waiting for ${this.repairCost().Boards} boards to repair it.`;
     else if (this.stationDown(kind)) waiting = "Being repaired.";
+    else if (KITCHEN_KINDS.includes(kind) && (kind === "jetty" || !operator) && this.kitchenWaiting(kind, site)) waiting = this.kitchenWaiting(kind, site);
     else if (operator) waiting = `${operator.name} holds the operator slot.`;
     else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS
       ? "Running with nobody on it." : "Power is under the pit floor. The batch is paused.";
-    else if (site.output === INDUSTRY_OUTPUT) waiting = "Output buffer full. Clear it through hauling.";
+    else if (kind === "kitchen" ? site.output + industryBatchOut(kind) > industryOutputCap(kind) : site.output === INDUSTRY_OUTPUT) waiting = "Output buffer full. Clear it through hauling.";
     else if (kind === "furnace" && site.output && !storageAvailable()) waiting = "No reachable stockpile has free slots for alloy.";
     else if (kind === "furnace" && site.batches >= this.industryBatchTarget(kind) && site.output) waiting = "Haul alloy to storage.";
     else if (site.batches >= this.industryBatchTarget(kind)) waiting = kind === "charcoal" && site.output
       ? "Charcoal ready for the furnace." : "Workshop supply target produced.";
+    else if (kind === "kitchen" && site.fuel < recipe.fuel) waiting = "Waiting for wood for the fire.";
     else if (site.fuel < recipe.fuel) {
       const pit = this.industry.charcoal;
       waiting = !this.route(pit.entrance, site.entrance) ? "Waiting for charcoal fuel. Delivery route blocked."
         : this.industryClaims(kind, "industry-fuel") ? "Waiting for a reserved charcoal delivery." : "Waiting for charcoal fuel.";
     }
-    else if (site.input < 3) {
-      const incoming = this.industryClaims(kind, "industry-input", recipe.input);
-      const reachable = this.nodes.some(node => node.item === recipe.input && node.remaining > 0 && this.route(site.entrance, node.tile));
-      waiting = !incoming && !reachable && !this.freeStock(recipe.input)
-        ? `No reachable ${recipe.input.toLowerCase()} remains for the next batch.`
-        : `Waiting for ${recipe.input.toLowerCase()} input.`;
+    else if (site.input < industryBatchIn(kind)) {
+      const input = this.industryInput(kind);
+      const incoming = this.industryClaims(kind, "industry-input", input);
+      const reachable = this.nodes.some(node => node.item === input && node.remaining > 0 && this.nodeOpen(node) && this.route(site.entrance, node.tile));
+      waiting = !incoming && !reachable && !this.freeStock(input)
+        ? `No reachable ${input.toLowerCase()} remains for the next batch.`
+        : `Waiting for ${input.toLowerCase()} input.`;
     }
     else waiting = food.ready ? "Waiting for an available operator." : "Crew is prioritizing food.";
     return { site, recipe, operator, waiting };
