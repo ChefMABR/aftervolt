@@ -137,6 +137,57 @@ function terrainGrow(random, start, count, allow) {
   return taken;
 }
 
+// Generator v8 patch shape: a noise mask picks which tiles join, best score first, so patches are
+// ragged but never a flood. The score is the mask minus a pull towards the centre. No random calls.
+function terrainMaskGrow(seed, start, count, allow) {
+  const score = ([x, y]) => terrainFbm(seed ^ 0x2d1f9a77, x, y, 3.2, 2)
+    - 0.22 * Math.sqrt((x - start[0]) * (x - start[0]) + (y - start[1]) * (y - start[1]));
+  const taken = [start];
+  const seen = new Set([frontierKey(start)]);
+  const edge = [];
+  const push = ([x, y]) => {
+    for (const [dx, dy] of frontierSteps) {
+      const tile = [x + dx, y + dy];
+      const key = frontierKey(tile);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (allow(tile)) edge.push([score(tile), tile]);
+    }
+  };
+  push(start);
+  while (taken.length < count && edge.length) {
+    let best = 0;
+    for (let i = 1; i < edge.length; i++) {
+      if (edge[i][0] > edge[best][0] || (edge[i][0] === edge[best][0] && (edge[i][1][1] < edge[best][1][1]
+        || (edge[i][1][1] === edge[best][1][1] && edge[i][1][0] < edge[best][1][0])))) best = i;
+    }
+    const [, tile] = edge.splice(best, 1)[0];
+    taken.push(tile);
+    push(tile);
+  }
+  return taken;
+}
+
+// One majority pass clears lone specks but keeps ragged edges.
+function terrainSmooth(grid, width, height) {
+  const smooth = grid.slice();
+  for (let index = 0; index < grid.length; index++) {
+    const x = index % width, y = Math.floor(index / width);
+    const tally = {};
+    let best = grid[index], bestCount = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const biome = grid[ny * width + nx];
+      tally[biome] = (tally[biome] || 0) + 1;
+      if (tally[biome] > bestCount || (tally[biome] === bestCount && biome < best)) { best = biome; bestCount = tally[biome]; }
+    }
+    if (bestCount >= 6 && best !== grid[index]) smooth[index] = best;
+  }
+  return smooth;
+}
+
 function terrainBiomes(seed, width, height) {
   const count = width * height;
   const elevationRaw = [], moistureRaw = [], ruinRaw = [];
@@ -169,26 +220,14 @@ function terrainBiomes(seed, width, height) {
       && x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height);
     if (shore && moisture[index] > 0.3) grid[index] = "silt";
   }
-  // One majority pass clears lone specks but keeps ragged edges.
-  const smooth = grid.slice();
-  for (let index = 0; index < count; index++) {
-    const x = index % width, y = Math.floor(index / width);
-    const tally = {};
-    let best = grid[index], bestCount = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if (!dx && !dy) continue;
-      const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-      const biome = grid[ny * width + nx];
-      tally[biome] = (tally[biome] || 0) + 1;
-      if (tally[biome] > bestCount || (tally[biome] === bestCount && biome < best)) { best = biome; bestCount = tally[biome]; }
-    }
-    if (bestCount >= 6 && best !== grid[index]) smooth[index] = best;
-  }
+  const smooth = terrainSmooth(grid, width, height);
   return { grid: smooth, elevation, moisture, ruin };
 }
 
-function generateTerrainFrontier(configuration) {
+// `climate` lets generator v8 (climate.js) swap in its own biome fields; v7 passes nothing.
+// `rules` (v8 only: { start, trees }) turns on the starting-area guarantee, distance-scaled patches and
+// mask-shaped patches; without it every v7 map is unchanged.
+function generateTerrainFrontier(configuration, climate, rules) {
   const settings = normalizePatchSettings(configuration.patchSettings);
   const { size, seed } = configuration;
   if (!Object.hasOwn(FRONTIER_SIZES, size)) throw new Error("Choose a valid map size.");
@@ -200,24 +239,25 @@ function generateTerrainFrontier(configuration) {
     return [item, {
       floor, perSite, siteTarget,
       starterSites: Math.max(siteTarget, Math.ceil(floor / perSite)),
-      requested: Math.max(1, Math.round(width * height / 1300 * frequency / 100)),
+      requested: Math.max(1, Math.round(width * height / (rules ? 700 : 1300) * frequency / 100
+        * (rules && item === "Wood" ? rules.trees / 100 : 1))),
       type: item === "Forage" ? "Berries" : item,
       biome: FRONTIER_BIOME_OF[item === "Forage" ? "Berries" : item],
     }];
   }));
   for (let attempt = 0; attempt < 8; attempt++) {
-    const laid = layTerrainFrontier((seed ^ Math.imul(attempt, 0x45d9f3b)) >>> 0, attempt, width, height, plans);
+    const laid = layTerrainFrontier((seed ^ Math.imul(attempt, 0x45d9f3b)) >>> 0, attempt, width, height, plans, climate ?? terrainBiomes, rules);
     if (laid) return laid;
   }
   throw new Error("This seed could not place an accessible camp and building sites. Reroll the seed.");
 }
 
-function layTerrainFrontier(seed, attempt, width, height, plans) {
+function layTerrainFrontier(seed, attempt, width, height, plans, biomesFor, rules) {
   const kinds = [
     ["farm", 2, 2, 2], ["stockpile", 2, 2, 2], ["bench", 2, 2, 1],
     ["charcoal", 1, 2, 2], ["furnace", 1, 2, 2], ["workshop", 1, 3, 2], ["expansion", 3, 2, 2],
   ];
-  const { grid: natural, elevation, ruin } = terrainBiomes(seed, width, height);
+  const { grid: natural, elevation, ruin } = biomesFor(seed, width, height);
   const grid = natural.slice();
   const at = (x, y) => grid[y * width + x];
   const inside = (x, y) => x >= 0 && y >= 0 && x < width && y < height;
@@ -230,10 +270,15 @@ function layTerrainFrontier(seed, attempt, width, height, plans) {
     && distance([x, y], centre) <= Math.max(8, Math.floor(Math.min(width, height) / 4))
     && FRONTIER_CREW.every(([, , fx, fy]) => land([x + fx - FRONTIER_CAMP[0], y + fy - FRONTIER_CAMP[1]])));
   if (!inset.length) return null;
+  // v8 starting area: prefer camps with open water and every pocket biome inside the start radius.
+  const nearWater = rules ? inset.filter(([x, y]) => tiles.some(tile => distance(tile, [x, y]) <= rules.start && !land(tile))
+    && ["timber", "brine", "foundry"].every(biome => tiles.some(tile => distance(tile, [x, y]) <= rules.start
+      && distance(tile, [x, y]) >= 4 && inside(tile[0], tile[1]) && at(tile[0], tile[1]) === biome))) : [];
+  const camps = nearWater.length ? nearWater : inset;
 
-  for (let pick = 0; pick < Math.min(6, inset.length); pick++) {
+  for (let pick = 0; pick < Math.min(6, camps.length); pick++) {
     for (let index = 0; index < natural.length; index++) grid[index] = natural[index];
-    const camp = inset[random(inset.length)];
+    const camp = camps[random(camps.length)];
     const reserved = new Set([frontierKey(camp), ...FRONTIER_CREW.map(([, , fx, fy]) =>
       frontierKey([camp[0] + fx - FRONTIER_CAMP[0], camp[1] + fy - FRONTIER_CAMP[1]]))]);
     const inRing = tile => distance(tile, camp) <= 18 && inside(tile[0], tile[1]);
@@ -332,9 +377,11 @@ function layTerrainFrontier(seed, attempt, width, height, plans) {
       const need = plans[biome === "timber" ? "Wood" : biome === "brine" ? "Stone" : "Ore"].starterSites;
       // Start inside the nearest stretch of this biome at least 4 tiles from camp, picked loosely so
       // starter pockets do not always hug the same side.
-      const have = ring.filter(tile => at(tile[0], tile[1]) === biome && open(tile) && distance(tile, camp) >= 4);
+      const have = ring.filter(tile => at(tile[0], tile[1]) === biome && open(tile) && distance(tile, camp) >= 4
+        && (!rules || distance(tile, camp) <= rules.start));
       have.sort((a, b) => distance(a, camp) - distance(b, camp) || a[0] - b[0] || a[1] - b[1]);
-      const pool = have.length ? have.slice(0, Math.max(1, Math.min(have.length, 12))) : nearby.filter(open);
+      const pool = have.length ? have.slice(0, Math.max(1, Math.min(have.length, 12)))
+        : nearby.filter(tile => open(tile) && (!rules || distance(tile, camp) <= rules.start));
       const first = random(pool.length);
       for (let i = 0; i < pool.length; i++) {
         const claimed = claim(biome, need, pool[(first + i) % pool.length]);
@@ -342,6 +389,7 @@ function layTerrainFrontier(seed, attempt, width, height, plans) {
       }
       return null;
     };
+    if (rules && siltTiles.some(tile => distance(tile, camp) > rules.start + 3)) continue;
     const timberTiles = claimBiome("timber");
     if (!timberTiles) continue;
     const brineTiles = claimBiome("brine");
@@ -371,6 +419,7 @@ function layTerrainFrontier(seed, attempt, width, height, plans) {
     const placed = Object.fromEntries(Object.keys(plans).map(item => [item, 1]));
     const free = tile => inside(tile[0], tile[1]) && reachable.has(frontierKey(tile)) && !reserved.has(frontierKey(tile));
     const forageTurn = {};
+    const nearPlaced = Object.fromEntries(Object.keys(plans).map(item => [item, 0]));
     // First pass wants centres well inside their biome; the second takes any that fit.
     for (const strict of [true, false]) for (const center of centres) {
       const [cx, cy] = center;
@@ -385,16 +434,25 @@ function layTerrainFrontier(seed, attempt, width, height, plans) {
       }
       if (!item || placed[item] >= plans[item].requested) continue;
       const plan = plans[item];
+      const away = distance(center, camp);
+      // v8: only a few patches lie in the near zone, so most wait further out.
+      const near = rules && away <= rules.start * 2;
+      if (near && nearPlaced[item] >= Math.max(1, Math.ceil(plan.requested * 0.3))) continue;
       if (nodes.some(([, , nx, ny]) => Math.abs(nx - cx) + Math.abs(ny - cy) <= 3)) continue;
       const deep = frontierSteps.every(([dx, dy]) => inside(cx + dx, cy + dy) && at(cx + dx, cy + dy) === biome);
       if (strict && !deep) continue;
-      const spread = plan.siteTarget <= 1 ? 1 : Math.max(1, plan.siteTarget - 1 + random(3));
-      const room = terrainGrow(random, center, spread, tile => free(tile) && at(tile[0], tile[1]) === biome
-        && !nodes.some(node => frontierSameTile([node[2], node[3]], tile)));
-      const far = 1 + Math.max(0, distance(center, camp) - 18) / 100;
+      // v8 patches are wider the further out they lie, and Wood follows the tree cover slider.
+      const reach = rules ? (1 + Math.min(away, 60) / 40) * (item === "Wood" ? Math.sqrt(rules.trees / 100) : 1) : 1;
+      const spread = plan.siteTarget <= 1 && !rules ? 1 : Math.max(1, Math.round((plan.siteTarget - 1 + random(3)) * reach));
+      const allowTile = tile => free(tile) && at(tile[0], tile[1]) === biome
+        && !nodes.some(node => frontierSameTile([node[2], node[3]], tile));
+      const room = rules ? terrainMaskGrow(seed, center, spread, allowTile) : terrainGrow(random, center, spread, allowTile);
+      // v7 adds 1% a tile beyond 18; v8 starts lean at the edge of the start area and climbs to about 5x.
+      const far = rules ? 0.7 + Math.min(5, Math.max(0, away - rules.start) / 10) : 1 + Math.max(0, away - 18) / 100;
       const rich = item === "Ore" ? 0.85 + ruin[cy * width + cx] * 0.45 : 0.85 + random(31) / 100;
-      const amount = Math.max(plan.perSite, Math.round(plan.perSite * far * rich));
+      const amount = Math.max(rules ? 1 : plan.perSite, Math.round(plan.perSite * far * rich));
       placed[item]++;
+      if (near) nearPlaced[item]++;
       room.forEach((point, site) => {
         reserved.add(frontierKey(point));
         nodes.push([`${plan.type.toLowerCase()}-patch-${placed[item]}-${site + 1}`, plan.type, ...point, amount, item === "Forage" ? 1080 : 0]);

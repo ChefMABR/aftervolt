@@ -39,6 +39,8 @@ function frontierMap(configuration) {
     return generateBiomeFrontier(configuration);
   if (configuration.terrain === "frontier-generated" && configuration.generatorVersion === 7)
     return generateTerrainFrontier(configuration);
+  if (configuration.terrain === "frontier-generated" && configuration.generatorVersion === 8)
+    return generateClimateFrontier(configuration);
   const { size, woodAbundance, stoneAbundance, seed } = configuration;
   if (configuration.terrain !== "frontier-generated" || configuration.generatorVersion !== 2
     || !Object.hasOwn(FRONTIER_SIZES, size) || !Object.hasOwn(ABUNDANCE, woodAbundance)

@@ -12,7 +12,7 @@ const LOOK = {
   lamp: "#ffe08a", timber: "#a07a52", stone: "#8d877c", grass: "#7fa860", ink: "#3c3832", paper: "#f9f4de",
   shadow: "rgba(30, 24, 18, 0.28)",
   // Sunlit ground (look-ground): one base colour per biome, a lit and a shaded sea, and the sand lip between them.
-  ground: { silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", scrub: "#9ca46f", camp: "#bda676" },
+  ground: { silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", sand: "#d9c48f", marsh: "#6f8a62", scrub: "#9ca46f", camp: "#bda676" },
   water: "#3f8591", shallows: "#7fc0b8", sand: "#dcc891",
   // Camp buildings (look-camp-buildings): face triples [top, near, side], light from the upper left.
   // Industry buildings (look-industry-buildings): cobble, brick, steel, copper and packed earth, same face order.
