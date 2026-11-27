@@ -14,7 +14,8 @@ function saveClaims(ctx) {
   }
   run.storage = storage;
   for (const pile of run.piles()) {
-    if (pile.inventory) valid(run.stockpileFree(pile.id) >= 0
+    // Wood-yield trips are left out here: saves from before stockpileFree counted them may hold a full pile with one on the way.
+    if (pile.inventory) valid(STOCKPILE_CAPACITY - countSlots(pile.inventory) - run.pileClaims(pile.id, INTO_PILE) >= 0
       && FRONTIER_ITEMS.every(item => run.freeStock(item, pile.id) >= run.powerPickupClaims(pile.id, item)), "storage overclaimed");
   }
   if (run.logistics.leg) {

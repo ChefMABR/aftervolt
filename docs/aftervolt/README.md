@@ -12,6 +12,9 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 Households ticket 6 done, opt-in `households: true`, no schema bump. In `frontier/families.js`: a child eats half rations (hungry 0.8 days after a meal) that a parent brings home on a short `care` job, and grows into a worker with their own name in the bed they grew up in after 6 days (`grownTick`). New display file `child-art.js` (after `worker-art.js`): children play by their door on both renderers. Test `tests/households-children.js`. Next: ticket 7 `rehousing`.
 
+## Pickup — 2026-11-27 (v8-saves)
+
+Two v8 New Colony save-load bugs fixed. `saveWorkshop` (frontier/save-sites.js) now checks the workshop with `frontierFootprint(tile, 3, 2, orientation)`, so a turned workshop (2 x 3) no longer reads as overlapping its neighbour ("workshop footprint", 9001 Standard from day 1). `stockpileFree` (frontier/hauling.js) counts wood-yield trips into the main stockpile, so other hauls stop filling it while one is out ("stockpile storage", 197 Rich households day 13.8); the load check `storage overclaimed` still leaves them out so older saves load. New suite `tests/frontier-v8-saves.js`.
 ## Pickup — 2026-11-27 (code-health re-audit)
 
 Audit after #102 to #128: full suite 97/97 locally (CI down), healthy. Two live save bugs on v8 New Colony runs (9001 Standard "workshop footprint", 197 Rich households "stockpile storage"); `work` in `crew.js` is 328 lines; ranked tickets A to G in `docs/context/CODE_HEALTH.md`. Removed unused `buildActive` (`build-menu.js`).
