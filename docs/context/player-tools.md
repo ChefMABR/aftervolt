@@ -28,7 +28,7 @@
 4. `blueprint-queue`: Build pane with states and reasons, reorder and cancel with refund, crew proposals listed as blueprints, cabin upgrade and the flagged M5.6 buildings. Test grows the suite (cancel refunds every staged item; a crew proposal cancelled is not proposed again for a day).
 5. `player-tools-gate`: on v7 197 the player places 3 blueprints on day 2 and the crew finishes them all by day 6 without starving; the HUD shows every item the colony holds; a tour step points at the Build menu; docs.
 
-Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets: `item-icons` goes before `hud-resource-bar` so the bar's chips use the same drawn icons, then `item-stockpile-art` and `item-cargo-deposits` one at a time.
+Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets; its first ticket (item icons) goes before `hud-resource-bar` so the bar's chips use the same drawn icons. The visual audit thread writes its tickets.
 
 ## Choices for chef (recommended answer first; the plan uses it unless chef says otherwise)
 

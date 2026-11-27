@@ -6,7 +6,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup — 2026-11-27 (plan: P1 Player tools, docs only)
 
-- chef asked for a better resource HUD and blueprints the crew builds when it can. Plan and 5 tickets in `docs/context/player-tools.md`, slotted after M5.7 `contract-gate`, waiting for chef's approval. I3 keeps saved layouts, copy and paste and robots. chef also asked for item art (items drawn as what they are, also in stockpiles): a display-only lane beside P1, 3 tickets in `docs/context/visuals.md`. No code changed.
+- chef asked for a better resource HUD and blueprints the crew builds when it can. Plan and 5 tickets in `docs/context/player-tools.md`, slotted after M5.7 `contract-gate`, waiting for chef's approval. I3 keeps saved layouts, copy and paste and robots. chef also asked for item art (items drawn as what they are, also in stockpiles): a display-only lane slot beside P1 in `docs/context/visuals.md`; the visual audit thread writes its tickets. No code changed.
 
 ## Pickup — 2026-11-27 (mapgen-setup-ui)
 

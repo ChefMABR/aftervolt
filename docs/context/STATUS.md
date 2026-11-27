@@ -50,7 +50,7 @@ M5.6 More to build (chef chose to start it now, 2026-11-26): ticket 1 content re
 
 ## Open decisions for chef
 
-- P1 Player tools plan ([player-tools.md](player-tools.md)): approve the slot, the 5 tickets and the three recommended choices, and the Item art lane (3 tickets in [visuals.md](visuals.md)).
+- P1 Player tools plan ([player-tools.md](player-tools.md)): approve the slot, the 5 tickets and the three recommended choices, and the Item art lane slot (tickets come from the visual audit, [visuals.md](visuals.md)).
 
 - Clear land for goods wood: approved 2026-11-26 as a small M5 ticket, not started.
 - M5.5 Stakes plan: approved, choices answered 2026-11-26; all 6 tickets built (see above).
