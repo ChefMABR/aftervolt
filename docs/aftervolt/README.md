@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-deposits)
+
+Look 2 A3 done (display only). New `deposit-art.js` (after `machine-art.js` in `index.html` and the art test sandboxes): `drawDeposit(node)` gives ore (angular rocks, rust veins, glints), stone (boulders), clay (dug pit and cut bank), sand (ripples and a heap), scrap (rusted heap), berries (bush with berries), wild seed (grass heads) and reeds (stalks with heads) their own shapes; pieces and size follow `remaining / capacity`; worked-out ore, stone and scrap leave a scar, renewable kinds show a bare form. `frontierNodeHeight` uses `depositHeight`; far-view blocks shrink too. Trees are unchanged. Pixi needs no change (node entries rebake on `watch`). Test `tests/frontier-deposit-art.js`. Screenshots: project files `look2-deposits/`. Next: B2 `art-worker-actions`.
+
 ## Pickup — 2026-11-27 (pixi-default)
 
 Renderer R6 done (display only): the WebGL map is the default (`chooseRenderer`: only a remembered or `?renderer=canvas` keeps Canvas; no WebGL falls back). chef's RTX 3070 run is in docs/context/renderer.md and DECISIONS.md. Fixed the R5 gap: under Pixi `mapNight` is `drawOverlayNight`, which darkens `#map`'s badges and bubbles with the night mask (`source-atop`); `overlayNightDim` is gone. Parity shots in project files `pixi-default/`. The renderer plan is complete.
