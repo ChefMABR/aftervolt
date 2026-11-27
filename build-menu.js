@@ -159,7 +159,8 @@ function buildRender(force = false) {
   build.shown = key;
   const root = build.root;
   root.replaceChildren();
-  root.hidden = !menu.some(entry => entry.available) && !orders.length;
+  // Shown whenever this run has buildings to order, greyed out (with the reason) until one can be.
+  root.hidden = !menu.length;
   const heading = buildNode("span", "build-heading", "Build");
   const buttons = menu.map(entry => {
     const button = buildNode("button", "build-pick");
@@ -192,7 +193,8 @@ function buildRender(force = false) {
     away.onclick = buildPutAway;
     root.append(turn, place, away);
   }
-  const status = buildNode("p", "build-status", build.status);
+  const locked = !build.status && !menu.some(entry => entry.available) ? `Nothing to order yet. ${menu[0].label}: ${menu[0].why}` : "";
+  const status = buildNode("p", "build-status", build.status || locked);
   status.setAttribute("role", "status");
   status.dataset.fit = build.fit ? String(build.fit.ok) : "";
   root.append(status);
