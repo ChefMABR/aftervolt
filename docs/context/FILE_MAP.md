@@ -79,6 +79,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
+| `tests/helpers.js` | Shared suite helpers (not a suite; `run-all.js` skips it): `NEW_COLONY` flags, `frontierConfig({ version, seed, preset, size, flags })` (same key order as the old hand-written configs), `dayTicks`, `runTo(colony, until, each)`, `runUntil(colony, done, limit)`, `roundTrip`, `forge(colony, change)` |
 | `tests/run-all.js` | Runs every suite two at a time; one line per suite, then `N/<total> pass`; exits non-zero on any failure |
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |

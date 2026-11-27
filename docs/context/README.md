@@ -7,7 +7,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [../../AGENTS.md](../../AGENTS.md) | Entry point and rules for every agent |
 | [STATUS.md](STATUS.md) | Milestones, work in flight, open PRs, known bugs, next steps |
 | [DECISIONS.md](DECISIONS.md) | What chef chose, with dates |
-| [map-generation.md](map-generation.md) | Terrain generators v1 to v7, ground art, v8 plan (approved) |
+| [map-generation.md](map-generation.md) | Terrain generators v1 to v8 (v8 the default), ground art |
 | [offworld.md](offworld.md) | O1 Off-world milestone plan (approved) |
 | [goals-ai.md](goals-ai.md) | Goal choice, pressure ledger, space survey, idle labels |
 | [camp-growth.md](camp-growth.md) | `camp` goal: fields, stockpiles, shelters, settlers |
@@ -19,7 +19,7 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [art-plan.md](art-plan.md) | Look 2: visual audit, item art, animation and effects tickets, AI sprite generator choice |
 | [stakes.md](stakes.md) | M5.5 Stakes: morale (built), settlers leaving, seeded events |
 | [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 tickets (approved 2026-11-26) |
-| [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (plan approved 2026-11-27) |
+| [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (done 2026-11-27) |
 | [households.md](households.md) | M5.8 Households and people: food gap measured, beds, households, children, traits, ticket order (approved 2026-11-27) |
 | [contracts.md](contracts.md) | M5.7 Contracts: caravan contract offers, the operator's answer, ticket order |
 | [CODE_HEALTH.md](CODE_HEALTH.md) | Code audit and the behaviour-neutral refactor ticket list |

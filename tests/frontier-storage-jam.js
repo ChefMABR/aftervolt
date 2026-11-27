@@ -6,20 +6,17 @@
 // goes on open land near camp once the slots are covered, and gathers its own wood and stone from the deposits.
 // Checked with and without `households: true` on v8 seed 197 Standard with the New Colony flags.
 const assert = require("node:assert/strict");
-const Colony = require("../simulation");
-const { mapgenPreset, SHELTER_RADIUS, CAMP_PILE_EXTRA } = require("../frontier");
+const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil } = require("./helpers");
+const { SHELTER_RADIUS, CAMP_PILE_EXTRA } = require("../frontier");
 
-const map = mapgenPreset("standard", 197);
-const flags = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 8, size: "standard", seed: 197,
-  patchSettings: map.patchSettings, mapSettings: map, stakes: true, contracts: true, bricks: true, glass: true, salvage: true,
-  comforts: true, upkeep: true };
+const flags = frontierConfig({ version: 8, preset: "standard", flags: NEW_COLONY });
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 
 for (const households of [false, true]) {
   const label = households ? "households" : "plain";
   const colony = new Colony({ ...flags, ...(households ? { households: true } : {}) });
-  const day = colony.dayTicks() * 60;
-  while (colony.tick < 8 * day && !(colony.continuity.startedTick !== null && colony.farm?.harvests >= 2 && !colony.campBuilding())) colony.step();
+  const day = dayTicks(colony);
+  runUntil(colony, () => colony.continuity.startedTick !== null && colony.farm?.harvests >= 2 && !colony.campBuilding(), 8 * day);
   assert.ok(colony.continuity.startedTick !== null, `${label}: the camp is running`);
 
   // Homes on every open stockpile slot, built from the map's own stone and clay as the crew would.

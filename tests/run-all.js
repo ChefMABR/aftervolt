@@ -13,7 +13,7 @@ const SLOW_FIRST = ["m01.js", "frontier-ambition.js", "m3a6.js"];
 const dir = __dirname;
 const root = path.join(dir, "..");
 const suites = fs.readdirSync(dir)
-  .filter((f) => f.endsWith(".js") && f !== "run-all.js")
+  .filter((f) => f.endsWith(".js") && f !== "run-all.js" && f !== "helpers.js")
   .sort((a, b) => {
     const ia = SLOW_FIRST.indexOf(a), ib = SLOW_FIRST.indexOf(b);
     if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);

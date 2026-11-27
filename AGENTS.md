@@ -80,8 +80,8 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/blueprints.js`, `blueprint-queue.js` | Operator blueprints: fit, place, cancel, move; the camp goal and industry loop build them; the build queue, cancel with refund and the one-day hold on a vetoed crew proposal |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
 | `frontier/morale.js`, `stakes.js`, `questions.js` | Morale and leaving, seeded events, operator questions and pins |
-| `frontier/content.js`, `bricks.js`, `glass.js`, `salvage.js` | Content registry and the M5.6 opt-in content (bricks, glass, salvage) |
-| `tests/*.js`, `tests/run-all.js` | Plain Node suites (exit 0 = pass); runner prints `N/<total> pass` |
+| `frontier/content.js`, `bricks.js`, `glass.js`, `salvage.js`, `comforts.js`, `upkeep.js` | Content registry and the M5.6 opt-in content (bricks, glass, salvage, crew goods, station upkeep) |
+| `tests/*.js`, `tests/run-all.js` | Plain Node suites (exit 0 = pass); runner prints `N/<total> pass`. New suites use `tests/helpers.js` (config builder, tick runners, save checks) |
 | `scenarios/` | Idle report and performance benchmark |
 | `docs/context/` | State, decisions, system notes, `CODE_HEALTH.md`, `FILE_MAP.md` |
 | `docs/aftervolt/` | Pickup log, roadmap, archive (history only), system specs |
@@ -92,7 +92,7 @@ New code goes in a new `frontier/<system>.js` module, not into a big file. Soft 
 
 ## Running tests
 
-`node tests/run-all.js` runs every suite two at a time (~10 min) and prints `N/<total> pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+`node tests/run-all.js` runs every suite two at a time (~14 min) and prints `N/<total> pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-27, two at a time: `frontier-trade-goal` ~98 s, `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s, most others under 30 s. The full set takes ~14 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 
 **While GitHub Actions is down (since 2026-11-27):** run `node tests/run-all.js` once in full on `main` after each gate ticket. For every other merge, re-run only the suites that the newly merged PRs touched, then merge main into your branch and check again. In the PR, note "CI skipped" and the local result (`N/<total> pass`). Lift this rule when Actions runs again.
 
