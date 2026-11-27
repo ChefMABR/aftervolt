@@ -22,13 +22,13 @@
 
 ## Tickets (one PR each, in order)
 
-1. `hud-resource-bar`: read-only `resourceLedger()` (totals across piles, carried and staged; state from `pressureLedger()`) and an observer-side rate window like `FuelLineLedger` (never saved). Bar, hover card, click to Inventory, food runway in days. Display only. Tests: `m01`, a new `tests/hud-resources.js` (counts match storage, states match the ledger, a run saves as `main`).
-2. `hud-alerts`: toast stack and Radio feed with Locate, fed from existing events (`note` kinds and cards). Display only. Test: `tests/hud-alerts.js` (a question, a forecast and a contract each raise one toast; Locate centres the camera).
-3. `blueprint-orders`: `placeBlueprint`, `cancelBlueprint`, `moveBlueprint` (operator commands), the `build` goal, and the save check, for stockpile, field and shelter. Build menu with ghost, outlines on the map. Test: `tests/frontier-blueprints.js` (v7 197: a placed field and shelter are built in order; a save loads at every ~2,000 ticks; a run with none saves as `main`).
+1. `hud-resource-bar` (done): `resourceLedger()` and an observer-side rate window; bar, hover card, food runway in days. `tests/hud-resources.js`.
+2. `hud-alerts` (done): toasts and Radio feed with Locate. `tests/hud-alerts.js`.
+3. `blueprint-orders` (done): `placeBlueprint`, `cancelBlueprint`, `moveBlueprint`, the `build` plan and the save check for stockpile, field, shelter; Build menu with ghost and outlines. `tests/frontier-blueprints.js`.
 4. `blueprint-queue` (done): Build pane, reorder, cancel with refund, crew proposals listed and vetoable, cabin and the flagged M5.6 buildings.
 5. `player-tools-gate`: on v7 197 the player places 3 blueprints on day 2 and the crew finishes them all by day 6 without starving; the HUD shows every item the colony holds; a tour step points at the Build menu; docs.
 
-Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets; its first ticket (item icons) goes before `hud-resource-bar` so the bar's chips use the same drawn icons. The visual audit thread writes its tickets.
+Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets; its first ticket (item icons) went before `hud-resource-bar` so the bar's chips use the same drawn icons.
 
 ## Blueprints (ticket 3, done)
 
