@@ -114,7 +114,8 @@ frontierMixin(FrontierColony, class {
     const caravan = this.market.caravan;
     if (contract?.status !== "accepted" || caravan.status !== "camped" || caravan.visits !== contract.dueVisit) return;
     if (contract.fill === undefined) {
-      if (this.freeStock(contract.item) < contract.quantity) return;
+      // Orders must expire after now: past the caravan's time (its grace for open loads) it is too late to start.
+      if (this.tick >= caravan.leaveTick || this.freeStock(contract.item) < contract.quantity) return;
       const price = contract.reward / contract.quantity;
       const why = `Caravan contract ${contract.id}: ${this.tradeUnits(contract.quantity, contract.item)} at ${price} credits each.`;
       this.placeOrder({ owner: "caravan", side: "buy", item: contract.item, quantity: contract.quantity, price, expires: caravan.leaveTick, why });
