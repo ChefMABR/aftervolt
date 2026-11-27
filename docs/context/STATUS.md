@@ -61,4 +61,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 91 suites, about 10 minutes (run it detached; the tool timeout is shorter).
+- Full suite: `node tests/run-all.js`, 93 suites, about 10 minutes (run it detached; the tool timeout is shorter).
