@@ -230,11 +230,12 @@ frontierMixin(FrontierColony, class {
   // Households ticket 6: a child who grew up in the bed keeps their own name (FRONTIER_CHILDREN), not the bed's next entry.
   addSettler(shelter, index = this.shelters.indexOf(shelter), arriving = false) {
     const grown = FRONTIER_CHILDREN.find(([entry]) => entry === this.bedRecord(index).settler);
-    const [name, color] = grown ?? this.settlerEntry(index, (this.bedRecord(index).occupants ?? 1) - 1);
+    // Households ticket 10: the bed record names which candidate came (frontier/people.js `bedEntry`).
+    const [name, color] = grown ?? this.bedEntry(index, (this.bedRecord(index).occupants ?? 1) - 1, this.bedRecord(index).settler);
     const [x, y] = arriving ? this.arrivalStart(shelter.entrance) : shelter.entrance;
     const job = arriving && !frontierSameTile([x, y], shelter.entrance) ? { stage: "arrive", purpose: "arrive", tile: [...shelter.entrance], work: 0 } : null;
     const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job, nextTile: null,
-      facing: "south", cargo: { ...frontierCounts(), Tools: 1 }, ...(this.skillsOn() ? { skills: {} } : {}) };
+      facing: "south", cargo: { ...frontierCounts(), Tools: 1 }, ...(this.skillsOn() ? { skills: grown ? {} : this.arrivalSkills(name) } : {}) };
     const at = FRONTIER_CREW.length + this.workers.filter(worker => this.bedOf(worker) >= 0 && this.bedOf(worker) < index).length;
     if (this.stakesOn()) this.moraleRecords().splice(at, 0, this.newMoraleRecord());
     this.workers.splice(at, 0, settler);

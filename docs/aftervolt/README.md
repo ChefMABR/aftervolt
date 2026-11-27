@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (settler-candidates)
+
+Households ticket 10 done, with `households: true` and traits on (turn off with `candidates: false`), no schema bump. In `frontier/people.js`: the next bed (free, or the first of a home going up) asks on the crew question card which of two people comes, the bed's own entry or its new `FRONTIER_CANDIDATES` entry (36 names appended to `FRONTIER_NAMES`, other trait), each with a best skill they arrive fully practised in. No answer in half a day: the crew picks the skill it is least practised at. Bed checks accept either name (`bedNameFits`). Test `tests/households-candidates.js`. Next: ticket 11 `requests-focus`.
+
 ## Pickup — 2026-11-27 (skills)
 
 Households ticket 9 done, with `households: true` (turn off with `skills: false`), no schema bump. In `frontier/people.js`: each worker's practice (days of work) in gather, haul, build, craft and farm speeds that work up to +25%, saved on the worker; on even ticks a worker leaves station, farm or build work to a free, more practised worker later in the order. Crew card shows skills and the last hand-off. Older households suites pin `skills: false`. Test `tests/households-skills.js`. Next: ticket 10 `settler-candidates`.
