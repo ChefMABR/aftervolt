@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - M5.6 ticket 3: with `glass: true` and `bricks: true`, three sand bars appear on the shore near camp (`frontier/glass.js`, item `Sand`, they wash back after 4,000 ticks), a glassworks (industry kind `glassworks`, Sand 3 in, Glass 2 out, no fuel) is built once the kiln fires, and each cabin is glazed: its bill is 4 bricks and 2 glass (`cabinCost()`). `Sand` and `Glass` are new items, saves are schema 10. Off by default until ticket 7. On v7 197 the glassworks is commissioned about tick 79,900 and cabin 1 about 84,300 (was 79,500 with bricks alone). Test: `tests/frontier-glass.js`. Next: ticket 4 `salvage`.
 
+## Pickup — 2026-11-27 (mapgen-settings)
+
+- Map generator v8 ticket 1: `frontier/mapsettings.js` holds one validated settings object, four presets and the `AV8-` map code; it is saved as optional `configuration.mapSettings`. No terrain change. Next is ticket 2 `mapgen-v8-climate` (reads these settings). Test: `tests/frontier-mapsettings.js`.
+
 ## Pickup — 2026-11-26 (plan: map generator v8 and off-world)
 
 Docs only. Proposed v8 generator lane (7 tickets) in `docs/context/map-generation.md` and milestone O1 Off-world (after I4) in `docs/context/offworld.md`; chef wants long, grindy progression. chef approved both 2026-11-26; next is v8 ticket 1 `mapgen-settings`.

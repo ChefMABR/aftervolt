@@ -15,7 +15,7 @@ chef trialled Paperclip AI on 2026-11-26 and ended the trial on 2026-11-27; Clau
 | Operator voice | Done 2026-11-26: #28 crew questions, #33 pin a priority, campfire for idle crew (view only), first-run tour and Web Audio sound |
 | M5.5 Stakes | Done 2026-11-27: morale, effects, settlers leaving, cold night, dust storm / pit fire / blight, and the gate (`tests/frontier-stakes-gate.js`). New Colony plays with stakes on |
 | M5.6 More to build | Started 2026-11-27 beside Stakes: tickets 1 `content-registry` and 2 `clay-bricks` done (`frontier/content.js`) and 3 `sand-glass` done (now 18 items, 9 recipes, 18 buildings; kiln, cabin, sand bars and glassworks behind `bricks: true` and `glass: true`). Next: ticket 4 `salvage`. |
-| Map gen v8, O1 Off-world | Approved 2026-11-26: v8 lane beside M5.7/M5.8 ([map-generation.md](map-generation.md)); O1 Off-world after I4, placement approved ([offworld.md](offworld.md)) |
+| Map generator v8, O1 Off-world | O1 Off-world is planned after I4 ([offworld.md](offworld.md)). v8 started 2026-11-27 as a lane beside the others (plan in [map-generation.md](map-generation.md), approved by chef): ticket 1 `mapgen-settings` done (settings, presets, map code, saved in the configuration; no new terrain). Next: ticket 2 `mapgen-v8-climate`. v7 197 stays the default until ticket 7 |
 | M5.7 to M7 | Order approved 2026-11-26: M5.7 Contracts, M5.8 Households and people, M6 Research and world, I1 Process industry, M6.5 The relay, I2 Freight and vehicles, I3 Controls and robots, I4 Advanced fabrication, M7 Polish. See [expansion.md](expansion.md) |
 
 ## In flight (check `git branch -r` and the PR list; this goes stale fast)
@@ -56,4 +56,4 @@ M5.6 More to build (chef chose to start it now, 2026-11-26): ticket 1 content re
 ## Baselines worth knowing
 
 - Default page map is generator v7, seed 197. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 61 suites, about 10 minutes, runs in CI.
+- Full suite: `node tests/run-all.js`, 62 suites, about 10 minutes, runs in CI.

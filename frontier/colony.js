@@ -64,6 +64,8 @@ class FrontierColony {
       ...(configuration.bricks === true ? { bricks: true } : {}),
       // M5.6 ticket 3: glass true adds sand bars and a glassworks (needs bricks). Off unless asked for.
       ...(configuration.glass === true ? { glass: true } : {}),
+      // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
+      ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });
     this.map = map ?? frontierMap(this.configuration);
     if (this.map.error) throw new Error(this.map.error);
