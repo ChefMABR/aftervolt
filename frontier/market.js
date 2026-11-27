@@ -540,7 +540,7 @@ frontierMixin(FrontierColony, class {
   tradeReserve(item) {
     if (item === "Tool kits") return this.workers.length;
     // An accepted contract's goods (M5.7 ticket 2) are kept for the caravan, not sold at the standing bid.
-    return (FABRICATION.replacement.inputs[item] ?? 0) * this.kitDemand(true) + (TRADE_KEEP[item] ?? 0) + this.contractOwed(item);
+    return (FABRICATION.replacement.inputs[item] ?? 0) * this.kitDemand(true) + (TRADE_KEEP[item] ?? 0) + this.contractOwed(item) + this.housingOwed(item);
   }
 
   // Items the caravan buys that storage holds above the reserve.

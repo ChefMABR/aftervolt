@@ -293,6 +293,12 @@ function saveJobOther(ctx, saved) {
       && Object.keys(job).length === 4, "tree planting job");
     return true;
   }
+  // Households ticket 4: a settler walking in from the map edge to their bed's door (frontier/housing.js).
+  if (job.stage === "arrive") {
+    valid(run.householdsOn() && job.purpose === "arrive" && pair(job.tile) && job.work === 0 && Object.keys(job).length === 4
+      && run.bedOf(saved) >= 0 && frontierSameTile(run.bedSite(run.bedOf(saved)).entrance, job.tile), "arrival walk");
+    return true;
+  }
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)

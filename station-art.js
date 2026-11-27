@@ -44,6 +44,40 @@ function drawFishGround(node) {
   }
 }
 
+// M5.8 Households ticket 4: a bunkhouse, the same 2 x 2 as a shelter but taller: brick walls on a stone footing, two rows of
+// glazed windows (one per bunk), a long timber roof with two chimneys. Staged boards, bricks and furniture stand on the plot.
+function drawBunkhouse(site) {
+  const frame = structureFrame(site, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  const built = site.status === "commissioned";
+  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, built ? "#7a6a4c" : "#76664d90", "#c9ad7e");
+  if (!built) {
+    const piles = [["Boards", 0.3, 0.4], ["Bricks", 1.1, 0.4], ["Glass", 0.3, 1.15], ["Furniture", 1.1, 1.15]];
+    for (const [item, u, v] of piles) if (site.staged[item]) frameBlock(frame, u, v, 0.55, 0.45, 1, 2 + 2 * site.staged[item], frontierItemColor[item]);
+    return;
+  }
+  frameBlock(frame, 0.18, 0.22, 1.64, 1.5, 1, 3, [LOOK.stone, "#6e695f", "#54504a"]);
+  frameBlock(frame, 0.22, 0.26, 1.56, 1.42, 4, 18, LOOK.brick);
+  frameBlock(frame, 0.19, 0.23, 1.62, 1.48, 21, 2, LOOK.plank);
+  const entranceFar = frame.pad().v > STOCKPILE_SIZE / 2;
+  const faceV = entranceFar ? 1.68 : 0.26 - 0.04;
+  const glass = nightDepth() > 0.5 ? SHELTER_LIT : SHELTER_GLASS;
+  frameBlock(frame, 0.84, faceV, 0.32, 0.04, 4, 10, [LOOK.ink, LOOK.ink, LOOK.ink]);
+  for (const u of [0.36, 1.36]) frameBlock(frame, u, faceV, 0.26, 0.04, 7, 5, glass);
+  for (const u of [0.36, 0.86, 1.36]) frameBlock(frame, u, faceV, 0.26, 0.04, 15, 4, glass);
+  frameBlock(frame, 0.1, 0.16, 1.8, 1.62, 23, 3, LOOK.roof);
+  frameBlock(frame, 0.24, 0.3, 1.52, 1.34, 26, 3, LOOK.roof);
+  frameBlock(frame, 0.45, 0.55, 1.1, 0.84, 29, 3, LOOK.roof);
+  for (const u of [0.35, 1.4]) frameBlock(frame, u, 0.4, 0.22, 0.22, 28, 9, LOOK.brick);
+  drawChimneySmoke(frame, site);
+}
+
+// A home's name on the map and in its card: Shelter N, Cabin N (once its shelter is upgraded) or Bunkhouse N.
+function homeName(site) {
+  const number = site.id.split("-")[1];
+  if (site.kind === "bunkhouse") return `Bunkhouse ${number}`;
+  return colony.cabins?.[colony.shelters.indexOf(site)]?.status === "commissioned" ? `Cabin ${number}` : `Shelter ${number}`;
+}
+
 // The farm plot and camp-growth fields (moved from frontier-art.js with Look 2 C1, which added the blight look).
 function drawFrontierFarm(farm) {
   const frame = structureFrame(farm, FARM_SIZE, FARM_SIZE);

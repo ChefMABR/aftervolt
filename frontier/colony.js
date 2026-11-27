@@ -32,6 +32,8 @@ class FrontierColony {
   buildVetoes = {};
   // M5.6 ticket 2: cabins upgrade shelters in place (frontier/bricks.js), one per shelter, in shelter order.
   cabins = [];
+  // M5.8 Households ticket 4: bunkhouses (frontier/housing.js), 4 beds each, once every shelter stands.
+  bunkhouses = [];
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();
@@ -163,7 +165,7 @@ class FrontierColony {
       [this.district?.site, STOCKPILE_SIZE, STOCKPILE_SIZE],
       [this.market.post, STOCKPILE_SIZE, STOCKPILE_SIZE],
       ...this.fields.map(field => [field, FARM_SIZE, FARM_SIZE]),
-      ...this.shelters.map(shelter => [shelter, STOCKPILE_SIZE, STOCKPILE_SIZE]),
+      ...this.homeSites().map(shelter => [shelter, STOCKPILE_SIZE, STOCKPILE_SIZE]),
     ];
     return boxes.filter(([site]) => site?.tile).map(([site, width, depth]) =>
       ({ tile: site.tile, width, depth, orientation: frontierOrientation(site) }));
@@ -244,7 +246,7 @@ class FrontierColony {
     const locations = siteList || this.map.sites[kind];
     if (!locations?.length) return null;
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
-      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.shelters].filter(Boolean);
+      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites()].filter(Boolean);
     const reserved = this.blueprints.length ? this.blueprintTiles(options.except) : null;
     const score = (tile, orientation) => {
       const entrance = frontierEntrance(tile, width, depth, orientation);

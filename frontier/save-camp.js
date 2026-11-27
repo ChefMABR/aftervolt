@@ -78,7 +78,9 @@ function saveShelters(ctx) {
     // Stakes ticket 3: a shelter a settler left (or a newcomer filled) says who lives there now. Only with stakes on.
     const moved = shelter.occupants !== undefined || shelter.settler !== undefined || shelter.vacantSince !== undefined;
     if (moved) {
-      valid(run.stakesOn() && shelter.status === "commissioned" && whole(shelter.occupants) && shelter.occupants >= 1
+      // Households ticket 4: a finished shelter is an empty bed (0 people so far) until a settler walks in.
+      valid((run.stakesOn() || run.householdsOn()) && shelter.status === "commissioned" && whole(shelter.occupants)
+        && (shelter.occupants >= 1 || run.householdsOn() && shelter.settler === null)
         && shelter.occupants <= SETTLER_OCCUPANTS
         && (shelter.settler === null ? whole(shelter.vacantSince) && shelter.vacantSince >= shelter.commissionedTick && shelter.vacantSince <= tick
           : shelter.settler === run.settlerEntry(index, shelter.occupants - 1)[0] && shelter.vacantSince === null), "camp shelter occupant");
@@ -147,4 +149,9 @@ function saveCabins(ctx) {
   valid(!run.industry.salvage || run.industry.furnace?.status === "commissioned", "salvage bench");
   // An operator order (P1 ticket 4) may put a station up before the chain that would call for it.
   valid(!run.industry.glassworks || run.buildOrdered(run.industry.glassworks) || run.industry.kiln?.status === "commissioned" && shelters[0]?.status === "commissioned", "glassworks");
+}
+
+// Bunkhouses and their beds (M5.8 Households ticket 4, frontier/housing.js), after the cabins.
+function saveBunkhouses(ctx) {
+  ctx.run.loadBunkhouses(ctx);
 }

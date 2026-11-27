@@ -15,6 +15,8 @@ frontierMixin(FrontierColony, class {
       ...(this.comfortsOn() ? { comforts: this.comforts } : {}),
       // M5.6 ticket 6: carpentry shop and repairs, only with upkeep on.
       ...(this.upkeepOn() ? { upkeep: this.upkeep } : {}),
+      // M5.8 Households ticket 4: bunkhouses and their beds, only once one is marked.
+      ...(this.bunkhouses.length ? { bunkhouses: this.bunkhouses } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -41,9 +43,11 @@ frontierMixin(FrontierColony, class {
     saveDistrict(ctx);
     saveFields(ctx);
     saveShelters(ctx);
-    saveComforts(ctx);
     saveUpkeep(ctx);
     saveCabins(ctx);
+    saveBunkhouses(ctx);
+    // After the bunkhouses: clothes worn are checked against the whole crew, bunk settlers too.
+    saveComforts(ctx);
     saveMarket(ctx);
     saveNodes(ctx);
     saveWorkers(ctx);
@@ -227,14 +231,18 @@ function saveLimits(ctx) {
     const count = save.market?.goods?.batches?.[kind];
     return Number.isInteger(count) && count > 0 ? count : 0;
   };
-  const boardCap = spare => kits + goodsMade("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
+  // Households ticket 4: each bunkhouse built or going up, and the next one, adds its boards, bricks and glass.
+  const bunkBills = save.configuration?.households === true ? Math.min(BUNKHOUSE_CAP, (Array.isArray(save.bunkhouses) ? save.bunkhouses.length : 0) + 1) : 0;
+  const housing = kind => bunkBills * Math.ceil((kind === "bench" ? BUNKHOUSE_COST.Boards / BOARDS_PER_BATCH : kind === "kiln" ? BUNKHOUSE_COST.Bricks / 2
+    : kind === "glassworks" ? BUNKHOUSE_COST.Glass / 2 : 0));
+  const boardCap = spare => kits + goodsMade("bench") + housing("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
   // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
   const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
   // Clothes wear out and lamps burn every night, so those stations keep adding batches for as long as the run lasts.
   // The kitchen cooks for as long as the crew eats: a pot takes at least a quarter of its work (the fastest pace).
   const comfortCap = kind => COMFORT_KINDS.includes(kind) ? Math.ceil(save.tick / 2265) * 4
     : kind === "kitchen" ? Math.ceil(save.tick / (INDUSTRY.kitchen.work * 0.25)) : 0;
-  const industryCap = (usesFuel, workshopOpen, spare, kind) => comfortCap(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
+  const industryCap = (usesFuel, workshopOpen, spare, kind) => comfortCap(kind) + housing(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
     : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
   // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
   // change mid-task, so work in progress is checked against the longest target it could have and a

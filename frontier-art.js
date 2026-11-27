@@ -949,9 +949,9 @@ function frontierObjectList() {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
     objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm), key: "farm", live: "state" });
   }
-  for (const shelter of colony.shelters ?? []) {
+  for (const shelter of colony.homeSites?.() ?? colony.shelters ?? []) {
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierShelter(shelter), height: shelter.status === "commissioned" ? 30 : 8,
+    objects.push({ bounds: box, paint: () => (shelter.kind === "bunkhouse" ? drawBunkhouse : drawFrontierShelter)(shelter), height: shelter.status === "commissioned" ? 30 : 8,
       far: shelter.status === "commissioned" ? { colors: FAR_COLORS.hut, height: 30 } : null, key: `shelter:${shelter.id}`, live: "anim" });
   }
   // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
@@ -1219,7 +1219,7 @@ function frontierSites() {
     ...colony.piles().map(pile => [pile.id, pile, STOCKPILE_SIZE, STOCKPILE_SIZE, 14]),
     ["farm", colony.farm, FARM_SIZE, FARM_SIZE, 6],
     ...(colony.fields ?? []).map(field => [field.id, field, FARM_SIZE, FARM_SIZE, 6]),
-    ...(colony.shelters ?? []).map(shelter => [shelter.id, shelter, STOCKPILE_SIZE, STOCKPILE_SIZE, 30]),
+    ...(colony.homeSites?.() ?? colony.shelters ?? []).map(shelter => [shelter.id, shelter, STOCKPILE_SIZE, STOCKPILE_SIZE, 30]),
     ["bench", colony.bench, BENCH_WIDTH, 1, 30],
     ["workshop", colony.workshop, 3, 2, 40],
     ["generator", colony.power?.generator, 2, 2, 40],
@@ -1560,7 +1560,7 @@ function frontierLabelEntries() {
     ...colony.piles().map(pile => [pile, `${pileLabel(pile.id)}${pile.inventory ? "" : " staging"}`, centre(pile, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]),
     ...(colony.bench ? [[colony.bench, colony.bench.status === "commissioned" ? (colony.upkeep?.shop ? "Carpentry shop" : "Workbench") : "Workbench staging", centre(colony.bench, BENCH_WIDTH, 1), 32]] : []),
     ...(colony.farm ? [[colony.farm, `Farm · ${colony.farm.status === "commissioned" ? colony.farm.crop : colony.farm.status}`, centre(colony.farm, FARM_SIZE, FARM_SIZE), 12]] : []),
-    ...(colony.shelters ?? []).map(shelter => [shelter, `${colony.cabins?.[colony.shelters.indexOf(shelter)]?.status === "commissioned" ? "Cabin" : "Shelter"} ${shelter.id.split("-")[1]}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
+    ...(colony.homeSites?.() ?? colony.shelters ?? []).map(shelter => [shelter, `${homeName(shelter)}${shelter.status === "commissioned" ? "" : " staging"}`, centre(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE), 30, true]),
     ...(colony.fields ?? []).map(field => [field, `Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
     [null, "Camp", centre({ tile: colony.map.camp }), 12],
     ...(colony.market?.post ? [[colony.market.post, colony.market.post.status === "commissioned"
