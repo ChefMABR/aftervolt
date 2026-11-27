@@ -969,7 +969,7 @@ function frontierObjectList() {
 
 // A worker on a district trip is past the edge, out of sight.
 function frontierDrawWorkers() {
-  return colony.workers.filter(worker => !colony.workerAway(worker)).map(campfireView);
+  return colony.workers.filter(worker => !colony.workerAway(worker)).map(campfireView).concat(typeof childFigures === "function" ? childFigures() : []);
 }
 
 function drawFrontierObjects(selectedWorker) {

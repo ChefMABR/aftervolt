@@ -12,6 +12,8 @@ frontierMixin(FrontierColony, class {
     }
     // Stakes ticket 5: a pit fire is put out first, by one worker.
     if (this.chooseFireWork(worker)) return;
+    // Households ticket 6: a parent feeds and minds a hungry child at home (frontier/families.js).
+    if (this.chooseCare(worker)) return;
     this.propose(worker);
     const project = this.project;
     if (!project) return;
@@ -94,7 +96,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -258,6 +260,11 @@ frontierMixin(FrontierColony, class {
     const job = worker.job;
     // Households ticket 4: a settler walking in from the map edge has reached their bed.
     if (job.stage === "arrive") return this.finishArrival(worker);
+    if (job.stage === "care") {
+      job.work += effort;
+      if (job.work >= this.workTicks(CHILD_CARE_WORK)) this.finishCare(worker);
+      return;
+    }
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);

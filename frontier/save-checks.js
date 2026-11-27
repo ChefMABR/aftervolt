@@ -122,7 +122,7 @@ function saveSurveyMeals(ctx) {
   valid(inventory(harvested, FRONTIER_ITEMS) && whole(rationMeals) && whole(berryMeals) && whole(cropMeals)
     && (save.departedMeals === undefined || run.stakesOn() && whole(save.departedMeals) && save.departedMeals > 0)
     && (run.kitchenOn() ? whole(save.stewMeals) : save.stewMeals === undefined)
-    && run.workers.reduce((sum, worker) => sum + worker.meals, 0) + (save.departedMeals ?? 0) === rationMeals + berryMeals + cropMeals + (save.stewMeals ?? 0)
+    && run.workers.reduce((sum, worker) => sum + worker.meals, 0) + (save.departedMeals ?? 0) + childMeals(save) === rationMeals + berryMeals + cropMeals + (save.stewMeals ?? 0)
     && run.workers.reduce((sum, worker) => sum + worker.cargo.Rations, 0) + rationMeals === 16, "meal accounting");
 }
 
@@ -230,7 +230,7 @@ function saveEvents(ctx) {
         "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-        "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
+        "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
         "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
         || event.type === "shipment-failed" || event.type === "stand-grown" || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))

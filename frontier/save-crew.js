@@ -299,6 +299,12 @@ function saveJobOther(ctx, saved) {
       && run.bedOf(saved) >= 0 && frontierSameTile(run.bedSite(run.bedOf(saved)).entrance, job.tile), "arrival walk");
     return true;
   }
+  // Households ticket 6: a parent at home feeding and minding a child (frontier/families.js; the child and door are checked there).
+  if (job.stage === "care") {
+    valid(run.householdsOn() && job.purpose === "care" && pair(job.tile) && whole(job.child) && between(job.work, 0, paced(CHILD_CARE_WORK))
+      && job.work < paced(CHILD_CARE_WORK) && Object.keys(job).length === 5, "care job");
+    return true;
+  }
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)
