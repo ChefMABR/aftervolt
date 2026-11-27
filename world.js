@@ -5,6 +5,7 @@ let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
   stakes: true, // M5.5 ticket 6: New Colony plays with morale and events. Saves keep their own setting.
+  contracts: true, // M5.7 ticket 3: the caravan offers contracts. Saves keep their own setting.
 });
 const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
@@ -1310,7 +1311,7 @@ function refreshContract() {
   const card = colony.contractCard?.();
   byId("frontier-contract").hidden = !card;
   if (!card) return;
-  byId("frontier-contract-card").textContent = card.text;
+  byId("frontier-contract-card").textContent = card.history ? `${card.text} ${card.history}` : card.text;
   byId("accept-contract").disabled = !card.canDecide;
   byId("decline-contract").disabled = !card.canDecide;
 }
@@ -1792,7 +1793,7 @@ function openSetup(action) {
 function draftConfiguration() {
   return {
     scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
-    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true,
+    seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true, contracts: true,
   };
 }
 
