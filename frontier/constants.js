@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -42,6 +42,15 @@ const KILN_RADIUS = 9;
 // ...and the clay banks silt back this many ticks after the last of a patch is dug (about 2/3 of a sim day), so
 // bricks have a lasting supply. Clay only recovers in a bricks run; every other run keeps its clay finite.
 const CLAY_RECOVERY = 6000;
+// M5.6 ticket 3: with `glass: true` (and bricks on) shore tiles near camp hold sand bars, a glassworks
+// (Sand in, Glass out, no fuel, like the kiln) fires panes, and each cabin is glazed: it costs CABIN_GLASS
+// more glass for its windows. Sand bars wash back SAND_RECOVERY ticks after the last of one is dug.
+const CABIN_GLASS = 2;
+const CABIN_GLAZED_COST = Object.freeze({ Bricks: CABIN_COST.Bricks, Glass: CABIN_GLASS });
+const SAND_BARS = 3;
+const SAND_CAPACITY = 12;
+const SAND_RECOVERY = 4000;
+const SAND_RADIUS = 30;
 const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
@@ -53,6 +62,7 @@ const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
   kiln: { label: "Brick kiln", cost: { Stone: 4, Clay: 2 }, input: "Clay", output: "Bricks", fuel: 0, work: 240 },
+  glassworks: { label: "Glassworks", cost: { Stone: 4, Clay: 2 }, input: "Sand", output: "Glass", fuel: 0, work: 240 },
 });
 const INDUSTRY_INPUT = 8;
 const INDUSTRY_OUTPUT = 4;

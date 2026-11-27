@@ -4,7 +4,7 @@
 // built from reachable items, every row says why it exists, and the counts are pinned so a new
 // chain has to add its rows here. No behaviour change: the registry only reads the rule constants.
 const assert = require("node:assert/strict");
-const { FRONTIER_ITEMS, FRONTIER_NODES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, contentCounts } = require("../frontier");
+const { FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, contentCounts } = require("../frontier");
 
 const unique = (rows, label) => assert.equal(new Set(rows.map(row => row.id)).size, rows.length, `${label} ids repeat`);
 unique(CONTENT_ITEMS, "item"); unique(CONTENT_RECIPES, "recipe"); unique(CONTENT_BUILDINGS, "building");
@@ -22,8 +22,9 @@ const farmYields = new Set(CONTENT_BUILDINGS.filter(building => building.yields)
 for (const item of CONTENT_ITEMS) {
   if (item.source === "start") reachable.add(item.id);
   if (item.source === "node") { assert.ok(nodeItems.has(item.id), `${item.id} has no deposit`); reachable.add(item.id); }
+  if (item.source === "shore") { assert.ok(SAND_BARS > 0, `${item.id} has no shore bars`); reachable.add(item.id); }
   if (item.source === "farm") { assert.ok(farmYields.has(item.id), `${item.id} has no farm`); reachable.add(item.id); }
-  assert.ok(["start", "node", "farm", "recipe"].includes(item.source), `${item.id} source`);
+  assert.ok(["start", "node", "shore", "farm", "recipe"].includes(item.source), `${item.id} source`);
 }
 for (let changed = true; changed;) {
   changed = false;
@@ -51,6 +52,6 @@ for (const building of CONTENT_BUILDINGS) {
 }
 for (const recipe of CONTENT_RECIPES) assert.ok(CONTENT_BUILDINGS.find(building => building.id === recipe.station).makes?.includes(recipe.output), `${recipe.station} does not list ${recipe.output}`);
 
-// Counts today (M5.6 ticket 2 adds bricks, the kiln and the cabin). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 16, recipes: 8, buildings: 17 });
+// Counts today (M5.6 ticket 3 adds sand, glass and the glassworks). Raise them in the ticket that adds a chain.
+assert.deepEqual(contentCounts(), { items: 18, recipes: 9, buildings: 18 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));

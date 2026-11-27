@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null };
   workshop = null;
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
@@ -48,7 +48,7 @@ class FrontierColony {
       || configuration.seed < 0 || configuration.seed > 0xffffffff) throw new Error("Enter a seed from 0 to 4294967295.");
     const { terrain, generatorVersion, seed, scenario } = configuration;
     this.configuration = Object.freeze({ terrain, generatorVersion, seed, scenario,
-      ...([5, 6, 7].includes(generatorVersion) ? { size: configuration.size, patchSettings: normalizePatchSettings(configuration.patchSettings) }
+      ...([5, 6, 7, 8].includes(generatorVersion) ? { size: configuration.size, patchSettings: normalizePatchSettings(configuration.patchSettings) }
         : terrain === "frontier-generated" ? {
         size: configuration.size, woodAbundance: configuration.woodAbundance, stoneAbundance: configuration.stoneAbundance,
         ...([3, 4].includes(generatorVersion) ? {
@@ -62,6 +62,8 @@ class FrontierColony {
       ...(configuration.stakes === true ? { stakes: true } : {}),
       // M5.6 ticket 2: bricks true lets the crew build a brick kiln and upgrade shelters to cabins. Off unless asked for.
       ...(configuration.bricks === true ? { bricks: true } : {}),
+      // M5.6 ticket 3: glass true adds sand bars and a glassworks (needs bricks). Off unless asked for.
+      ...(configuration.glass === true ? { glass: true } : {}),
       // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
       ...(configuration.contracts === true ? { contracts: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
@@ -82,6 +84,8 @@ class FrontierColony {
     }));
     if (terrain === "frontier-fixed" && (!this.nodes.every(node => this.workers.every(worker => this.route(worker.tile, node.tile) !== null))
       || !this.chooseFootprint())) throw new Error("Frontier starter resources or stockpile site are unreachable.");
+    // Sand bars (M5.6 ticket 3) come after the map's own nodes, so a glass run keeps every other node's index.
+    this.nodes.push(...this.sandNodes());
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }
@@ -230,6 +234,8 @@ class FrontierColony {
       if (approach.some(path => path === null) || this.workers.some(worker => !this.walkable(worker.tile, draft))
         || delivery === null || (this.configuration.generatorVersion < 5 || this.closedTiles.size)
           && !this.nodes.every(node => this.route(entrance, node.tile, draft, false) !== null)) return null;
+      // A candidate that cuts the entrance off from a demanded tile (sand, clay) is no site at all.
+      if (demand.some(stop => this.route(entrance, stop, draft, false) === null)) return null;
       const haul = demand.reduce((sum, stop) => sum + this.route(entrance, stop, draft, false).length, 0);
       return { tile, entrance, orientation, haul, distance: approach.reduce((sum, path) => sum + path.length, 0) + delivery.length * 2 + haul * 4 };
     };

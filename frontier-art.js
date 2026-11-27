@@ -15,6 +15,8 @@ const frontierItemColor = {
   Crops: ["#e0cf7b", "#a89952", "#73683d"],
   Seed: ["#e8e2a0", "#bbac72", "#786b49"],
   Bricks: ["#c98d6c", "#a3664a", "#7c4c36"],
+  Sand: ["#e6d7a2", "#c2ae78", "#8f7f56"],
+  Glass: ["#cfeae6", "#8fbdb8", "#5d8a88"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.
@@ -52,7 +54,7 @@ const GROUND_INK = LOOK.ground;
 const GROUND_SUN = 0.1;
 const GROUND_SEAM = "#3c38320a";
 // Share of free tiles in each biome that carry a small prop, drawn low so workers never hide behind one.
-const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, scrub: 0.1 });
+const GROUND_PROPS = Object.freeze({ timber: 0.24, silt: 0.2, foundry: 0.18, brine: 0.12, sand: 0.1, marsh: 0.22, scrub: 0.1 });
 let groundCache = null;
 
 // Far view (look-map-views): zoomed out past FAR_ZOOM the map shows the layout, not the detail.
@@ -132,6 +134,15 @@ function drawGroundProp(x, y, { kind, u, v, size, count }) {
       const [bx, by] = iso(px + i * 0.1, py - i * 0.05, 0);
       line([[bx, by], [bx + (i - 1) * 1.2, by - 6 - size * 5]], "#9db36d", 1);
     }
+  } else if (kind === "marsh") {
+    // Reed clumps, lower and darker than silt reeds.
+    for (let i = 0; i < count + 1; i++) {
+      const [bx, by] = iso(px + i * 0.12, py - i * 0.06, 0);
+      line([[bx, by], [bx + (i - 1) * 1.5, by - 4 - size * 4]], "#5f7f55", 1.2);
+    }
+  } else if (kind === "sand") {
+    // A flat pale pebble or two.
+    for (let i = 0; i < Math.min(count, 2); i++) block(px + i * 0.16, py + i * 0.1, 0.08 + size * 0.05, 0.08, 0, 1 + size, ["#e6d6a6", "#c6b27f", "#a89466"]);
   } else if (kind === "brine") {
     // Pale pebbles.
     for (let i = 0; i < count; i++) block(px + i * 0.14, py + (i % 2) * 0.12, 0.1 + size * 0.06, 0.1, 0, 2 + size * 2, ["#cdbf98", "#9f9271", "#7b7056"]);
@@ -553,6 +564,18 @@ function drawFrontierMachine(site) {
     if (active) {
       const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
       frameBlock(frame, 0.86 + rise * 0.1, 0.78 + rise * 0.1, 0.22, 0.22, 40 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
+    }
+  } else if (site.kind === "glassworks") {
+    // A glassworks: a stone-ringed hearth under a low sand-coloured hood, a glowing mouth and a tall stack.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 1.3, 1.25, 7, 10, frontierItemColor.Sand);
+    frameBlock(frame, 0.42, 0.42, 1.06, 1, 17, 4, LOOK.metal);
+    frameBlock(frame, 0.7, 0.62, 0.4, 0.4, 21, 14, LOOK.rock);
+    frameBlock(frame, 0.54, 1.5, 0.6, 0.05, 6, 8, active ? ["#fff1b8", "#ffc15a", "#d98a38"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
+    frameBlock(frame, 1.22, 1.46, 0.3, 0.05, 8, 6, frontierItemColor.Glass);
+    if (active) {
+      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
+      frameBlock(frame, 0.76 + rise * 0.1, 0.68 + rise * 0.1, 0.22, 0.22, 36 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
     }
   } else {
     // A charcoal pit: a stone-ringed earth mound with a vent, embers at the door and smoke when burning.
@@ -1324,7 +1347,7 @@ function drawMachineBadge(x, y, state, progress) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
