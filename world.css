@@ -380,3 +380,7 @@ header{min-height:48px;padding-block:6px}
 .build-cancel{padding:0 6px;font-size:12px;line-height:20px;border-color:transparent;background:transparent}
 .build-cancel:hover{border-color:#ff8f7a;color:#ffb4a0}
 @media(max-width:520px){.build-menu{padding:6px 12px}.build-cost-name{display:none}}
+/* Renderer R1: the WebGL map sits exactly under #map, which keeps overlays and pointer events. */
+.pixi-map{position:absolute;z-index:0;pointer-events:none;margin:0}
+.renderer-pixi #map{position:relative;z-index:1}
+.renderer-note{margin:2px 0 4px;max-width:190px;color:var(--muted);font-size:12px}
