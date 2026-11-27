@@ -39,7 +39,7 @@ while (colony.tick < 24 * day && !seen.born) {
   // outside it leaves (the Stakes way out, at an idle moment with nothing but tools and food in hand). The household acts
   // before arrivals, so it keeps the freed bed for a baby before a newcomer can walk in to it.
   if (seen.formed && !seen.left && colony.tick >= seen.formed + HOUSEHOLD_SETTLE_DAYS * day && colony.freeBed() < 0 && !list.some(entry => entry.birth)) {
-    const index = colony.workers.findIndex(worker => colony.bedOf(worker) >= 0 && !list[0].names.includes(worker.name) && !worker.job && !worker.nextTile
+    const index = colony.workers.findIndex(worker => colony.bedOf(worker) >= 0 && !list[0].names.includes(worker.name) && !worker.job && !worker.nextTile && worker.cargo.Tools === 1
       && Object.entries(worker.cargo).every(([item, count]) => ["Tools", "Berries", "Crops", "Stew"].includes(item) || count === 0));
     if (index >= 0) {
       seen.left = colony.workers[index].name;
@@ -119,6 +119,12 @@ assert.throws(forge(done, save => { save.households.find(entry => entry.children
 const left = Colony.fromSave(seen.pendingSave);
 const household = left.households.find(entry => entry.birth);
 const leaver = household.members[1];
+// They go at an idle moment with only their tools and food in hand, as a settler who leaves does.
+const ready = () => { const worker = left.workers.find(entry => entry.name === leaver);
+  return !worker.job && !worker.nextTile && worker.cargo.Tools === 1
+    && Object.entries(worker.cargo).every(([item, count]) => ["Tools", "Berries", "Crops", "Stew"].includes(item) || count === 0); };
+while (!ready() && household.birth) left.step();
+assert.ok(household.birth, "the leaver is ready before the birth");
 left.settlerLeaves(left.workers.find(worker => worker.name === leaver), left.workers.findIndex(worker => worker.name === leaver));
 assert.deepEqual(household.members, [household.names[0]]);
 assert.ok(household.birth, "the birth stays");
