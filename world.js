@@ -1,11 +1,12 @@
 ﻿"use strict";
 
-const FRONTIER_GENERATOR_VERSION = 7;
+const FRONTIER_GENERATOR_VERSION = 8; // map generator v8 is the default since the gate (2026-11-27); saves keep their own version
 // M5.6 ticket 7: New Colony plays with the More to build chains on. Saves keep their own configuration.
 const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
+  mapSettings: mapgenPreset("standard", 197), // the same world the New Colony dialog offers first
   stakes: true, // M5.5 ticket 6: New Colony plays with morale and events. Saves keep their own setting.
   ...MORE_TO_BUILD,
 });
@@ -1857,7 +1858,7 @@ function openSetup(action) {
   setupSize.value = lastFrontierSize;
   setupResource.value = "Wood";
   draftPatches = Object.fromEntries(Object.entries(lastPatchSettings).map(([item, settings]) => [item, { ...settings }]));
-  setupGenerator.value = "7";
+  setupGenerator.value = "8";
   draftWorld = undefined;
   if (!worldInputs.water) buildWorldControls();
   showWorldMode();
