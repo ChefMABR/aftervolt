@@ -69,6 +69,8 @@ for (const inventory of [older.harvested, older.storage, ...older.workers.map(wo
   delete inventory["Furniture"];
   delete inventory["Clothing"];
   delete inventory["Lamp oil"];
+  delete inventory.Fish;
+  delete inventory.Stew;
 }
 const loaded = Colony.fromSave(JSON.stringify(older));
 assert.equal(loaded.exportSave(), latest.exportSave());

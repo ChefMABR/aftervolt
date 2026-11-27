@@ -38,7 +38,7 @@ let frontierSiteSignature = "";
 const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", build: "Build queue", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
-  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
   generator: "frontier-power-panel",
 };
 
@@ -305,8 +305,9 @@ function mapTipContent(target) {
       ? `${feeders()} · ${reading?.loadsW?.workshop ?? 0} of ${WORKSHOP_WATTS} W` : "Hand work: no live pole covers it"]] : [status] };
   }
   if (key === "leg") return { title: "Fuel belt", rows: built ? [stateRow, [null, feeders()], [null, `${LEG_WATTS} W while it moves`]] : [status] };
-  if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks" || key === "salvage" || COMFORT_KINDS.includes(key)) {
-    const rows = built ? [stateRow, [null, `Holds ${site.input} ${INDUSTRY[key].input.toLowerCase()}, ${site.output} ${INDUSTRY[key].output.toLowerCase()}`]] : [status];
+  if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks" || key === "salvage" || COMFORT_KINDS.includes(key) || KITCHEN_KINDS.includes(key)) {
+    const rows = built ? [stateRow, [null, key === "jetty" ? colony.industryView(key).waiting
+      : `Holds ${site.input} ${colony.industryInput(key).toLowerCase()}, ${site.output} ${INDUSTRY[key].output.toLowerCase()}`]] : [status];
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
   }
@@ -1088,7 +1089,7 @@ function refreshFrontierLocations() {
   byId("frontier-pile-panel").hidden = !frontierSite.startsWith("stockpile-");
   for (const [key, panel] of Object.entries(frontierPanels)) byId(panel).hidden = frontierSite !== key;
   if (String(frontierSite).startsWith("pole-")) byId("frontier-power-panel").hidden = false;
-  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln", "glassworks", "salvage", ...COMFORT_KINDS].includes(frontierSite);
+  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS].includes(frontierSite);
 }
 byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site").value, true);
 
@@ -1608,15 +1609,22 @@ function refreshIndustry() {
       panel.textContent = `${location}. ${site.sponsor}: ${site.reason} ${materials}. ${waiting}`;
       continue;
     }
-    const incoming = colony.industryClaims(kind, "industry-input", recipe.input);
-    const fuelDue = colony.industryClaims("furnace", "industry-fuel", "Charcoal");
+    if (kind === "jetty") {
+      panel.textContent = `${location}. ${waiting}`;
+      continue;
+    }
+    const input = colony.industryInput(kind);
+    const incoming = colony.industryClaims(kind, "industry-input", input);
+    const fuelItem = industryFuelItem(kind);
+    const fuelDue = colony.industryClaims(kind, "industry-fuel", fuelItem);
     const outgoing = kind === "charcoal" ? colony.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
       : colony.industryClaims(kind, "industry-store", recipe.output, "pickup");
-    const fuel = recipe.fuel ? ` · Charcoal fuel ${site.fuel}/${FURNACE_FUEL}, ${fuelDue} incoming` : "";
+    const fuel = recipe.fuel ? ` · ${fuelItem} fuel ${site.fuel}/${FURNACE_FUEL}, ${fuelDue} incoming` : "";
     const pct = operator ? Math.floor(100 * operator.job.work / recipe.work) : 0;
-    const progressText = operator ? `${operator.name} · ${pct}% · 2 output slots held` : "No operator";
-    const progressHTML = operator ? `${operator.name}${jobProgressBar(operator)} · 2 output slots held` : "No operator";
-    const baseText = `${location}. 3 ${recipe.input}${recipe.fuel ? " + 1 Charcoal" : ""} → 2 ${recipe.output}. Input ${site.input}/${INDUSTRY_INPUT}, ${incoming} incoming${fuel}. Output ${site.output}/${INDUSTRY_OUTPUT}, ${outgoing} reserved.`;
+    const made = industryBatchOut(kind);
+    const progressText = operator ? `${operator.name} · ${pct}% · ${made} output slots held` : "No operator";
+    const progressHTML = operator ? `${operator.name}${jobProgressBar(operator)} · ${made} output slots held` : "No operator";
+    const baseText = `${location}. ${industryBatchIn(kind)} ${input}${recipe.fuel ? ` + ${recipe.fuel} ${fuelItem}` : ""} → ${made} ${recipe.output}. Input ${site.input}/${INDUSTRY_INPUT}, ${incoming} incoming${fuel}. Output ${site.output}/${industryOutputCap(kind)}, ${outgoing} reserved.`;
     panel.textContent = `${baseText} ${progressText}. ${waiting}`;
     panel.innerHTML = `${baseText} ${progressHTML}. ${waiting}`;
   }

@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 12, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 13, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -15,6 +15,8 @@ frontierMixin(FrontierColony, class {
       ...(this.comfortsOn() ? { comforts: this.comforts } : {}),
       // M5.6 ticket 6: carpentry shop and repairs, only with upkeep on.
       ...(this.upkeepOn() ? { upkeep: this.upkeep } : {}),
+      // M5.8 Households ticket 3: stew eaten, only with households on.
+      ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
       ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}),
       // P1 ticket 3: operator blueprints (frontier/blueprints.js), only once the operator has placed one.
@@ -69,7 +71,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -184,6 +186,17 @@ function saveLegacy(ctx) {
     }
     if (record(save.industry)) for (const kind of COMFORT_KINDS) if (!Object.hasOwn(save.industry, kind)) save.industry[kind] = null;
   }
+  // Schema 13 (M5.8 Households ticket 3) adds Fish and Stew to every inventory and kitchen and jetty slots.
+  if (save.schemaVersion < 13) {
+    const inventories = [harvested, storage, ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+      ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+    const added = ["Fish", "Stew"];
+    for (const entry of inventories.filter(value => value !== null)) {
+      valid(record(entry) && added.every(item => !Object.hasOwn(entry, item) || entry[item] === 0), "legacy kitchen inventory");
+      for (const item of added) entry[item] = 0;
+    }
+    if (record(save.industry)) for (const kind of KITCHEN_KINDS) if (!Object.hasOwn(save.industry, kind)) save.industry[kind] = null;
+  }
   ctx.bench = bench;
   ctx.cropMeals = cropMeals;
   ctx.farm = farm;
@@ -208,7 +221,9 @@ function saveLimits(ctx) {
   // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
   const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
   // Clothes wear out and lamps burn every night, so those stations keep adding batches for as long as the run lasts.
-  const comfortCap = kind => COMFORT_KINDS.includes(kind) ? Math.ceil(save.tick / 2265) * 4 : 0;
+  // The kitchen cooks for as long as the crew eats: a pot takes at least a quarter of its work (the fastest pace).
+  const comfortCap = kind => COMFORT_KINDS.includes(kind) ? Math.ceil(save.tick / 2265) * 4
+    : kind === "kitchen" ? Math.ceil(save.tick / (INDUSTRY.kitchen.work * 0.25)) : 0;
   const industryCap = (usesFuel, workshopOpen, spare, kind) => comfortCap(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
     : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
   // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can

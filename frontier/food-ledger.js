@@ -5,7 +5,8 @@
 // ticks, state or saves. The colony side reads counters a save already keeps (crops grown,
 // berries picked, meals eaten by item); `FoodLedger` is the observer-side day window (like
 // FuelLineLedger it lives outside the colony, is never saved, and restarts on load).
-const FOOD_LEDGER_ITEMS = Object.freeze(["Crops", "Berries", "Rations"]);
+// Stew (M5.8 Households ticket 3) is cooked at the kitchen from crops or fish; only a households run makes any.
+const FOOD_LEDGER_ITEMS = Object.freeze(["Crops", "Berries", "Rations", "Stew"]);
 // A working worker loses 0.88 energy a sim second and a meal gives back 56 (crew.js), so this is
 // one worker's meals per sim second while busy. Used until the window has seen a whole day.
 const FOOD_MEAL_RATE = 0.88 / 56;
@@ -15,8 +16,8 @@ frontierMixin(FrontierColony, class {
   // only the ones packed at the start, so none are ever made.
   foodCounts() {
     return {
-      made: { Crops: this.cropsGrown(), Berries: this.harvested.Berries, Rations: 0 },
-      eaten: { Crops: this.cropMeals, Berries: this.berryMeals, Rations: this.rationMeals },
+      made: { Crops: this.cropsGrown(), Berries: this.harvested.Berries, Rations: 0, Stew: (this.industry.kitchen?.batches ?? 0) * industryBatchOut("kitchen") },
+      eaten: { Crops: this.cropMeals, Berries: this.berryMeals, Rations: this.rationMeals, Stew: this.stewMeals },
     };
   }
 
@@ -26,7 +27,8 @@ frontierMixin(FrontierColony, class {
     for (const item of FOOD_LEDGER_ITEMS) {
       const stored = this.stored(item);
       const carried = this.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
-      const farm = item === "Crops" && this.farm?.status === "commissioned" ? this.farm.food : 0;
+      const farm = item === "Crops" && this.farm?.status === "commissioned" ? this.farm.food
+        : item === "Stew" ? this.industry.kitchen?.output ?? 0 : 0;
       pantry[item] = { stored, carried, farm, total: stored + carried + farm };
     }
     return pantry;

@@ -68,10 +68,10 @@ while (older.tick < 20000) older.step();
 const legacy = JSON.parse(older.exportSave());
 legacy.schemaVersion = 10;
 delete legacy.industry.salvage;
-for (const kind of ["joinery", "loom", "press"]) delete legacy.industry[kind];
-for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) { delete inventory.Scrap; delete inventory["Radio parts"]; for (const item of ["Reeds", "Furniture", "Clothing", "Lamp oil"]) delete inventory[item]; }
+for (const kind of ["joinery", "loom", "press"]) delete legacy.industry[kind]; delete legacy.industry.kitchen; delete legacy.industry.jetty;
+for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) { delete inventory.Scrap; delete inventory["Radio parts"]; for (const item of ["Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew"]) delete inventory[item]; }
 const migrated = Colony.fromSave(JSON.stringify(legacy));
-assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 12);
+assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 13);
 assert.equal(migrated.industry.salvage, null);
 assert.equal(migrated.exportSave(), older.exportSave());
 

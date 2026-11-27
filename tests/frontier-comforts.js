@@ -82,10 +82,10 @@ const glassOnly = new Colony(configuration({ bricks: true, glass: true }));
 while (glassOnly.tick < 20000) glassOnly.step();
 const legacy = JSON.parse(glassOnly.exportSave());
 legacy.schemaVersion = 11;
-for (const kind of COMFORT_KINDS) delete legacy.industry[kind];
-for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) for (const item of ["Reeds", "Furniture", "Clothing", "Lamp oil"]) delete inventory[item];
+for (const kind of COMFORT_KINDS) delete legacy.industry[kind]; delete legacy.industry.kitchen; delete legacy.industry.jetty;
+for (const inventory of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) for (const item of ["Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew"]) delete inventory[item];
 const migrated = Colony.fromSave(JSON.stringify(legacy));
-assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 12);
+assert.equal(JSON.parse(migrated.exportSave()).schemaVersion, 13);
 assert.equal(migrated.exportSave(), glassOnly.exportSave());
 
 // Forged saves are refused.

@@ -192,18 +192,20 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     const recipe = INDUSTRY[job.machine];
     const allowed = {
       "industry-supply": site.status === "supplying" && Object.hasOwn(recipe.cost, job.item),
-      "industry-input": site.status === "commissioned" && job.item === recipe.input,
-      "industry-fuel": site.kind === "furnace" && site.status === "commissioned" && job.item === "Charcoal",
+      "industry-input": site.status === "commissioned" && job.item === run.industryInput(site.kind) && site.kind !== "jetty",
+      "industry-fuel": ["furnace", "kitchen"].includes(site.kind) && site.status === "commissioned" && job.item === industryFuelItem(site.kind),
       "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
-        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === INDUSTRY[site.kind].output),
+        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === INDUSTRY[site.kind].output
+        || site.kind === "kitchen" && job.item === "Stew"),
     };
     const nodeJob = Boolean(job.node);
     valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= 3
-      && (nodeJob ? ["industry-supply", "industry-input"].includes(job.purpose)
+      && (nodeJob ? (["industry-supply", "industry-input"].includes(job.purpose) || job.purpose === "industry-fuel" && site.kind === "kitchen")
         && run.nodes.some(node => node.id === job.node && node.item === job.item)
         && ["gather", "deliver"].includes(job.stage) : ["pickup", "deliver"].includes(job.stage))
       && (job.stage === "gather" ? between(job.work, 0, gatherWork(job)) && job.work < gatherWork(job) : job.work === 0)
-      && (job.stage === "deliver" ? saved.cargo[job.item] === job.count
+      // Food hauled to or from the kitchen may ride with the worker's own meals (crops or stew in their pocket).
+      && (job.stage === "deliver" ? (FOOD_ITEMS.includes(job.item) ? saved.cargo[job.item] >= job.count : saved.cargo[job.item] === job.count)
         : countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY), "industry haul");
     return true;
   }
@@ -254,7 +256,7 @@ function saveJobSupply(ctx, saved) {
       "farm-supply": farm?.status === "supplying" && job.item === "Wood",
       "farm-stock": farm?.status === "commissioned" && job.item === "Crops",
       "farm-meal": farm?.status === "commissioned" && job.item === "Crops" && job.stage === "pickup",
-      "stock-meal": job.item === "Crops" && job.stage === "pickup",
+      "stock-meal": (job.item === "Crops" || job.item === "Stew" && run.kitchenOn()) && job.stage === "pickup",
       "pile-supply": materials.includes(job.item) && run.pile(job.targetPile)?.status === "supplying",
       "tool-kit": job.item === "Tool kits" && job.stage === "pickup" && job.count === 1 && saved.cargo.Tools === 0,
     };

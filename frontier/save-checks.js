@@ -84,10 +84,10 @@ function saveStationClaims(ctx) {
     const recipe = INDUSTRY[kind];
     const operators = run.workers.filter(({ job }) => job?.machine === kind && job.stage === "process");
     const active = operators[0]?.job;
-    valid(operators.length <= 1 && (!active || active.started || site.input >= 3 && site.fuel >= recipe.fuel)
-      && site.output + (active ? 2 : 0) <= INDUSTRY_OUTPUT
-      && site.input + run.industryClaims(kind, "industry-input", recipe.input) <= INDUSTRY_INPUT
-      && site.fuel + run.industryClaims(kind, "industry-fuel", "Charcoal") <= (recipe.fuel ? FURNACE_FUEL : 0)
+    valid(operators.length <= 1 && (!active || active.started || site.input >= industryBatchIn(kind) && site.fuel >= recipe.fuel)
+      && site.output + (active ? industryBatchOut(kind) : 0) <= industryOutputCap(kind)
+      && site.input + run.industryClaims(kind, "industry-input", run.industryInput(kind)) <= INDUSTRY_INPUT
+      && site.fuel + run.industryClaims(kind, "industry-fuel", industryFuelItem(kind)) <= (recipe.fuel ? FURNACE_FUEL : 0)
       && site.output >= (kind === "charcoal" ? run.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
         + run.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0)
         : run.industryClaims(kind, "industry-store", recipe.output, "pickup")), "industry overclaimed");
@@ -121,7 +121,8 @@ function saveSurveyMeals(ctx) {
     && surveyTargets.every(id => !Object.hasOwn(surveys, id)), "survey claims");
   valid(inventory(harvested, FRONTIER_ITEMS) && whole(rationMeals) && whole(berryMeals) && whole(cropMeals)
     && (save.departedMeals === undefined || run.stakesOn() && whole(save.departedMeals) && save.departedMeals > 0)
-    && run.workers.reduce((sum, worker) => sum + worker.meals, 0) + (save.departedMeals ?? 0) === rationMeals + berryMeals + cropMeals
+    && (run.kitchenOn() ? whole(save.stewMeals) : save.stewMeals === undefined)
+    && run.workers.reduce((sum, worker) => sum + worker.meals, 0) + (save.departedMeals ?? 0) === rationMeals + berryMeals + cropMeals + (save.stewMeals ?? 0)
     && run.workers.reduce((sum, worker) => sum + worker.cargo.Rations, 0) + rationMeals === 16, "meal accounting");
 }
 
@@ -132,7 +133,11 @@ function saveMaterials(ctx) {
   const batchesUsed = kind => (run.industry[kind]?.batches ?? 0)
     + Number(run.industryOperator(kind)?.job.started ?? false)
     + Number(kind === "charcoal" && run.industry.charcoal?.autoFed === true);
-  for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed", "Sand", "Scrap", "Reeds"]) {
+  // The kitchen (M5.8 Households ticket 3): food in its pot, and every pot put on by kind (2 food and 1 wood each).
+  const kitchen = run.industry.kitchen;
+  const potted = item => (kitchen?.pot === item ? kitchen.input : 0) + (kitchen?.cooked[item] ?? 0) * industryBatchIn("kitchen");
+  const pots = kitchen ? kitchen.cooked.Crops + kitchen.cooked.Fish : 0;
+  for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed", "Sand", "Scrap", "Reeds", "Fish"]) {
     const physical = run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0)
       + (project?.staged[item] || 0) + (bench?.staged[item] || 0) + (farm?.staged[item] || 0) + run.stored(item) + run.extraPiles.reduce((sum, pile) => sum + (pile.staged[item] || 0), 0)
       + Object.values(run.industry).reduce((sum, site) => sum + (site?.staged[item] ?? 0), 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
@@ -146,6 +151,7 @@ function saveMaterials(ctx) {
       + (item === "Reeds" ? (run.industry.loom?.input ?? 0) + batchesUsed("loom") * 3 : 0)
       + (item === "Wood" ? (run.industry.joinery?.input ?? 0) + batchesUsed("joinery") * 3 + (run.industry.press?.input ?? 0) + batchesUsed("press") * 3 : 0)
       + (item === "Berries" ? berryMeals : 0)
+      + (item === "Fish" ? potted("Fish") : 0) + (item === "Wood" ? (kitchen?.fuel ?? 0) + pots * KITCHEN_WOOD : 0)
       + (item === "Seed" && farm ? farm.seed + Number(farm.plantedTick !== null) : 0)
       + (item === "Wood" && bench ? bench.input + bench.batches * WOOD_PER_BATCH
         + (boardOperator?.job.started ? WOOD_PER_BATCH : 0) : 0);
@@ -195,7 +201,10 @@ function saveMaterials(ctx) {
   const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
   valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
     + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") + run.upkeep.boards === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
-  const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals
+  // Stew: every pot cooked is in the kitchen's output, a stockpile, a cart, or eaten.
+  valid(!harvested.Stew && (kitchen?.batches ?? 0) * industryBatchOut("kitchen") === (kitchen?.output ?? 0) + run.stored("Stew") + inCargo("Stew")
+    + (save.stewMeals ?? 0) && pots - (kitchen?.batches ?? 0) === Number(run.industryOperator("kitchen")?.job.started === true), "stew accounting");
+  const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals + potted("Crops")
     + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);
   valid(!harvested.Crops && crops + (run.stakesOn() ? save.stakes?.more?.blight?.lost ?? 0 : 0) === run.cropsGrown(), "crop accounting");
   valid(!harvested.Tools && !harvested.Rations && Array.isArray(messages) && messages.length <= 35
