@@ -1305,6 +1305,16 @@ function refreshDistrict() {
   byId("decline-district").disabled = !card.canDecide;
 }
 
+// The caravan's contract (M5.7 ticket 1): the offer, and the operator's answer.
+function refreshContract() {
+  const card = colony.contractCard?.();
+  byId("frontier-contract").hidden = !card;
+  if (!card) return;
+  byId("frontier-contract-card").textContent = card.text;
+  byId("accept-contract").disabled = !card.canDecide;
+  byId("decline-contract").disabled = !card.canDecide;
+}
+
 const GOAL_KIND_LABELS = { food: "Replenish food", logistics: "Clear delivery backlog", workshop: "Build the workshop",
   "wood-yield": "Move to the next wood stand", pressure: "Relieve resource pressure", space: "Clear land",
   district: "Propose a new district", ambition: "Set a growth target", camp: "Grow the camp", trade: "Trade with the caravan",
@@ -1379,6 +1389,7 @@ function refreshColonyGoals() {
   refreshMarket();
   refreshSpace();
   refreshDistrict();
+  refreshContract();
   const { active, decision, history } = colony.continuity;
   byId("frontier-continuity").hidden = !decision;
   if (!decision) return;
@@ -1452,6 +1463,12 @@ byId("approve-district").onclick = () => {
 };
 byId("decline-district").onclick = () => {
   if (colony.frontier && colony.declineDistrict()) refresh();
+};
+byId("accept-contract").onclick = () => {
+  if (colony.frontier && colony.acceptContract()) refresh();
+};
+byId("decline-contract").onclick = () => {
+  if (colony.frontier && colony.declineContract()) refresh();
 };
 byId("locate-district").onclick = () => {
   if (colony.frontier && colony.district) moveCamera(...iso(...colony.district.site.entrance));
