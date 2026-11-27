@@ -239,7 +239,7 @@ function generateTerrainFrontier(configuration, climate, rules) {
     return [item, {
       floor, perSite, siteTarget,
       starterSites: Math.max(siteTarget, Math.ceil(floor / perSite)),
-      requested: Math.max(1, Math.round(width * height / (rules ? 700 : 1300) * frequency / 100
+      requested: Math.max(rules ? 2 : 1, Math.round(width * height / (rules ? 700 : 1300) * frequency / 100
         * (rules && item === "Wood" ? rules.trees / 100 : 1))),
       type: item === "Forage" ? "Berries" : item,
       biome: FRONTIER_BIOME_OF[item === "Forage" ? "Berries" : item],
@@ -281,7 +281,25 @@ function layTerrainFrontier(seed, attempt, width, height, plans, biomesFor, rule
   };
   const nearWater = rules ? inset.filter(([x, y]) => startHas(x, y, (tx, ty) => at(tx, ty) === "water")
     && ["timber", "brine", "foundry"].every(biome => startHas(x, y, (tx, ty, d) => d >= 4 && at(tx, ty) === biome))) : [];
-  const camps = nearWater.length ? nearWater : inset;
+  // A camp on a small island cannot reach its ports or pockets (Islands preset, big lakes). From the third
+  // attempt on, v8 only camps where at least 55% of the 18-tile ring around it is connected land; earlier
+  // attempts are unchanged.
+  const preferred = nearWater.length ? nearWater : inset;
+  const connectedRing = ([cx, cy]) => {
+    const seen = new Set([frontierKey([cx, cy])]);
+    const queue = [[cx, cy]];
+    for (let head = 0; head < queue.length; head++) {
+      for (const [dx, dy] of frontierSteps) {
+        const next = [queue[head][0] + dx, queue[head][1] + dy];
+        if (distance(next, [cx, cy]) > 18 || !land(next) || seen.has(frontierKey(next))) continue;
+        seen.add(frontierKey(next));
+        queue.push(next);
+      }
+    }
+    return queue.length;
+  };
+  const roomy = rules && attempt >= 2 ? preferred.filter(tile => connectedRing(tile) >= 380) : [];
+  const camps = roomy.length ? roomy : preferred;
 
   for (let pick = 0; pick < Math.min(6, camps.length); pick++) {
     for (let index = 0; index < natural.length; index++) grid[index] = natural[index];
