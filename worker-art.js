@@ -174,11 +174,28 @@ function workerSpriteIndex(pose, count) {
   return pose.frame ?? 0;
 }
 
+// The sheet frame for a worker's body, or null: { key, frame }.
+function workerSpriteFrame(action, facing) {
+  if (typeof spriteSheets !== "object") return null;
+  for (const key of [`worker:${action}:${facing}`, `worker:${action}`]) {
+    const frame = spriteSheets.frame(key);
+    if (frame) return { key, frame };
+  }
+  return null;
+}
+
+// Where that frame lands around the worker's feet (screen units), so the WebGL bake box holds it.
+function workerSpriteBounds(action, facing) {
+  const found = workerSpriteFrame(action, facing);
+  if (!found) return null;
+  const { sw, sh, scale, anchor } = found.frame;
+  const w = sw * scale, h = sh * scale;
+  return { left: -w * anchor[0], top: -h * anchor[1], right: w * (1 - anchor[0]), bottom: h * (1 - anchor[1]) };
+}
+
 function drawWorkerSprite(action, facing, pose, sx, sy) {
-  if (typeof spriteSheets !== "object") return false;
-  const key = spriteSheets.frame(`worker:${action}:${facing}`) ? `worker:${action}:${facing}` : `worker:${action}`;
-  const f = spriteSheets.frame(key);
-  return Boolean(f) && drawSpriteAt(pen, key, sx, sy, workerSpriteIndex(pose, f.count));
+  const found = workerSpriteFrame(action, facing);
+  return Boolean(found) && drawSpriteAt(pen, found.key, sx, sy, workerSpriteIndex(pose, found.frame.count));
 }
 
 // A tool's head at screen point `head`, its handle running from `grip` (both screen points).

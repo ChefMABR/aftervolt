@@ -394,6 +394,7 @@ function itemIconImage(item, px = 20) {
   if (!url) return null;
   const img = document.createElement("img");
   img.className = "item-icon";
+  img.dataset.item = item; // spriteSheets refreshes it when a sheet loads (Look 2 D1)
   img.src = url;
   img.alt = "";
   img.width = img.height = px;
@@ -403,5 +404,5 @@ function itemIconImage(item, px = 20) {
 // The same as HTML text, for tables built from strings.
 function itemIconHtml(item, px = 20) {
   const url = ITEM_ART[item] ? itemIconUrl(item) : "";
-  return url ? `<img class="item-icon" src="${url}" alt="" width="${px}" height="${px}"> ` : "";
+  return url ? `<img class="item-icon" data-item="${item}" src="${url}" alt="" width="${px}" height="${px}"> ` : "";
 }

@@ -32,6 +32,11 @@ const spriteSheets = (() => {
   const changed = () => {
     version++;
     if (typeof itemIconCache === "object" && itemIconCache) itemIconCache.clear();
+    // Icons already in the page (resource bar, build costs, Inventory) are images made once: point
+    // them at the new art. Each carries its item in data-item (item-art.js).
+    if (typeof document === "object" && typeof document.querySelectorAll === "function" && typeof itemIconUrl === "function") {
+      for (const img of document.querySelectorAll("img.item-icon[data-item]")) img.src = itemIconUrl(img.dataset.item);
+    }
     if (typeof render === "function" && typeof colony === "object") {
       try { render(); } catch { /* a page still starting draws on its own first frame */ }
     }

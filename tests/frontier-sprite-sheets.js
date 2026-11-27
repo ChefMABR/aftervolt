@@ -153,16 +153,24 @@ async function browserCheck() {
   const browser = await playwright.chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aftervolt-sprites-"));
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const errors = [];
-    page.on("pageerror", error => errors.push(String(error)));
-    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    // A fresh browser context per renderer, so the second page does not resume the first one's autosave.
+    const freshPage = async () => {
+      const fresh = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+      fresh.on("pageerror", error => errors.push(String(error)));
+      fresh.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+      return fresh;
+    };
+    let page;
+    const counts = {};
     for (const kind of ["pixi", "canvas"]) {
+      page = await freshPage();
       await page.goto(pageUrl(`?renderer=${kind}`));
       await page.waitForFunction(() => globalThis.aftervoltRenderer?.state.ready || globalThis.aftervoltRenderer?.kind === "canvas");
       await page.evaluate(() => {
         paused = true;
-        colony.tick = Math.round(colony.tick / 60000) * 60000 + 30000; // midday, no night tint
+        const day = colony.dayTicks() * 60;
+        colony.tick = Math.floor(colony.tick / day) * day + day / 4; // noon, no night tint
         camera.zoom = 1.6;
         moveCamera(...iso(colony.workers[0].x, colony.workers[0].y));
       });
@@ -171,12 +179,14 @@ async function browserCheck() {
       // A magenta worker body for every action, made in the page as a data: URI.
       const ready = await page.evaluate(actions => new Promise(resolve => {
         const c = document.createElement("canvas");
-        c.width = 24; c.height = 40;
+        c.width = 64; c.height = 96; // wider and taller than the drawn body's 48 by 68 box
         const g = c.getContext("2d");
         g.fillStyle = "#ff00ff";
-        g.fillRect(0, 0, 24, 40);
-        const frames = Object.fromEntries(actions.map(action => [`worker:${action}`, { rect: [0, 0, 24, 40], anchor: [0.5, 1] }]));
-        frames["item:Wood"] = { rect: [0, 0, 24, 24] };
+        g.fillRect(0, 0, 64, 96);
+        const frames = Object.fromEntries(actions.map(action => [`worker:${action}`, { rect: [0, 0, 64, 96], anchor: [0.5, 1] }]));
+        for (const item of Object.keys(ITEM_ART)) frames[`item:${item}`] = { rect: [0, 0, 24, 24] };
+        const icons = [...document.querySelectorAll("img.item-icon[data-item]")];
+        globalThis.iconsBefore = icons.map(img => img.src);
         const version = spriteSheetVersion();
         registerSpriteSheet({ id: "test-workers", image: c.toDataURL("image/png"), frames });
         const wait = () => (spriteSheetVersion() > version ? resolve(spriteSheets.report()["test-workers"].ready) : setTimeout(wait, 10));
@@ -185,6 +195,12 @@ async function browserCheck() {
       assert.ok(ready, `${kind}: the data: URI sheet decodes over file://`);
       const shown = await magenta(page);
       assert.ok(plain < 20 && shown > 200, `${kind}: workers draw from the sheet (${plain} to ${shown} magenta pixels)`);
+      counts[kind] = shown;
+      const icons = await page.evaluate(() => {
+        const imgs = [...document.querySelectorAll("img.item-icon[data-item]")];
+        return { count: imgs.length, changed: imgs.filter((img, i) => img.src !== globalThis.iconsBefore[i]).length };
+      });
+      assert.ok(icons.count > 0 && icons.changed === icons.count, `${kind}: icons already in the page switch to the sheet (${icons.changed} of ${icons.count})`);
       const iconPixel = await page.evaluate(() => new Promise(resolve => {
         const img = new Image();
         img.onload = () => {
@@ -202,6 +218,9 @@ async function browserCheck() {
       await page.evaluate(() => { spriteSheets.enabled = true; spriteSheets.drop("test-workers"); });
       assert.ok(await magenta(page) < 20, `${kind}: a dropped sheet falls back`);
     }
+
+    const ratio = counts.pixi / counts.canvas;
+    assert.ok(ratio > 0.85 && ratio < 1.15, `a frame bigger than the drawn body is not clipped on WebGL (${counts.pixi} vs ${counts.canvas} on Canvas)`);
 
     // A sheet file loads by script tag over file://; a missing one only warns.
     const file = path.join(tmp, "sheet-test.js");

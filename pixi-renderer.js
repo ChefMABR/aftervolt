@@ -518,8 +518,12 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       const [ox, oy] = iso(0, 0);
       // Campfire views are Object.create(worker): a spread would drop the inherited colour and pose.
       const ghost = Object.assign(Object.create(worker), { x: 0, y: 0 });
-      const texture = bakeTexture(ox - 24, oy - 56, 48, 68, things.scale, () => drawWorker(ghost, active, { ...pose, stride: step / 4 * 0.08 }));
-      found = { texture, dx: -24, dy: -56, used: 0 };
+      // Look 2 D1: a sheet frame may reach past the drawn body's box, so the box grows to hold it.
+      const sprite = typeof workerSpriteBounds === "function" ? workerSpriteBounds(pose.action, facing) : null;
+      const left = Math.min(-24, Math.floor(sprite?.left ?? 0) - 2), top = Math.min(-56, Math.floor(sprite?.top ?? 0) - 2);
+      const right = Math.max(24, Math.ceil(sprite?.right ?? 0) + 2), bottom = Math.max(12, Math.ceil(sprite?.bottom ?? 0) + 2);
+      const texture = bakeTexture(ox + left, oy + top, right - left, bottom - top, things.scale, () => drawWorker(ghost, active, { ...pose, stride: step / 4 * 0.08 }));
+      found = { texture, dx: left, dy: top, width: right - left, height: bottom - top, used: 0 };
       things.workerTex.set(key, found);
       things.workerBakes++;
     }
@@ -753,8 +757,8 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
         const [sx, sy] = iso(w.x, w.y);
         sprite.texture = look.texture;
         sprite.position.set(sx + look.dx, sy + look.dy);
-        sprite.width = 48;
-        sprite.height = 68;
+        sprite.width = look.width;
+        sprite.height = look.height;
         ordered.push(sprite);
       } else {
         const rec = recs.get(entry.structure);
