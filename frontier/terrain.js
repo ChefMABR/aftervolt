@@ -137,6 +137,26 @@ function terrainGrow(random, start, count, allow) {
   return taken;
 }
 
+// One majority pass clears lone specks but keeps ragged edges.
+function terrainSmooth(grid, width, height) {
+  const smooth = grid.slice();
+  for (let index = 0; index < grid.length; index++) {
+    const x = index % width, y = Math.floor(index / width);
+    const tally = {};
+    let best = grid[index], bestCount = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const biome = grid[ny * width + nx];
+      tally[biome] = (tally[biome] || 0) + 1;
+      if (tally[biome] > bestCount || (tally[biome] === bestCount && biome < best)) { best = biome; bestCount = tally[biome]; }
+    }
+    if (bestCount >= 6 && best !== grid[index]) smooth[index] = best;
+  }
+  return smooth;
+}
+
 function terrainBiomes(seed, width, height) {
   const count = width * height;
   const elevationRaw = [], moistureRaw = [], ruinRaw = [];
@@ -169,26 +189,12 @@ function terrainBiomes(seed, width, height) {
       && x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height);
     if (shore && moisture[index] > 0.3) grid[index] = "silt";
   }
-  // One majority pass clears lone specks but keeps ragged edges.
-  const smooth = grid.slice();
-  for (let index = 0; index < count; index++) {
-    const x = index % width, y = Math.floor(index / width);
-    const tally = {};
-    let best = grid[index], bestCount = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if (!dx && !dy) continue;
-      const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-      const biome = grid[ny * width + nx];
-      tally[biome] = (tally[biome] || 0) + 1;
-      if (tally[biome] > bestCount || (tally[biome] === bestCount && biome < best)) { best = biome; bestCount = tally[biome]; }
-    }
-    if (bestCount >= 6 && best !== grid[index]) smooth[index] = best;
-  }
+  const smooth = terrainSmooth(grid, width, height);
   return { grid: smooth, elevation, moisture, ruin };
 }
 
-function generateTerrainFrontier(configuration) {
+// `climate` lets generator v8 (climate.js) swap in its own biome fields; v7 passes nothing.
+function generateTerrainFrontier(configuration, climate) {
   const settings = normalizePatchSettings(configuration.patchSettings);
   const { size, seed } = configuration;
   if (!Object.hasOwn(FRONTIER_SIZES, size)) throw new Error("Choose a valid map size.");
@@ -206,18 +212,18 @@ function generateTerrainFrontier(configuration) {
     }];
   }));
   for (let attempt = 0; attempt < 8; attempt++) {
-    const laid = layTerrainFrontier((seed ^ Math.imul(attempt, 0x45d9f3b)) >>> 0, attempt, width, height, plans);
+    const laid = layTerrainFrontier((seed ^ Math.imul(attempt, 0x45d9f3b)) >>> 0, attempt, width, height, plans, climate ?? terrainBiomes);
     if (laid) return laid;
   }
   throw new Error("This seed could not place an accessible camp and building sites. Reroll the seed.");
 }
 
-function layTerrainFrontier(seed, attempt, width, height, plans) {
+function layTerrainFrontier(seed, attempt, width, height, plans, biomesFor) {
   const kinds = [
     ["farm", 2, 2, 2], ["stockpile", 2, 2, 2], ["bench", 2, 2, 1],
     ["charcoal", 1, 2, 2], ["furnace", 1, 2, 2], ["workshop", 1, 3, 2], ["expansion", 3, 2, 2],
   ];
-  const { grid: natural, elevation, ruin } = terrainBiomes(seed, width, height);
+  const { grid: natural, elevation, ruin } = biomesFor(seed, width, height);
   const grid = natural.slice();
   const at = (x, y) => grid[y * width + x];
   const inside = (x, y) => x >= 0 && y >= 0 && x < width && y < height;
