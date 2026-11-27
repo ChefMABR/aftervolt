@@ -488,7 +488,15 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       underlayLayer.width = canvas.width;
       underlayLayer.height = canvas.height;
       sprite.texture = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: underlayLayer, resizeCanvas: false, autoGarbageCollect: false }) });
+      things.underlaySig = "";
     }
+    // Redraw and upload only when what it shows can have changed (a still far view stays free).
+    const poles = colony.power?.poles ?? [];
+    const sig = [camera.x, camera.y, camera.zoom, canvas.width, canvas.height, view.scale, JSON.stringify(mapView), mapHover?.key ?? "",
+      colony.closedTiles.size, poles.length, poles.length ? colony.livePoles().length : 0, mapView.routes ? colony.tick : 0, colony === things.underlayColony].join("|");
+    if (sig === things.underlaySig) return;
+    things.underlaySig = sig;
+    things.underlayColony = colony;
     const g = underlayLayer.getContext("2d");
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, underlayLayer.width, underlayLayer.height);
