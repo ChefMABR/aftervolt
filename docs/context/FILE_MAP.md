@@ -53,5 +53,5 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
 | `docs/aftervolt/roadmap.md` | Milestone tracker, current ticket, backlog and pitch, open decisions |
 | `docs/aftervolt/roadmap-archive.md` | Completed M0–M3 notes, audits and old ticket write-ups (history only) |
-| `frontier/bricks.js` | M5.6 ticket 2 (only with `bricks: true`): brick kiln near camp (Clay in, Bricks out), `cabinFor`, shelter-to-cabin upgrade. Details: `docs/context/expansion.md`. |
+| `frontier/bricks.js` | M5.6 ticket 2 (only with `bricks: true`): brick kiln near camp (Clay in, Bricks out), shelter-to-cabin upgrade. Details: `docs/context/expansion.md`. |
 | `frontier/glass.js` | M5.6 ticket 3 (only with `glass: true`): sand bars on the shore, glassworks (Sand in, Glass out), glazed cabins. |
