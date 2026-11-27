@@ -116,7 +116,7 @@ frontierMixin(FrontierColony, class {
   }
 
   moraleReasons(worker, record) {
-    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker), this.moraleEvent()].filter(Boolean);
+    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker), this.moraleComforts(worker), this.moraleEvent()].filter(Boolean);
   }
 
   // Stakes on: move each worker's morale by the pulls that hold this tick. Called once a tick.

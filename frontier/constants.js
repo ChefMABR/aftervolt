@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -58,6 +58,30 @@ const SCRAP_PILES = 3;
 const SCRAP_CAPACITY = 12;
 const SCRAP_RADIUS = 30;
 const SALVAGE_BATCHES = 3;
+// M5.6 ticket 5: with `comforts: true` (and glass on), once the glassworks fires the crew builds a joinery (Wood in,
+// Furniture out), a loom (Reeds in, Clothing out) and a lamp press (Wood in, Lamp oil out), and uses what they make.
+// Each worker gets a piece of furniture once. A set of clothes lasts CLOTHES_DAYS sim days, then wears out and a
+// new one is wanted. A lamp costs LAMP_GLASS glass, one lamp per two workers (at most), and burns one lamp oil each
+// night (from DUSK to DAWN as a share of the day). With stakes on, each comfort lifts morale (COMFORT_PULL a day).
+// Reed beds grow on the shore like sand bars and wash back REED_RECOVERY ticks after they are cut.
+const COMFORT_KINDS = Object.freeze(["joinery", "loom", "press"]);
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS]);
+const REED_BEDS = 3;
+const REED_CAPACITY = 12;
+const REED_RECOVERY = 4000;
+const REED_RADIUS = 30;
+const CLOTHES_DAYS = 3;
+const LAMP_GLASS = 1;
+const LAMP_OIL = 1;
+const OIL_NIGHTS_AHEAD = 2;
+const DUSK = 14 / 24;
+const DAWN = 22 / 24;
+const COMFORT_PULL = Object.freeze({ furnished: 6, clothed: 6, lamplit: 24 });
+const COMFORT_REASON = Object.freeze({
+  joinery: "The glassworks fires. A bed and a chair for each worker take timber.",
+  loom: "The reed beds give fibre. Cloth keeps the crew warm, and wears out.",
+  press: "Lamps need oil. Pressed from wood resin, it burns through the night.",
+});
 const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
@@ -71,6 +95,9 @@ const INDUSTRY = Object.freeze({
   kiln: { label: "Brick kiln", cost: { Stone: 4, Clay: 2 }, input: "Clay", output: "Bricks", fuel: 0, work: 240 },
   glassworks: { label: "Glassworks", cost: { Stone: 4, Clay: 2 }, input: "Sand", output: "Glass", fuel: 0, work: 240 },
   salvage: { label: "Salvage bench", cost: { Stone: 4, Clay: 2 }, input: "Scrap", output: "Radio parts", fuel: 0, work: 240 },
+  joinery: { label: "Joinery", cost: { Wood: 4, Clay: 2 }, input: "Wood", output: "Furniture", fuel: 0, work: 240 },
+  loom: { label: "Loom", cost: { Reeds: 4, Clay: 2 }, input: "Reeds", output: "Clothing", fuel: 0, work: 240 },
+  press: { label: "Lamp press", cost: { Wood: 3, Clay: 3 }, input: "Wood", output: "Lamp oil", fuel: 0, work: 240 },
 });
 const INDUSTRY_INPUT = 8;
 const INDUSTRY_OUTPUT = 4;
