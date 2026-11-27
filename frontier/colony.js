@@ -28,6 +28,8 @@ class FrontierColony {
   // P1 ticket 3: operator blueprints waiting for the crew (frontier/blueprints.js), and the next id.
   blueprints = [];
   blueprintNext = 1;
+  // P1 ticket 4: crew proposals the operator cancelled stay on hold until this tick, by kind (frontier/blueprint-queue.js).
+  buildVetoes = {};
   // M5.6 ticket 2: cabins upgrade shelters in place (frontier/bricks.js), one per shelter, in shelter order.
   cabins = [];
   district = null;

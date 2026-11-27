@@ -12,6 +12,14 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 - Code health ticket 4: `fromSave` (~1,140 lines) is now `saveContext` plus 28 `save<Section>(ctx)` calls in `frontier/save.js`; sections moved verbatim into `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` (added to `FRONTIER_MODULES` and `index.html`). Behaviour-neutral: 21,000 mutated saves load or fail with identical results. Next code-health ticket: `goals-split`.
 
+## Pickup — 2026-11-27 (blueprint-queue)
+
+P1 ticket 4 done. `frontier/blueprint-queue.js` (`buildQueue`, `cancelBuild` with refund, one-day hold `buildVetoes` on a vetoed crew proposal, saved only while it lasts), new blueprint kinds in `frontier/blueprints.js` (cabin and carpentry shop as one-click upgrades, kiln, glassworks, salvage, joinery, loom, lamp press taken by the industry loop through `takeStationOrder`), `build-queue.js` (dock Build tab). Save checks for an ordered kiln or glassworks skip the chain rule; `glassworksWanted` needs a shelter. Tests `tests/frontier-blueprint-queue.js`, `tests/hud-build-queue.js`. Next: `player-tools-gate`. Notes in [player-tools.md](../context/player-tools.md).
+
+## Pickup — 2026-11-27 (pixi-ground)
+
+Renderer R2 done (display only, `pixi-renderer.js` and its test only). With the WebGL map on, ground chunks (12 by 12 tiles) are baked once by the existing art functions into a floor texture and a props-and-cliffs texture, canvases freed after upload, least-recently-shown cells dropped past 48M pixels, rebaked on a map, chunk-scale or far-view change. Panning only moves the world container; the 2D terrain layer is not redrawn. Same pixels as Canvas (mean difference 0.01 on v8 197). Headless render() JS time, Canvas to Pixi: standard pan 12.6 to 1.1 ms, zoom 0.4 17.2 to 0.6, huge zoom 0.3 13.0 to 0.9 (p95 21 to 13: a bake on entering new chunks). Next: R3 `pixi-objects`.
+
 ## Pickup — 2026-11-27 (dead-code)
 
 - Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 78/78 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.
@@ -19,6 +27,7 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 ## Pickup — 2026-11-27 (pixi-seam)
 
 Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-renderer.js`; `world.js` `render()` draws its base through `mapBase` (Canvas or Pixi under `#map`). View switch "WebGL map (trial)" or `?renderer=pixi`; Canvas default and fallback. Also fixed a reload crash: resuming an autosave threw before `alerts` was declared. Test `tests/renderer-pixi.js`. Next: R2 `pixi-ground`.
+
 ## Pickup — 2026-11-27 (blueprint-orders)
 
 P1 ticket 3 done: `frontier/blueprints.js` (place, cancel, move, fit with reasons, plan into the camp goal), `build-menu.js` (menu, ghost, outlines), optional `save.blueprints`, `tests/frontier-blueprints.js`. Shelter blueprints wait for food rather than standing empty. Next: `blueprint-queue` (Build pane, states, crew proposals, cabin and M5.6 kinds). Details: docs/context/player-tools.md.

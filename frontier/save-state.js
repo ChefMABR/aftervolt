@@ -139,4 +139,9 @@ function saveFinish(ctx) {
     run.blueprintNext = save.blueprints.next;
     run.blueprints = save.blueprints.list.map(entry => ({ ...entry, tile: [...entry.tile] }));
   }
+  // P1 ticket 4: held crew proposals. Older saves have none.
+  if (save.buildVetoes !== undefined) {
+    valid(run.validVetoes(save.buildVetoes, tick), "build vetoes");
+    run.buildVetoes = { ...save.buildVetoes };
+  }
 }

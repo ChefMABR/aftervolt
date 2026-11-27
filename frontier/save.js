@@ -18,7 +18,9 @@ frontierMixin(FrontierColony, class {
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
       ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}),
       // P1 ticket 3: operator blueprints (frontier/blueprints.js), only once the operator has placed one.
-      ...(this.blueprintNext > 1 ? { blueprints: { next: this.blueprintNext, list: this.blueprints } } : {}), closedTiles: [...this.closedTiles] }, null, 2);
+      ...(this.blueprintNext > 1 ? { blueprints: { next: this.blueprintNext, list: this.blueprints } } : {}),
+      // P1 ticket 4: crew proposals the operator cancelled, held for a day, only while one holds.
+      ...(Object.keys(this.activeVetoes()).length ? { buildVetoes: this.activeVetoes() } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {

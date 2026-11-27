@@ -143,7 +143,8 @@ function saveCabins(ctx) {
       && (index === 0 || cabins[index - 1].status === "commissioned" && cabin.proposedTick >= cabins[index - 1].commissionedTick), "camp cabin");
     run.cabins.push(cabin);
   }
-  valid(!run.industry.kiln || shelters[0]?.status === "commissioned" && run.industry.kiln.proposedTick >= shelters[0].commissionedTick, "brick kiln");
+  valid(!run.industry.kiln || run.buildOrdered(run.industry.kiln) || shelters[0]?.status === "commissioned" && run.industry.kiln.proposedTick >= shelters[0].commissionedTick, "brick kiln");
   valid(!run.industry.salvage || run.industry.furnace?.status === "commissioned", "salvage bench");
-  valid(!run.industry.glassworks || run.industry.kiln?.status === "commissioned" && shelters[0]?.status === "commissioned", "glassworks");
+  // An operator order (P1 ticket 4) may put a station up before the chain that would call for it.
+  valid(!run.industry.glassworks || run.buildOrdered(run.industry.glassworks) || run.industry.kiln?.status === "commissioned" && shelters[0]?.status === "commissioned", "glassworks");
 }
