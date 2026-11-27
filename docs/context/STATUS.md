@@ -41,16 +41,16 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects` and R4 `pixi-belts` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and belt are sprites (panning JS 15 to 4 ms standard, 19 to 3 ms huge, headless); belt items slide in both renderers; the grid, routes and supply squares sit under the sprites. Next R5 `pixi-night`; Look 2 continues beside it (A2 done).
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects`, R4 `pixi-belts` and R5 `pixi-night` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and belt are sprites (panning JS 15 to 4 ms standard, 19 to 3 ms huge, headless); belt items slide in both renderers; the grid, routes and supply squares sit under the sprites; the night is a WebGL light map (status badges and bubbles stay bright above it). Next R6 `pixi-default` (needs chef's GPU run); Look 2 continues beside it (A2 done).
 
 Nothing is scheduled without chef; ask before starting any of these.
 
 - M5.8 Households continues: tickets 1 and 2 done, next ticket 3 `kitchen-fishery` ([households.md](households.md)).
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1 and A2 done, next B3. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2 and B3 done, next A3 `art-deposits`. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 A1 item icons, B1 anim clock and A2 stockpile art are done (details in [art-plan.md](art-plan.md) and [visuals.md](visuals.md)); new items add a row to `ITEM_ART`, new motion uses `anim-clock.js`. Next: B3 `art-machines-working`.
+Look 2 done so far (display only, details in [art-plan.md](art-plan.md)): A1 item icons (`item-art.js`; every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (`anim-clock.js`: motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpile goods (`stockpile-art.js`), B3 working machines (`machine-art.js`, 2026-11-27: running machines move in an 8-frame loop, slow at half speed, stalled ones bank their fire and rest; Pixi bakes each frame once via `look()`). Next: A3 `art-deposits`.
 
 ## Open decisions for chef
 

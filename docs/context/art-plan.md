@@ -7,7 +7,7 @@ chef 2026-11-27: "visuals is what will make this game amazing", with the big fac
 Screenshots in the project files under `visual-audit/` (never in the repo).
 - **Items are recolours.** Every item (22 after crew goods) (`frontierItemColor`) draw as the same crate block in a different colour, in stockpiles, on the belt and in a worker's arms. Stone, ore, scrap and alloy are four greys; berries and bricks are two pinks.
 - **Deposits read alike.** Ore, stone and scrap nodes are the same small dark cube on a brown pad; only the ground tint differs. Depletion does not show.
-- **Machines do not move.** Pit, furnace, kiln and workshop change a door or window colour; nothing turns, flickers or puffs except pit smoke. The fuel belt's charcoal steps tile to tile instead of sliding.
+- **Machines do not move.** Pit, furnace, kiln and workshop changed only a door or window colour (fixed by B3). The fuel belt's charcoal steps tile to tile instead of sliding.
 - **Workers have one pose.** Walk stride only; chopping, mining, building, farming and eating look the same as standing.
 - **Badges cover the art.** The state badge sits on the roof peak at every zoom, hiding the chimney or vent; three hourglasses in a row read as noise.
 - **Coasts and cliffs are blocks.** Shores are stair-stepped squares with a dark rim; v8 cliffs are plain grey boxes; at far zoom the tile seams show.
@@ -16,14 +16,14 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 ## Tickets (order)
 
-**On Pixi (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)); R1 to R3 are done and A2 is done. B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL). Next: B3 `art-machines-working`.
+**On Pixi (2026-11-27):** chef chose the PixiJS renderer ([renderer.md](renderer.md)); R1 to R3 are done, A2 and B3 are done. B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL). Next: A3 `art-deposits`.
 
 | # | Ticket | What the player sees |
 | --- | --- | --- |
 | A1 | `art-item-icons` **done 2026-11-27** (`item-art.js`: `ITEM_ART`, `drawItemIcon(g, item, x, y, size)`, `drawItemSprite` for the map, `itemIconUrl/Image/Html` for DOM; drawn on stockpile goods, carried goods, staged goods at the workshop, generator, poles and pit output, the stockpile and worker hover cards and the Inventory table; the belt keeps its block until B4) | `ITEM_ART`: one drawn shape per item (log, rough stone, clay lump, ore chunk with glints, charcoal sack, alloy ingot, fittings, tool kit, drive gear, berry basket, plank, wheat sheaf, seed bag, brick, sand pile, scrap, radio board, glass pane, reed bundle, chair, folded cloth, oil flask; each new item adds a row), drawn at icon, stack and carry size. Hover card and Inventory use it; the HUD bar later too. |
 | B1 | `art-anim-clock` **done 2026-11-27** (`anim-clock.js`; `tests/frontier-anim-clock.js`; `scenarios/frontier-perf.js` prints `animClock` cost and `animCallsPerFrame` with `--browser`) | One animation clock and frame helper (`animFrame(kind, fps, frames)`), gated by reduced motion, with a frame-time check in `scenarios/frontier-perf.js`. No visible change; every later motion ticket uses it. |
 | A2 | `art-stockpiles` **done 2026-11-27** (`stockpile-art.js`: `STOCK_STYLE`, `drawStockGood`, `drawStockpileGoods`; five bays, the one on the drop-off pad stays free; more kinds than bays shows the largest stacks; Berries, Crops, Reeds, Furniture, Clothing, Tools stand as rising icons; same art under Canvas and Pixi) | Stockpile goods stack as their item: log piles, stone heaps, sacks, plank and brick pallets, glass crates, berry baskets. Height grows with the count. |
-| B3 | `art-machines-working` | Running machines move: furnace and kiln fire flicker and sparks, pit smoke billows, generator flywheel turns and exhaust puffs, workshop and salvage bench sparks and a swinging arm, glassworks glow. Idle is still; blocked shows a stalled pose. |
+| B3 | `art-machines-working` **done 2026-11-27** (`machine-art.js`, 8-frame loops, Pixi frame cache; `tests/frontier-machine-art.js`) | Running machines move (fire, sparks, smoke, flywheel, arm); idle is still, stalled banks its fire. |
 | B4 | `art-belt-motion` (sliding done in renderer R4, 2026-11-27; rollers and arm left) | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |
 | A3 | `art-deposits` | Each deposit has its own shape (ore vein rocks with glints, boulders, clay pits, sand ripples, scrap heaps, berry bushes with berries) and shrinks as it is worked. |
 | B2 | `art-worker-actions` | Poses of 4 frames for chop, mine, haul, hammer, hoe, eat and sleep, plus a carried item drawn from `ITEM_ART`. |

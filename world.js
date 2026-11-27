@@ -521,12 +521,12 @@ function render() {
   mapUnderlay(worker);
   const path = worker ? colony.workerRoute(worker) : [];
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
-  drawWaterGlints(Date.now());
+  drawWaterGlints(Date.now(), overlayNightDim());
   mapObjects(worker);
   if (typeof drawBuildOverlay === "function") drawBuildOverlay();
   drawPowerOverlay(Date.now());
   ctx.restore();
-  drawNight();
+  mapNight();
   drawFrontierLabels();
 }
 
@@ -599,37 +599,53 @@ function nightLights() {
   return lights;
 }
 
+// The night's look, shared by both renderers: a blue-black wash, light pools cut out of it
+// (destination-out), then a warm glow added on top (lighter).
+const NIGHT_WASH = [8, 14, 34, 0.58];
+const NIGHT_POOL_STOPS = [[0, 0.9], [0.5, 0.55], [1, 0]];
+const NIGHT_GLOW = [255, 170, 80, 0.22];
+const NIGHT_GLOW_REACH = 0.7;
+
+// Lights in view units on screen (screenPoint), radius scaled by the zoom.
+function nightLightsOnScreen() {
+  return nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
+}
+
 function drawNight() {
   const depth = nightDepth();
   if (!depth) return;
+  const [r, g, b, a] = NIGHT_WASH;
   nightCtx.globalCompositeOperation = "source-over";
   nightCtx.setTransform(1, 0, 0, 1, 0, 0);
   nightCtx.clearRect(0, 0, nightLayer.width, nightLayer.height);
   nightCtx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-  nightCtx.fillStyle = `rgba(8, 14, 34, ${0.58 * depth})`;
+  nightCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a * depth})`;
   nightCtx.fillRect(0, 0, canvas.viewW, canvas.viewH);
-  const lights = nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
+  const lights = nightLightsOnScreen();
   nightCtx.globalCompositeOperation = "destination-out";
   for (const { at: [x, y], radius } of lights) {
-    const glow = nightCtx.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, "rgba(0, 0, 0, 0.9)");
-    glow.addColorStop(0.5, "rgba(0, 0, 0, 0.55)");
-    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    nightCtx.fillStyle = glow;
+    const pool = nightCtx.createRadialGradient(x, y, 0, x, y, radius);
+    for (const [stop, alpha] of NIGHT_POOL_STOPS) pool.addColorStop(stop, `rgba(0, 0, 0, ${alpha})`);
+    nightCtx.fillStyle = pool;
     nightCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
   ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
+  const [gr, gg, gb, ga] = NIGHT_GLOW;
   for (const { at: [x, y], radius, warmth } of lights) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 0.7);
-    glow.addColorStop(0, `rgba(255, 170, 80, ${0.22 * warmth * depth})`);
-    glow.addColorStop(1, "rgba(255, 170, 80, 0)");
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * NIGHT_GLOW_REACH);
+    glow.addColorStop(0, `rgba(${gr}, ${gg}, ${gb}, ${ga * warmth * depth})`);
+    glow.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, 0)`);
     ctx.fillStyle = glow;
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
   ctx.restore();
 }
+// R5 seam: Canvas darkens the finished frame here. The Pixi renderer draws the night as a light
+// map in WebGL under #map instead, so the water glints (drawn on #map above it) dim themselves.
+let mapNight = drawNight;
+function overlayNightDim() { return mapNight === drawNight ? 1 : 1 - NIGHT_WASH[3] * nightDepth(); }
 
 // Labels used to stack straight upward whenever they overlapped, so the camp grew a tower of
 // badges that no longer pointed at anything. Now each badge tries its own spot first, then a
