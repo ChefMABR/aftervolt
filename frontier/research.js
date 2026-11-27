@@ -1,0 +1,119 @@
+"use strict";
+
+// M6 Research, ticket 1: the tech registry (read only). One row per technology: its tier, the
+// techs it needs, the samples a project uses up at the field lab, the lab work in days, what it
+// unlocks and why the crew would want it. It changes no rules yet: research-locks (ticket 2) reads
+// it to gate the build menu, blueprints, goals and recipes when `research: true`.
+// Tiers 0 to 2 are "known": they sum up everything the crew can build today, so nothing that exists
+// is ever locked. Tier 3 and up are learned at the lab and unlock only new content.
+// Plan: docs/context/research.md. tests/frontier-research.js runs researchProblems on this list.
+
+// unlocks: { buildings, recipes, abilities }. Buildings and recipes are CONTENT_BUILDINGS and
+// CONTENT_RECIPES ids, or RESEARCH_PLANNED ids until the ticket that builds them adds the row.
+// Abilities are new things the crew learns to do on the map, not content rows.
+const RESEARCH_ABILITIES = Object.freeze([
+  { id: "drain", why: "Drain marsh and level sand beside camp into field ground (v8 5150 stops at 4 people for want of it)." },
+  { id: "coppice", why: "Planted stands regrow faster and give more wood for goods (not for the pit: the wood-feed save bug)." },
+]);
+
+// Content a tier 3 tech unlocks that no ticket has built yet. The ticket that adds the content row
+// removes its line here; the test refuses an id that is in both.
+const RESEARCH_PLANNED = Object.freeze([
+  { id: "radio-mast", kind: "building", ticket: "first-techs", why: "Spends radio parts: caravans are heard a day earlier and offer one more contract." },
+  { id: "scout-post", kind: "building", ticket: "fog-scouts", why: "Idle hands walk out from it and reveal unknown ground." },
+]);
+
+const RESEARCH_KNOWN_TIER = 2;
+
+const tech = (id, label, tier, needs, unlocks, why, samples = {}, work = 0) =>
+  Object.freeze({ id, label, tier, needs, samples, work, unlocks, why });
+
+const RESEARCH_TECHS = Object.freeze([
+  tech("hand-work", "Hand work", 0, [], { buildings: ["stockpile"] }, "Gather by hand and keep it in a stockpile."),
+  tech("farming", "Farming", 0, [], { buildings: ["farm", "field"] }, "Plant seed so the crew stops living on berries."),
+  tech("carpentry", "Carpentry", 1, ["hand-work"], { buildings: ["bench"], recipes: ["boards"] }, "Cut wood into boards at a bench."),
+  tech("charcoal", "Charcoal", 1, ["hand-work"], { buildings: ["charcoal"], recipes: ["charcoal"] }, "Burn wood slowly into fuel."),
+  tech("smelting", "Smelting", 1, ["charcoal", "carpentry"], { buildings: ["furnace"], recipes: ["alloy", "fittings", "replacement"] }, "Smelt ore into alloy for fittings and tool kits."),
+  tech("fired-clay", "Fired clay", 1, ["hand-work"], { buildings: ["kiln"], recipes: ["bricks"] }, "Fire clay into bricks."),
+  tech("glass", "Glass", 1, ["fired-clay"], { buildings: ["glassworks"], recipes: ["glass"] }, "Melt shore sand into panes."),
+  tech("salvage", "Salvage", 1, ["smelting"], { buildings: ["salvage"], recipes: ["radio-parts"] }, "Strip ruin scrap into radio parts."),
+  tech("power", "Power", 2, ["smelting"], { buildings: ["generator", "pole"] }, "Burn charcoal for power and carry it on poles."),
+  tech("belts", "Belts", 2, ["power"], { buildings: ["fuel-belt", "splitter", "wood-feed"] }, "Move fuel by belt instead of by hand."),
+  tech("workshop", "Workshop", 2, ["power"], { buildings: ["workshop", "carpentry-shop"], recipes: ["shop-kit", "drive"] }, "Powered work: the drive, kits and the upgraded bench."),
+  tech("goods", "Crew goods", 1, ["carpentry", "farming"], { buildings: ["joinery", "loom", "press", "kitchen", "jetty"], recipes: ["furniture", "clothing", "lamp-oil", "stew", "fish-stew"] }, "Furniture, clothes, lamp oil and stew keep the crew well."),
+  tech("housing", "Housing", 2, ["fired-clay", "glass", "farming"], { buildings: ["shelter", "cabin", "bunkhouse"] }, "Shelters, cabins and the bunkhouse let the crew grow."),
+  tech("camp", "Frontier camp", 2, ["hand-work", "smelting"], { buildings: ["waystation", "trade-post"] }, "New districts and a post for the caravan."),
+  tech("drainage", "Drainage", 3, ["farming", "fired-clay"], { abilities: ["drain"] },
+    "Marsh and sand beside camp become field ground.", { Clay: 4, Sand: 4, Reeds: 4 }, 1.5),
+  tech("coppicing", "Coppicing", 3, ["carpentry", "farming"], { abilities: ["coppice"] },
+    "Planted stands regrow faster and give more wood for goods.", { Wood: 6, Seed: 4 }, 1),
+  tech("radio-repair", "Radio repair", 3, ["salvage", "power"], { buildings: ["radio-mast"] },
+    "A radio mast spends radio parts: caravans are heard a day earlier.", { "Radio parts": 4, Fittings: 2 }, 2),
+  tech("field-survey", "Field survey", 3, ["camp"], { buildings: ["scout-post"] },
+    "A scout post sends idle hands out to reveal the map.", { Boards: 4, Glass: 2 }, 1.5),
+]);
+
+const researchKnownTech = row => row.tier <= RESEARCH_KNOWN_TIER;
+
+// Every problem with a tech list, as plain sentences (empty when the registry is sound). Read only:
+// the defaults check the live registry; the test passes forged rows to prove each check fires.
+function researchProblems(techs = RESEARCH_TECHS, content = {}) {
+  const items = new Set((content.items ?? CONTENT_ITEMS).map(row => row.id));
+  const recipes = new Set((content.recipes ?? CONTENT_RECIPES).map(row => row.id));
+  const buildings = new Set((content.buildings ?? CONTENT_BUILDINGS).map(row => row.id));
+  const abilities = new Set((content.abilities ?? RESEARCH_ABILITIES).map(row => row.id));
+  const planned = content.planned ?? RESEARCH_PLANNED;
+  const plannedIds = new Set(planned.filter(entry => entry.kind === "building").map(entry => entry.id));
+  const problems = [];
+  const byId = new Map();
+  for (const row of techs) {
+    if (byId.has(row.id)) problems.push(`${row.id}: id repeats`);
+    byId.set(row.id, row);
+  }
+  const lockedBy = new Map();
+  const unlockedBy = new Map();
+  for (const row of techs) {
+    if (!(row.why?.length > 10)) problems.push(`${row.id}: needs a why`);
+    for (const need of row.needs) {
+      const other = byId.get(need);
+      if (!other) problems.push(`${row.id}: needs unknown tech ${need}`);
+      else if (other.tier > row.tier) problems.push(`${row.id}: needs ${need} of a higher tier`);
+    }
+    for (const item of Object.keys(row.samples)) if (!items.has(item)) problems.push(`${row.id}: unknown sample item ${item}`);
+    const known = researchKnownTech(row);
+    if (known && (Object.keys(row.samples).length || row.work)) problems.push(`${row.id}: a known tech takes no samples or lab work`);
+    if (!known && (!Object.keys(row.samples).length || !(row.work > 0))) problems.push(`${row.id}: a project needs samples and lab work`);
+    const { buildings: b = [], recipes: r = [], abilities: a = [] } = row.unlocks;
+    if (!b.length && !r.length && !a.length) problems.push(`${row.id}: unlocks nothing`);
+    for (const id of b) if (!buildings.has(id) && !plannedIds.has(id)) problems.push(`${row.id}: unknown building ${id}`);
+    for (const id of r) if (!recipes.has(id)) problems.push(`${row.id}: unknown recipe ${id}`);
+    for (const id of a) if (!abilities.has(id)) problems.push(`${row.id}: unknown ability ${id}`);
+    // Keys carry the kind: the charcoal pit and the charcoal recipe share an id.
+    for (const id of [...b.map(id => "building " + id), ...r.map(id => "recipe " + id), ...a.map(id => "ability " + id)]) {
+      if (unlockedBy.has(id)) problems.push(`${id}: unlocked by both ${unlockedBy.get(id)} and ${row.id}`);
+      unlockedBy.set(id, row.id);
+      if (!known) lockedBy.set(id, row.id);
+    }
+  }
+  // Cycles: a tech may need one of its own tier, so the tier check alone cannot catch them.
+  const state = new Map();
+  const visit = (id, path) => {
+    if (state.get(id) === "done" || !byId.has(id)) return;
+    if (state.get(id) === "open") { problems.push(`cycle: ${[...path, id].join(" > ")}`); return; }
+    state.set(id, "open");
+    for (const need of byId.get(id).needs) visit(need, [...path, id]);
+    state.set(id, "done");
+  };
+  for (const row of techs) visit(row.id, []);
+  // Nothing built today is locked: every content building and recipe belongs to a known tech.
+  for (const id of [...[...buildings].map(id => "building " + id), ...[...recipes].map(id => "recipe " + id)]) {
+    if (!unlockedBy.has(id)) problems.push(`${id}: no tech sums it up`);
+    else if (lockedBy.has(id)) problems.push(`${id}: exists today but is locked behind ${lockedBy.get(id)}`);
+  }
+  // A lock with no tech: every planned content row and ability waits on a tech that teaches it.
+  for (const entry of [...planned, ...[...abilities].map(id => ({ id, kind: "ability" }))]) {
+    if (entry.kind === "building" && buildings.has(entry.id)) problems.push(`${entry.id}: planned but already built; drop its planned line`);
+    if (!lockedBy.has(entry.kind + " " + entry.id)) problems.push(`${entry.id}: locked with no tech to unlock it`);
+  }
+  return problems;
+}

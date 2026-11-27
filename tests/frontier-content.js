@@ -54,5 +54,5 @@ for (const building of CONTENT_BUILDINGS) {
 for (const recipe of CONTENT_RECIPES) assert.ok(CONTENT_BUILDINGS.find(building => building.id === recipe.station).makes?.includes(recipe.output), `${recipe.station} does not list ${recipe.output}`);
 
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 26, recipes: 15, buildings: 26 });
+assert.deepEqual(contentCounts(), { items: 26, recipes: 15, buildings: 26, technologies: 18 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));

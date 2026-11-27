@@ -90,6 +90,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "bunkhouse", label: "Bunkhouse", tier: 2, cost: BUNKHOUSE_COST, why: "Four beds once every shelter stands and every bed is taken, so the crew can grow past 8." },
 ]);
 
+// technologies come from frontier/research.js (loaded later; read when the counts are asked for).
 const contentCounts = () => ({
   items: CONTENT_ITEMS.length, recipes: CONTENT_RECIPES.length, buildings: CONTENT_BUILDINGS.length,
+  technologies: RESEARCH_TECHS.length,
 });
