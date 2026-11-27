@@ -54,6 +54,7 @@ frontierMixin(FrontierColony, class {
       ["store bricks", this.industry.kiln, "industry-store", "Bricks"],
       ["store glass", this.industry.glassworks, "industry-store", "Glass"],
       ["store radio parts", this.industry.salvage, "industry-store", "Radio parts"],
+      ...COMFORT_KINDS.map(kind => [`store ${INDUSTRY[kind].output.toLowerCase()}`, this.industry[kind], "industry-store", INDUSTRY[kind].output]),
       ["store fittings", this.bench, "fabrication-store", "Fittings"],
       ["store spare kit", this.bench, "fabrication-store", "Tool kits"],
       ["store drive assembly", this.workshop, "fabrication-store", "Drive assemblies"],
