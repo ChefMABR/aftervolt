@@ -1091,10 +1091,12 @@ function drawFrontierGenerator(generator) {
   frameBlock(frame, 1.3, 0.46, 0.22, 0.22, 24, 12, LOOK.copper);
   frameBlock(frame, 1.26, 0.42, 0.3, 0.3, 36, 2, LOOK.metal);
   frameBlock(frame, 0.55, 0.55, 0.16, 0.16, 28, 4, state === "burning" ? ["#ffe08a", "#ffe08a", "#f2b84b"] : LOOK.metal);
-  const mouth = state === "fuel-starved" ? "#1a1614" : state === "burning" ? "#f0b15a" : state === "underpowered" ? "#a85a28" : "#2c2826";
-  frameBlock(frame, 0.62, 1.05, 0.7, 0.28, 8, state === "burning" ? 8 : 3, [mouth, mouth, mouth]);
-  if (state === "burning") frameBlock(frame, 0.78, 1.12, 0.36, 0.16, 16, 10, ["#ffe08a", "#f09a3a", "#c45a22"]);
-  if (state === "underpowered") frameBlock(frame, 0.86, 1.16, 0.18, 0.1, 12, 5, ["#e7a15a", "#b25a28", "#7a3a1c"]);
+  // The firebox door sits flat on the boiler wall that faces the entrance, not on the roof (it once floated over the top as a black slab).
+  const door = frame.pad().v > 1 ? 1.4 : 0.26;
+  const mouth = state === "fuel-starved" ? ["#6a4a3c", "#54392d", "#3e2a21"] : state === "burning" ? ["#ffe08a", "#f09a3a", "#c45a22"]
+    : state === "underpowered" ? ["#e7a15a", "#b25a28", "#7a3a1c"] : ["#8a7a6c", "#6f6054", "#54483f"];
+  frameBlock(frame, 0.56, door - 0.02, 0.78, 0.06, 7, 11, LOOK.copper);
+  frameBlock(frame, 0.64, door - 0.02, 0.62, 0.08, 9, 7, mouth);
   drawFrontierWires();
 }
 
