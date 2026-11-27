@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-world-life)
+
+Look 2 B5 done (display only). New `life-art.js` (after `coast-art.js` in `index.html` and the art test lists). Trees sway in a wind that rolls across the map in gusts (harder in a dust storm); the renderers shear the tree about its trunk base (Canvas transform, WebGL sprite skew), so it costs no texture bakes. Crops show their stage (furrow, sown, sprout, leafy, tall, heading, ripe, stubble) and tall ones ripple row by row; farms and fields got a `look()` for the WebGL frame cache. Flocks circle over wide water by day. Only a hut someone lives in smokes: a thin wisp by day, puffs from dusk (smoke code moved out of `frontier-art.js`, now on the animation clock). All still under reduced motion, also switched mid-game. Test `tests/frontier-life-art.js`, sway check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-growth/`. Next: D1 `art-sprite-cache`.
+
 ## Pickup — 2026-11-27 (storage-jam)
 
 Fix, with or without `households`: once homes and stations covered the map's 3 or 4 expansion slots, storage could never grow, and a store full of goods with no wood or stone left the logistics goal waiting for storage to free up for good, with the camp goal behind it. `stockpileSite(demand)` in `frontier/construction.js` falls back to open land within `SHELTER_RADIUS` of camp (up to `CAMP_PILE_EXTRA` 3 more piles than slots); the logistics budget counts deposits, and any stockpile gathers its own bill. Saves accept a crew pile near camp off the slots. Test `tests/frontier-storage-jam.js`. Next: households ticket 5.

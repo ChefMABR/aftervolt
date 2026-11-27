@@ -46,11 +46,11 @@ Current state, open work and known bugs. Read this, then only the system note yo
 Nothing is scheduled without chef; ask before starting any of these.
 
 - M5.8 Households continues: tickets 1 to 4 done, next ticket 5 `households` ([households.md](households.md)).
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2, B3, A3, B2, C3, C1 and C2 done, next B5 `art-world-life`. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2, B3, A3, B2, C3, C1, C2 and B5 done; left are D1 `art-sprite-cache` and the D2 pilot, which waits on chef to connect an AI sprite generator (PixelLab recommended).
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpiles, B3 machines, A3 deposits, B2 worker poses, C3 badges, C1 effects, C2 coasts and cliffs (`coast-art.js`). Next: B5 `art-world-life`.
+Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpiles, B3 machines, A3 deposits, B2 worker poses, C3 badges, C1 effects, C2 coasts and cliffs (`coast-art.js`), B5 world life (`life-art.js`: trees sway without rebakes, crop growth stages ripple, birds over water by day, only lived-in huts smoke). Next: D1 `art-sprite-cache`.
 
 ## Open decisions for chef
 
