@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (tech-registry)
+
+M6 Research ticket 1 done, no behaviour change, no flag, no save change. New `frontier/research.js` (loaded last): 18 tech rows, 14 known (tiers 0 to 2 sum up every building and recipe today, so nothing is locked) and 4 tier 3 (Drainage, Coppicing, Radio repair, Field survey) with samples of existing items and 1 to 2 lab days. `researchProblems` and `tests/frontier-research.js` refuse cycles, unknown items or buildings, a lock with no tech and a tech that unlocks nothing. `contentCounts()` gains `technologies`. Next: `research-locks`.
+
 ## Pickup — 2026-11-27 (research-plan)
 
 Docs only: the M6 Research plan in [docs/context/research.md](../context/research.md), approved by chef 2026-11-27 (seasons move after I1). Measured on New Colony with households (30 days): radio parts and credits go unspent and idle climbs late (v7 197 to 54%). 11 tickets: tech registry, locks, paper and instruments, field lab, four-stage projects, Research pane, crew picks, first techs (Drainage, Coppicing, Radio repair), fog and scouts, finds, gate. Next: ticket 1 `tech-registry`.

@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Ticket 1 `tech-registry` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Ticket 1 `tech-registry` done 2026-11-27; ticket 2 `research-locks` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
@@ -40,6 +40,13 @@
 11. `research-gate`: v8 197, v8 4242 and v7 197, 30 days, research and fog on: at least 3 workers do different stages of one project; removing a sample source pauses Samples with a named reason and restoring it resumes; Drainage or Coppicing fixes its measured gap; radio parts and credits get spent; idle on v8 197 days 21 to 30 is no higher than 24%; a save taken mid-project loads to the same outcome. Then `research` and `fog` on for New Colony.
 
 Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart), about 29 building types (field lab, scout post, radio mast) and about 16 technologies. Content stays need-led, so the 40-item target is not chased.
+
+## Registry (ticket 1, done)
+
+- `frontier/research.js`: `RESEARCH_TECHS` rows `{ id, label, tier, needs, samples, work (lab days), unlocks: { buildings, recipes, abilities }, why }`. Tiers 0 to 2 (`RESEARCH_KNOWN_TIER`) are known and take no samples or work; together they unlock every `CONTENT_BUILDINGS` and `CONTENT_RECIPES` row exactly once.
+- Tier 3: Drainage (ability `drain`), Coppicing (`coppice`), Radio repair (`radio-mast`), Field survey (`scout-post`). Buildings not built yet sit in `RESEARCH_PLANNED` with their ticket; the ticket that adds the content row drops the planned line. Abilities are `RESEARCH_ABILITIES`.
+- `researchProblems(techs, content)` lists every fault (cycle, unknown need, sample, building, recipe or ability, a lock with no tech, a tech that unlocks nothing, today's content locked or uncovered); `tests/frontier-research.js` forges each. `contentCounts()` gains `technologies`.
+- A tech may need one of its own tier; it never needs a higher one.
 
 ## Scope notes
 
