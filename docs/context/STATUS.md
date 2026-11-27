@@ -46,11 +46,11 @@ Current state, open work and known bugs. Read this, then only the system note yo
 Nothing is scheduled without chef; ask before starting any of these.
 
 - M5.8 Households continues: tickets 1 to 4 done, next ticket 5 `households` ([households.md](households.md)).
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1, B1, A2, B3, A3, B2, C3, C1, C2 and B5 done; left are D1 `art-sprite-cache` and the D2 pilot, which waits on chef to connect an AI sprite generator (PixelLab recommended).
+- Look 2 ([art-plan.md](art-plan.md)): only the D2 sprite pilot is left; it waits on chef to connect an AI sprite generator (PixelLab recommended).
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpiles, B3 machines, A3 deposits, B2 worker poses, C3 badges, C1 effects, C2 coasts and cliffs (`coast-art.js`), B5 world life (`life-art.js`: trees sway without rebakes, crop growth stages ripple, birds over water by day, only lived-in huts smoke). Next: D1 `art-sprite-cache`.
+Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpiles, B3 machines, A3 deposits, B2 worker poses, C3 badges, C1 effects, C2 coasts and cliffs (`coast-art.js`), B5 world life (`life-art.js`: trees sway without rebakes, crop growth stages ripple, birds over water by day, only lived-in huts smoke), D1 sprite sheets (`sprite-sheets.js`; none ship yet, code art is the fallback). Next: D2, waits on chef.
 
 ## Open decisions for chef
 
@@ -61,4 +61,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 93 suites, about 10 minutes (run it detached; the tool timeout is shorter).
+- Full suite: `node tests/run-all.js`, 96 suites, about 10 minutes (run it detached; the tool timeout is shorter).
