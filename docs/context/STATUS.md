@@ -50,7 +50,7 @@ Nothing is scheduled without chef; ask before starting any of these.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (`item-art.js`: every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (`anim-clock.js`: motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpile goods, B3 working machines, A3 deposits, B2 worker poses, C3 badges, C1 effects (`effect-art.js`: footfall dust, falling trees, build puffs, drop-off sparkles, storm haze, pit fire, frost, blight), C2 coasts and cliffs (`coast-art.js`: rounded shore corners with sand fillets, sand bank faces with foam instead of the dark gap, cliffs as rock masses with a lit top edge, flat ridges in far view, no tile seams on water or in far view, river shimmer toward the lake). Next: B5 `art-world-life`.
+Look 2 done so far (display only; each ticket's files and rules are in [art-plan.md](art-plan.md)): A1 item icons (every new item adds an `ITEM_ART` row or `tests/frontier-item-art.js` fails), B1 animation clock (motion code calls `animFrame`/`animPhase`, not `Date.now()` or `colony.time`), A2 stockpiles, B3 machines, A3 deposits, B2 worker poses, C3 badges, C1 effects, C2 coasts and cliffs (`coast-art.js`). Next: B5 `art-world-life`.
 
 ## Open decisions for chef
 
