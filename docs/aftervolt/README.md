@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup — 2026-11-27 (visual-audit)
+
+Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; Look 2 plan with 13 display-only tickets and the AI sprite generator research in `docs/context/art-plan.md`. Waiting on chef's approval; first ticket `art-item-icons`.
+
 ## Pickup — 2026-11-27 (mapgen-large-maps)
 
 - Map generator v8 ticket 6: `large` (128 x 88) and `huge` (192 x 132) sizes (`FRONTIER_SIZES`, `MAPGEN_SIZES`, New world only in the setup dialog). `terrain.js` camp search scans just the start radius (huge build 1.6 s to 1.1 s, maps unchanged). `frontier-art.js` caches ground floors in 12 x 12 tile chunk canvases on maps of 10,000+ tiles (panning huge at zoom 0.3: about 105 ms to 17 ms). Benchmark `scenarios/frontier-large-maps.js [--browser]`, test `tests/frontier-large-maps.js`. Next: ticket 7 `mapgen-gate`. Notes: [map-generation.md](../context/map-generation.md).
