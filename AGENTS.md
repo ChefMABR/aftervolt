@@ -44,6 +44,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | --- | --- |
 | `index.html`, `world.css` | Page layout and styling |
 | `world.js` | Canvas scene, camera, HUD, panes, save/load UI (display only) |
+| `resource-bar.js` | Resource bar above the map: chips, hover card (display only) |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
@@ -55,7 +56,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/gathering.js`, `hauling.js`, `construction.js`, `farming.js` | Node claims, stockpiles and hauling, stockpile expansion, farms |
 | `frontier/crafting.js`, `industry.js` | Workshop, tool wear and kits; pit and furnace jobs |
 | `frontier/goals.js`, `idle.js`, `crew.js` | Goal planning (`reassessColony`), idle report, tick loop (`decide`, `step`, `work`) |
-| `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js` | Power and brownout, fuel belt and splitter, read-only fuel-line and pressure ledgers |
+| `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure and resource ledgers |
 | `frontier/save.js` | `exportSave` / `fromSave` validation (one saved-field check per rule; schema in `docs/context/saves.md`) |
 | `frontier/space.js`, `growth.js`, `forestry.js` | Districts and land clearing, camp growth and settlers, replanting |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |

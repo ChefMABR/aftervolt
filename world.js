@@ -15,6 +15,15 @@ const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
 const fuelLedger = new FuelLineLedger();
 frameClock.onStep = stepped => fuelLedger.observe(stepped);
+// Observer-only stock window behind the resource bar's trend arrows. Never saved; restarts on load.
+const resourceRates = new ResourceRateLedger();
+const resourceOpen = {
+  inventory: () => showInventory(),
+  food: () => inspectFrontierSite("farm", true),
+  market: () => { showInspector("site"); byId("frontier-market").scrollIntoView?.({ block: "nearest" }); },
+  crew: () => showInspector("crew"),
+  power: () => inspectFrontierSite("generator", true),
+};
 const byId = id => document.getElementById(id);
 const canvas = byId("map");
 const ctx = canvas.getContext("2d");
@@ -731,6 +740,7 @@ function refresh() {
   byId("relay-plan-controls").hidden = true;
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
   refreshHud();
+  refreshResourceBar(colony, resourceRates, resourceOpen, pileLabel);
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();
