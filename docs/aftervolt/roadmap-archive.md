@@ -937,3 +937,64 @@ node tests/frontier-patches.js
 ## Pickup — 2026-11-27 (mapgen-v8-resources)
 
 - Map generator v8 ticket 3: `terrain.js` takes optional `rules` ({ start, trees }) from `climate.js`; v7 passes none and is unchanged. Camps are chosen so every starter pocket sits inside the `start` radius; patches beyond it get richer (to about 5x) and wider with distance, only 30% lie within `2 x start`, shapes come from `terrainMaskGrow` (noise mask, no random calls), and `trees` scales Wood patches. Fingerprints for v8 197 and 4242 were re-pinned in `tests/frontier-climate.js`; new test `tests/frontier-resources.js`. Next: ticket 4 `mapgen-v8-cliffs-rivers`. Details: `docs/context/map-generation.md`.
+
+## Pickup — 2026-11-27 (salvage)
+
+- M5.6 ticket 4: with `salvage: true`, three scrap piles sit in the foundry ruins near camp (`frontier/salvage.js`, item `Scrap`, finite), and once the furnace runs the crew builds a salvage bench (industry kind `salvage`, Scrap 3 in, Radio parts 2 out, no fuel) and makes 3 batches. Nothing spends radio parts yet (the relay arc, M6.5, will). Saves are schema 11; `tests/frontier-salvage.js`. Opt-in like bricks and glass, so the page and older suites are unchanged until ticket 7.
+- M5.6 ticket 5: with `comforts: true` (and glass on), reed beds grow on the shore (`frontier/comforts.js`, item `Reeds`), and once the glassworks fires the crew builds a joinery, a loom and a lamp press (industry kinds `joinery`, `loom`, `press`; Furniture, Clothing and Lamp oil). The camp uses what they make straight from a stockpile (`advanceComforts`): furniture once per worker, clothes that wear out in 3 sim days, lamps (1 glass each, one per two workers) that burn oil every night. With stakes on each comfort lifts morale (`moraleComforts`). Saves are schema 12 with `save.comforts`; `tests/frontier-comforts.js`. Next: ticket 6 `upgrades-upkeep`.
+
+## Pickup — 2026-11-27 (mapgen-v8-cliffs-rivers)
+
+- Map generator v8 ticket 4: `reliefApply` (`frontier/climate.js`) lays rivers (downhill to lakes) and elevation-contour cliffs with gaps after everything else; nodes, sites and camp do not move. Cliffs are biome `cliff`, `map.cliff(x, y)`, impassable (`surface` "cliff", `walkable` needs "land"); every port and deposit stays reachable. Next is ticket 5 `mapgen-setup-ui`. Test: `tests/frontier-relief.js`.
+
+## Pickup — 2026-11-27 (plan: P1 Player tools, docs only)
+
+- chef asked for a better resource HUD and blueprints the crew builds when it can. Plan and 5 tickets in `docs/context/player-tools.md`, slotted after M5.7 `contract-gate`, waiting for chef's approval. I3 keeps saved layouts, copy and paste and robots. chef also asked for item art (items drawn as what they are, also in stockpiles): a display-only lane slot beside P1 in `docs/context/visuals.md`; the visual audit thread writes its tickets. No code changed.
+
+
+## Pickup — 2026-11-27 (mapgen-setup-ui)
+
+- Map generator v8 ticket 5: New Colony gets a World generator select (Classic v7 default, New world v8 preview) with presets, grouped sliders, a map code box and a Show resources preview toggle. Display only; `world.js` builds the controls, `preview.js` takes `{ resources }`. The active settings line shows the map code. Checks in `tests/m01.js`. Next: ticket 6 `mapgen-large-maps`.
+
+## Pickup — 2026-11-27 (mapgen-large-maps)
+
+- Map generator v8 ticket 6: `large` (128 x 88) and `huge` (192 x 132) sizes (`FRONTIER_SIZES`, `MAPGEN_SIZES`, New world only in the setup dialog). `terrain.js` camp search scans just the start radius (huge build 1.6 s to 1.1 s, maps unchanged). `frontier-art.js` caches ground floors in 12 x 12 tile chunk canvases on maps of 10,000+ tiles (panning huge at zoom 0.3: about 105 ms to 17 ms). Benchmark `scenarios/frontier-large-maps.js [--browser]`, test `tests/frontier-large-maps.js`. Next: ticket 7 `mapgen-gate`. Notes: [map-generation.md](../context/map-generation.md).
+
+## Pickup — 2026-11-27 (visual-audit)
+
+Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; Look 2 plan with 13 display-only tickets and the AI sprite generator research in `docs/context/art-plan.md`. Waiting on chef's approval; first ticket `art-item-icons`.
+
+## Pickup — 2026-11-27 (mapgen-gate)
+
+- Map generator v8 ticket 7: `tests/frontier-mapgen-gate.js` (80 maps, workshop reached, richness by distance, perf) and v8 becomes the default (`world.js` page start and dialog, `tests/m01.js`). `terrain.js`: v8 asks for at least 2 patches per resource (one beyond the pocket) and, from attempt 3, camps only on well-connected land. Open: Sparse stalls on 7 of 20 seeds, and v8 4242 builds few More to build types (STATUS.md).
+
+## Pickup — 2026-11-27 (more-gate)
+
+- M5.6 ticket 7: New Colony starts with bricks, glass, salvage, comforts and upkeep on (`MORE_TO_BUILD` in `world.js`, page start and both setup configurations). Gate `tests/frontier-more-gate.js` (v7 197, 16 days, stakes on, against the plain colony): 7 new building types built by the crew, idle 34.7% to 26.0%. M5.6 is done.
+
+## Pickup — 2026-11-27 (art-item-icons)
+
+- Look 2 A1: `item-art.js` draws every item as its own shape (24 icons), used for stockpile goods, carried and staged goods, hover cards and the Inventory table. Display only, no rule or save change. Test `tests/frontier-item-art.js`; the art test loaders now include `item-art.js`. Next: B1 `art-anim-clock`. Notes: [art-plan.md](../context/art-plan.md).
+
+## Pickup — 2026-11-27 (art-anim-clock)
+
+- Look 2 B1: `anim-clock.js` (loads before `item-art.js`; `world.js` `render()` calls `animClock.tick()`). `animFrame`/`animPhase` give every later motion ticket one shared, reduced-motion-aware clock. No visible change. Test `tests/frontier-anim-clock.js`; `tests/m01.js` loads it. Perf scenario reports clock cost. Next: A2 `art-stockpiles`.
+
+## Pickup — 2026-11-27 (hud-alerts)
+
+P1 ticket 2 done (display only, no rule or save change). `alerts.js`: `AlertLog` raises one alert each for a crew question, contract offer, event forecast, blocked fuel-line stage, and settler arrival or leaving; toasts with Locate and a link over the map, last 30 in the Radio pane. Test `tests/hud-alerts.js`; `tests/m01.js` loads it. Next: `blueprint-orders` (ticket 3).
+
+
+## Pickup — 2026-11-27 (early-stall)
+
+- Two v8 early stalls fixed in the crew planner, not the map. Sparse: rations carried blocked the farm while thin berries blocked industry, so the crew idled to tick ~45k; v8 now plants when margin or berries are thin and starts industry once a crop is in (`farming.js`, `industry.js`). v8 4242 More to build: a cold night burned the generator's charcoal and the drive waited forever; a starved batch now asks the pit for a refill before the drive is stored (`power.js`). Tests: new `frontier-early-stall`, gate Sparse line 60,000 to 20,000.
+
+
+## Pickup — 2026-11-27 (pixi-trial)
+
+- Docs only. PixiJS spike (commit `20cdf75`, not merged; copy in project files `pixi-spike/`) bakes the code-drawn art into WebGL textures; panning JS cost 3 to 9 times lower, file:// blocks PNG textures. Recommendation and R1 to R6 tickets in [renderer.md](../context/renderer.md); Look 2 paused after B1 until chef decides.
+
+
+## Pickup — 2026-11-27 (hud-resource-bar)
+
+P1 ticket 1 done (display only, no save change). `frontier/resource-ledger.js`: `resourceLedger()` (stored + carried + machine buffers per item, state from the pressure ledger and food forecast), `foodRunway()` in days, and observer-side `ResourceRateLedger` (hourly samples, trend over the last sim day, "seen" items). `resource-bar.js` draws the bar from `refresh()`; chips use `itemIconHtml`, pulse on change (CSS, off under reduced motion). `tests/hud-resources.js`; `tests/m01.js` loads `resource-bar.js`. Not built: made/used per day split (needs production counters). Next: `hud-alerts`.

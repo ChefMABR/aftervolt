@@ -39,7 +39,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback, same pixels as Canvas for now. Next R2 `pixi-ground`, then R3 `pixi-objects`; Look 2 A2 onward waits for R3.
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam` and R2 `pixi-ground` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground is chunk textures, panning no longer redraws it (JS render time 13 to 1 ms on a standard map, 13 to 1 ms huge at zoom 0.3, headless). Next R3 `pixi-objects`; Look 2 A2 onward waits for R3.
 
 Nothing is scheduled without chef; ask before starting any of these.
 
@@ -59,4 +59,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 77 suites, about 10 minutes (run it detached; the tool timeout is shorter).
+- Full suite: `node tests/run-all.js`, 78 suites, about 10 minutes (run it detached; the tool timeout is shorter).
