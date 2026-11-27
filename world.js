@@ -731,7 +731,7 @@ function refresh() {
   byId("worker-activity").hidden = true;
   byId("relay-plan-controls").hidden = true;
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
-  refreshHud(); refreshResourceBar(colony);
+  refreshHud(); refreshResourceBar(colony); if (typeof refreshAlerts === "function") refreshAlerts(colony);
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();
@@ -2150,6 +2150,26 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+// Alerts (P1 ticket 2): toasts and the Radio feed. Locate moves the camera to what the alert is about.
+function locateAlert(target) {
+  if (target.worker) {
+    const index = colony.workers.findIndex(worker => worker.name === target.worker);
+    if (index >= 0) { selectCrew(index, true); return; }
+  }
+  if (target.site && (target.site === "farm" || colony.industry[target.site] || colony.power?.[target.site])) { inspectFrontierSite(target.site, true); return; }
+  if (target.tile) { moveCamera(...iso(target.tile[0] + 0.5, target.tile[1] + 0.5)); return; }
+  home();
+}
+const alertOpen = {
+  goals: () => showInspector("goals"),
+  contract: () => { showInspector("goals"); byId("frontier-contract").scrollIntoView?.({ block: "nearest" }); },
+  site: () => showInspector("site"),
+  crew: () => showInspector("crew"),
+  radio: () => showInspector("radio"),
+};
+let alerts = null;
+function refreshAlerts(current) { alerts?.refresh(current); }
+if (typeof startAlerts === "function") alerts = startAlerts({ document, clock: tick => dayClock(tick), locate: locateAlert, open: alertOpen });
 if (typeof startSound === "function") {
   sound = startSound({
     document, storage, AudioContextClass: globalThis.AudioContext ?? globalThis.webkitAudioContext,

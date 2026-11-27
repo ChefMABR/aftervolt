@@ -1,6 +1,6 @@
 # P1 Player tools: resource HUD and build orders
 
-- **Status:** approved by chef 2026-11-27. Ticket 1 `hud-resource-bar` done 2026-11-27 (bar above the map: `frontier/resource-ledger.js` rules-side ledger and rate window, `resource-bar.js` display, `tests/hud-resources.js`; trend is net change over the last sim day, the made/used split is not tracked yet). Next: `hud-alerts`. Slot: right after M5.7 Contracts (`contract-gate`), before M5.8 Households. The M5.6 and map v8 lanes keep running beside it, one ticket at a time.
+- **Status:** approved by chef 2026-11-27. Ticket 1 `hud-resource-bar` done 2026-11-27 (bar above the map: `frontier/resource-ledger.js` rules-side ledger and rate window, `resource-bar.js` display, `tests/hud-resources.js`; trend is net change over the last sim day, the made/used split is not tracked yet). Ticket 2 `hud-alerts` done 2026-11-27 (`alerts.js`, `tests/hud-alerts.js`; see Alerts below). Next: `blueprint-orders`. Slot: right after M5.7 Contracts (`contract-gate`), before M5.8 Households. The M5.6 and map v8 lanes keep running beside it, one ticket at a time.
 - **Why:** chef (2026-11-27): "i wanna add in a better resource hud ... and the ability to que buildings myself. so like other colony sims. i can place a blueprint of a building and they will get to it when they can", and "a better hud which will make it feel like more of a game rather than a idle sim". Blueprints sat late in I3; chef agreed to bring the HUD and simple blueprints forward.
 - **Rule kept:** the crew still plays itself. An operator order is one more goal it weighs (like a pin), ranked below emergencies. A run where nobody places a blueprint plays and saves exactly as `main` does, so no `blueprints: true` flag is needed; the save block is optional, like contracts.
 - **Original design:** the HUD and build menu are our own layout, glyphs and words, drawn in the current Canvas and DOM (see [visuals.md](visuals.md)). Nothing is copied from another game.
@@ -29,6 +29,13 @@
 5. `player-tools-gate`: on v7 197 the player places 3 blueprints on day 2 and the crew finishes them all by day 6 without starving; the HUD shows every item the colony holds; a tour step points at the Build menu; docs.
 
 Item art (chef 2026-11-27, plan in [visuals.md](visuals.md)) runs as a display-only lane beside these tickets; its first ticket (item icons) goes before `hud-resource-bar` so the bar's chips use the same drawn icons. The visual audit thread writes its tickets.
+
+## Alerts (ticket 2, done)
+
+- `alerts.js` is display only and never saved. `AlertLog.scan(colony)` reads `questionCard()`, `contractCard()`, `stakesForecast()`, `moreForecasts()`, `fuelLineStages()` and `colony.events`; `startAlerts()` draws `#alert-stack` (over the map, max 3 toasts) and `#alert-feed` (Radio pane, last 30). `world.js` `refreshAlerts()` runs from `refresh()`; `locateAlert()` and `alertOpen` are the click handlers.
+- Raised: a crew question, a contract offer, a cold night, dust storm, pit fire or blight, a fuel-line stage whose output is full, a settler arriving or leaving. Question, contract, forecast and blocked toasts stay until their reason is gone; a settler toast fades after 16 s. Each has Locate (worker, site or tile) and a link to its card; the feed keeps fading ones.
+- The first scan of a colony (new game or load) only marks where the event log stands, so a save never floods the stack. To add a source, add a `scan*` method and a `link`/`locate` target.
+- `tests/m01.js` loads `alerts.js` and checks Locate moves the camera.
 
 ## Choices for chef (recommended answer first; the plan uses it unless chef says otherwise)
 

@@ -68,6 +68,8 @@ function element() {
     getBoundingClientRect() { return { left: 0, top: 0, width: 1120, height: 740 }; },
     setPointerCapture: noop,
     replaceChildren(...children) { this.children = children; },
+    prepend(...children) { this.children.unshift(...children); },
+    remove: noop,
     dataset: {},
     getContext: () => canvasContext,
     addEventListener(type, handler) { this.handlers[type] = handler; },
@@ -122,7 +124,7 @@ const evaluate = source => vm.runInContext(source, sandbox);
 const { FRONTIER_MODULES } = require("../frontier");
 const pageScripts = [...fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
 assert.deepEqual(pageScripts.filter(file => file.startsWith("frontier/")), [...FRONTIER_MODULES]);
-for (const file of ["simulation.js", ...FRONTIER_MODULES, "anim-clock.js", "item-art.js", "canvas-art.js", "frontier-art.js", "resource-bar.js", "world.js"]) {
+for (const file of ["simulation.js", ...FRONTIER_MODULES, "anim-clock.js", "item-art.js", "canvas-art.js", "frontier-art.js", "resource-bar.js", "alerts.js", "world.js"]) {
   evaluate(fs.readFileSync(path.join(__dirname, "..", file), "utf8"));
 }
 // Names are a view layer, off by default. The N key turns them on, as the player would, so the
@@ -352,6 +354,12 @@ async function checkSaveControls() {
   picker.onchange();
   elements.get("locate-stockpile").onclick();
   assert.equal(evaluate("camera.x"), evaluate("iso(...colony.pile(selectedPile).entrance)[0]"));
+  // P1 alerts: Locate on a toast moves the camera to the worker or tile the alert is about.
+  evaluate("locateAlert({ worker: colony.workers[2].name })");
+  assert.equal(evaluate("selected"), 2);
+  assert.equal(evaluate("camera.x"), evaluate("iso(...drawnPosition(colony.workers[2]))[0]"));
+  evaluate("locateAlert({ tile: [10, 12] })");
+  assert.equal(evaluate("camera.x"), evaluate("iso(10.5, 12.5)[0]"));
   console.log("Stockpile observer handlers passed: map selection, project rationale and reservations, separate inventories, picker, and camera focus.");
 
   const startingProgress = evaluate("colony.exportSave()");
