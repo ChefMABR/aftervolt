@@ -40,7 +40,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 Nothing is scheduled without chef; ask before starting any of these.
 
 - M5.6 `more-gate` (ticket 7); M5.7 `contract-gate`; map generator v8 `mapgen-gate` (ticket 7).
-- Look 2 plan ([art-plan.md](art-plan.md)): 13 display-only tickets, waiting for chef's approval.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27 as written: next ticket `art-item-icons`, one visual PR at a time. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - P1 Player tools after `contract-gate`, once chef approves [player-tools.md](player-tools.md): ticket 1 `hud-resource-bar`.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
