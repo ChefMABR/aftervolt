@@ -43,10 +43,11 @@ frontierMixin(FrontierColony, class {
     saveDistrict(ctx);
     saveFields(ctx);
     saveShelters(ctx);
-    saveComforts(ctx);
     saveUpkeep(ctx);
     saveCabins(ctx);
     saveBunkhouses(ctx);
+    // After the bunkhouses: clothes worn are checked against the whole crew, bunk settlers too.
+    saveComforts(ctx);
     saveMarket(ctx);
     saveNodes(ctx);
     saveWorkers(ctx);

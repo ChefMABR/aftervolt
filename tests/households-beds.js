@@ -165,5 +165,11 @@ assert.throws(forge(bunk.builtSave, save => { save.bunkhouses[0].beds[0].settler
   save.bunkhouses[0].beds[0].vacantSince = null; }), /bunkhouse beds/);
 assert.throws(forge(bunk.builtSave, save => { save.bunkhouses[0].beds.pop(); }), /bunkhouse beds/);
 assert.throws(forge(bunk.builtSave, save => { save.bunkhouses[0].staged.Furniture = 3; }), /incomplete bill/);
+// Clothes are checked against the whole crew on load, bunk settlers too: a save with more people clothed than live in
+// the huts and shelters loads.
+for (let until = colony.tick + 8 * day; colony.tick < until && colony.comforts.worn.length <= 8;) colony.step();
+assert.ok(colony.comforts.worn.length > 8, "more people clothed than the huts and shelters hold");
+const clothed = colony.exportSave();
+assert.equal(Colony.fromSave(clothed).exportSave(), clothed, "a save with clothed bunk settlers round-trips");
 console.log(`households-beds ok: Wren walked ${walk.length} tiles, bunkhouse marked day ${(bunk.marked / day).toFixed(1)}`
   + `, first bunk ${bunk.bunkSettler ?? "still waiting for food"}`);
