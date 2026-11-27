@@ -3,11 +3,12 @@
 // New Colony map preview painter. Draws only on the canvas context it is handed.
 const FRONTIER_PREVIEW_COLORS = Object.freeze({ Wood: "#7ede93", Stone: "#d3d8e1", Clay: "#ff9c6d", Ore: "#91befa", Berries: "#f08bb3", Seed: "#f5d269" });
 
-function paintFrontierPreview(paint, map, width) {
+function paintFrontierPreview(paint, map, width, options = {}) {
+  const showResources = options.resources !== false;
   const cell = width / map.width;
   // The same sunlit palette as the game map (look-map-views); plain colours where LOOK is not loaded.
   const look = typeof LOOK === "undefined" ? null : LOOK;
-  const biomeInk = look ? { water: look.water, ...look.ground } : { water: "#3f8591", silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", sand: "#d9c48f", marsh: "#6f8a62" };
+  const biomeInk = look ? { water: look.water, ...look.ground } : { water: "#3f8591", silt: "#93b068", timber: "#6f9a57", brine: "#d2bd84", foundry: "#ab8461", sand: "#d9c48f", marsh: "#6f8a62", cliff: "#8a8478" };
   const shoreSand = look?.sand ?? "#dcc891", shoreShallows = look?.shallows ?? "#7fc0b8";
   const isWater = (x, y) => typeof map.biomeAt === "function" ? map.biomeAt(x, y) === "water" : map.water(x, y);
   if (typeof map.biomeAt === "function") {
@@ -47,12 +48,12 @@ function paintFrontierPreview(paint, map, width) {
       else paint.fillRect(Math.floor(left), Math.floor(dy > 0 ? top + cell - edge : top), Math.ceil(cell), edge);
     }
   }
-  for (const patch of map.patches ?? []) {
+  for (const patch of showResources ? map.patches ?? [] : []) {
     const type = patch.item === "Forage" ? "Berries" : patch.item;
     paint.fillStyle = FRONTIER_PREVIEW_COLORS[type] + "48";
     for (const [x, y] of patch.sites) paint.fillRect(Math.floor(x * cell), Math.floor(y * cell), Math.ceil(cell), Math.ceil(cell));
   }
-  for (const [, item, x, y, amount] of map.nodes) {
+  for (const [, item, x, y, amount] of showResources ? map.nodes : []) {
     paint.fillStyle = FRONTIER_PREVIEW_COLORS[item];
     paint.beginPath();
     paint.arc((x + 0.5) * cell, (y + 0.5) * cell, Math.max(2.3, Math.min(cell * 0.44, 2 + Math.sqrt(amount) * 0.55)), 0, 2 * Math.PI);

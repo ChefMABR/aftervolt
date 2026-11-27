@@ -465,6 +465,11 @@ function layTerrainFrontier(seed, attempt, width, height, plans, biomesFor, rule
     const totals = Object.fromEntries(Object.keys(plans).map(item => [item, nodes.reduce((sum, [, type, , , amount]) =>
       sum + (type === (item === "Forage" ? "Berries" : item) ? amount : 0), 0)]));
     if (Object.entries(FRONTIER_STARTER_FLOORS).some(([item, floor]) => totals[item] < floor)) continue;
+    // v8 relief (cliffs and rivers, climate.js): laid last, so nothing above moves.
+    if (rules?.relief) {
+      rules.relief({ seed, width, height, grid, elevation, camp, protectedTiles: [...reserved, ...aisles],
+        required: { occupied, tiles: [...ports, ...nodes.map(([, , x, y]) => [x, y])] } });
+    }
     const patchStats = {};
     for (const [item, plan] of Object.entries(plans)) {
       const actual = patches.filter(patch => patch.item === item);
@@ -478,6 +483,7 @@ function layTerrainFrontier(seed, attempt, width, height, plans, biomesFor, rule
       width, height, camp, nodes, sites, patches, totals, patchStats, error: "",
       water: (x, y) => inside(x, y) && at(x, y) === "water",
       biomeAt: (x, y) => inside(x, y) ? at(x, y) : "",
+      ...(rules?.relief ? { cliff: (x, y) => inside(x, y) && at(x, y) === "cliff" } : {}),
       biomeLegend: Object.values(FRONTIER_BIOMES),
     };
   }

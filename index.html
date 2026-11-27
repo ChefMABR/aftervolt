@@ -176,6 +176,13 @@
 <div class="seed-controls"><input id="setup-seed" type="number" min="0" max="4294967295" step="1" required><button id="reroll-seed" type="button">Reroll</button></div>
 <p id="setup-seed-help"></p>
 <label>Map size <select id="setup-size"><option value="compact">Compact · 40 × 30</option><option value="standard" selected>Standard · 64 × 44</option><option value="expansive">Expansive · 88 × 60</option></select></label>
+<label>World generator <select id="setup-generator"><option value="7" selected>Classic · version 7</option><option value="8">New world · version 8 (preview)</option></select></label>
+<section id="setup-world" hidden aria-label="New world settings">
+<div id="setup-presets" class="setup-presets" role="group" aria-label="Presets"></div>
+<p id="setup-preset-why"></p>
+<div id="setup-world-sliders"></div>
+<div class="setup-code"><label for="setup-code">Map code</label><div><input id="setup-code" spellcheck="false" autocomplete="off"><button id="setup-code-copy" type="button">Copy</button></div><p id="setup-code-help">Share this code to share the world. Paste one to load it.</p></div>
+</section>
 <p>Starter sites are protected. These controls shape the surrounding patches.</p>
 <div id="setup-generated">
 <label class="setup-resource-label">Resource <select id="setup-resource"><option>Wood</option><option>Stone</option><option>Clay</option><option>Ore</option><option>Forage</option></select></label>
@@ -185,6 +192,7 @@
 </div>
 </div>
 <figure id="setup-preview" hidden>
+<label class="setup-overlay"><input id="setup-overlay" type="checkbox" checked> Show resources</label>
 <canvas id="setup-preview-map" width="560" height="380" role="img" aria-label="Frontier map preview"></canvas>
 <figcaption><strong id="setup-totals"></strong><p>Reachable supply</p><ul id="setup-yields" class="setup-yields" aria-label="Reachable resources"></ul><p id="setup-patch-limits" class="setup-patch-limits" role="status"></p><p class="setup-legend"><span>□ Camp</span><span>Water</span><span>Wood</span><span>Stone</span><span>Clay</span><span>Ore</span><span>Berries</span><span>Seed</span></p></figcaption>
 </figure>

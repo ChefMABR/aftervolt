@@ -1658,6 +1658,7 @@ speedControl.onchange = () => {
 };
 // Keep the controls and the colony in step. A reload or a load restores the run's own pace.
 function showPace() {
+  const code = colony.configuration.mapSettings ? ` / map code ${mapCode(colony.configuration.mapSettings)}` : "";
   const { dayLength, batchDuration, urgency } = colony.pace;
   paceDayControl.value = String(dayLength);
   paceBatchControl.value = String(batchDuration);
@@ -1702,6 +1703,80 @@ const setupSize = byId("setup-size");
 const setupResource = byId("setup-resource");
 const patchInputs = Object.fromEntries(Object.keys(FRONTIER_PATCH_AXES).map(axis => [axis, byId(`setup-patch-${axis}`)]));
 
+// Map generator v8 setup (ticket 5): presets, grouped sliders and a map code over mapgenSettings.
+const setupGenerator = byId("setup-generator");
+let draftWorld;
+const WORLD_GROUPS = [["Land and water", ["water", "lakeSize", "roughness"]], ["The wilds", ["trees", "cliffs"]], ["Your start", ["start"]]];
+const worldInputs = {};
+const worldMode = () => setupGenerator.value === "8";
+
+function buildWorldControls() {
+  byId("setup-presets").replaceChildren(...Object.entries(MAPGEN_PRESETS).map(([name, preset]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.preset = name;
+    button.textContent = preset.label;
+    button.onclick = () => {
+      draftWorld = mapgenPreset(name, setupSeed.valueAsNumber >= 0 ? setupSeed.valueAsNumber : 197);
+      draftWorld = mapgenSettings({ ...draftWorld, size: setupSize.value });
+      syncWorldControls();
+      updateSetup();
+    };
+    return button;
+  }));
+  byId("setup-world-sliders").replaceChildren(...WORLD_GROUPS.map(([title, keys]) => {
+    const group = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = title;
+    group.append(legend, ...keys.map(key => {
+      const [label, min, max] = MAPGEN_SLIDERS[key];
+      const row = document.createElement("label");
+      const text = document.createElement("span");
+      const value = document.createElement("span");
+      const input = document.createElement("input");
+      text.append(label + " ", value);
+      Object.assign(input, { type: "range", min: String(min), max: String(max), step: "1" });
+      input.oninput = () => {
+        draftWorld = mapgenSettings({ ...draftWorld, [key]: input.valueAsNumber });
+        syncWorldControls();
+        updateSetup();
+      };
+      row.append(text, input);
+      worldInputs[key] = { input, value };
+      return row;
+    }));
+    return group;
+  }));
+}
+
+function worldPresetName() {
+  const code = mapCode(draftWorld);
+  return Object.keys(MAPGEN_PRESETS).find(name => mapCode(mapgenSettings({ ...mapgenPreset(name), seed: draftWorld.seed, size: draftWorld.size })) === code);
+}
+
+function syncWorldControls() {
+  if (!draftWorld) return;
+  const unit = key => key === "start" ? " tiles" : "%";
+  for (const [key, { input, value }] of Object.entries(worldInputs)) {
+    input.value = String(draftWorld[key]);
+    value.textContent = `${draftWorld[key]}${unit(key)}`;
+  }
+  const active = worldPresetName();
+  for (const button of byId("setup-presets").children) button.setAttribute("aria-pressed", String(button.dataset.preset === active));
+  byId("setup-preset-why").textContent = active ? MAPGEN_PRESETS[active].why : "Custom world: your own mix of presets and sliders.";
+  // The per-resource sliders below belong to the same world, so they follow the settings.
+  draftPatches = Object.fromEntries(Object.entries(draftWorld.patchSettings).map(([item, settings]) => [item, { ...settings }]));
+  syncPatchControls();
+  byId("setup-code").value = mapCode(draftWorld);
+}
+
+function showWorldMode() {
+  const on = worldMode();
+  byId("setup-world").hidden = !on;
+  if (on && !draftWorld) draftWorld = mapgenPreset("standard", setupSeed.valueAsNumber >= 0 ? setupSeed.valueAsNumber : 197);
+  if (on) syncWorldControls();
+}
+
 function syncPatchControls() {
   for (const [axis, input] of Object.entries(patchInputs)) {
     input.value = String(draftPatches[setupResource.value][axis]);
@@ -1734,9 +1809,10 @@ function showConfiguration() {
     : generated ? Object.entries(FRONTIER_SLIDERS)
     .filter(([key]) => Object.hasOwn(colony.configuration, key))
     .map(([key, [item]]) => ` / ${item.toLowerCase()} ${colony.configuration[key]}`).join("") : "";
+  const code = colony.configuration.mapSettings ? ` / map code ${mapCode(colony.configuration.mapSettings)}` : "";
   const { dayLength, batchDuration, urgency } = colony.pace;
   const paceLabel = [`day ${dayLength}`, `batch ${batchDuration}`, `urgency ${urgency}`].join(", ");
-  activeSetup.value = `Frontier / ${terrainLabel} / seed ${seed} / version ${generatorVersion} / ${SCENARIO_NAMES[scenario]}${abundance} / pace ${paceLabel}`;
+  activeSetup.value = `Frontier / ${terrainLabel} / seed ${seed} / version ${generatorVersion} / ${SCENARIO_NAMES[scenario]}${abundance}${code} / pace ${paceLabel}`;
 }
 
 function replaceColony(replacement) {
@@ -1775,6 +1851,10 @@ function openSetup(action) {
   setupSize.value = lastFrontierSize;
   setupResource.value = "Wood";
   draftPatches = Object.fromEntries(Object.entries(lastPatchSettings).map(([item, settings]) => [item, { ...settings }]));
+  setupGenerator.value = "7";
+  draftWorld = undefined;
+  if (!worldInputs.water) buildWorldControls();
+  showWorldMode();
   syncPatchControls();
   const restart = action === "restart";
   byId("setup-fields").hidden = action !== "new";
@@ -1790,6 +1870,12 @@ function openSetup(action) {
 }
 
 function draftConfiguration() {
+  if (worldMode()) {
+    // The seed and size boxes win, as in every other version; the rest comes from the world settings.
+    const mapSettings = { ...draftWorld, seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches };
+    return { scenario: "frontier", terrain: "frontier-generated", generatorVersion: 8, seed: mapSettings.seed, size: mapSettings.size,
+      patchSettings: draftPatches, mapSettings, stakes: true };
+  }
   return {
     scenario: "frontier", terrain: "frontier-generated", generatorVersion: 7,
     seed: setupSeed.valueAsNumber, size: setupSize.value, patchSettings: draftPatches, stakes: true,
@@ -1799,7 +1885,7 @@ function draftConfiguration() {
 function drawSetupPreview(map) {
   const view = byId("setup-preview-map");
   view.height = Math.ceil(view.width * map.height / map.width);
-  paintFrontierPreview(view.getContext("2d"), map, view.width);
+  paintFrontierPreview(view.getContext("2d"), map, view.width, { resources: byId("setup-overlay").checked });
   const [x, y] = map.camp;
   const summary = `${map.width} × ${map.height} playable tiles`;
   byId("setup-totals").textContent = map.biomeLegend ? `${summary}. ${map.biomeLegend.join(", ")}.` : summary;
@@ -1861,17 +1947,48 @@ setupDialog.onclose = () => {
   resetFrameTiming();
 };
 const updateSetup = () => {
+  if (worldMode() && draftWorld && Number.isInteger(setupSeed.valueAsNumber) && setupSeed.valueAsNumber >= 0 && setupSeed.valueAsNumber <= 0xffffffff) {
+    draftWorld = mapgenSettings({ ...draftWorld, seed: setupSeed.valueAsNumber, size: setupSize.value });
+    byId("setup-code").value = mapCode(draftWorld);
+  }
   if (setupAction !== "restart") setupStatus.textContent = "";
   previewKey = undefined;
   refreshSetup();
 };
 setupSeed.oninput = updateSetup;
 setupSize.onchange = updateSetup;
+setupGenerator.onchange = () => { showWorldMode(); updateSetup(); };
+byId("setup-overlay").onchange = updateSetup;
 setupResource.onchange = syncPatchControls;
 for (const [axis, input] of Object.entries(patchInputs)) input.oninput = () => {
   draftPatches[setupResource.value][axis] = input.valueAsNumber;
   byId(`setup-patch-${axis}-value`).textContent = `${input.value}%`;
+  if (worldMode()) { draftWorld = mapgenSettings({ ...draftWorld, patchSettings: draftPatches }); syncWorldControls(); }
   updateSetup();
+};
+// Pasting a map code loads the whole world; a bad code says why and changes nothing.
+byId("setup-code").onchange = () => {
+  try {
+    draftWorld = parseMapCode(byId("setup-code").value);
+    setupSeed.value = String(draftWorld.seed);
+    setupSize.value = draftWorld.size;
+    syncWorldControls();
+    updateSetup();
+    setupStatus.textContent = "";
+  } catch (error) {
+    setupStatus.textContent = error.message;
+  }
+};
+byId("setup-code-copy").onclick = async () => {
+  const code = byId("setup-code");
+  try {
+    await navigator.clipboard.writeText(code.value);
+    setupStatus.textContent = "Copied the map code.";
+  } catch {
+    code.focus();
+    code.select();
+    setupStatus.textContent = "Code selected. Press Ctrl+C to copy.";
+  }
 };
 byId("reroll-seed").onclick = () => {
   const next = crypto.getRandomValues(new Uint32Array(1))[0];
