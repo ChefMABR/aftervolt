@@ -403,16 +403,11 @@ function drawFrontierNode(node) {
     return;
   }
   // Look 2 A3: every other deposit has its own shape and shrinks as it is worked (deposit-art.js).
+  if (node.item === "Fish") return drawFishGround(node);
   if (node.item !== "Wood" && drawDeposit(node)) return;
   if (!node.remaining) {
     block(nx + 0.33, ny + 0.34, 0.26, 0.24, 0, 5, node.recovery ? ["#7c7758", "#55523f", "#454637"] : colors);
     floor(nx + 0.16, ny + 0.16, 0.66, 0.66, 1, "#402c223d", node.recovery ? "#c68f9c" : "#a28067");
-  } else if (node.item === "Fish") {
-    // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full.
-    floor(nx + 0.12, ny + 0.16, 0.72, 0.64, 0, "#2f566a66", "#8fc1d2");
-    for (let count = 0; count < Math.min(node.remaining, 3); count++) {
-      block(nx + 0.24 + count * 0.2, ny + 0.3 + (count % 2) * 0.18, 0.18, 0.08, 1, 2, colors);
-    }
   } else if (node.item === "Wood") {
     block(nx + 0.30, ny + 0.30, 0.24, 0.22, 0, 28, colors);
     block(nx + 0.11, ny + 0.13, 0.62, 0.58, 20, 17, ["#668064", "#496249", "#334b3d"]);
@@ -700,28 +695,8 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
     frameBlock(frame, 0.45, 0.45, 0.8, 0.8, 7, 8, frontierItemColor.Wood);
     frameBlock(frame, 0.55, 0.55, 0.6, 0.6, 15, 3, frontierItemColor["Lamp oil"]);
-  } else if (site.kind === "kitchen") {
-    // A camp kitchen: a clay hearth under a timber lean-to, a black pot on the fire, a clay chimney and a wood stack.
-    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 5, LOOK.rock);
-    frameBlock(frame, 0.3, 0.3, 0.12, 0.12, 6, 24, LOOK.plank);
-    frameBlock(frame, 1.46, 0.3, 0.12, 0.12, 6, 24, LOOK.plank);
-    frameBlock(frame, 0.24, 0.22, 1.42, 0.7, 30, 3, frontierItemColor.Boards);
-    frameBlock(frame, 0.45, 0.85, 0.8, 0.62, 6, 7, frontierItemColor.Clay);
-    frameBlock(frame, 0.56, 1.32, 0.56, 0.05, 6, 5, mouth);
-    frameBlock(frame, 0.6, 0.96, 0.5, 0.42, 13, 8, LOOK.metal);
-    frameBlock(frame, 0.66, 1.02, 0.38, 0.3, 21, 1, frontierItemColor.Stew);
-    frameBlock(frame, 1.35, 0.4, 0.26, 0.26, 6, 34, frontierItemColor.Clay);
-    frameBlock(frame, 1.3, 1.05, 0.34, 0.45, 6, 6, frontierItemColor.Wood);
-  } else if (site.kind === "jetty") {
-    // A fishing jetty: a plank deck on posts at the bank, a drying rack hung with fish and a coiled net.
-    for (const [u, v] of [[0.2, 0.2], [1.62, 0.2], [0.2, 1.55], [1.62, 1.55]]) frameBlock(frame, u, v, 0.12, 0.12, 1, 6, LOOK.plank);
-    frameBlock(frame, 0.18, 0.18, 1.58, 1.5, 6, 2, frontierItemColor.Boards);
-    for (const v of [0.5, 0.85, 1.2]) frameFloor(frame, 0.2, v, 1.54, 0.04, 8, "#79563c");
-    frameBlock(frame, 0.4, 0.4, 0.08, 0.08, 8, 18, LOOK.plank);
-    frameBlock(frame, 1.3, 0.4, 0.08, 0.08, 8, 18, LOOK.plank);
-    frameBlock(frame, 0.4, 0.4, 0.98, 0.06, 26, 2, LOOK.plank);
-    for (const u of [0.55, 0.8, 1.05]) frameBlock(frame, u, 0.42, 0.1, 0.05, 15, 10, frontierItemColor.Fish);
-    frameBlock(frame, 1.1, 1.0, 0.45, 0.4, 8, 4, ["#a99a76", "#857654", "#5f553e"]);
+  } else if (drawKitchenStation(frame, site, mouth)) {
+    // The camp kitchen and fishing jetty (station-art.js).
   } else if (site.kind === "salvage") {
     // A salvage bench: a low stone-footed work table under a rust-coloured scrap heap with a small green board on top.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
