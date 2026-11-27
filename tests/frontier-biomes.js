@@ -91,6 +91,6 @@ assert.ok(previewInks.has("#dcc891") && previewInks.has("#7fc0b8"), "preview edg
 const version5 = frontierMap({ terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5,
   size: "standard", seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS });
 assert.equal(version5.biomeAt, undefined);
-assert.throws(() => frontierMap(config(197, "huge")), /map size/);
+assert.throws(() => frontierMap(config(197, "gigantic")), /map size/);
 
 console.log(`Frontier biomes: seed 197 camp ${map.camp.join(",")}, ${map.nodes.length} deposits, preview filled ${fills} rects.`);

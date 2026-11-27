@@ -271,9 +271,16 @@ function layTerrainFrontier(seed, attempt, width, height, plans, biomesFor, rule
     && FRONTIER_CREW.every(([, , fx, fy]) => land([x + fx - FRONTIER_CAMP[0], y + fy - FRONTIER_CAMP[1]])));
   if (!inset.length) return null;
   // v8 starting area: prefer camps with open water and every pocket biome inside the start radius.
-  const nearWater = rules ? inset.filter(([x, y]) => tiles.some(tile => distance(tile, [x, y]) <= rules.start && !land(tile))
-    && ["timber", "brine", "foundry"].every(biome => tiles.some(tile => distance(tile, [x, y]) <= rules.start
-      && distance(tile, [x, y]) >= 4 && inside(tile[0], tile[1]) && at(tile[0], tile[1]) === biome))) : [];
+  // Only tiles within the start radius count, so scan that diamond, not the whole map (huge maps).
+  const startHas = (x, y, test) => {
+    for (let dy = -rules.start; dy <= rules.start; dy++) {
+      const span = rules.start - Math.abs(dy);
+      for (let dx = -span; dx <= span; dx++) if (inside(x + dx, y + dy) && test(x + dx, y + dy, Math.abs(dx) + Math.abs(dy))) return true;
+    }
+    return false;
+  };
+  const nearWater = rules ? inset.filter(([x, y]) => startHas(x, y, (tx, ty) => at(tx, ty) === "water")
+    && ["timber", "brine", "foundry"].every(biome => startHas(x, y, (tx, ty, d) => d >= 4 && at(tx, ty) === biome))) : [];
   const camps = nearWater.length ? nearWater : inset;
 
   for (let pick = 0; pick < Math.min(6, camps.length); pick++) {
