@@ -59,6 +59,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `badge-art.js` | Machine-state badges: small, on the east roof corner, neighbours in one state merged with a count, dots in far view (display only) |
 | `effect-art.js` | Effects: footfall dust, falling trees, build puffs, delivery sparkles; the dust storm, pit fire, cold-night frost and blight looks; drawn on `#map` in both renderers; `nightLights` (every night light source) (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
+| `coast-art.js` | Shores (rounded corners, sand fillets, bank faces with foam), cliffs (rock masses, lit top edge, far-view ridges), water glints and river ripples; painted into the ground chunks for both renderers (display only) |
 | `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
