@@ -12,6 +12,14 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 - Code health ticket 5: `reassessColony` (~490 lines) is now `goalsFacts`, `goalsChoices` and `goalsHelpers` in `frontier/goals.js`, then 16 rank-order steps in the new `frontier/goals-steps.js` (added to `FRONTIER_MODULES` and `index.html`); each step returns true once it decides. Bodies moved verbatim. Behaviour-neutral: 10 colonies over 20 days, with random operator answers and pins, give identical saves at every 1,000 ticks. Next code-health ticket: `test-helpers`.
 
+## Pickup — 2026-11-27 (households-plan)
+
+M5.8 Households plan written in [households.md](../context/households.md): 12 tickets, opt-in `households: true`. Measured the ordered-shelter gap: the farm makes half the diet and workers carry the crops, so stored crops never reach 8; tickets 1 `food-ledger` and 2 `food-growth` fix it. Approved by chef 2026-11-27 as written; no code. Next: ticket 1 `food-ledger`.
+
+## Pickup — 2026-11-27 (art-stockpiles)
+
+Look 2 A2 done (display only). New `stockpile-art.js` (after `canvas-art.js` in `index.html` and the art test sandboxes): stockpile goods stand in five bays clear of the drop-off pad, stacked by `STOCK_STYLE` (log pile, heap, sacks, pallet, crates, else rising icons) and taller with the count; `drawFrontierStockpile` calls `drawStockpileGoods`. Pixi bakes it unchanged. `tests/frontier-render.js` checks styles and growth. Screenshots: project files `look2-stockpiles/`. Next: B3 `art-machines-working`.
+
 ## Pickup — 2026-11-27 (player-tools-gate)
 
 P1 ticket 5 done, so P1 Player tools is done. `tests/frontier-player-tools-gate.js` (stockpile, field and kiln ordered on day 2 on v7 197 with New Colony flags, built by day 6, runway never dry, resource bar shows every held item, round trip) and a "Build menu" tour step in `tour.js`. An ordered shelter waits for crops past day 6 on this map (known gap). Next in the order: M5.8 Households, which needs a plan chef approves. Notes in [player-tools.md](../context/player-tools.md).
