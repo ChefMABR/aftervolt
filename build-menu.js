@@ -193,7 +193,7 @@ function buildRender(force = false) {
     away.onclick = buildPutAway;
     root.append(turn, place, away);
   }
-  const locked = !build.status && !menu.some(entry => entry.available) ? `Nothing to order yet. ${menu[0].label}: ${menu[0].why}` : "";
+  const locked = !build.status && menu.length > 0 && !menu.some(entry => entry.available) ? `Nothing to order yet. ${menu[0].label}: ${menu[0].why}` : "";
   const status = buildNode("p", "build-status", build.status || locked);
   status.setAttribute("role", "status");
   status.dataset.fit = build.fit ? String(build.fit.ok) : "";
