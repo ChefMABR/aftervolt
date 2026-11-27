@@ -45,6 +45,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `index.html`, `world.css` | Page layout and styling |
 | `world.js` | Canvas scene, camera, HUD, panes, save/load UI (display only) |
 | `resource-bar.js` | Resource bar above the map: chips, hover card (display only) |
+| `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |

@@ -334,3 +334,25 @@ header{min-height:48px;padding-block:6px}
 .resource-card h3{margin:0 0 4px;font-size:14px}.resource-card p{margin:2px 0 0;font-size:12px;color:var(--muted)}
 @media(max-width:600px){.resource-bar{gap:2px 8px}.res-status{margin-left:0}.res-label{display:none}.res-chip{padding:1px 5px 1px 3px;font-size:12px}.resource-card{max-width:calc(100vw - 16px)}}
 @media (prefers-reduced-motion: reduce){.res-chip[data-pulse]{animation:none}}
+/* P1 alerts: a short stack of toasts over the map, and the same alerts as a feed in the Radio pane. */
+.alert-stack{position:absolute;top:96px;left:14px;z-index:3;display:flex;flex-direction:column;gap:6px;width:min(340px,calc(100% - 28px));pointer-events:none}
+.alert-toast{pointer-events:auto;padding:8px 10px 8px 12px;border:1px solid var(--edge);border-left:4px solid var(--teal);border-radius:5px;background:#101a20f2;box-shadow:0 6px 18px rgba(0,0,0,.45);animation:alert-in .25s ease-out}
+.alert-toast[data-kind=question],.alert-toast[data-kind=contract]{border-left-color:var(--amber)}
+.alert-toast[data-kind=blocked]{border-left-color:#e0795e}
+.alert-toast[data-kind=forecast]{border-left-color:#8fb4ff}
+.alert-label{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.alert-text,.alert-item p{margin:3px 0 6px;font-size:13px;line-height:1.35}
+.alert-actions{display:flex;flex-wrap:wrap;gap:6px}
+.alert-actions button{padding:2px 9px;font-size:12px}
+.alert-close{margin-left:auto;padding:0 8px}
+.alert-heading{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.alert-empty{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.alert-feed{list-style:none;margin:0 0 14px;padding:0;max-height:260px;overflow:auto}
+.alert-item{padding:6px 0 6px 9px;border-left:3px solid var(--teal);margin-bottom:6px}
+.alert-item[data-kind=question],.alert-item[data-kind=contract]{border-left-color:var(--amber)}
+.alert-item[data-kind=blocked]{border-left-color:#e0795e}
+.alert-item[data-kind=forecast]{border-left-color:#8fb4ff}
+.alert-item-head{font-size:11px;color:var(--muted)}
+@keyframes alert-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.alert-toast{animation:none}}
+@media(max-width:600px){.alert-stack{top:70px}}
