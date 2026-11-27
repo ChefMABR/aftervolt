@@ -7,15 +7,11 @@
 // counts it, and a sixth person joins. A save taken on the way loads and plays on to the same state, forged
 // kitchen records are refused, and a run without the flag has no fishing grounds and never asks for a kitchen.
 const assert = require("node:assert/strict");
-const Colony = require("../simulation");
-const { mapgenPreset } = require("../frontier");
+const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, forge } = require("./helpers");
 
-const map = mapgenPreset("rich", 197);
-const flags = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 8, size: "standard", seed: 197,
-  patchSettings: map.patchSettings, mapSettings: map, stakes: true, contracts: true, bricks: true, glass: true, salvage: true,
-  comforts: true, upkeep: true };
+const flags = frontierConfig({ version: 8, preset: "rich", flags: NEW_COLONY });
 const colony = new Colony({ ...flags, households: true });
-const day = colony.dayTicks() * 60;
+const day = dayTicks(colony);
 
 // Fishing grounds lie on the shore near camp; only a households run has them, and nobody fishes before the jetty.
 const grounds = colony.nodes.filter(node => node.item === "Fish");
@@ -25,25 +21,22 @@ const plain = new Colony(flags);
 assert.equal(plain.nodes.filter(node => node.item === "Fish").length, 0, "no fishing grounds without households");
 
 const seen = { kitchenAt: null, kitchenFields: null, kitchenWhy: null, jettyAt: null, kitchenBeforeJetty: null, sixAt: null, dry: 0, fedAfterKitchen: false };
-const run = (target, until) => {
-  while (target.tick < until) {
-    target.step();
-    if (target !== colony) continue;
-    const kitchen = target.industry.kitchen;
-    if (kitchen && seen.kitchenFields === null) {
-      seen.kitchenFields = target.fields.filter(field => field.status === "commissioned").length;
-      seen.kitchenWhy = kitchen.reason;
-    }
-    if (seen.kitchenAt === null && kitchen?.status === "commissioned") seen.kitchenAt = target.tick;
-    if (seen.kitchenBeforeJetty === null && target.industry.jetty) seen.kitchenBeforeJetty = kitchen?.status === "commissioned";
-    if (seen.jettyAt === null && target.industry.jetty?.status === "commissioned") seen.jettyAt = target.tick;
-    if (seen.sixAt === null && target.workers.length >= 6) seen.sixAt = target.tick;
-    if (target.tick % 600 === 0) {
-      if (target.foodRunway().state === "dry") seen.dry++;
-      if (seen.kitchenAt !== null && target.householdShelterWait() === null) seen.fedAfterKitchen = true;
-    }
+const watch = target => {
+  const kitchen = target.industry.kitchen;
+  if (kitchen && seen.kitchenFields === null) {
+    seen.kitchenFields = target.fields.filter(field => field.status === "commissioned").length;
+    seen.kitchenWhy = kitchen.reason;
+  }
+  if (seen.kitchenAt === null && kitchen?.status === "commissioned") seen.kitchenAt = target.tick;
+  if (seen.kitchenBeforeJetty === null && target.industry.jetty) seen.kitchenBeforeJetty = kitchen?.status === "commissioned";
+  if (seen.jettyAt === null && target.industry.jetty?.status === "commissioned") seen.jettyAt = target.tick;
+  if (seen.sixAt === null && target.workers.length >= 6) seen.sixAt = target.tick;
+  if (target.tick % 600 === 0) {
+    if (target.foodRunway().state === "dry") seen.dry++;
+    if (seen.kitchenAt !== null && target.householdShelterWait() === null) seen.fedAfterKitchen = true;
   }
 };
+const run = (target, until) => runTo(target, until, target === colony ? watch : null);
 
 run(colony, 8 * day);
 const saved = colony.exportSave();
@@ -74,16 +67,11 @@ run(loaded, 10 * day);
 assert.equal(loaded.exportSave(), colony.exportSave(), "the loaded run reaches the same day-10 state");
 
 // Forged kitchen records are refused.
-const forge = change => {
-  const save = JSON.parse(colony.exportSave());
-  change(save);
-  return () => Colony.fromSave(JSON.stringify(save));
-};
-assert.throws(forge(save => { save.industry.kitchen.pot = "Berries"; }), /kitchen pot/);
-assert.throws(forge(save => { save.industry.kitchen.cooked.Fish += 2; }), /kitchen pot|accounting/);
-assert.throws(forge(save => { save.stewMeals += 1; }), /meal accounting/);
-assert.throws(forge(save => { save.storage.Stew += 1; }), /stew accounting|storage/);
-assert.throws(forge(save => { save.industry.kitchen.output = 7; }), /industry buffers/);
+assert.throws(forge(colony, save => { save.industry.kitchen.pot = "Berries"; }), /kitchen pot/);
+assert.throws(forge(colony, save => { save.industry.kitchen.cooked.Fish += 2; }), /kitchen pot|accounting/);
+assert.throws(forge(colony, save => { save.stewMeals += 1; }), /meal accounting/);
+assert.throws(forge(colony, save => { save.storage.Stew += 1; }), /stew accounting|storage/);
+assert.throws(forge(colony, save => { save.industry.kitchen.output = 7; }), /industry buffers/);
 
 // Without households nothing asks for a kitchen, and an older (schema 12) save loads and gains the new slots.
 while (plain.tick < 2 * day) plain.step();

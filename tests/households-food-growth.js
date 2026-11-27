@@ -7,13 +7,11 @@
 // tool-kit rule and the camp goal's turn) with the food runway never dry. A save taken on the way
 // loads and plays on to the same day-8 state. Without the flag the old stored-crop rule is unchanged.
 const assert = require("node:assert/strict");
-const Colony = require("../simulation");
-const { FRONTIER_PATCH_DEFAULTS, FRONTIER_MAP_DEFAULTS } = require("../frontier");
+const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo } = require("./helpers");
 
-const flags = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 7, size: FRONTIER_MAP_DEFAULTS.size,
-  seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS, stakes: true, contracts: true, bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
+const flags = frontierConfig({ flags: NEW_COLONY });
 const colony = new Colony({ ...flags, households: true });
-const day = colony.dayTicks() * 60;
+const day = dayTicks(colony);
 const crew = colony.workers.length;
 assert.equal(colony.householdsOn(), true);
 assert.equal(new Colony(flags).householdsOn(), false, "households is off unless asked for");
@@ -21,18 +19,16 @@ assert.equal(new Colony(flags).householdsOn(), false, "households is off unless 
 // Crops per day follow the farm and its fields; one person eats a forecast day of meals.
 assert.equal(colony.cropsPerDay(), 0, "no farm, no crops");
 const food = { dry: 0, worst: Infinity, fieldWhy: null, shelterAt: null };
-const run = (target, until) => {
-  while (target.tick < until) {
-    target.step();
-    if (target === colony && target.tick % 600 === 0) {
-      const runway = target.foodRunway();
-      food.worst = Math.min(food.worst, runway.days);
-      if (runway.state === "dry") food.dry++;
-    }
-    if (target === colony && food.shelterAt === null && target.shelters[0]?.status === "commissioned") food.shelterAt = target.tick;
-    if (target === colony && target.tick % 60 === 0 && !food.fieldWhy) food.fieldWhy = target.messages.find(entry => /the shelter you ordered needs \d+ more a day/.test(entry.message))?.message ?? null;
+const watch = target => {
+  if (target.tick % 600 === 0) {
+    const runway = target.foodRunway();
+    food.worst = Math.min(food.worst, runway.days);
+    if (runway.state === "dry") food.dry++;
   }
+  if (food.shelterAt === null && target.shelters[0]?.status === "commissioned") food.shelterAt = target.tick;
+  if (target.tick % 60 === 0 && !food.fieldWhy) food.fieldWhy = target.messages.find(entry => /the shelter you ordered needs \d+ more a day/.test(entry.message))?.message ?? null;
 };
+const run = (target, until) => runTo(target, until, target === colony ? watch : null);
 run(colony, 2 * day);
 assert.equal(colony.farm?.status, "commissioned", "the farm stands by day 2");
 const oneField = colony.cropsPerDay(1) - colony.cropsPerDay();

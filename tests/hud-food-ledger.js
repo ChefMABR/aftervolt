@@ -8,15 +8,14 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const Colony = require("../simulation");
-const { FoodLedger, FOOD_LEDGER_ITEMS, RESOURCE_GROUPS, ResourceRateLedger, FRONTIER_PATCH_DEFAULTS, FRONTIER_MAP_DEFAULTS } = require("../frontier");
+const { Colony, NEW_COLONY, frontierConfig, dayTicks } = require("./helpers");
+const { FoodLedger, FOOD_LEDGER_ITEMS, RESOURCE_GROUPS, ResourceRateLedger } = require("../frontier");
 
-const configuration = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 7, size: FRONTIER_MAP_DEFAULTS.size,
-  seed: 197, patchSettings: FRONTIER_PATCH_DEFAULTS, stakes: true, contracts: true, bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
+const configuration = frontierConfig({ flags: NEW_COLONY });
 const colony = new Colony(configuration);
 const quiet = new Colony(configuration);
 const ledger = new FoodLedger();
-const day = colony.dayTicks() * 60;
+const day = dayTicks(colony);
 const sum = (bucket, side) => FOOD_LEDGER_ITEMS.reduce((total, item) => total + bucket[side][item], 0);
 
 let baseline = null;
