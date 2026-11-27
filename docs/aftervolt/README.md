@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-world-life)
+
+Look 2 B5 done (display only). New `life-art.js` (after `coast-art.js` in `index.html` and the art test lists). Trees sway in a wind that rolls across the map in gusts (harder in a dust storm); the renderers shear the tree about its trunk base (Canvas transform, WebGL sprite skew), so it costs no texture bakes. Crops show their stage (furrow, sown, sprout, leafy, tall, heading, ripe, stubble) and tall ones ripple row by row; farms and fields got a `look()` for the WebGL frame cache. Flocks circle over wide water by day. Only a hut someone lives in smokes: a thin wisp by day, puffs from dusk (smoke code moved out of `frontier-art.js`, now on the animation clock). All still under reduced motion, also switched mid-game. Test `tests/frontier-life-art.js`, sway check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-growth/`. Next: D1 `art-sprite-cache`.
+
 ## Pickup — 2026-11-27 (art-coasts-cliffs)
 
 Look 2 C2 done (display only). New `coast-art.js` (after `effect-art.js` in `index.html` and the art test lists). Shores: a land corner with water on both sides is rounded, a water corner with land on both sides gets a sand fillet, so stair-stepped coasts and river bends read as curves; where land stands in front of the lower water a sand bank face with a foam line replaces the dark gap. Cliffs are rock masses with columns, a stratum, moss and a sunlit top edge, and a ridge shares its sides; far view draws them as lit ridges. Water and far-view ground have no tile seams. Rivers ripple toward their lake. All in the ground bake, so Canvas and WebGL match. `frontier-art.js` shrank (drawCliff and glints moved). Test `tests/frontier-coast-art.js`. Screenshots: project files `look2-coasts/`. Next: B5 `art-world-life`.

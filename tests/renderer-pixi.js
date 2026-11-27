@@ -379,6 +379,49 @@ async function smoke() {
       assert.ok(machines.cached <= 16, "its frame cache stays capped");
     }
 
+    // Look 2 B5: a standing tree sways as a skewed sprite about its trunk base, with no rebake, and
+    // stands straight again once reduced motion is switched on mid-game.
+    const trees = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
+      const node = colony.nodes.find(n => n.item === "Wood" && n.remaining && !n.district && n.planted === undefined);
+      if (!node) return null;
+      const [tx, ty] = iso(node.tile[0] + 0.5, node.tile[1] + 0.5);
+      moveCamera(tx, ty);
+      const realTick = animClock.tick;
+      let at = 1;
+      animClock.tick = () => realTick.call(animClock, at);
+      try {
+        for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending && !state.things.pending) break; }
+        const rec = () => state.things.recs.get(`node:${node.tile[0]},${node.tile[1]}`);
+        const bakes = state.things.bakes;
+        const skews = new Set();
+        let footMoves = 0;
+        for (let i = 0; i < 20; i++) {
+          at = 1 + i * 180;
+          render();
+          const sprite = rec().sprite;
+          skews.add(sprite.skew.x.toFixed(4));
+          // The trunk's foot stays where the art put it: anchor point maps back onto the box.
+          const [bx, by] = iso(...treeBase(node));
+          if (Math.abs(sprite.position.x - bx) > 0.01 || Math.abs(sprite.position.y - by) > 0.01) footMoves++;
+        }
+        const swayBakes = state.things.bakes - bakes;
+        animClock.reduced = true;
+        render();
+        const still = { skew: rec().sprite.skew.x, x: rec().sprite.position.x, left: rec().box.left, anchor: rec().sprite.anchor.x };
+        animClock.reduced = false;
+        return { skews: skews.size, footMoves, swayBakes, still };
+      } finally {
+        animClock.tick = realTick;
+        animClock.reduced = false;
+      }
+    });
+    assert.ok(trees, "the test colony has a standing tree");
+    assert.ok(trees.skews >= 10, `the tree sprite sways (${trees.skews} different skews in 20 frames)`);
+    assert.equal(trees.footMoves, 0, "the trunk's foot stays put while the top sways");
+    assert.equal(trees.swayBakes, 0, "swaying bakes nothing");
+    assert.deepEqual(trees.still, { skew: 0, x: trees.still.left, left: trees.still.left, anchor: 0 }, "reduced motion stands the tree straight, also mid-game");
+
     // The View switch goes back to Canvas and is remembered.
     await page.click("label:has(#renderer-pixi)");
     const back = await page.evaluate(() => ({ kind: globalThis.aftervoltRenderer.kind, hidden: document.getElementById("pixi-map").hidden,

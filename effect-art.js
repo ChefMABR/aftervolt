@@ -417,6 +417,8 @@ function drawMapEffects() {
   if (frost) drawFrost(frost, view);
   const storm = stormStrength();
   if (storm) drawStormHaze(storm, view, now);
+  // Look 2 B5: flocks over wide water by day (life-art.js).
+  if (typeof drawBirds === "function") drawBirds(view);
   pen.restore();
 }
 

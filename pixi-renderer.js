@@ -417,6 +417,27 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     Object.assign(rec, { sig, tick: colony.tick, checked: now, box });
   }
 
+  // Look 2 B5: a tree that sways (life-art.js treeSway) keeps its texture and is sheared about its
+  // trunk base with the sprite's skew, the same shear the Canvas path applies around paint().
+  function swaySprite(rec, entry) {
+    const shear = entry.sway ? entry.sway() : 0;
+    if (!shear && !rec.swayed) return;
+    const { sprite, box } = rec;
+    if (!shear) {
+      sprite.anchor.set(0, 0);
+      sprite.skew.x = 0;
+      sprite.position.set(box.left, box.top);
+      rec.swayed = false;
+      return;
+    }
+    const [bx, by] = iso(...entry.swayAt);
+    sprite.anchor.set((bx - box.left) / box.width, (by - box.top) / box.height);
+    sprite.position.set(bx, by);
+    // Pixi's skew.x adds sin(skew) * y to x; a lean east above the base needs the opposite sign.
+    sprite.skew.x = -Math.asin(Math.max(-0.5, Math.min(0.5, shear)));
+    rec.swayed = true;
+  }
+
   // Keep a baked look for reuse. A new base (zoom step, far view, moved) makes every older look
   // stale, so they go; past the cap the least recently shown goes.
   function cacheFrame(rec, sig, texture, box) {
@@ -731,7 +752,10 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
         ordered.push(sprite);
       } else {
         const rec = recs.get(entry.structure);
-        if (rec?.box) ordered.push(rec.sprite);
+        if (rec?.box) {
+          swaySprite(rec, entry.structure);
+          ordered.push(rec.sprite);
+        }
       }
     }
     state.belts.removeChildren();

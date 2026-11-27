@@ -543,29 +543,6 @@ function drawFrontierShelter(shelter) {
   drawChimneySmoke(frame, shelter);
 }
 
-// Look-motion: from dusk to dawn a built hut's chimney lets up three slow puffs that rise, drift
-// down-right with the light wind and fade. Still frame (no puffs) under prefers-reduced-motion.
-const SMOKE_START = 0.3;
-function chimneySmoke(shelter, clock) {
-  if (reduced || nightDepth() < SMOKE_START) return [];
-  const own = ((shelter.tile[0] * 7 + shelter.tile[1] * 13) % 10) / 10;
-  const puffs = [];
-  for (let i = 0; i < 3; i++) {
-    const phase = (clock * 0.12 + own + i / 3) % 1;
-    puffs.push({ phase, rise: phase * 26, drift: phase * 0.35, size: 0.16 + phase * 0.14, alpha: (1 - phase) * 0.55 });
-  }
-  return puffs;
-}
-function drawChimneySmoke(frame, shelter) {
-  if (farView()) return;
-  for (const puff of chimneySmoke(shelter, colony.time)) {
-    pen.save();
-    pen.globalAlpha = puff.alpha;
-    frameBlock(frame, 1.4 + puff.drift - puff.size / 2 + 0.07, 0.45 + puff.drift - puff.size / 2 + 0.07, puff.size, puff.size, 29 + puff.rise, 3, ["#e4e1d8", "#c9c6bc", "#aeaba2"]);
-    pen.restore();
-  }
-}
-
 function drawFrontierMachine(site) {
   const frame = structureFrame(site, 2, 2);
   // The ground plate and the entrance pad are drawn in the structure's own frame, so a
@@ -881,7 +858,7 @@ function frontierObjectList() {
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
     const height = frontierNodeHeight(node);
     objects.push({ bounds: { x: nx + 0.12, y: ny + 0.13, w: 0.72, d: 0.52 }, paint: () => farView() ? drawFarNode(node) : drawFrontierNode(node), height,
-      key: `node:${nx},${ny}`, live: "still", watch: [node, height] });
+      key: `node:${nx},${ny}`, live: "still", watch: [node, height], sway: () => treeSway(node), swayAt: treeBase(node) });
   }
   for (const pile of colony.piles()) {
     const box = structureFrame(pile, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
@@ -908,7 +885,7 @@ function frontierObjectList() {
   }
   if (colony.farm) {
     const box = structureFrame(colony.farm, FARM_SIZE, FARM_SIZE).box;
-    objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm), key: "farm", live: "state" });
+    objects.push({ bounds: box, paint: () => drawFrontierFarm(colony.farm), key: "farm", live: "state", look: () => farmLook(colony.farm) });
   }
   for (const shelter of colony.homeSites?.() ?? colony.shelters ?? []) {
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
@@ -918,8 +895,8 @@ function frontierObjectList() {
   // Camp-growth fields ripen with the farm's crop, so they draw as plots in the same phase.
   for (const field of colony.fields ?? []) {
     const box = structureFrame(field, FARM_SIZE, FARM_SIZE).box;
-    const crop = field.status === "commissioned" ? colony.farm.crop : "fallow";
-    objects.push({ bounds: box, paint: () => drawFrontierFarm({ ...field, crop, readyTick: colony.farm.readyTick }), key: `field:${field.id}`, live: "state" });
+    const view = { ...field, crop: field.status === "commissioned" ? colony.farm.crop : "fallow", readyTick: colony.farm.readyTick, plantedTick: colony.farm.plantedTick };
+    objects.push({ bounds: box, paint: () => drawFrontierFarm(view), key: `field:${field.id}`, live: "state", look: () => farmLook(view) });
   }
   for (const site of Object.values(colony.industry).filter(Boolean)) {
     const box = structureFrame(site, 2, 2).box;
@@ -1002,7 +979,7 @@ function drawFrontierObjects(selectedWorker) {
     if (entry.worker) {
       drawWorker(entry.worker, (entry.worker.source ?? entry.worker) === selectedWorker);
       drawCampfireBubble(entry.worker);
-    } else entry.structure.paint();
+    } else paintSwayed(entry.structure); // trees lean in the wind (life-art.js)
   }
 }
 
