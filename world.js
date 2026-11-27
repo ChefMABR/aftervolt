@@ -476,6 +476,7 @@ function refreshTerrain() {
 }
 
 function render() {
+  animClock.tick();
   refreshTerrain();
   pen = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -730,7 +731,7 @@ function refresh() {
   byId("worker-activity").hidden = true;
   byId("relay-plan-controls").hidden = true;
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
-  refreshHud();
+  refreshHud(); refreshResourceBar(colony);
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();

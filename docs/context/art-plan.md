@@ -16,12 +16,12 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 
 ## Tickets (order)
 
-**Paused after A1 (2026-11-27)** while chef decides on the PixiJS renderer ([renderer.md](renderer.md)). If Pixi is adopted, R1 to R3 go first, B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL).
+**Paused after B1 (2026-11-27)** while chef decides on the PixiJS renderer ([renderer.md](renderer.md)). If Pixi is adopted, R1 to R3 go before A2, B4 folds into R4, and D1 sheets must be `data:` URI `.js` files (file:// blocks PNGs in WebGL).
 
 | # | Ticket | What the player sees |
 | --- | --- | --- |
 | A1 | `art-item-icons` **done 2026-11-27** (`item-art.js`: `ITEM_ART`, `drawItemIcon(g, item, x, y, size)`, `drawItemSprite` for the map, `itemIconUrl/Image/Html` for DOM; drawn on stockpile goods, carried goods, staged goods at the workshop, generator, poles and pit output, the stockpile and worker hover cards and the Inventory table; the belt keeps its block until B4) | `ITEM_ART`: one drawn shape per item (log, rough stone, clay lump, ore chunk with glints, charcoal sack, alloy ingot, fittings, tool kit, drive gear, berry basket, plank, wheat sheaf, seed bag, brick, sand pile, scrap, radio board, glass pane, reed bundle, chair, folded cloth, oil flask; each new item adds a row), drawn at icon, stack and carry size. Hover card and Inventory use it; the HUD bar later too. |
-| B1 | `art-anim-clock` | One animation clock and frame helper (`animFrame(kind, fps, frames)`), gated by reduced motion, with a frame-time check in `scenarios/frontier-perf.js`. No visible change; every later motion ticket uses it. |
+| B1 | `art-anim-clock` **done 2026-11-27** (`anim-clock.js`; `tests/frontier-anim-clock.js`; `scenarios/frontier-perf.js` prints `animClock` cost and `animCallsPerFrame` with `--browser`) | One animation clock and frame helper (`animFrame(kind, fps, frames)`), gated by reduced motion, with a frame-time check in `scenarios/frontier-perf.js`. No visible change; every later motion ticket uses it. |
 | A2 | `art-stockpiles` | Stockpile goods stack as their item: log piles, stone heaps, sacks, plank and brick pallets, glass crates, berry baskets. Height grows with the count. |
 | B3 | `art-machines-working` | Running machines move: furnace and kiln fire flicker and sparks, pit smoke billows, generator flywheel turns and exhaust puffs, workshop and salvage bench sparks and a swinging arm, glassworks glow. Idle is still; blocked shows a stalled pose. |
 | B4 | `art-belt-motion` | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |

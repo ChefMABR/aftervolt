@@ -10,7 +10,15 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 ## Pickup — 2026-11-27 (pixi-trial)
 
-- Docs only. PixiJS spike (branch `claude/project-thread-7lid3u`, commit `20cdf75`, not merged) bakes the code-drawn art into WebGL textures; panning JS cost 3 to 9 times lower, file:// blocks PNG textures. Recommendation and R1 to R6 tickets in [renderer.md](../context/renderer.md); Look 2 paused after A1 until chef decides.
+- Docs only. PixiJS spike (branch `claude/project-thread-7lid3u`, commit `20cdf75`, not merged) bakes the code-drawn art into WebGL textures; panning JS cost 3 to 9 times lower, file:// blocks PNG textures. Recommendation and R1 to R6 tickets in [renderer.md](../context/renderer.md); Look 2 paused after B1 until chef decides.
+
+## Pickup — 2026-11-27 (hud-resource-bar)
+
+P1 ticket 1 done (display only, no save change). `frontier/resource-ledger.js`: `resourceLedger()` (stored + carried + machine buffers per item, state from the pressure ledger and food forecast), `foodRunway()` in days, and observer-side `ResourceRateLedger` (hourly samples, trend over the last sim day, "seen" items). `resource-bar.js` draws the bar from `refresh()`; chips use `itemIconHtml`, pulse on change (CSS, off under reduced motion). `tests/hud-resources.js`; `tests/m01.js` loads `resource-bar.js`. Not built: made/used per day split (needs production counters). Next: `hud-alerts`.
+
+## Pickup — 2026-11-27 (art-anim-clock)
+
+- Look 2 B1: `anim-clock.js` (loads before `item-art.js`; `world.js` `render()` calls `animClock.tick()`). `animFrame`/`animPhase` give every later motion ticket one shared, reduced-motion-aware clock. No visible change. Test `tests/frontier-anim-clock.js`; `tests/m01.js` loads it. Perf scenario reports clock cost. Next: A2 `art-stockpiles`.
 
 ## Pickup — 2026-11-27 (mapgen-gate)
 
@@ -34,7 +42,7 @@ Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; L
 
 ## Pickup — 2026-11-27 (plan: P1 Player tools, docs only)
 
-- chef asked for a better resource HUD and blueprints the crew builds when it can. Plan and 5 tickets in `docs/context/player-tools.md`, slotted after M5.7 `contract-gate`, waiting for chef's approval. I3 keeps saved layouts, copy and paste and robots. chef also asked for item art (items drawn as what they are, also in stockpiles): a display-only lane slot beside P1 in `docs/context/visuals.md`; the visual audit thread writes its tickets. No code changed.
+- chef asked for a better resource HUD and blueprints the crew builds when it can. Plan and 5 tickets in `docs/context/player-tools.md`, slotted after M5.7 `contract-gate`, approved by chef 2026-11-27 as written; next ticket `hud-resource-bar`. I3 keeps saved layouts, copy and paste and robots. chef also asked for item art (items drawn as what they are, also in stockpiles): a display-only lane slot beside P1 in `docs/context/visuals.md`; the visual audit thread writes its tickets. No code changed.
 
 ## Pickup — 2026-11-27 (mapgen-setup-ui)
 

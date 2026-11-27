@@ -35,13 +35,13 @@ JS time per frame, median ms (Canvas → Pixi). The JS side is what a real GPU d
 
 ## Recommendation
 
-Adopt PixiJS in stages, Canvas staying the fallback, so each step can stop. Do it **before** Look 2 B1 to B5, because those tickets turn the art into frames anyway, and frames are what Pixi draws cheaply. The win is the headroom Look 2 needs: thousands of moving items and workers, particles, light-map nights, water and glow shaders. Canvas 2D has no sprite batching, blend-mode light maps or shaders, so each of these costs more per frame there.
+Adopt PixiJS in stages, Canvas staying the fallback, so each step can stop. Do it **before** Look 2 A2 and B2 to B5, because those tickets turn the art into frames anyway, and frames are what Pixi draws cheaply. The win is the headroom Look 2 needs: thousands of moving items and workers, particles, light-map nights, water and glow shaders. Canvas 2D has no sprite batching, blend-mode light maps or shaders, so each of these costs more per frame there.
 
 | # | Ticket | What changes |
 | --- | --- | --- |
 | R1 | `pixi-seam` | Vendor `pixi.min.js` and its licence; renderer seam in `world.js`; Pixi behind the View panel and `?renderer=pixi`; 2D overlay canvas on top; Playwright smoke test; AGENTS.md rule for one vendored library |
 | R2 | `pixi-ground` | Ground and prop chunks as textures, canvases freed after upload, memory cap, no seams at far zoom |
-| R3 | `pixi-objects` | Structures rebaked on a state signature, worker frame cache, shadows, depth order from `groundDrawOrder`; B1 animation clock lands here |
+| R3 | `pixi-objects` | Structures rebaked on a state signature, worker frame cache, shadows, depth order from `groundDrawOrder`; animated parts pick their frame texture with `animFrame` from `anim-clock.js` (B1, renderer-free) |
 | R4 | `pixi-belts` | Pooled belt and item sprites sliding between ticks (takes over Look 2 B4) |
 | R5 | `pixi-night` | Night as a light map with blend modes: lamp pools, machine and furnace glow |
 | R6 | `pixi-default` | Pixi becomes the default after chef's GPU run and parity screenshots; Canvas stays for no-WebGL and tests |
