@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; Look 2 plan with 13 display-only tickets and the AI sprite generator research in `docs/context/art-plan.md`. Waiting on chef's approval; first ticket `art-item-icons`.
 
+## Pickup — 2026-11-27 (mapgen-large-maps)
+
+- Map generator v8 ticket 6: `large` (128 x 88) and `huge` (192 x 132) sizes (`FRONTIER_SIZES`, `MAPGEN_SIZES`, New world only in the setup dialog). `terrain.js` camp search scans just the start radius (huge build 1.6 s to 1.1 s, maps unchanged). `frontier-art.js` caches ground floors in 12 x 12 tile chunk canvases on maps of 10,000+ tiles (panning huge at zoom 0.3: about 105 ms to 17 ms). Benchmark `scenarios/frontier-large-maps.js [--browser]`, test `tests/frontier-large-maps.js`. Next: ticket 7 `mapgen-gate`. Notes: [map-generation.md](../context/map-generation.md).
+
 ## Pickup — 2026-11-27 (plan: P1 Player tools, docs only)
 
 - chef asked for a better resource HUD and blueprints the crew builds when it can. Plan and 5 tickets in `docs/context/player-tools.md`, slotted after M5.7 `contract-gate`, waiting for chef's approval. I3 keeps saved layouts, copy and paste and robots. chef also asked for item art (items drawn as what they are, also in stockpiles): a display-only lane slot beside P1 in `docs/context/visuals.md`; the visual audit thread writes its tickets. No code changed.

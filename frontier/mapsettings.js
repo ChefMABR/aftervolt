@@ -4,7 +4,7 @@
 // No terrain is built here. The settings sit in the colony configuration as `mapSettings` (optional,
 // only written when given) and the v8 generator will read them in ticket 2 onward. Every field is
 // an integer, so the settings round-trip through a save and through the map code unchanged.
-const MAPGEN_SIZES = Object.freeze(["compact", "standard", "expansive"]);
+const MAPGEN_SIZES = Object.freeze(["compact", "standard", "expansive", "large", "huge"]);
 // Each slider: [label, min, max, default]. Percent unless stated.
 const MAPGEN_SLIDERS = Object.freeze({
   roughness: ["Terrain roughness", 25, 300, 100],
