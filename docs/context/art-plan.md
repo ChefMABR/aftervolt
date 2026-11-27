@@ -24,7 +24,7 @@ Screenshots in the project files under `visual-audit/` (never in the repo).
 | B1 | `art-anim-clock` **done 2026-11-27** (`anim-clock.js`; `tests/frontier-anim-clock.js`; `scenarios/frontier-perf.js` prints `animClock` cost and `animCallsPerFrame` with `--browser`) | One animation clock and frame helper (`animFrame(kind, fps, frames)`), gated by reduced motion, with a frame-time check in `scenarios/frontier-perf.js`. No visible change; every later motion ticket uses it. |
 | A2 | `art-stockpiles` | Stockpile goods stack as their item: log piles, stone heaps, sacks, plank and brick pallets, glass crates, berry baskets. Height grows with the count. |
 | B3 | `art-machines-working` | Running machines move: furnace and kiln fire flicker and sparks, pit smoke billows, generator flywheel turns and exhaust puffs, workshop and salvage bench sparks and a swinging arm, glassworks glow. Idle is still; blocked shows a stalled pose. |
-| B4 | `art-belt-motion` | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |
+| B4 | `art-belt-motion` (sliding done in renderer R4, 2026-11-27; rollers and arm left) | Items slide smoothly along the belt (interpolated between ticks), rollers turn, the inserter arm swings item by item. |
 | A3 | `art-deposits` | Each deposit has its own shape (ore vein rocks with glints, boulders, clay pits, sand ripples, scrap heaps, berry bushes with berries) and shrinks as it is worked. |
 | B2 | `art-worker-actions` | Poses of 4 frames for chop, mine, haul, hammer, hoe, eat and sleep, plus a carried item drawn from `ITEM_ART`. |
 | C3 | `art-badges` | Badges shrink and sit on the roof corner; a row of the same state merges into one badge; far view shows a dot. |

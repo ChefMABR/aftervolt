@@ -1182,7 +1182,46 @@ function drawFrontierFuelLeg(leg) {
   drawFuelLegHead(leg);
 }
 
-function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true) {
+// Renderer R4 / Look 2 B4: belt items slide. The rules move a whole run of items one slot every
+// LEG_BELT_TICKS of belt work; between steps an item that will move on the next step is drawn
+// `beltWork / LEG_BELT_TICKS` of the way to its next tile, so it glides instead of hopping. An item
+// that is waiting (the slot ahead stays full) sits on its own tile. Under reduced motion items
+// sit on their tiles, as before. `drains` says whether the last slot empties on the next step.
+function beltItemPoints(leg, drains, from = 0, to = leg.tiles.length) {
+  const { belt, tiles } = leg;
+  const last = belt.length - 1;
+  const progress = reduced ? 0 : Math.max(0, Math.min(1, (leg.beltWork ?? 0) / LEG_BELT_TICKS));
+  // Moving runs are found from the front: an item moves if the slot ahead is empty or moves too.
+  let ahead = Boolean(drains);
+  const moves = [];
+  for (let index = last; index >= from; index--) {
+    ahead = belt[index] ? ahead : true;
+    if (index < to) moves[index - from] = ahead;
+  }
+  const points = [];
+  for (let index = from; index < to; index++) {
+    const item = belt[index];
+    if (!item) continue;
+    const [x, y] = tiles[index];
+    const t = moves[index - from] ? progress : 0;
+    if (!t) { points.push({ index, item, x, y }); continue; }
+    const next = tiles[index + 1] ?? (index > 0 ? [2 * x - tiles[index - 1][0], 2 * y - tiles[index - 1][1]] : [x, y]);
+    points.push({ index, item, x: x + (next[0] - x) * t, y: y + (next[1] - y) * t });
+  }
+  return points;
+}
+
+// Does the fuel belt's last slot empty on the next step (the generator takes charcoal)?
+function fuelLegDrains() {
+  return (colony.power?.generator?.fuel ?? GENERATOR_FUEL) < GENERATOR_FUEL;
+}
+
+// One belt item as block faces (near, side, top) at tile position (x, y); the Pixi renderer bakes
+// the same shape once and slides it.
+const beltItemFaces = (x, y) => blockFaces(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6);
+
+// `cargo` false leaves the items out (the Pixi renderer draws them as sliding sprites).
+function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true, cargo = true) {
   const { powered, roller } = fuelLegState(leg);
   // Batched: one path per part and per cargo face, so a long, loaded belt costs a handful of fills.
   const shown = [];
@@ -1194,12 +1233,17 @@ function drawFuelLegBelt(leg, from = 0, to = leg.tiles.length, culled = true) {
   }
   polygonBatch(onScreen.map(([x, y]) => floorPoints(x + 0.08, y + 0.38, 0.84, 0.24, 2)),
     roller, powered ? "#f0d7a4" : "#9aa39c");
+  if (!cargo) return;
   const faces = [[], [], []];
-  for (const index of shown) {
-    if (!leg.belt[index]) continue;
-    const [x, y] = leg.tiles[index];
-    blockFaces(x + 0.34, y + 0.36, 0.28, 0.22, 4, 6).forEach((face, side) => faces[side].push(face));
+  const visible = culled ? point => tileOnScreen(point.x, point.y) : () => true;
+  for (const point of beltItemPoints(leg, fuelLegDrains(), from, to)) {
+    if (!visible(point)) continue;
+    beltItemFaces(point.x, point.y).forEach((face, side) => faces[side].push(face));
   }
+  drawBeltItemFaces(faces);
+}
+
+function drawBeltItemFaces(faces) {
   const [top, near, side] = frontierItemColor.Charcoal;
   polygonBatch(faces[0], near);
   polygonBatch(faces[1], side);
@@ -1346,6 +1390,13 @@ function supplySquare(pole, fill, stroke, dashed = false) {
 }
 
 // On the ground, under the buildings: the tile grid, everyone's routes, and supply squares.
+// Will the underlay draw anything this frame? The Pixi renderer uploads its underlay layer only then.
+function mapUnderlayShows() {
+  if (mapView.grid || mapView.routes || colony.closedTiles.size) return true;
+  const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
+  return poles.length > 0 && (mapView.power || farView() || hoverPoles().length > 0 || poles.some(pole => poleFault(pole)));
+}
+
 function drawMapUnderlay(selectedWorker) {
   if (mapView.grid) drawTileGrid();
   if (mapView.routes) {

@@ -1,6 +1,6 @@
 "use strict";
 
-// Renderer R1 `pixi-seam`, R2 `pixi-ground` and R3 `pixi-objects` (display only; plan in docs/context/renderer.md).
+// Renderer R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects` and R4 `pixi-belts` (display only; plan in docs/context/renderer.md).
 // A WebGL map base drawn with PixiJS (vendor/pixi.min.js, loaded only when the player turns it on)
 // on its own canvas under #map. world.js keeps drawing overlays, night and labels on #map, which
 // stays on top and keeps every pointer event, so hit testing does not change.
@@ -16,6 +16,10 @@
 // and shadows are shared parallelogram sprites under one group-alpha filter. The sprites are
 // ordered by groundDrawOrder, exactly like the Canvas path. Bakes are spread over frames by a
 // time budget; a stale texture keeps showing until its replacement is ready.
+//
+// R4: belt items are pooled sprites of one baked texture that slide between tiles (positions from
+// beltItemPoints() in frontier-art.js, shared with Canvas), and the 2D underlay (grid, routes,
+// supply squares, closed tiles) is drawn into a screen layer between the ground and the sprites.
 //
 // Choice: ?renderer=pixi or ?renderer=canvas wins, then the View panel switch (remembered in this
 // browser). Canvas is the fallback whenever WebGL is missing, Pixi fails to start or the GPU
@@ -33,10 +37,11 @@ if (typeof module === "object" && module.exports) module.exports = { chooseRende
 
 if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
   const state = { kind: "canvas", unavailable: "", app: null, world: null, floors: null, props: null, starting: null,
-    shadows: null, belts: null, objects: null, campers: [], shadowFilter: null,
+    shadows: null, belts: null, items: null, objects: null, upper: null, underlay: null, campers: [], shadowFilter: null,
     ground: { map: null, scale: 0, far: false, cells: new Map(), pixels: 0, bakes: 0, shown: 0, pending: 0 },
     things: { colony: null, scale: 0, recs: new Map(), segments: new Map(), workerTex: new Map(), shadowTex: new Map(),
-      workerSprites: [], shadowSprites: [], order: [], frame: 0, bakes: 0, shown: 0, pending: 0, workerBakes: 0 } };
+      workerSprites: [], shadowSprites: [], itemSprites: [], itemLook: null, items: 0,
+      order: [], frame: 0, bakes: 0, shown: 0, pending: 0, workerBakes: 0 } };
   const pixiCanvas = document.createElement("canvas");
   pixiCanvas.id = "pixi-map";
   pixiCanvas.className = "pixi-map";
@@ -93,9 +98,16 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     state.shadowFilter = new PIXI.AlphaFilter({ alpha: 1 });
     state.shadows.filters = [state.shadowFilter];
     state.belts = new PIXI.Container();
+    state.items = new PIXI.Container();
     state.objects = new PIXI.Container();
-    state.world.addChild(state.floors, state.props, state.shadows, state.belts, state.objects);
-    app.stage.addChild(state.world);
+    // Two world containers with the same transform: the ground below, the objects above, and
+    // the 2D underlay (grid, routes, supply squares) in screen space between them.
+    state.world.addChild(state.floors, state.props);
+    state.upper = new PIXI.Container();
+    state.upper.addChild(state.shadows, state.belts, state.items, state.objects);
+    state.underlay = new PIXI.Sprite(PIXI.Texture.EMPTY);
+    state.underlay.visible = false;
+    app.stage.addChild(state.world, state.underlay, state.upper);
   }
 
   // Ground chunks. A cell is one chunk's floor sprite and, close up, its props and cliffs sprite.
@@ -193,6 +205,8 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     const s = view.scale * camera.zoom;
     world.scale.set(s);
     world.position.set(canvas.viewW / 2 * view.scale - camera.x * s, canvas.viewH / 2 * view.scale - camera.y * s);
+    state.upper.scale.set(s);
+    state.upper.position.copyFrom(world.position);
     floors.removeChildren();
     props.removeChildren();
     const [left, top] = mapPoint([0, 0]);
@@ -386,8 +400,9 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     cache.clear();
   }
 
-  // The fuel belt, baked in BELT_SEGMENT-tile pieces: only pieces on screen are baked, and a
-  // piece repaints when its slots, power or colour change.
+  // The fuel belt, baked in BELT_SEGMENT-tile pieces without its cargo: only pieces on screen are
+  // baked, and a piece repaints when the belt's power or colour changes. R4: the items are pooled
+  // sprites of one baked texture, placed every frame where beltItemPoints() says, so they slide.
   function beltSegments(leg) {
     const cache = things.beltBoxes;
     if (cache?.tiles === leg.tiles && cache.length === leg.tiles.length) return cache.boxes;
@@ -417,13 +432,73 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       const { from, to, box } = segments[index];
       if (!overlaps(box, v)) continue;
       const rec = touch(things.segments, index, now);
-      let slots = "";
-      for (let i = from; i < to; i++) slots += leg.belt[i] ? "1" : "0";
-      const sig = `${head}|${slots}|${leg.tiles.length}`;
-      if (sig !== rec.sig || !rec.box) fresh.push({ rec, sig, box, paint: () => drawFuelLegBelt(leg, from, to, false) });
+      const sig = `${head}|${leg.tiles.length}`;
+      if (sig !== rec.sig || !rec.box) fresh.push({ rec, sig, box, paint: () => drawFuelLegBelt(leg, from, to, false, false) });
       sprites.push(rec);
     }
     return sprites;
+  }
+
+  function beltItemLook() {
+    if (things.itemLook) return things.itemLook;
+    const pts = beltItemFaces(0, 0).flat();
+    const left = Math.floor(Math.min(...pts.map(p => p[0]))) - 1, top = Math.floor(Math.min(...pts.map(p => p[1]))) - 1;
+    const right = Math.ceil(Math.max(...pts.map(p => p[0]))) + 1, bottom = Math.ceil(Math.max(...pts.map(p => p[1]))) + 1;
+    const texture = bakeTexture(left, top, right - left, bottom - top, things.scale, () => {
+      const faces = beltItemFaces(0, 0);
+      drawBeltItemFaces([[faces[0]], [faces[1]], [faces[2]]]);
+    });
+    return (things.itemLook = { texture, left, top, width: right - left, height: bottom - top });
+  }
+
+  function updateBeltItems(leg, v) {
+    let shown = 0;
+    if (leg) {
+      const look = beltItemLook();
+      const [ox, oy] = iso(0, 0);
+      for (const point of beltItemPoints(leg, fuelLegDrains())) {
+        const [sx, sy] = iso(point.x, point.y);
+        if (sx < v.left || sx > v.right || sy < v.top || sy > v.bottom) continue;
+        let sprite = things.itemSprites[shown];
+        if (!sprite) {
+          sprite = things.itemSprites[shown] = new PIXI.Sprite(look.texture);
+          state.items.addChild(sprite);
+        }
+        sprite.visible = true;
+        sprite.texture = look.texture;
+        sprite.position.set(sx - ox + look.left, sy - oy + look.top);
+        sprite.width = look.width;
+        sprite.height = look.height;
+        shown++;
+      }
+    }
+    for (let i = shown; i < things.itemSprites.length; i++) things.itemSprites[i].visible = false;
+    things.items = shown;
+  }
+
+  // The underlay is drawn by world.js's own canvasMapUnderlay into a screen-sized 2D layer that
+  // sits between the ground and the sprites. It is uploaded only on frames where it shows something.
+  const underlayLayer = document.createElement("canvas");
+  function drawUnderlay(worker) {
+    const sprite = state.underlay;
+    sprite.visible = mapUnderlayShows();
+    if (!sprite.visible) return;
+    if (underlayLayer.width !== canvas.width || underlayLayer.height !== canvas.height || sprite.texture === PIXI.Texture.EMPTY) {
+      if (sprite.texture !== PIXI.Texture.EMPTY) sprite.texture.destroy(true);
+      underlayLayer.width = canvas.width;
+      underlayLayer.height = canvas.height;
+      sprite.texture = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: underlayLayer, resizeCanvas: false, autoGarbageCollect: false }) });
+    }
+    const g = underlayLayer.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, underlayLayer.width, underlayLayer.height);
+    g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+    applyCamera(g);
+    const outer = pen;
+    pen = g;
+    try { canvasMapUnderlay(worker); } finally { pen = outer; }
+    sprite.texture.source.update();
+    things.underlayUploads = (things.underlayUploads ?? 0) + 1;
   }
 
   function updateObjects(selectedWorker) {
@@ -437,6 +512,8 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     if (things.scale !== scale) {
       freeLooks(things.workerTex);
       freeLooks(things.shadowTex);
+      things.itemLook?.texture.destroy(true);
+      things.itemLook = null;
       things.scale = scale;
     }
     things.frame++;
@@ -486,6 +563,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
       if (sig) fresh.push({ rec, sig, box, paint });
     }
     const belt = leg ? updateBelt(leg, v, now, fresh) : [];
+    updateBeltItems(leg, v);
     beginPhase();
     for (const missing of [true, false]) {
       for (const item of fresh) {
@@ -548,7 +626,9 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     const { app } = state;
     if (app.renderer.width !== canvas.width || app.renderer.height !== canvas.height) app.renderer.resize(canvas.width, canvas.height);
     drawGround();
-    updateObjects(crewSelected ? colony.workers[selected] : undefined);
+    const worker = crewSelected ? colony.workers[selected] : undefined;
+    drawUnderlay(worker);
+    updateObjects(worker);
     app.renderer.render(app.stage);
     // Uploaded: the 2D copies are no longer needed (they would double the texture memory).
     for (const el of freshCanvases.splice(0)) el.width = el.height = 0;
@@ -577,6 +657,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     state.kind = kind;
     mapBase = kind === "pixi" ? pixiMapBase : canvasMapBase;
     mapObjects = kind === "pixi" ? drawBubbles : drawFrontierObjects;
+    mapUnderlay = kind === "pixi" ? () => {} : canvasMapUnderlay;
     host.classList.toggle("renderer-pixi", kind === "pixi");
     pixiCanvas.hidden = kind !== "pixi";
     if (toggle) toggle.checked = kind === "pixi";
