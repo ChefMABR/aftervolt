@@ -227,8 +227,10 @@ frontierMixin(FrontierColony, class {
   // (`settlerEntry`); the crew stays in shelter order, so a newcomer is slotted in, not pushed on the end.
   // Households ticket 4: `slot` is the bed (frontier/housing.js; bunkhouse beds follow the shelters), and an arriving
   // settler starts at the map edge with a walk to the bed's door. A load puts every settler where the save says.
+  // Households ticket 6: a child who grew up in the bed keeps their own name (FRONTIER_CHILDREN), not the bed's next entry.
   addSettler(shelter, index = this.shelters.indexOf(shelter), arriving = false) {
-    const [name, color] = this.settlerEntry(index, (this.bedRecord(index).occupants ?? 1) - 1);
+    const grown = FRONTIER_CHILDREN.find(([entry]) => entry === this.bedRecord(index).settler);
+    const [name, color] = grown ?? this.settlerEntry(index, (this.bedRecord(index).occupants ?? 1) - 1);
     const [x, y] = arriving ? this.arrivalStart(shelter.entrance) : shelter.entrance;
     const job = arriving && !frontierSameTile([x, y], shelter.entrance) ? { stage: "arrive", purpose: "arrive", tile: [...shelter.entrance], work: 0 } : null;
     const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job, nextTile: null,

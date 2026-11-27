@@ -211,7 +211,8 @@ frontierMixin(FrontierColony, class {
       valid(site.status === "commissioned" ? Array.isArray(site.beds) && site.beds.length === BUNK_BEDS && site.beds.every((bed, b) => record(bed)
         && Object.keys(bed).length === 3 && whole(bed.occupants) && bed.occupants <= SETTLER_OCCUPANTS
         && (bed.settler === null ? whole(bed.vacantSince) && bed.vacantSince >= site.commissionedTick && bed.vacantSince <= tick
-          : bed.occupants >= 1 && bed.settler === this.settlerEntry(SHELTER_CAP + index * BUNK_BEDS + b, bed.occupants - 1)[0] && bed.vacantSince === null))
+          : (bed.occupants >= 1 && bed.settler === this.settlerEntry(SHELTER_CAP + index * BUNK_BEDS + b, bed.occupants - 1)[0] || this.isChildName(bed.settler))
+            && bed.vacantSince === null))
         : site.beds === undefined, "bunkhouse beds");
       this.bunkhouses.push(site);
       this.cache.clear();

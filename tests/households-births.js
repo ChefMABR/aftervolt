@@ -70,13 +70,13 @@ assert.ok(seen.pending, "a household expects a child");
 assert.equal(seen.born, seen.due, "the child is born on the forecast tick");
 const parents = colony.households.find(entry => entry.children.length);
 assert.equal(parents.birth, null);
-assert.deepEqual(parents.children, [{ child: 0, slot: seen.slot, bornTick: seen.due }], "one child, in the kept bed");
+assert.deepEqual(parents.children, [{ child: 0, slot: seen.slot, bornTick: seen.due, fedTick: seen.due, meals: 0, grownTick: null }], "one child, in the kept bed");
 assert.equal(colony.events.at(-1).type, "child-born");
 assert.match(colony.messages.find(entry => /had a baby/.test(entry.message)).message, new RegExp(`had a baby, ${FRONTIER_CHILDREN[0][0]}, in `));
 assert.ok(colony.peopleCount() <= HOUSEHOLD_CREW_CAP);
 assert.equal(colony.peopleCount(), people(colony), "children count as people, a born child once");
 const label = colony.householdLabel(colony.workers.find(worker => worker.name === parents.members[0]));
-assert.match(label, new RegExp(`^household with ${parents.members[1]}, child ${FRONTIER_CHILDREN[0][0]}$`));
+assert.match(label, new RegExp(`^household with ${parents.members[1]}, child ${FRONTIER_CHILDREN[0][0]} \\(day 1 of 6\\)$`));
 
 // Applied exactly once: the run goes on without a second child from that birth.
 const after = colony.tick + 600;
@@ -101,7 +101,7 @@ const pendingOf = save => save.households.find(entry => entry.birth);
 // birth are refused for a known storage bug, STATUS.md: the main stockpile holds one slot too many.)
 const done = JSON.stringify((save => {
   const entry = pendingOf(save);
-  entry.children.push({ child: entry.birth.child, slot: entry.birth.slot, bornTick: save.tick });
+  entry.children.push({ child: entry.birth.child, slot: entry.birth.slot, bornTick: save.tick, fedTick: save.tick, meals: 0, grownTick: null });
   entry.birth = null;
   return save;
 })(JSON.parse(seen.pendingSave)), null, 2);
@@ -112,7 +112,7 @@ assert.throws(forge(seen.pendingSave, save => { save.households[0].id = "househo
 assert.throws(forge(seen.pendingSave, save => { save.households[0].members.push("Morrow"); }), /household/);
 assert.throws(forge(seen.pendingSave, save => { save.configuration.households = false; }), /./);
 assert.throws(forge(done, save => { save.households.find(entry => entry.children.length).children.push(
-  { child: 1, slot: seen.slot, bornTick: save.tick }); }), /household child/);
+  { child: 1, slot: seen.slot, bornTick: save.tick, fedTick: save.tick, meals: 0, grownTick: null }); }), /household child/);
 assert.throws(forge(done, save => { save.households.find(entry => entry.children.length).children[0].bornTick = save.tick + 1; }), /household child/);
 
 // At a fractional day length the due tick is still a whole tick, so the pending save loads (Codex review on #126).

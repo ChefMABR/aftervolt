@@ -152,6 +152,7 @@ function workerJobAction(worker) {
 
 // What the worker is doing this frame: { action, frame, stride, cargo }.
 function workerAction(worker) {
+  if (worker.child) return childAction(worker); // households ticket 6: a child figure (child-art.js)
   const cargo = workerCargo(worker);
   const moving = Boolean(worker.nextTile);
   const stride = moving && !reduced ? Math.sin(colony.time * 18) * 0.08 : 0;
@@ -240,6 +241,7 @@ function drawToolHead(kind, grip, head) {
 // `pose` freezes what is drawn (the Pixi renderer bakes one texture per pose frame); without it
 // the worker's own action this frame is drawn.
 function drawWorker(worker, active, pose = workerAction(worker)) {
+  if (worker.child) return drawChild(worker, active, pose);
   const { x, y } = worker;
   const { facing, dx, dy, facesViewer } = workerPose(worker);
   const [sx, sy] = iso(x, y);
