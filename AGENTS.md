@@ -76,6 +76,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/climate.js` | Map generator v8 (ticket 2): `generateClimateFrontier` (`generatorVersion: 8`, opt-in), `climateFields` (ranked elevation, moisture, temperature, ruin), `climateBiomes` (water by coverage slider, dry sand, marsh and the four resource biomes). Layout reuses `generateTerrainFrontier` in `terrain.js` through a biome hook. |
 | `frontier/mapsettings.js` | Map generator v8 settings (ticket 1): `mapgenSettings` (validated object: seed, size, terrain sliders, per-resource patch sliders), `mapgenPreset`, `mapCode` / `parseMapCode` (shareable `AV8-` code). Saved as optional `configuration.mapSettings`. No terrain yet. |
 | `frontier/content.js` | M5.6 content registry: `CONTENT_ITEMS`, `CONTENT_RECIPES`, `CONTENT_BUILDINGS` (id, tier, cost, why it exists) read from the rule constants, and `contentCounts()`. Changes no rules; `tests/frontier-content.js` checks reachability and pins counts. Loaded last; every new item, recipe or building adds a row. |
+| `frontier/contracts.js` | M5.7 caravan contracts (only with `contracts: true`): `offerContract` on each caravan visit, operator `acceptContract` / `declineContract`, `settleContracts` at departure, `contractCard`, and the save check `validContracts`. State in `market.contracts`. Plan: `docs/context/contracts.md`. |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
@@ -90,7 +91,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 
 ## Running tests
 
-`node tests/run-all.js` runs all 60 suites two at a time (~10 min) and prints `N/60 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+`node tests/run-all.js` runs all 61 suites two at a time (~10 min) and prints `N/61 pass`. CI runs the same command on every pull request. Single suite: `node tests/<name>.js`. Measured 2026-11-25 on 2 cores, two at a time: `m01` ~125 s, `frontier-ambition` ~80 s, `m3a6` ~65 s, every other suite under 20 s. The full set takes ~8 min that way. Do not run them all in parallel — they time out from CPU contention, not failure. Some agent shells kill background processes when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 
 Fast smoke set (< 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain` (~7 s), `frontier-render`.
 UI set (touches `world.js`): `m01`, `frontier-render`.
