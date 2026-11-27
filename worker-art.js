@@ -165,6 +165,22 @@ function workerAction(worker) {
   return { action, frame, stride, cargo };
 }
 
+// Which frame of a sprite strip of `count` frames a pose shows: work poses use their own frame,
+// walking and hauling follow the stride (the WebGL worker cache keys on both already).
+function workerSpriteIndex(pose, count) {
+  if ((pose.action === "walk" || pose.action === "haul") && count > 1) {
+    return Math.round(((pose.stride ?? 0) / 0.08 + 1) / 2 * (count - 1));
+  }
+  return pose.frame ?? 0;
+}
+
+function drawWorkerSprite(action, facing, pose, sx, sy) {
+  if (typeof spriteSheets !== "object") return false;
+  const key = spriteSheets.frame(`worker:${action}:${facing}`) ? `worker:${action}:${facing}` : `worker:${action}`;
+  const f = spriteSheets.frame(key);
+  return Boolean(f) && drawSpriteAt(pen, key, sx, sy, workerSpriteIndex(pose, f.count));
+}
+
 // A tool's head at screen point `head`, its handle running from `grip` (both screen points).
 function drawToolHead(kind, grip, head) {
   const len = Math.hypot(head[0] - grip[0], head[1] - grip[1]) || 1;
@@ -233,6 +249,15 @@ function drawWorker(worker, active, pose = workerAction(worker)) {
     pen.lineWidth = 1;
   }
   const cargo = pose.cargo !== undefined ? pose.cargo : workerCargo(worker);
+  // Look 2 D1: a sprite sheet body (`worker:<action>:<facing>`, else `worker:<action>`) replaces the
+  // drawn one; the shadow, ring and carried item stay code-drawn.
+  if (drawWorkerSprite(action, facing, pose, sx, sy)) {
+    if (cargo && !seated && ITEM_ART[cargo]) {
+      const [ix, iy] = iso(x + dx * 0.27, y + dy * 0.27, 6);
+      drawItemSprite(pen, cargo, ix, iy, 17);
+    }
+    return;
+  }
   const drawCargo = () => {
     if (!cargo || seated) return;
     const cx = x + dx * 0.27;

@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-sprite-cache)
+
+Look 2 D1 done (display only, infrastructure). New `sprite-sheets.js` (after `anim-clock.js` in `index.html` and the art test lists). A sprite sheet is a `.js` file whose `data:` URI image (file:// blocks PNG files in WebGL) and frame table (rect, strip count, anchor, scale) go to `registerSpriteSheet`. `item:<item>` frames replace the drawn item icon everywhere it shows, `worker:<action>[:<facing>]` frames replace a worker's body; anything missing, broken or off its image falls back to the code art for that key. WebGL rebakes when a sheet loads or `?sprites=off` is used. No sheet ships yet (`SPRITE_SHEET_FILES` is empty), so nothing looks different. Test `tests/frontier-sprite-sheets.js` (Node registry plus a file:// browser check on both renderers). Next: D2 pilot, waits on chef (generator, and a folder for sheet files).
+
 ## Pickup — 2026-11-27 (art-world-life)
 
 Look 2 B5 done (display only). New `life-art.js` (after `coast-art.js` in `index.html` and the art test lists). Trees sway in a wind that rolls across the map in gusts (harder in a dust storm); the renderers shear the tree about its trunk base (Canvas transform, WebGL sprite skew), so it costs no texture bakes. Crops show their stage (furrow, sown, sprout, leafy, tall, heading, ripe, stubble) and tall ones ripple row by row; farms and fields got a `look()` for the WebGL frame cache. Flocks circle over wide water by day. Only a hut someone lives in smokes: a thin wisp by day, puffs from dusk (smoke code moved out of `frontier-art.js`, now on the animation clock). All still under reduced motion, also switched mid-game. Test `tests/frontier-life-art.js`, sway check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-growth/`. Next: D1 `art-sprite-cache`.

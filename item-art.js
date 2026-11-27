@@ -348,7 +348,9 @@ function itemColors(item) {
 }
 
 // Paint one item into a 2D context with its top left at (x, y) and the given pixel size.
+// Look 2 D1: a sprite sheet frame `item:<item>` takes its place when one has loaded.
 function drawItemIcon(g, item, x, y, size) {
+  if (typeof drawSpriteBox === "function" && drawSpriteBox(g, `item:${item}`, x, y, size, size)) return;
   g.save();
   g.translate(x, y);
   g.scale(size / ITEM_BOX, size / ITEM_BOX);
