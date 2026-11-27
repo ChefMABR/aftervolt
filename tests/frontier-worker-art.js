@@ -84,7 +84,7 @@ const paint = (action, frame, extra = {}) => {
     { action, frame, stride: 0, cargo: null, ...extra });
   return pen.calls.slice(mark);
 };
-const WORK = ["chop", "mine", "dig", "pick", "hammer", "hoe", "eat", "sit", "sleep"];
+const WORK = ["chop", "mine", "dig", "pick", "hammer", "hoe", "fish", "stir", "eat", "sit", "sleep"];
 const stand = paint("stand", 0).join("|");
 for (const action of WORK) {
   const frames = [0, 1, 2, 3].map(frame => paint(action, frame).join("|"));

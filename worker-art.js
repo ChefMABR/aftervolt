@@ -15,6 +15,8 @@
 //   dig            shovel (clay, sand; beating out a pit fire)
 //   pick           crouched, gathering by hand (berries, reeds, seeds, surveying, harvest)
 //   hammer         hammer strokes (building, the bench, workshop and machines)
+//   fish           rod out over the water, the tip bobbing (fishing grounds by the jetty)
+//   stir           ladle round the pot (the camp kitchen)
 //   hoe            hoe strokes (planting, watering, replanting)
 //   eat            hand to mouth for a moment after a meal
 //   sit / sleep    seated at the campfire, talking or nodding off
@@ -30,11 +32,11 @@ const TOOL_HANDLE = "#7d5c3b";
 
 const WORKER_FRAMES = 4;
 // Frames a second per pose; walking keeps its own stride from the sim clock.
-const WORKER_ACTION_FPS = { chop: 5, mine: 5, dig: 4, hoe: 4, hammer: 7, pick: 4, eat: 3, sit: 1.5, sleep: 1 };
+const WORKER_ACTION_FPS = { chop: 5, mine: 5, dig: 4, hoe: 4, hammer: 7, pick: 4, fish: 2, stir: 3, eat: 3, sit: 1.5, sleep: 1 };
 // Job stages where the worker stands at its job tile and works over time (frontier/crew.js `work`).
 const WORKER_WORK_STAGES = new Set(["gather", "clear", "replant", "extinguish", "survey", "plant", "water", "harvest",
   "craft", "fabricate", "process", "build"]);
-const WORKER_GATHER_ACTION = { Wood: "chop", Ore: "mine", Stone: "mine", Scrap: "mine", Clay: "dig", Sand: "dig" };
+const WORKER_GATHER_ACTION = { Wood: "chop", Ore: "mine", Stone: "mine", Scrap: "mine", Clay: "dig", Sand: "dig", Fish: "fish" };
 const WORKER_STAGE_ACTION = { clear: "chop", extinguish: "dig", survey: "pick", replant: "hoe", plant: "hoe", water: "hoe", harvest: "pick" };
 // A meal is instant in the rules; the eat pose shows for this many sim ticks after one.
 const EAT_SHOW_TICKS = 150;
@@ -78,6 +80,18 @@ const WORKER_MOTION = {
     { lean: 0.08, crouch: 6, hands: [[0.22, 0.1, 8], [0.27, -0.1, 4]] },
     { lean: 0.1, crouch: 6, hands: [[0.29, 0.08, 2], [0.21, -0.1, 7]] },
     { lean: 0.08, crouch: 6, hands: [[0.2, 0.1, 9], [0.28, -0.1, 3]] },
+  ],
+  fish: [
+    { lean: 0, hands: [[0.14, 0.06, 13], [0.05, 0.03, 11]], head: [0.55, 0.06, 27], tool: "rod" },
+    { lean: 0, hands: [[0.14, 0.06, 13], [0.05, 0.03, 11]], head: [0.56, 0.06, 25], tool: "rod" },
+    { lean: 0.01, hands: [[0.15, 0.06, 12], [0.06, 0.03, 10]], head: [0.57, 0.06, 22], tool: "rod" },
+    { lean: 0, hands: [[0.14, 0.06, 13], [0.05, 0.03, 11]], head: [0.56, 0.06, 25], tool: "rod" },
+  ],
+  stir: [
+    { lean: 0.03, hands: [[0.2, 0.08, 13], [0.18, -0.1, 10]], head: [0.3, 0.06, 3], tool: "ladle" },
+    { lean: 0.03, hands: [[0.24, 0.03, 13], [0.18, -0.1, 10]], head: [0.33, 0.01, 3], tool: "ladle" },
+    { lean: 0.04, hands: [[0.22, -0.03, 13], [0.18, -0.1, 10]], head: [0.31, -0.04, 3], tool: "ladle" },
+    { lean: 0.03, hands: [[0.17, 0.03, 13], [0.18, -0.1, 10]], head: [0.27, 0.01, 3], tool: "ladle" },
   ],
   eat: [
     { lean: 0, hands: [[0.14, 0.08, 12], [0.16, -0.06, 11]], bowl: true },
@@ -132,6 +146,7 @@ function workerJobAction(worker) {
   const at = colony.jobTile(worker);
   if (!at || !worker.tile || at[0] !== worker.tile[0] || at[1] !== worker.tile[1]) return null;
   if (job.stage === "gather") return WORKER_GATHER_ACTION[colony.nodes.find(node => node.id === job.node)?.item] ?? "pick";
+  if (job.stage === "process" && job.machine === "kitchen") return "stir";
   return WORKER_STAGE_ACTION[job.stage] ?? "hammer";
 }
 
@@ -172,6 +187,18 @@ function drawToolHead(kind, grip, head) {
     polygon([at(-1, -2.5), at(-1, 2.5), at(5, 2), at(7, 0), at(5, -2)], TOOL_STEEL[1], "#4a4f50");
   } else if (kind === "hoe") {
     line([at(0, 0), at(2, 4.5)], TOOL_STEEL[2], 2.4);
+  } else if (kind === "rod") {
+    // The line hangs from the tip to the water.
+    line([head, [head[0] + u[0] * 2, head[1] + 24]], "#e9eef0b0", 0.8);
+    pen.beginPath();
+    pen.ellipse(head[0] + u[0] * 2, head[1] + 24, 1.4, 1.1, 0, 0, Math.PI * 2);
+    pen.fillStyle = "#e0574f";
+    pen.fill();
+  } else if (kind === "ladle") {
+    pen.beginPath();
+    pen.ellipse(head[0], head[1], 2.2, 1.3, 0, 0, Math.PI * 2);
+    pen.fillStyle = TOOL_STEEL[1];
+    pen.fill();
   } else if (kind === "hammer") {
     polygon([at(-1.5, -3.5), at(1.5, -3.5), at(1.5, 3.5), at(-1.5, 3.5)], TOOL_STEEL[2], "#2f3436");
   }
@@ -226,7 +253,7 @@ function drawWorker(worker, active, pose = workerAction(worker)) {
   const toolBehind = Boolean(motion?.tool) && motion.head[0] < 0;
   const drawTool = () => {
     if (!motion?.tool) return;
-    const [f, s, z] = motion.hands[motion.tool === "hammer" ? 0 : 1];
+    const [f, s, z] = motion.hands[motion.tool === "hammer" || motion.tool === "ladle" ? 0 : 1];
     const butt = at(f, s, z + lift);
     const tip = at(motion.head[0], motion.head[1], motion.head[2] + lift);
     line([butt, tip], TOOL_HANDLE, 1.8);

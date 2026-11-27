@@ -66,6 +66,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `deposit-art.js` | Look 2 A3: `DEPOSIT_ART` painters per deposit item, `drawDeposit(node)` (false for Wood and unknown items, so `drawFrontierNode` falls back), `depositShare`, `depositHeight` (shadow); loads after `machine-art.js` |
 | `stockpile-art.js` | Look 2 A2: `STOCK_STYLE` (how each item is kept: logs, heap, sacks, pallet, crates, else its icon), `drawStockGood(rect, item, count)`, `drawStockpileGoods(frame, goods, posts)` (bays clear of the pad, back to front); loads after `canvas-art.js` |
 | `belt-art.js` | Renderer R4: `beltItemPoints(leg, drains)` (each item part-way to its next tile while it will move next step, `beltWork / LEG_BELT_TICKS`; on its tile under reduced motion), `fuelLegDrains()`, `beltItemFaces(x, y)`, `drawBeltItemFaces(faces)` |
+| `worker-art.js` | Look 2 B2: `workerAction(worker)` (action from the job stage at the job tile, the node item, a recent meal or the campfire; frame from `animFrame`), `WORKER_MOTION` hands and tool per pose frame, `drawWorker(worker, active, pose)`, `capFaces`, `LOOK.skin/tunic/trousers`; loads after `canvas-art.js` |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |
