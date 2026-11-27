@@ -420,36 +420,6 @@ function drawFrontierNode(node) {
   }
 }
 
-function drawFrontierFarm(farm) {
-  const frame = structureFrame(farm, FARM_SIZE, FARM_SIZE);
-  const growing = farm.crop === "growing";
-  const ready = farm.crop === "ready";
-  const harvested = farm.crop === "harvested";
-  const soil = farm.status !== "commissioned" ? "#76664d90" : ready ? "#6b6a3c" : "#5e4a38";
-  frameFloor(frame, 0, 0, FARM_SIZE, FARM_SIZE, 1, soil, ready ? "#e2d385" : "#ae996b");
-  const pad = frame.pad();
-  frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#608e9b70", "#9dd1cc");
-  if (farm.status !== "commissioned") {
-    if (farm.staged.Wood) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 8, frontierItemColor.Wood);
-    if (farm.staged.Stone) frameBlock(frame, 0.26, 0.3, 0.57, 0.44, 1, 3 + 2 * farm.staged.Stone, frontierItemColor.Stone);
-    return;
-  }
-  // Crop rows run along the frame's width, so a turned farm still reads as rows: dark furrows,
-  // bright crops (green growing, gold ripe) and a post at each corner.
-  for (let row = 0; row < 4; row++) {
-    const u = 0.19 + row * 0.46;
-    frameFloor(frame, u, 0.16, 0.23, 1.65, 2, "#43342a");
-    for (let column = 0; column < 5; column++) {
-      const v = 0.23 + column * 0.32;
-      if (growing || ready) frameBlock(frame, u + 0.04, v, 0.16, 0.16, 2, ready ? 11
-        : 3 + 5 * (1 - Math.max(0, farm.readyTick - colony.tick) / FARM_GROW_TICKS),
-      ready ? frontierItemColor.Crops : ["#a9d084", "#7fa860", "#5a8044"]);
-      else frameFloor(frame, u + 0.03, v, 0.14, 0.11, 3, harvested ? "#a48e58" : "#876650");
-    }
-  }
-  for (const [u, v] of [[0.0, 0.0], [1.9, 0.0], [0.0, 1.9], [1.9, 1.9]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 6, LOOK.plank);
-}
-
 // A structure's own frame. Local u runs along its width and v along its depth, both
 // measured from the corner away from the entrance. Turning the building turns this frame.
 // South: u +x, v +y. West: u +y, v -x. North: u -x, v -y. East: u -y, v +x.
