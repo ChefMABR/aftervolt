@@ -33,7 +33,7 @@ let frontierSiteSignature = "";
 const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
-  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
   generator: "frontier-power-panel",
 };
 
@@ -293,7 +293,7 @@ function mapTipContent(target) {
       ? `${feeders()} · ${reading?.loadsW?.workshop ?? 0} of ${WORKSHOP_WATTS} W` : "Hand work: no live pole covers it"]] : [status] };
   }
   if (key === "leg") return { title: "Fuel belt", rows: built ? [stateRow, [null, feeders()], [null, `${LEG_WATTS} W while it moves`]] : [status] };
-  if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks") {
+  if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks" || key === "salvage") {
     const rows = built ? [stateRow, [null, `Holds ${site.input} ${INDUSTRY[key].input.toLowerCase()}, ${site.output} ${INDUSTRY[key].output.toLowerCase()}`]] : [status];
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
@@ -1025,7 +1025,7 @@ function refreshFrontierLocations() {
   byId("frontier-pile-panel").hidden = !frontierSite.startsWith("stockpile-");
   for (const [key, panel] of Object.entries(frontierPanels)) byId(panel).hidden = frontierSite !== key;
   if (String(frontierSite).startsWith("pole-")) byId("frontier-power-panel").hidden = false;
-  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln", "glassworks"].includes(frontierSite);
+  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln", "glassworks", "salvage"].includes(frontierSite);
 }
 byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site").value, true);
 

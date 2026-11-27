@@ -53,6 +53,7 @@ frontierMixin(FrontierColony, class {
       ["store alloy", this.industry.furnace, "industry-store", "Alloy"],
       ["store bricks", this.industry.kiln, "industry-store", "Bricks"],
       ["store glass", this.industry.glassworks, "industry-store", "Glass"],
+      ["store radio parts", this.industry.salvage, "industry-store", "Radio parts"],
       ["store fittings", this.bench, "fabrication-store", "Fittings"],
       ["store spare kit", this.bench, "fabrication-store", "Tool kits"],
       ["store drive assembly", this.workshop, "fabrication-store", "Drive assemblies"],

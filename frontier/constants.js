@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -51,6 +51,13 @@ const SAND_BARS = 3;
 const SAND_CAPACITY = 12;
 const SAND_RECOVERY = 4000;
 const SAND_RADIUS = 30;
+// M5.6 ticket 4: with `salvage: true`, ruin ground (the foundry biome) near camp holds scrap piles. The ruins
+// are finite (no recovery). Once the furnace runs, the crew builds a salvage bench (Scrap in, Radio parts out,
+// no fuel) and makes SALVAGE_BATCHES batches: radio parts nothing uses yet; the relay arc (M6.5) will.
+const SCRAP_PILES = 3;
+const SCRAP_CAPACITY = 12;
+const SCRAP_RADIUS = 30;
+const SALVAGE_BATCHES = 3;
 const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
@@ -63,6 +70,7 @@ const INDUSTRY = Object.freeze({
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
   kiln: { label: "Brick kiln", cost: { Stone: 4, Clay: 2 }, input: "Clay", output: "Bricks", fuel: 0, work: 240 },
   glassworks: { label: "Glassworks", cost: { Stone: 4, Clay: 2 }, input: "Sand", output: "Glass", fuel: 0, work: 240 },
+  salvage: { label: "Salvage bench", cost: { Stone: 4, Clay: 2 }, input: "Scrap", output: "Radio parts", fuel: 0, work: 240 },
 });
 const INDUSTRY_INPUT = 8;
 const INDUSTRY_OUTPUT = 4;

@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null };
   workshop = null;
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
@@ -64,6 +64,8 @@ class FrontierColony {
       ...(configuration.bricks === true ? { bricks: true } : {}),
       // M5.6 ticket 3: glass true adds sand bars and a glassworks (needs bricks). Off unless asked for.
       ...(configuration.glass === true ? { glass: true } : {}),
+      // M5.6 ticket 4: salvage true adds scrap piles in the ruins and a salvage bench. Off unless asked for.
+      ...(configuration.salvage === true ? { salvage: true } : {}),
       // M5.7 ticket 1: contracts true lets the caravan offer contracts (frontier/contracts.js). Off unless asked for.
       ...(configuration.contracts === true ? { contracts: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
@@ -86,6 +88,8 @@ class FrontierColony {
       || !this.chooseFootprint())) throw new Error("Frontier starter resources or stockpile site are unreachable.");
     // Sand bars (M5.6 ticket 3) come after the map's own nodes, so a glass run keeps every other node's index.
     this.nodes.push(...this.sandNodes());
+    // Scrap piles (M5.6 ticket 4) come after the sand bars for the same reason.
+    this.nodes.push(...this.scrapNodes());
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }
