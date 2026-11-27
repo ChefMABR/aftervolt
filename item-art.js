@@ -1,0 +1,376 @@
+"use strict";
+
+// Look 2 ticket A1 `art-item-icons`: one drawn shape per item (display only, no rules).
+// Every item is painted in a 32 x 32 box, ground at about y 28, light from the top left, with a
+// thin dark ink line so it reads at 14 px (carried), 18 px (a stack on the ground) and 20 to 40 px
+// (hover card, Inventory, the resource bar). `drawItemIcon` paints into any 2D context;
+// `drawItemSprite` paints on the map with a ground shadow; `itemIconUrl` gives a cached data URL
+// for DOM use. Each new item adds a row to ITEM_ART (tests/frontier-item-art.js fails without it).
+// Shapes are original; colours come from `frontierItemColor` (frontier-art.js) so the palette stays one.
+
+const ITEM_INK = "#1d1a1799";
+const ITEM_BOX = 32;
+
+function itemPath(g, points, close = true) {
+  g.beginPath();
+  points.forEach(([x, y], index) => index ? g.lineTo(x, y) : g.moveTo(x, y));
+  if (close) g.closePath();
+}
+
+// A filled polygon with the ink outline.
+function itemPoly(g, points, fill, ink = true) {
+  itemPath(g, points);
+  g.fillStyle = fill;
+  g.fill();
+  if (ink) {
+    g.strokeStyle = ITEM_INK;
+    g.lineWidth = 1;
+    g.stroke();
+  }
+}
+
+function itemEllipse(g, cx, cy, rx, ry, fill, ink = true) {
+  g.beginPath();
+  g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  g.fillStyle = fill;
+  g.fill();
+  if (ink) {
+    g.strokeStyle = ITEM_INK;
+    g.lineWidth = 1;
+    g.stroke();
+  }
+}
+
+function itemLine(g, points, color, width = 1) {
+  itemPath(g, points, false);
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.lineCap = "round";
+  g.stroke();
+  g.lineCap = "butt";
+}
+
+// A four-pointed glint.
+function itemGlint(g, x, y, r, color = "#f4fbff") {
+  itemPoly(g, [[x, y - r], [x + r * 0.28, y - r * 0.28], [x + r, y], [x + r * 0.28, y + r * 0.28], [x, y + r], [x - r * 0.28, y + r * 0.28], [x - r, y], [x - r * 0.28, y - r * 0.28]], color, false);
+}
+
+// A sack: a bulging body, a gathered neck and a tie. `lumps` paints on top of the opening.
+function itemSack(g, cloth, shade, tie) {
+  itemPoly(g, [[10, 12], [22, 12], [27, 21], [25, 27], [7, 27], [5, 21]], cloth);
+  itemPoly(g, [[16, 12], [22, 12], [27, 21], [25, 27], [16, 27]], shade, false);
+  itemPoly(g, [[11, 12], [13, 8], [19, 8], [21, 12]], cloth);
+  itemLine(g, [[11, 12], [21, 12]], tie, 2.4);
+  itemLine(g, [[8, 20], [11, 25]], "#ffffff40", 1.2);
+}
+
+function itemBrick(g, x, y, w, h, colors) {
+  const [lt, mid, dk] = colors;
+  itemPoly(g, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], mid);
+  itemPoly(g, [[x, y], [x + w, y], [x + w - 1.2, y + 2.2], [x + 1.2, y + 2.2]], lt, false);
+  itemLine(g, [[x + w, y + 1], [x + w, y + h]], dk, 1.2);
+}
+
+function itemCog(g, cx, cy, outer, inner, teeth, fill, hole) {
+  const points = [];
+  for (let i = 0; i < teeth * 4; i++) {
+    const angle = (i / (teeth * 4)) * Math.PI * 2;
+    const r = Math.floor((i + 1) / 2) % 2 ? inner : outer;
+    points.push([cx + Math.cos(angle) * r, cy + Math.sin(angle) * r]);
+  }
+  itemPoly(g, points, fill);
+  itemEllipse(g, cx, cy, inner * 0.42, inner * 0.42, hole);
+}
+
+const ITEM_ART = {
+  Tools(g) {
+    itemLine(g, [[8, 28], [21, 9]], "#6b4d33", 3.4);
+    itemLine(g, [[8, 28], [21, 9]], "#a47c55", 1.4);
+    itemPoly(g, [[7, 9], [14, 4], [24, 4], [29, 10], [24, 9], [15, 9], [11, 13]], "#b8c0c4");
+    itemPoly(g, [[14, 4], [24, 4], [29, 10], [24, 9], [15, 9]], "#dfe5e6", false);
+    itemLine(g, [[14, 6], [24, 6]], "#ffffff99", 1);
+  },
+  Rations(g) {
+    itemEllipse(g, 16, 22, 13, 6, "#a96f3f");
+    itemEllipse(g, 16, 17, 12.5, 8.5, "#e2a456");
+    itemEllipse(g, 13, 14, 8, 4.5, "#f4c982", false);
+    for (const x of [9, 15, 21]) itemLine(g, [[x, 10.5], [x + 3, 17.5]], "#a96f3f", 1.6);
+    itemLine(g, [[4, 24], [28, 24]], "#e9e0c8", 2.4);
+  },
+  Wood(g, c) {
+    itemPoly(g, [[7, 12], [26, 9], [26, 25], [7, 26]], c[1]);
+    itemPoly(g, [[7, 12], [26, 9], [26, 14], [7, 17]], c[0], false);
+    itemLine(g, [[10, 19], [24, 18]], c[2], 1);
+    itemLine(g, [[12, 23], [23, 22]], c[2], 1);
+    itemEllipse(g, 26, 17, 3.6, 8, c[2]);
+    itemEllipse(g, 7, 19, 4, 7.5, "#d8b283");
+    itemEllipse(g, 7, 19, 2.4, 4.6, "#b78c5c", false);
+    itemEllipse(g, 7, 19, 0.9, 1.6, "#7a5a3a", false);
+    itemLine(g, [[22, 9.5], [24, 4], [27, 2.5]], c[1], 2);
+  },
+  Stone(g, c) {
+    itemPoly(g, [[4, 24], [3, 16], [9, 8], [19, 5], [27, 11], [29, 22], [21, 28], [10, 28]], c[1]);
+    itemPoly(g, [[9, 8], [19, 5], [27, 11], [17, 15], [8, 13]], c[0], false);
+    itemPoly(g, [[17, 15], [27, 11], [29, 22], [21, 28], [16, 27]], c[2], false);
+    itemLine(g, [[17, 15], [16, 27]], ITEM_INK, 1);
+    itemLine(g, [[9, 8], [8, 13], [3, 16]], ITEM_INK, 1);
+    itemLine(g, [[10, 19], [13, 22]], "#ffffff40", 1.2);
+  },
+  Clay(g, c) {
+    itemEllipse(g, 16, 22, 13, 6.5, c[2]);
+    itemEllipse(g, 15, 18, 12, 8, c[1]);
+    itemEllipse(g, 11, 14.5, 6.5, 3.8, c[0], false);
+    itemEllipse(g, 20, 19, 3.2, 1.8, c[2], false);
+    itemLine(g, [[8, 21], [12, 24]], "#ffffff30", 1.2);
+  },
+  Ore(g, c) {
+    itemPoly(g, [[5, 25], [4, 15], [11, 7], [21, 6], [28, 14], [27, 25], [16, 28]], c[1]);
+    itemPoly(g, [[11, 7], [21, 6], [28, 14], [17, 16], [9, 14]], c[0], false);
+    itemPoly(g, [[17, 16], [28, 14], [27, 25], [16, 28]], c[2], false);
+    itemLine(g, [[7, 22], [14, 17], [19, 21]], "#d7954f", 1.8);
+    itemGlint(g, 12, 12, 3.6);
+    itemGlint(g, 22, 20, 3);
+    itemGlint(g, 8, 20, 2);
+  },
+  Berries(g) {
+    itemPoly(g, [[5, 16], [27, 16], [24, 28], [8, 28]], "#b98a54");
+    itemPoly(g, [[16, 16], [27, 16], [24, 28], [16, 28]], "#936a3c", false);
+    itemLine(g, [[7, 21], [25, 21]], "#6e4d2a", 1);
+    itemLine(g, [[9, 25], [23, 25]], "#6e4d2a", 1);
+    for (const x of [11, 16, 21]) itemLine(g, [[x, 17], [x, 28]], "#6e4d2a55", 1);
+    for (const [x, y, fill] of [[9, 14, "#b9405e"], [16, 12, "#cf5470"], [23, 14, "#b9405e"], [12, 9.5, "#cf5470"], [20, 9.5, "#b9405e"]]) {
+      itemEllipse(g, x, y, 3.8, 3.8, fill);
+      itemEllipse(g, x - 1.2, y - 1.2, 1, 1, "#ffd5dc", false);
+    }
+    itemPoly(g, [[15, 7], [19, 3], [22, 7], [18, 8]], "#5f9448");
+  },
+  Boards(g, c) {
+    for (const [x, y, w] of [[3, 20, 25], [5, 14, 24], [4, 8, 23]]) {
+      itemPoly(g, [[x, y], [x + w, y], [x + w, y + 5.2], [x, y + 5.2]], c[1]);
+      itemPoly(g, [[x, y], [x + w, y], [x + w - 1.2, y + 2], [x + 1.2, y + 2]], c[0], false);
+      itemLine(g, [[x + 3, y + 3.6], [x + w * 0.45, y + 3.6]], c[2], 0.9);
+      itemEllipse(g, x + 2, y + 2.6, 0.9, 0.9, "#4c3a2a", false);
+    }
+    itemLine(g, [[3, 27], [28, 27]], "#00000040", 1.4);
+  },
+  Seed(g, c) {
+    itemSack(g, "#cdb98a", "#a99668", "#7a5a3a");
+    for (const [x, y] of [[21, 28], [24, 26.4], [18, 29], [26, 29]]) itemEllipse(g, x, y, 1.6, 1, c[0]);
+    itemEllipse(g, 14, 6.6, 1.5, 1, c[0]);
+    itemEllipse(g, 17.5, 5.6, 1.5, 1, c[0]);
+  },
+  Crops(g, c) {
+    for (const x of [8, 11.5, 15, 19, 22.5, 26]) {
+      itemLine(g, [[16, 27], [x, 12]], "#b49a4c", 1.3);
+      itemEllipse(g, x, 8, 1.9, 4.6, c[0]);
+      itemLine(g, [[x, 4], [x - 1, 1.5]], "#d8c96b", 1);
+    }
+    itemPoly(g, [[11, 23], [21, 23], [22, 26], [10, 26]], "#7a5a3a");
+    itemLine(g, [[12, 28], [20, 28]], "#00000040", 1.4);
+  },
+  Charcoal(g) {
+    itemSack(g, "#4b4546", "#2f2b2c", "#d8d1c0");
+    itemPoly(g, [[9, 9], [12, 4], [17, 6], [16, 11]], "#2c282a");
+    itemPoly(g, [[15, 8], [18, 3], [23, 5], [22, 10]], "#37323a");
+    itemPoly(g, [[12, 4], [17, 6], [14, 7]], "#6a6465", false);
+    itemPoly(g, [[18, 3], [23, 5], [20, 6]], "#6a6465", false);
+  },
+  Alloy(g, c) {
+    const ingot = (x, y, w) => {
+      itemPoly(g, [[x + 3, y], [x + w - 3, y], [x + w, y + 6], [x, y + 6]], c[0]);
+      itemPoly(g, [[x, y + 6], [x + w, y + 6], [x + w - 1, y + 12], [x + 1, y + 12]], c[1]);
+      itemLine(g, [[x + 6, y + 2], [x + w - 8, y + 2]], "#ffffffcc", 1.2);
+    };
+    ingot(8, 5, 17);
+    ingot(3, 17, 26);
+  },
+  Fittings(g, c) {
+    itemLine(g, [[6, 24], [6, 12], [18, 12]], ITEM_INK, 8);
+    itemLine(g, [[6, 24], [6, 12], [18, 12]], c[1], 6);
+    itemLine(g, [[4.5, 24], [4.5, 12], [18, 10.5]], c[0], 1.6);
+    itemPoly(g, [[2, 22], [10, 22], [10, 25], [2, 25]], c[2]);
+    itemPoly(g, [[16, 7], [19, 7], [19, 17], [16, 17]], c[2]);
+    const hex = [];
+    for (let i = 0; i < 6; i++) hex.push([22 + Math.cos(i * Math.PI / 3) * 6, 22 + Math.sin(i * Math.PI / 3) * 5]);
+    itemPoly(g, hex, c[0]);
+    itemEllipse(g, 22, 22, 2.4, 2, "#2d3330");
+    itemLine(g, [[17, 20], [20, 17]], "#ffffffaa", 1.1);
+  },
+  "Tool kits"(g, c) {
+    itemLine(g, [[11, 14], [11, 8], [21, 8], [21, 14]], "#9aa09b", 2.4);
+    itemPoly(g, [[4, 14], [28, 14], [28, 27], [4, 27]], c[1]);
+    itemPoly(g, [[4, 14], [28, 14], [28, 19], [4, 19]], c[0], false);
+    itemLine(g, [[4, 19], [28, 19]], ITEM_INK, 1);
+    itemPoly(g, [[13.5, 17], [18.5, 17], [18.5, 22], [13.5, 22]], "#d9d2a8");
+    itemLine(g, [[4, 14], [28, 14]], "#ffffff55", 1);
+    itemLine(g, [[23, 14], [26, 5]], "#6b4d33", 2.4);
+    itemPoly(g, [[22, 4], [30, 4], [30, 7], [22, 7]], "#b8c0c4");
+  },
+  "Drive assemblies"(g, c) {
+    itemLine(g, [[3, 24], [29, 24]], ITEM_INK, 4.4);
+    itemLine(g, [[3, 24], [29, 24]], "#8c969c", 2.6);
+    itemCog(g, 14, 16, 11.5, 8.6, 8, c[1], "#26332b");
+    itemEllipse(g, 12, 13, 5, 3.4, c[0], false);
+    itemEllipse(g, 14, 16, 3.4, 3.4, "#26332b");
+    itemCog(g, 25, 8, 5.5, 4, 5, c[2], "#26332b");
+  },
+  Bricks(g, c) {
+    itemBrick(g, 4, 21, 11, 6, c);
+    itemBrick(g, 16, 21, 11, 6, c);
+    itemBrick(g, 9, 14, 11, 6, c);
+    itemBrick(g, 20, 14, 8, 6, c);
+    itemBrick(g, 4, 14, 4, 6, c);
+    itemBrick(g, 12, 7, 11, 6, c);
+  },
+  Sand(g, c) {
+    g.beginPath();
+    g.moveTo(2, 27);
+    g.quadraticCurveTo(8, 26, 12, 16);
+    g.quadraticCurveTo(16, 9, 20, 16);
+    g.quadraticCurveTo(24, 26, 30, 27);
+    g.closePath();
+    g.fillStyle = c[0];
+    g.fill();
+    g.strokeStyle = ITEM_INK;
+    g.lineWidth = 1;
+    g.stroke();
+    itemPoly(g, [[17, 11], [20, 16], [24, 24], [30, 27], [17, 27]], c[1], false);
+    itemLine(g, [[8, 23], [13, 22], [15, 18]], c[2], 1);
+    itemLine(g, [[19, 22], [24, 24]], c[2], 1);
+    for (const [x, y] of [[5, 29], [11, 29.5], [25, 29]]) itemEllipse(g, x, y, 1, 0.7, c[1], false);
+  },
+  Glass(g) {
+    itemPoly(g, [[7, 28], [23, 28], [23, 5], [7, 5]], "#cfeae6c8");
+    itemPoly(g, [[10, 25], [20, 25], [20, 8], [10, 8]], "#a7d6d3aa", false);
+    itemLine(g, [[9, 24], [17, 9]], "#ffffffee", 2.2);
+    itemLine(g, [[15, 25], [20, 16]], "#ffffffaa", 1.4);
+    itemLine(g, [[7, 28], [23, 28], [23, 5], [7, 5], [7, 28]], "#5d8a88", 1.6);
+    itemLine(g, [[4, 29.5], [27, 29.5]], "#00000040", 1.4);
+    itemGlint(g, 25, 8, 3.6, "#ffffff");
+  },
+  Scrap(g, c) {
+    itemPoly(g, [[3, 25], [6, 13], [17, 11], [20, 18], [15, 26]], c[1]);
+    itemPoly(g, [[6, 13], [17, 11], [19, 15], [8, 17]], c[0], false);
+    itemLine(g, [[10, 22], [26, 6], [28, 11]], "#7d7f80", 2.6);
+    itemCog(g, 23, 21, 6.5, 5, 5, "#8a5538", "#3b2c24");
+    itemEllipse(g, 11, 20, 1.5, 1.5, "#3b2c24", false);
+    itemLine(g, [[5, 24], [14, 24]], "#c06b3a", 1.2);
+  },
+  "Radio parts"(g, c) {
+    itemLine(g, [[24, 10], [27, 2]], "#c4c8c2", 1.4);
+    itemEllipse(g, 27.4, 1.8, 1.4, 1.4, "#e2655d", false);
+    itemPoly(g, [[3, 12], [27, 12], [29, 25], [5, 27]], "#2f7447");
+    itemPoly(g, [[3, 12], [27, 12], [27.6, 15], [3.5, 15]], "#4a9a62", false);
+    itemLine(g, [[7, 22], [14, 22], [17, 18], [25, 18]], c[0], 1);
+    itemLine(g, [[8, 18], [11, 18]], c[0], 1);
+    itemPoly(g, [[9, 15], [16, 15], [16, 20], [9, 20]], "#1f2428");
+    itemPoly(g, [[19, 21], [25, 21], [25, 25], [19, 25]], "#1f2428");
+    itemPoly(g, [[20, 13.5], [23, 13.5], [23, 17], [20, 17]], "#c9a24a");
+    for (const x of [10.5, 12.5, 14.5]) itemLine(g, [[x, 15], [x, 16.6]], "#8a9298", 0.8);
+  },
+  Reeds(g, c) {
+    for (const [x, tip, color] of [[5, 6, c[1]], [9, 3, c[0]], [13, 1.5, c[1]], [17, 2, c[0]], [21, 4, c[1]], [25, 7, c[0]]]) {
+      itemLine(g, [[16, 27], [x, tip + 4], [x + (x < 16 ? -0.5 : 0.5), tip]], color, 2.2);
+    }
+    for (const x of [9, 17]) {
+      itemEllipse(g, x + (x < 16 ? -0.3 : 0.6), 6.6, 1.7, 4.3, "#7a5230");
+    }
+    itemPoly(g, [[11, 20], [21, 20], [22, 24], [10, 24]], "#8a6a40");
+    itemLine(g, [[12, 28], [20, 28]], "#00000040", 1.4);
+  },
+  Furniture(g, c) {
+    itemPoly(g, [[7, 3], [23, 3], [23, 17], [7, 17]], c[1]);
+    for (const x of [10.5, 15, 19.5]) itemPoly(g, [[x - 1.4, 5], [x + 1.4, 5], [x + 1.4, 16], [x - 1.4, 16]], c[0], false);
+    itemPoly(g, [[4, 17], [26, 17], [28, 22], [2, 22]], c[0]);
+    itemPoly(g, [[2, 22], [28, 22], [28, 24], [2, 24]], c[2]);
+    itemPoly(g, [[4, 24], [8, 24], [8, 29], [4, 29]], c[1]);
+    itemPoly(g, [[22, 24], [26, 24], [26, 29], [22, 29]], c[2]);
+  },
+  Clothing(g, c) {
+    itemPoly(g, [[3, 20], [29, 20], [29, 27], [3, 27]], c[1]);
+    itemPoly(g, [[3, 20], [29, 20], [28, 22.4], [4, 22.4]], c[0], false);
+    itemPoly(g, [[5, 13], [27, 13], [27, 20], [5, 20]], c[0]);
+    itemPoly(g, [[7, 7], [25, 7], [25, 13], [7, 13]], c[1]);
+    itemLine(g, [[7, 8.5], [25, 8.5]], "#ffffff70", 1);
+    itemLine(g, [[7, 16.5], [25, 16.5]], "#e2c882", 1.6);
+    itemLine(g, [[6, 24], [26, 24]], "#e2c882", 1.6);
+    itemEllipse(g, 16, 10.4, 1.1, 1.1, "#efe3c0", false);
+  },
+  "Lamp oil"(g) {
+    itemPoly(g, [[13, 4], [19, 4], [19, 8], [13, 8]], "#a8794a");
+    itemPoly(g, [[13, 8], [19, 8], [19, 13], [13, 13]], "#d6ebe9aa");
+    itemEllipse(g, 16, 21, 11.5, 8.5, "#d6ebe9aa");
+    itemEllipse(g, 16, 22.4, 9.6, 6.6, "#e9a22e");
+    itemEllipse(g, 16, 18.6, 9.4, 2.4, "#f6c970", false);
+    itemEllipse(g, 11, 17, 2.4, 1.4, "#ffffffcc", false);
+    itemLine(g, [[16, 3], [17, -1]], "#f0b04a", 1.6);
+  },
+};
+
+// A plain crate for an item with no row yet, in its palette colour.
+function itemCrate(g, c) {
+  itemPoly(g, [[5, 12], [27, 12], [27, 27], [5, 27]], c[1]);
+  itemPoly(g, [[5, 12], [27, 12], [25, 16], [7, 16]], c[0], false);
+  itemLine(g, [[5, 12], [27, 27]], c[2], 1.2);
+}
+
+function itemColors(item) {
+  return (typeof frontierItemColor !== "undefined" && frontierItemColor[item]) || ["#cfd2c8", "#8f958e", "#5d625d"];
+}
+
+// Paint one item into a 2D context with its top left at (x, y) and the given pixel size.
+function drawItemIcon(g, item, x, y, size) {
+  g.save();
+  g.translate(x, y);
+  g.scale(size / ITEM_BOX, size / ITEM_BOX);
+  (ITEM_ART[item] ?? itemCrate)(g, itemColors(item));
+  g.restore();
+}
+
+// Paint one item on the map: a soft shadow on the ground, then the icon standing on `baseY`.
+function drawItemSprite(g, item, centerX, baseY, size) {
+  g.beginPath();
+  g.ellipse(centerX, baseY, size * 0.38, size * 0.14, 0, 0, Math.PI * 2);
+  g.fillStyle = "#0000002e";
+  g.fill();
+  drawItemIcon(g, item, centerX - size / 2, baseY - size * 0.92, size);
+}
+
+// A cached data URL of an item icon for DOM use (hover card, Inventory, the HUD bar). It is drawn at
+// twice the 32 px box so it stays crisp on dense screens. Empty where no canvas can be made.
+const itemIconCache = new Map();
+function itemIconUrl(item) {
+  if (itemIconCache.has(item)) return itemIconCache.get(item);
+  let url = "";
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = ITEM_BOX * 2;
+    const g = canvas.getContext("2d");
+    if (g && typeof canvas.toDataURL === "function") {
+      drawItemIcon(g, item, 0, 0, ITEM_BOX * 2);
+      url = canvas.toDataURL("image/png");
+    }
+  } catch {
+    url = "";
+  }
+  itemIconCache.set(item, url);
+  return url;
+}
+
+// An <img> for the icon (null where the URL could not be made).
+function itemIconImage(item, px = 20) {
+  const url = itemIconUrl(item);
+  if (!url) return null;
+  const img = document.createElement("img");
+  img.className = "item-icon";
+  img.src = url;
+  img.alt = "";
+  img.width = img.height = px;
+  return img;
+}
+
+// The same as HTML text, for tables built from strings.
+function itemIconHtml(item, px = 20) {
+  const url = ITEM_ART[item] ? itemIconUrl(item) : "";
+  return url ? `<img class="item-icon" src="${url}" alt="" width="${px}" height="${px}"> ` : "";
+}

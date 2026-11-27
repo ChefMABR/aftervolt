@@ -47,6 +47,8 @@ Nothing is scheduled without chef; ask before starting any of these.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
+Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). Next in Look 2: B1 `art-anim-clock` (A2 stockpiles, then the rest, see [art-plan.md](art-plan.md)); the P1 resource bar reuses `itemIconImage(item)`.
+
 ## Open decisions for chef
 
 - P1 Player tools plan ([player-tools.md](player-tools.md)): approve the slot, the five tickets and the three recommended choices.
