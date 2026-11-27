@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (households)
+
+Households ticket 5 done, opt-in `households: true`, no schema bump. New `frontier/families.js` (after `housing.js` in `FRONTIER_MODULES` and `index.html`): two settlers in cabin or bunkhouse beds pair into a household (seeded, stable `household-N`); a settled household with a free bed and food for one more keeps the bed, the radio forecasts the birth, and it is applied once at its due tick (`save.households`). Children and pending births count as people; a child is only a name holding a bed until ticket 6. Test `tests/households-births.js`. Next: ticket 6 `children`.
+
 ## Pickup — 2026-11-27 (art-sprite-cache)
 
 Look 2 D1 done (display only, infrastructure). New `sprite-sheets.js` (after `anim-clock.js` in `index.html` and the art test lists). A sprite sheet is a `.js` file whose `data:` URI image (file:// blocks PNG files in WebGL) and frame table (rect, strip count, anchor, scale) go to `registerSpriteSheet`. `item:<item>` frames replace the drawn item icon everywhere it shows, `worker:<action>[:<facing>]` frames replace a worker's body; anything missing, broken or off its image falls back to the code art for that key. WebGL rebakes when a sheet loads or `?sprites=off` is used. No sheet ships yet (`SPRITE_SHEET_FILES` is empty), so nothing looks different. Test `tests/frontier-sprite-sheets.js` (Node registry plus a file:// browser check on both renderers). Next: D2 pilot, waits on chef (generator, and a folder for sheet files).

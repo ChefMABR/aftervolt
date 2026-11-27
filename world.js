@@ -942,8 +942,9 @@ function refreshFrontier() {
   byId("worker-plan").hidden = !crewSelected || !planTabOpen;
   const goods = Object.entries(worker.cargo).filter(([, count]) => count)
     .map(([item, count]) => `${count} ${item === "Tools" ? "hand-tool kit" : item}`).join(", ");
+  const household = colony.householdLabel(worker);
   byId("detail").textContent = crewSelected
-    ? `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}`
+    ? `${worker.name} · ${countSlots(worker.cargo)}/${FRONTIER_CAPACITY} carry slots · ${goods}${household ? ` · ${household}` : ""}`
     : "No worker selected. Click a crew member to inspect them.";
   const mood = colony.moraleLedger()[selected];
   byId("worker-morale").textContent = crewSelected ? `Morale ${mood.score} (${mood.stateLabel}): ${mood.reasons.map(reason => reason.text).join(", ")}.` : "";
