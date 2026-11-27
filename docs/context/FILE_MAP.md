@@ -44,6 +44,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `frontier/upkeep.js` | M5.6 ticket 6 (only with `upkeep: true`): station wear (`stationWorn`, `stationDown`), `advanceUpkeep` (repairs and the carpentry shop upgrade), `upkeepBoardsNeeded`. State `colony.upkeep`, saved as `save.upkeep`. |
 | `frontier/content.js` | M5.6 content registry: `CONTENT_ITEMS`, `CONTENT_RECIPES`, `CONTENT_BUILDINGS` (id, tier, cost, why it exists) read from the rule constants, and `contentCounts()`. Changes no rules; `tests/frontier-content.js` checks reachability and pins counts. Loaded last; every new item, recipe or building adds a row. |
 | `frontier/contracts.js` | M5.7 caravan contracts (only with `contracts: true`): `offerContract` on each caravan visit, operator `acceptContract` / `declineContract`, `settleContracts` at departure, `contractCard`, and the save check `validContracts`. State in `market.contracts`. Plan: `docs/context/contracts.md`. |
+| `anim-clock.js` | `animClock` (`tick`, `reduced`, `callsLastFrame`), `animFrame`, `animPhase`; loads first of the art files, `world.js` `render()` ticks it once per frame |
 | `item-art.js` | `ITEM_ART` icon painters, `drawItemIcon`, `drawItemSprite`, `itemIconUrl`/`itemIconImage`/`itemIconHtml` (loads before `canvas-art.js`) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
