@@ -28,7 +28,7 @@ canvas:focus-visible{outline-offset:-3px}
 .save-controls div{margin-top:8px}
 .save-controls label{display:block;margin-top:8px}
 .save-controls input,#setup-seed{min-width:0;flex:1;background:#222e39;color:var(--ink);border:1px solid #506373;border-radius:4px;padding:7px;font:inherit}
-#colony-setup{width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:clamp(12px,3vw,22px)}
+#colony-setup{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:clamp(12px,3vw,22px)}
 #colony-setup [hidden]{display:none}
 #colony-setup p{margin:8px 0;color:var(--muted);font-size:13px}
 #colony-setup #setup-status{color:var(--amber)}
@@ -47,6 +47,22 @@ canvas:focus-visible{outline-offset:-3px}
 .setup-yields li{padding:3px 6px;background:#222e39;border:0;border-radius:4px}
 @media(max-width:420px){#colony-setup #setup-generated{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #setup-preview{margin:10px 0}
+#setup-world{margin:10px 0;display:grid;gap:8px}
+.setup-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.setup-presets button{padding:9px 6px;font-weight:600}
+.setup-presets button[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#1d3a3c}
+#setup-world-sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+#setup-world fieldset{display:grid;align-content:start;min-width:0;gap:8px;margin:0;padding:8px;border:1px solid var(--edge);border-radius:6px}
+#setup-world legend{padding:0 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+#setup-world label{display:grid;gap:4px}
+#setup-world label span span{color:var(--teal);font-variant-numeric:tabular-nums}
+#setup-world input[type=range]{width:100%;margin:0;accent-color:var(--teal)}
+.setup-code{display:grid;gap:4px}
+.setup-code div{display:flex;gap:6px}
+#colony-setup #setup-fields>label{display:grid;gap:4px;margin:8px 0}
+#setup-world label span{display:flex;justify-content:space-between;gap:8px}
+#setup-code{min-width:0;flex:1;background:#222e39;color:var(--ink);border:1px solid #506373;border-radius:4px;padding:7px;font:12px ui-monospace,monospace}
+.setup-overlay{display:flex;gap:6px;align-items:center;font-size:13px;margin-bottom:4px}
 #setup-preview-map{width:100%;max-height:clamp(120px,34dvh,280px);object-fit:contain;background:#101a18;border:1px solid var(--edge);cursor:default}
 #setup-preview figcaption{margin-top:6px;font-size:13px}
 .setup-legend{display:flex;flex-wrap:wrap;gap:3px 10px}
