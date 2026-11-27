@@ -12,6 +12,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - Map generator v8 ticket 3: `terrain.js` takes optional `rules` ({ start, trees }) from `climate.js`; v7 passes none and is unchanged. Camps are chosen so every starter pocket sits inside the `start` radius; patches beyond it get richer (to about 5x) and wider with distance, only 30% lie within `2 x start`, shapes come from `terrainMaskGrow` (noise mask, no random calls), and `trees` scales Wood patches. Fingerprints for v8 197 and 4242 were re-pinned in `tests/frontier-climate.js`; new test `tests/frontier-resources.js`. Next: ticket 4 `mapgen-v8-cliffs-rivers`. Details: `docs/context/map-generation.md`.
 
+## Pickup - 2026-11-27 (contract-delivery)
+
+- M5.7 ticket 2: an accepted contract reserves its goods (`contractOwed`, in `tradeReserve`) so the bench and furnace make them and ordinary sales skip them; on the due visit the crew sells exactly that many into a caravan bid at the contract price and the contract closes `filled` (paid) or `failed`. Code `frontier/contracts.js`, `frontier/market.js` (`advanceCaravan` calls `advanceContract`), test `tests/frontier-contracts.js`. Next: ticket 3 `contract-gate`.
+
 ## Pickup — 2026-11-27 (mapgen-v8-climate)
 
 - Map generator v8 ticket 2: `frontier/climate.js` (`generateClimateFrontier`, `climateFields`, `climateBiomes`) is `generatorVersion: 8`. It reuses v7's camp, site and patch layout through a biome hook in `terrain.js` (v7 maps unchanged, pinned in `tests/frontier-climate.js`). Reads `mapSettings` roughness, water and lakeSize; trees, cliffs and start are read in tickets 3 and 4. Adds `sand` and `marsh` biomes (no resources, not clearable yet). Next is ticket 3 `mapgen-v8-resources`. Test: `tests/frontier-climate.js`.
@@ -22,7 +26,7 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 ## Pickup - 2026-11-27 (contract-offers)
 
-- M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit and, until ticket 2 delivers goods, fails at that departure. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).
+- M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).
 
 ## Pickup — 2026-11-27 (mapgen-settings)
 

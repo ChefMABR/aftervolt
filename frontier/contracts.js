@@ -5,8 +5,14 @@
 // standing price plus half again). The operator accepts or declines on a card in the Goals pane;
 // an offer nobody answers lapses when the caravan leaves, so a run nobody touches plays as before.
 // An accepted contract is due when the caravan next camps: it must be handed over before that
-// visit ends. Ticket 1 only records the outcome (the goods come in ticket 2, so for now an
-// accepted contract fails at the next departure); the state machine and its save check are here.
+// visit ends.
+//
+// Ticket 2 delivers it. While a contract is accepted its goods count as reserved (`contractOwed`:
+// they stay out of ordinary sales and the bench and furnace make them on top of the usual goods,
+// under the same spare-hands rules). On the due visit, once storage holds the quantity, the caravan
+// posts a bid at the contract price (the standing bid plus half again, always a whole number) and the
+// crew sells into it at once, so the usual crate, shipments and carriers move the goods. The contract
+// is `filled` when the last load is handed over, `failed` if a load fails or the caravan leaves first.
 //
 // State lives in `market.contracts`, created the first time it is needed, so a run without
 // contracts saves exactly as before: { nextId, current, log }. `current` is the offered or
@@ -42,8 +48,12 @@ function validContracts(run, market, tick) {
     && whole(entry.offeredTick) && entry.offeredTick <= tick && whole(entry.visit) && entry.visit >= 1 && entry.visit <= caravan.visits
     && (open ? CONTRACT_OPEN.includes(entry.status) && live
         && (entry.status === "offered" ? caravan.status === "camped" && entry.visit === caravan.visits
-          : whole(entry.acceptedTick) && entry.acceptedTick <= tick && entry.dueVisit === entry.visit + 1 && caravan.visits <= entry.dueVisit)
-      : CONTRACT_CLOSED.includes(entry.status) && whole(entry.closedTick) && entry.closedTick <= tick && typeof entry.outcome === "string" && entry.outcome.length <= 300);
+          : whole(entry.acceptedTick) && entry.acceptedTick <= tick && entry.dueVisit === entry.visit + 1 && caravan.visits <= entry.dueVisit
+            && (entry.fill === undefined || caravan.status === "camped" && caravan.visits === entry.dueVisit
+              && market.fills.some(fill => fill.id === entry.fill && fill.item === entry.item && fill.quantity === entry.quantity
+                && fill.price * fill.quantity === entry.reward)))
+      : CONTRACT_CLOSED.includes(entry.status) && (entry.fill === undefined || whole(entry.fill)) && (entry.status !== "filled" || whole(entry.fill))
+        && whole(entry.closedTick) && entry.closedTick <= tick && typeof entry.outcome === "string" && entry.outcome.length <= 300);
   return whole(state.nextId) && state.nextId >= 1 && Object.keys(state).length === 3
     && (state.current === null || contract(state.current, true))
     && Array.isArray(state.log) && state.log.length <= CONTRACT_LOG && state.log.every(entry => contract(entry, false))
@@ -91,6 +101,46 @@ frontierMixin(FrontierColony, class {
     return contract;
   }
 
+  // Goods an accepted contract still needs from storage: reserved from ordinary sales.
+  contractOwed(item) {
+    const contract = this.market.contracts?.current;
+    return contract?.status === "accepted" && contract.item === item && contract.fill === undefined ? contract.quantity : 0;
+  }
+
+  // Every tick while the caravan is camped. On the due visit, hand the goods over as soon as
+  // storage holds them; then watch the loads until the last one is delivered or one fails.
+  advanceContract() {
+    const contract = this.market.contracts?.current;
+    const caravan = this.market.caravan;
+    if (contract?.status !== "accepted" || caravan.status !== "camped" || caravan.visits !== contract.dueVisit) return;
+    if (contract.fill === undefined) {
+      // Orders must expire after now: past the caravan's time (its grace for open loads) it is too late to start.
+      if (this.tick >= caravan.leaveTick || this.freeStock(contract.item) < contract.quantity) return;
+      const price = contract.reward / contract.quantity;
+      const why = `Caravan contract ${contract.id}: ${this.tradeUnits(contract.quantity, contract.item)} at ${price} credits each.`;
+      this.placeOrder({ owner: "caravan", side: "buy", item: contract.item, quantity: contract.quantity, price, expires: caravan.leaveTick, why });
+      this.placeOrder({ owner: "colony", side: "sell", item: contract.item, quantity: contract.quantity, price, expires: caravan.leaveTick, why });
+      contract.fill = this.market.fills.at(-1).id;
+      this.note("contract-delivering", null, { contract: contract.id, item: contract.item, quantity: contract.quantity });
+      this.say("Camp", `Handing over the contract's ${this.tradeUnits(contract.quantity, contract.item)} to the caravan.`);
+    }
+    this.checkContractFill();
+  }
+
+  // Close the contract when its fill has settled or failed.
+  checkContractFill() {
+    const contract = this.market.contracts?.current;
+    const fill = contract?.fill === undefined ? null : this.market.fills.find(entry => entry.id === contract.fill);
+    if (fill?.status === "settled") {
+      this.closeContract("filled", `Handed over, ${contract.reward} credits paid.`);
+      this.say("Camp", `Contract filled: ${this.tradeUnits(contract.quantity, contract.item)} delivered, ${contract.reward} credits paid.`);
+      if (this.continuity.startedTick !== null) this.continuity.dirty = "contract filled";
+    } else if (fill?.status === "failed") {
+      this.closeContract("failed", "A load failed on the way to the caravan.");
+      this.say("Camp", "The contract failed: a load failed on the way to the caravan.");
+    }
+  }
+
   // Operator commands. Only a fresh offer, while the caravan is camped.
   acceptContract() {
     const contract = this.market.contracts?.current;
@@ -112,13 +162,16 @@ frontierMixin(FrontierColony, class {
   }
 
   // The caravan is leaving: an unanswered offer lapses; an accepted contract on its due visit
-  // fails (ticket 2 delivers before this point).
+  // fails unless its loads were all handed over (the departing caravan has already failed any
+  // load still with it, so a fill here is settled or failed).
   settleContracts() {
     const contract = this.market.contracts?.current;
     if (!contract) return;
     if (contract.status === "offered") {
       this.closeContract("lapsed", "Nobody answered before the caravan left.");
     } else if (this.market.caravan.visits >= contract.dueVisit) {
+      this.checkContractFill();
+      if (this.market.contracts.current !== contract) return;
       this.closeContract("failed", "The goods did not come before the caravan left.");
       this.say("Camp", "The contract failed: the goods did not come before the caravan left.");
     }
@@ -131,7 +184,8 @@ frontierMixin(FrontierColony, class {
     const contract = state.current ?? state.log.at(-1) ?? null;
     if (!contract) return null;
     const terms = `${this.tradeUnits(contract.quantity, contract.item)} for ${contract.reward} credits (${this.contractPrice(contract)} each)`;
-    const status = { offered: "Offered. Waiting for your answer.", accepted: "Accepted. Due when the caravan next camps.",
+    const status = { offered: "Offered. Waiting for your answer.", accepted: contract.fill !== undefined ? "Accepted. Being handed over." : this.freeStock(contract.item) >= contract.quantity
+        ? "Accepted. The goods are ready for the caravan's next visit." : "Accepted. The crew is making the goods for the caravan's next visit.",
       filled: "Filled.", failed: "Failed.", declined: "Declined.", lapsed: "Lapsed." }[contract.status];
     return { id: contract.id, status: contract.status, item: contract.item, quantity: contract.quantity, reward: contract.reward,
       text: `Caravan contract: ${terms}. ${status}${contract.outcome ? ` ${contract.outcome}` : ""}`,

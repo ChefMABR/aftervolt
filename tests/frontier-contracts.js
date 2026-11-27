@@ -1,6 +1,6 @@
 "use strict";
 
-// M5.7 ticket 1: the caravan offers a contract on each visit. With `contracts: true` it posts one
+// M5.7 tickets 1 and 2: the caravan offers a contract on each visit. With `contracts: true` it posts one
 // deal; the operator accepts or declines; an unanswered offer lapses when the caravan leaves; an
 // accepted one is due on the next visit (ticket 2 delivers it, so for now it fails). Contracts
 // off changes nothing, and a save refuses a forged contract.
@@ -101,4 +101,36 @@ assert.throws(() => Colony.fromSave(forge(colony, save => { save.market.contract
 assert.throws(() => Colony.fromSave(forge(colony, save => { save.market.contracts.current.status = "accepted"; })), /contracts/);
 assert.throws(() => Colony.fromSave(forge(colony, save => { delete save.configuration.contracts; })), /contracts|configuration/);
 assert.throws(() => Colony.fromSave(forge(plain, save => { save.market.contracts = { nextId: 1, current: null, log: [] }; })), /contracts/);
+// Ticket 2: with goods on, an accepted contract is made, reserved, handed over and paid.
+const goods = new Colony({ ...configuration(true), tradeGoods: undefined });
+delete goods.configuration.tradeGoods;
+while (goods.tick < 4000) goods.step();
+const goodsPost = goods.requestTradePost();
+while (goodsPost.status !== "commissioned") { goods.step(); assert.ok(goods.tick < 20000); }
+untilCamped(goods);
+const deal = goods.market.contracts.current;
+assert.equal(goods.contractOwed(deal.item), 0, "an offer reserves nothing");
+assert.equal(goods.acceptContract(), true);
+assert.equal(goods.contractOwed(deal.item), deal.quantity, "an accepted contract reserves its goods");
+assert.ok(goods.tradeReserve(deal.item) >= deal.quantity);
+assert.match(goods.contractCard().text, /making the goods|ready/);
+untilAway(goods);
+untilCamped(goods);
+assert.equal(goods.market.contracts.current.id, deal.id);
+const cash = goods.market.treasury;
+while (goods.market.contracts.current?.fill === undefined && goods.market.caravan.status === "camped") goods.step();
+assert.equal(goods.market.contracts.current.fill, goods.market.fills.at(-1).id, "handed over once storage holds the goods");
+assert.equal(goods.contractOwed(deal.item), 0);
+assert.match(goods.contractCard().text, /handed over/i);
+roundTrip(goods, "delivering");
+while (goods.market.contracts.current) { goods.step(); assert.ok(goods.market.caravan.status === "camped" || goods.market.contracts.current === null, "filled before the caravan leaves"); }
+const filled = goods.market.contracts.log.at(-1);
+assert.equal(filled.status, "filled");
+assert.equal(filled.id, deal.id);
+assert.ok(goods.market.treasury >= cash + deal.reward, "the contract price was paid");
+assert.ok(goods.messages.some(entry => /Contract filled/.test(entry.message)));
+roundTrip(goods, "filled");
+const forged = JSON.parse(goods.exportSave());
+forged.market.contracts.log.at(-1).fill = "x";
+assert.throws(() => Colony.fromSave(JSON.stringify(forged)), /contracts/);
 console.log("frontier-contracts ok");
