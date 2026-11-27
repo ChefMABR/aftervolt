@@ -44,6 +44,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | --- | --- |
 | `index.html`, `world.css` | Page layout and styling |
 | `world.js` | Canvas scene, camera, HUD, panes, save/load UI (display only) |
+| `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
 | `frontier.js` | Node entry: `FRONTIER_MODULES` load order (same as `index.html`; `tests/m01.js` checks) |

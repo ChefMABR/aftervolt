@@ -210,9 +210,15 @@ function drawWorker(worker, active) {
   const cargo = worker.haul?.pickedUp ? worker.haul.item : worker.job?.stage === "deliver" ? worker.job.item : null;
   const drawCargo = () => {
     if (!cargo) return;
-    const colors = cargoColors[cargo] || frontierItemColor[cargo] || powerCargoColor;
     const cx = x + dx * 0.27;
     const cy = y + dy * 0.27;
+    if (ITEM_ART[cargo]) {
+      // Look 2 A1: the item itself, held out in front.
+      const [sx, sy] = iso(cx, cy, 6 + lift);
+      drawItemSprite(pen, cargo, sx, sy, 17);
+      return;
+    }
+    const colors = cargoColors[cargo] || frontierItemColor[cargo] || powerCargoColor;
     block(cx - 0.19, cy - 0.16, 0.38, 0.32, 8 + lift, 11, colors);
     const strap = dx ? [0.29, 0.07] : [0.07, 0.28];
     floor(cx - strap[0] / 2, cy - strap[1] / 2, ...strap, 20 + lift, LOOK.paper);
