@@ -7,10 +7,12 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 11, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 12, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
+      // M5.6 ticket 5: what the camp has made use of, only with comforts on.
+      ...(this.comfortsOn() ? { comforts: this.comforts } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
       ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
@@ -25,7 +27,7 @@ frontierMixin(FrontierColony, class {
     const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
     const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
       && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-    valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+    valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
     const run = new FrontierColony(save.configuration);
     valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
     const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -118,6 +120,17 @@ frontierMixin(FrontierColony, class {
       }
       if (record(save.industry) && !Object.hasOwn(save.industry, "salvage")) save.industry.salvage = null;
     }
+    // Schema 12 (M5.6 ticket 5) adds Reeds, Furniture, Clothing and Lamp oil to every inventory and joinery, loom and press slots.
+    if (save.schemaVersion < 12) {
+      const inventories = [harvested, storage, ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+        ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+      const added = ["Reeds", "Furniture", "Clothing", "Lamp oil"];
+      for (const entry of inventories.filter(value => value !== null)) {
+        valid(record(entry) && added.every(item => !Object.hasOwn(entry, item) || entry[item] === 0), "legacy comforts inventory");
+        for (const item of added) entry[item] = 0;
+      }
+      if (record(save.industry)) for (const kind of COMFORT_KINDS) if (!Object.hasOwn(save.industry, kind)) save.industry[kind] = null;
+    }
     const materials = Object.keys(STOCKPILE_COST);
     const powerEra = save.schemaVersion >= 8 || record(save.power);
     // Each worn-out set of tools can add one bench, furnace and pit batch for its replacement kit.
@@ -132,7 +145,9 @@ frontierMixin(FrontierColony, class {
     const boardCap = spare => kits + goodsMade("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
     // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
     const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
-    const industryCap = (usesFuel, workshopOpen, spare, kind) => kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
+    // Clothes wear out and lamps burn every night, so those stations keep adding batches for as long as the run lasts.
+    const comfortCap = kind => COMFORT_KINDS.includes(kind) ? Math.ceil(save.tick / 2265) * 4 : 0;
+    const industryCap = (usesFuel, workshopOpen, spare, kind) => comfortCap(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
       : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
     // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
     // change mid-task, so work in progress is checked against the longest target it could have and a
@@ -227,8 +242,8 @@ frontierMixin(FrontierColony, class {
         const site = industry[kind];
         if (site === null) continue;
         // The kiln and glassworks have no fixed map site: they stand on open land near camp (frontier/bricks.js, glass.js).
-        const roaming = kind === "kiln" || kind === "glassworks" || kind === "salvage";
-        valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : run.map.sites[kind])
+        const roaming = ROAMING_INDUSTRY.includes(kind);
+        valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : run.map.sites[kind])
           && project?.status === "commissioned" && bench?.status === "commissioned", "industry site");
         validateSite(site, roaming ? [site.tile] : run.map.sites[kind], recipe.cost, 2, 2, recipe.label);
         const [x, y] = site.tile;
@@ -482,6 +497,17 @@ frontierMixin(FrontierColony, class {
       if (shelter.status === "commissioned" && shelter.settler !== null) run.addSettler(shelter);
     }
     // Cabins (M5.6 ticket 2): each upgrades its own commissioned shelter in place, in shelter order.
+    // M5.6 ticket 5: the camp's furniture, clothes and lamps, only with comforts on.
+    valid(run.comfortsOn() ? record(save.comforts) : save.comforts === undefined, "comforts record");
+    if (run.comfortsOn()) {
+      const c = save.comforts;
+      valid(Object.keys(c).length === 7 && whole(c.furnished) && c.furnished <= 64 && whole(c.lamps) && c.lamps <= 32
+        && whole(c.issued) && whole(c.burned) && Number.isSafeInteger(c.night) && c.night >= -1 && whole(c.lit) && c.lit <= c.lamps
+        && Array.isArray(c.worn) && c.worn.length <= run.workers.length && c.worn.length <= c.issued
+        && c.worn.every((issued, index) => whole(issued) && issued <= save.tick && (index === 0 || issued >= c.worn[index - 1]))
+        && (c.lamps === 0 || run.industry.press?.status === "commissioned") && c.burned <= c.night * 64 + 64, "comforts");
+      run.comforts = { furnished: c.furnished, lamps: c.lamps, issued: c.issued, burned: c.burned, night: c.night, lit: c.lit, worn: [...c.worn] };
+    }
     const cabins = save.cabins ?? [];
     valid(Array.isArray(cabins) && cabins.length <= shelters.length && (!cabins.length || run.brickOn()), "camp cabins");
     for (const [index, cabin] of cabins.entries()) {
@@ -718,7 +744,7 @@ frontierMixin(FrontierColony, class {
             "industry-input": site.status === "commissioned" && job.item === recipe.input,
             "industry-fuel": site.kind === "furnace" && site.status === "commissioned" && job.item === "Charcoal",
             "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
-              || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts"),
+              || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === INDUSTRY[site.kind].output),
           };
           const nodeJob = Boolean(job.node);
           valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= 3
@@ -963,10 +989,10 @@ frontierMixin(FrontierColony, class {
     const batchesUsed = kind => (run.industry[kind]?.batches ?? 0)
       + Number(run.industryOperator(kind)?.job.started ?? false)
       + Number(kind === "charcoal" && run.industry.charcoal?.autoFed === true);
-    for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed", "Sand", "Scrap"]) {
+    for (const item of ["Wood", "Stone", "Clay", "Ore", "Berries", "Seed", "Sand", "Scrap", "Reeds"]) {
       const physical = run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0)
         + (project?.staged[item] || 0) + (bench?.staged[item] || 0) + (farm?.staged[item] || 0) + run.stored(item) + run.extraPiles.reduce((sum, pile) => sum + (pile.staged[item] || 0), 0)
-        + (charcoal?.staged[item] ?? 0) + (furnace?.staged[item] ?? 0) + (kiln?.staged[item] ?? 0) + (glassworks?.staged[item] ?? 0) + (salvage?.staged[item] ?? 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
+        + Object.values(run.industry).reduce((sum, site) => sum + (site?.staged[item] ?? 0), 0) + (run.workshop?.staged[item] ?? 0) + run.powerStaged(item)
         + (run.district?.site.staged[item] ?? 0) + run.marketHeld(item) + (run.market.post?.staged[item] ?? 0)
         + run.campSites().reduce((sum, site) => sum + (site.staged[item] || 0), 0)
         + (item === "Wood" ? (charcoal?.input ?? 0) + (batchesUsed("charcoal") + (save.stakes?.more?.fire?.lost ?? 0)) * 3 : 0)
@@ -974,6 +1000,8 @@ frontierMixin(FrontierColony, class {
         + (item === "Clay" ? (kiln?.input ?? 0) + batchesUsed("kiln") * 3 : 0)
         + (item === "Sand" ? (glassworks?.input ?? 0) + batchesUsed("glassworks") * 3 : 0)
         + (item === "Scrap" ? (salvage?.input ?? 0) + batchesUsed("salvage") * 3 : 0)
+        + (item === "Reeds" ? (run.industry.loom?.input ?? 0) + batchesUsed("loom") * 3 : 0)
+        + (item === "Wood" ? (run.industry.joinery?.input ?? 0) + batchesUsed("joinery") * 3 + (run.industry.press?.input ?? 0) + batchesUsed("press") * 3 : 0)
         + (item === "Berries" ? berryMeals : 0)
         + (item === "Seed" && farm ? farm.seed + Number(farm.plantedTick !== null) : 0)
         + (item === "Wood" && bench ? bench.input + bench.batches * WOOD_PER_BATCH
@@ -991,10 +1019,17 @@ frontierMixin(FrontierColony, class {
       + run.campSites().reduce((sum, site) => sum + (site.staged.Bricks ?? 0), 0), "brick accounting");
     // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows.
     valid(!harvested.Glass && (glassworks?.batches ?? 0) * 2 === (glassworks?.output ?? 0) + run.stored("Glass") + inCargo("Glass")
-      + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0), "glass accounting");
+      + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0) + run.comforts.lamps * LAMP_GLASS, "glass accounting");
     // Radio parts: every part made is in the bench's output, a stockpile or a cart (nothing spends them yet).
     valid(!harvested["Radio parts"] && (salvage?.batches ?? 0) * 2 === (salvage?.output ?? 0) + run.stored("Radio parts") + inCargo("Radio parts"),
       "radio parts accounting");
+    // Comforts: every good made is in its station's output, a stockpile, a cart, or used (furnished, issued, burned).
+    const made = kind => (run.industry[kind]?.batches ?? 0) * 2;
+    const held = kind => (run.industry[kind]?.output ?? 0) + run.stored(INDUSTRY[kind].output) + inCargo(INDUSTRY[kind].output);
+    valid(["Furniture", "Clothing", "Lamp oil", "Reeds"].every(item => !harvested[item] || item === "Reeds")
+      && made("joinery") === held("joinery") + run.comforts.furnished
+      && made("loom") === held("loom") + run.comforts.issued
+      && made("press") === held("press") + run.comforts.burned, "comforts accounting");
     const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
       const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
       return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);

@@ -19,6 +19,10 @@ const frontierItemColor = {
   Scrap: ["#a88c78", "#7d6656", "#56443a"],
   "Radio parts": ["#9fd0a8", "#5f9a6e", "#3d6a4a"],
   Glass: ["#cfeae6", "#8fbdb8", "#5d8a88"],
+  Reeds: ["#b9c27a", "#8a9650", "#5e6a38"],
+  Furniture: ["#c79a62", "#94693c", "#6a4a2c"],
+  Clothing: ["#a6b8d8", "#6f86b0", "#4a5d84"],
+  "Lamp oil": ["#f0cf7a", "#c99a3c", "#8f6a28"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.
@@ -588,6 +592,29 @@ function drawFrontierMachine(site) {
       const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
       frameBlock(frame, 0.76 + rise * 0.1, 0.68 + rise * 0.1, 0.22, 0.22, 36 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
     }
+  } else if (site.kind === "joinery") {
+    // A joinery: a stone-footed open shed, a plank bench with a bed frame and a stack of timber.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 1.3, 0.6, 7, 6, frontierItemColor.Boards);
+    frameBlock(frame, 0.35, 0.4, 0.45, 0.4, 13, 4, frontierItemColor.Furniture);
+    frameBlock(frame, 0.95, 0.4, 0.5, 0.35, 13, 8, frontierItemColor.Wood);
+    frameBlock(frame, 0.3, 1.0, 1.3, 0.55, 7, 4, frontierItemColor.Furniture);
+    if (active) frameBlock(frame, 1.1, 0.95, 0.12, 0.12, 24, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
+  } else if (site.kind === "loom") {
+    // A loom: a tall wooden frame strung with reed-green warp over a stone footing, a bolt of cloth beside it.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.4, 0.5, 0.15, 0.9, 7, 16, frontierItemColor.Furniture);
+    frameBlock(frame, 1.2, 0.5, 0.15, 0.9, 7, 16, frontierItemColor.Furniture);
+    frameBlock(frame, 0.5, 0.55, 0.7, 0.8, 11, 10, frontierItemColor.Reeds);
+    frameBlock(frame, 0.55, 1.45, 0.5, 0.15, 7, 5, frontierItemColor.Clothing);
+    if (active) frameBlock(frame, 0.8, 0.8, 0.12, 0.12, 24, 3, ["#fff1b8", "#ffc15a", "#d98a38"]);
+  } else if (site.kind === "press") {
+    // A lamp press: a squat stone-ringed vat with a timber beam over it and an amber glow when pressing.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.45, 0.45, 0.8, 0.8, 7, 8, frontierItemColor.Wood);
+    frameBlock(frame, 0.55, 0.55, 0.6, 0.6, 15, 3, frontierItemColor["Lamp oil"]);
+    frameBlock(frame, 0.3, 0.8, 1.3, 0.15, 20, 4, frontierItemColor.Furniture);
+    if (active) frameBlock(frame, 0.8, 0.8, 0.14, 0.14, 24, 4, ["#fff1b8", "#ffc15a", "#d98a38"]);
   } else if (site.kind === "salvage") {
     // A salvage bench: a low stone-footed work table under a rust-coloured scrap heap with a small green board on top.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -1368,7 +1395,7 @@ function drawMachineBadge(x, y, state, progress) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", joinery: "Joinery", loom: "Loom", press: "Lamp press", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
