@@ -218,7 +218,11 @@ frontierMixin(FrontierColony, class {
     if (entry.kind === "shelter") {
       const crops = food.stock + food.farmFood;
       const plenty = this.workers.length * SHELTER_CROPS_PER_WORKER;
-      if (!food.ready || crops < plenty) return `Waiting for food: ${crops} of the ${plenty} crops a new settler needs are stored.`;
+      if (this.householdsOn()) {
+        const wait = this.householdShelterWait();
+        if (wait) return wait;
+        if (!food.ready) return "Waiting for food: the crew is hungry right now.";
+      } else if (!food.ready || crops < plenty) return `Waiting for food: ${crops} of the ${plenty} crops a new settler needs are stored.`;
       if (this.vacantShelter()) return "Waiting: an empty shelter is filled first.";
       if (this.kitDemand()) return "Waiting for tool kits to be made.";
     }

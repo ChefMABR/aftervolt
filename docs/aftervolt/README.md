@@ -8,9 +8,14 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (food-growth)
+
+Households ticket 2 done, opt-in `households: true` (no save change beyond the flag). New `frontier/households.js` (last in `FRONTIER_MODULES` and `index.html`): fields are dug when crops a day fall short of meals for the crew plus one, and a shelter waits for that surplus and a day in the pantry; the wait names the shortfall. With the flag storage grows at half free and big harvests leave a quarter of slots free. Test `tests/households-food-growth.js`. Sweep and gaps in docs/context/households.md. Next: ticket 3 `kitchen-fishery`.
+
 ## Pickup — 2026-11-27 (art-machines-working)
 
 Look 2 B3 done (display only). New `machine-art.js` (after `stockpile-art.js` in `index.html` and the art test sandboxes): running machines move in an 8-frame loop from `animFrame` (fire, sparks, smoke, flywheel, saw, shuttle, beam, grinder arm), slow at half speed, stalled ones show embers and a rest pose. Machine entries carry a `look()`; `pixi-renderer.js` keeps up to 16 baked looks per record and swaps them, so a loop bakes once. Tests: `tests/frontier-machine-art.js`, a frame-cache check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-machines/`. Next: A3 `art-deposits`.
+
 ## Pickup — 2026-11-27 (pixi-night)
 
 Renderer R5 done (display only). Night is a `mapNight` seam in `world.js`; under Pixi it is a light map (wash render texture with `erase` pools, `add` glows) above the sprites, built from the same `nightLights` and `NIGHT_*` constants as Canvas. Overlays on `#map` (status badges, bubbles) stay bright at night under Pixi; glints dim. Fixed a Pixi crash when crew sit at the campfire. Details in docs/context/renderer.md. Next: R6 `pixi-default` after chef's GPU run.
