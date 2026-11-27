@@ -124,7 +124,7 @@ const evaluate = source => vm.runInContext(source, sandbox);
 const { FRONTIER_MODULES } = require("../frontier");
 const pageScripts = [...fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
 assert.deepEqual(pageScripts.filter(file => file.startsWith("frontier/")), [...FRONTIER_MODULES]);
-for (const file of ["simulation.js", ...FRONTIER_MODULES, "anim-clock.js", "item-art.js", "canvas-art.js", "stockpile-art.js", "frontier-art.js", "resource-bar.js", "alerts.js", "build-menu.js", "build-queue.js", "world.js"]) {
+for (const file of ["simulation.js", ...FRONTIER_MODULES, "anim-clock.js", "item-art.js", "canvas-art.js", "stockpile-art.js", "belt-art.js", "frontier-art.js", "resource-bar.js", "alerts.js", "build-menu.js", "build-queue.js", "world.js"]) {
   evaluate(fs.readFileSync(path.join(__dirname, "..", file), "utf8"));
 }
 // Names are a view layer, off by default. The N key turns them on, as the player would, so the

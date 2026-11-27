@@ -59,6 +59,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `anim-clock.js` | `animClock` (`tick`, `reduced`, `callsLastFrame`), `animFrame`, `animPhase`; loads first of the art files, `world.js` `render()` ticks it once per frame |
 | `item-art.js` | `ITEM_ART` icon painters, `drawItemIcon`, `drawItemSprite`, `itemIconUrl`/`itemIconImage`/`itemIconHtml` (loads before `canvas-art.js`) |
 | `stockpile-art.js` | Look 2 A2: `STOCK_STYLE` (how each item is kept: logs, heap, sacks, pallet, crates, else its icon), `drawStockGood(rect, item, count)`, `drawStockpileGoods(frame, goods, posts)` (bays clear of the pad, back to front); loads after `canvas-art.js` |
+| `belt-art.js` | Renderer R4: `beltItemPoints(leg, drains)` (each item part-way to its next tile while it will move next step, `beltWork / LEG_BELT_TICKS`; on its tile under reduced motion), `fuelLegDrains()`, `beltItemFaces(x, y)`, `drawBeltItemFaces(faces)` |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing |
 | `simulation.js` | Thin constructor + clock |
 | `tests/*.js` | Plain Node suites (exit 0 = pass) |

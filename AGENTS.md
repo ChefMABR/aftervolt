@@ -53,6 +53,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
+| `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
 | `frontier.js` | Node entry: `FRONTIER_MODULES` load order (same as `index.html`; `tests/m01.js` checks) |

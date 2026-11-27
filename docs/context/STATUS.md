@@ -28,7 +28,6 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Known bugs and gaps
 
-- Fixed 2026-11-27 (R1): reloading the page with an autosave threw "Cannot access 'alerts' before initialization" and stopped the page's start-up (since #96).
 - **Saves with the pit's wood feed fail to load.** `logistics.wood` has no save validation, so `wood-supply` gather and `wood-build` jobs are refused. Forestry keeps planted stands out of the wood feed for this reason. Fix the checks in `frontier/save.js` before planted stands may feed the pit.
 - **Ambition goal never closes with 8 workers.** It waits for every worker to be jobless. Closing it on "no pit or furnace job" cut idle 51% to 44% on v7 197 but broke `frontier-brownout`, `-fuel-line`, `-settlers` and `-pressure-goal`. Needs its own ticket.
 - **Idle once spare floors are met:** nothing wears if every worker has Tools and the spare-kit floor is stocked, so the crew idles.
@@ -40,7 +39,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects` and R4 `pixi-belts` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and the fuel belt are sprites baked from the Canvas art with a per-frame bake budget (panning JS render time 15 to 4 ms on a standard map, 19 to 3 ms huge at zoom 0.3, headless; parity mean difference 0.1). R4: belt items slide between tiles in both renderers (Pixi: pooled sprites), and the grid, routes and supply squares now sit under the Pixi sprites. Next R5 `pixi-night`; Look 2 continues beside it (A2 done).
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects` and R4 `pixi-belts` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and belt are sprites (panning JS 15 to 4 ms standard, 19 to 3 ms huge, headless); belt items slide in both renderers; the grid, routes and supply squares sit under the sprites. Next R5 `pixi-night`; Look 2 continues beside it (A2 done).
 
 Nothing is scheduled without chef; ask before starting any of these.
 
