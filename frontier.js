@@ -4,7 +4,7 @@
 // that share one global scope, exactly as the browser loads them with <script> tags in
 // index.html. Keep FRONTIER_MODULES and the index.html script order the same (tests/m01.js checks).
 const FRONTIER_MODULES = Object.freeze(["constants", "map", "terrain", "mapsettings", "climate", "preview", "colony", "gathering", "hauling",
-  "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "diagnostics", "pressure", "resource-ledger", "morale", "stakes", "space", "market", "growth", "forestry", "questions", "content", "bricks", "glass", "salvage", "comforts", "upkeep", "contracts", "blueprints", "blueprint-queue"]
+  "construction", "farming", "crafting", "industry", "goals", "idle", "crew", "power", "belts", "save", "save-sites", "save-camp", "save-market", "save-crew", "save-checks", "save-state", "diagnostics", "pressure", "resource-ledger", "morale", "stakes", "space", "market", "growth", "forestry", "questions", "content", "bricks", "glass", "salvage", "comforts", "upkeep", "contracts", "blueprints", "blueprint-queue"]
   .map(name => "frontier/" + name + ".js"));
 
 if (typeof module !== "undefined") {
