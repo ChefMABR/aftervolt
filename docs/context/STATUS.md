@@ -17,6 +17,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | Map generator v8 | **Done 2026-11-27** (7 tickets: settings, climate, resources, cliffs and rivers, setup UI, large and huge sizes, gate). **v8 is the New Colony default** (page start and dialog, Standard preset, seed 197); Classic v7 stays selectable and saves keep their version. The gate (`tests/frontier-mapgen-gate.js`, 80 maps) has every preset's workshop by tick 20,000 since the early-stall fix (2026-11-27, `tests/frontier-early-stall.js`). [map-generation.md](map-generation.md) |
 | P1 Player tools | **Done 2026-11-27** (resource bar, alerts, Build menu and blueprints, build queue, gate). Always on: no flag, a run with no orders saves as before. Gate `tests/frontier-player-tools-gate.js`: v7 197 with New Colony flags, a stockpile, field and kiln ordered on day 2 stand on their tiles by day 4 (limit day 6), runway never dry, the bar shows every held item; tour step for the Build menu. [player-tools.md](player-tools.md) |
 | M5.8 Households | Plan approved 2026-11-27. Tickets 1 `food-ledger` and 2 `food-growth` done (with `households: true`, fields and settlers follow crops made per day; v7 197 ordered shelter day 12.2 to 7.3); ticket 3 `kitchen-fishery` next: [households.md](households.md) |
+| Renderer (PixiJS) | **Done 2026-11-27** (R1 to R6). The WebGL map is the default (chef's RTX 3070: 83+ fps everywhere, Canvas 15 to 55); the View switch "WebGL map" or `?renderer=canvas` gives Canvas, also the no-WebGL fallback. Night badges and bubbles now dim on WebGL too. [renderer.md](renderer.md) |
 | M6 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
 ## In flight
@@ -40,8 +41,6 @@ Current state, open work and known bugs. Read this, then only the system note yo
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
 ## Next
-
-- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam`, R2 `pixi-ground`, R3 `pixi-objects`, R4 `pixi-belts` and R5 `pixi-night` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback; ground, structures, workers, shadows and belt are sprites (panning JS 15 to 4 ms standard, 19 to 3 ms huge, headless); belt items slide in both renderers; the grid, routes and supply squares sit under the sprites; the night is a WebGL light map (status badges and bubbles stay bright above it). Next R6 `pixi-default` (needs chef's GPU run); Look 2 continues beside it (A2 done).
 
 Nothing is scheduled without chef; ask before starting any of these.
 

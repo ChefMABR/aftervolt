@@ -521,7 +521,7 @@ function render() {
   mapUnderlay(worker);
   const path = worker ? colony.workerRoute(worker) : [];
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
-  drawWaterGlints(Date.now(), overlayNightDim());
+  drawWaterGlints(Date.now());
   mapObjects(worker);
   if (typeof drawBuildOverlay === "function") drawBuildOverlay();
   drawPowerOverlay(Date.now());
@@ -611,9 +611,10 @@ function nightLightsOnScreen() {
   return nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
 }
 
-function drawNight() {
+// The dark with each light's pool cut out of it, painted on nightLayer; null by day.
+function paintNightMask() {
   const depth = nightDepth();
-  if (!depth) return;
+  if (!depth) return null;
   const [r, g, b, a] = NIGHT_WASH;
   nightCtx.globalCompositeOperation = "source-over";
   nightCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -629,6 +630,13 @@ function drawNight() {
     nightCtx.fillStyle = pool;
     nightCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
+  return { depth, lights };
+}
+
+function drawNight() {
+  const mask = paintNightMask();
+  if (!mask) return;
+  const { depth, lights } = mask;
   ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -643,9 +651,16 @@ function drawNight() {
   ctx.restore();
 }
 // R5 seam: Canvas darkens the finished frame here. The Pixi renderer draws the night as a light
-// map in WebGL under #map instead, so the water glints (drawn on #map above it) dim themselves.
+// map in WebGL under #map; #map then only darkens what it drew itself (badges, bubbles, glints,
+// route, ghost, power overlay) with the same mask, "source-atop" so its clear pixels stay clear.
 let mapNight = drawNight;
-function overlayNightDim() { return mapNight === drawNight ? 1 : 1 - NIGHT_WASH[3] * nightDepth(); }
+function drawOverlayNight() {
+  if (!paintNightMask()) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
+  ctx.restore();
+}
 
 // Labels used to stack straight upward whenever they overlapped, so the camp grew a tower of
 // badges that no longer pointed at anything. Now each badge tries its own spot first, then a
