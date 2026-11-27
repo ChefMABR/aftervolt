@@ -143,16 +143,11 @@ frontierMixin(FrontierColony, class {
     return short > 0 ? Math.ceil(short / (kind === "bench" ? BOARDS_PER_BATCH : industryBatchOut(kind))) : 0;
   }
 
-  // Households: is an expansion slot still open for another stockpile (its 2 x 2 clear of buildings, doorways, deposits and the
-  // campfire)? Homes and stations near camp can cover the slots, and a stockpile wanted with nowhere to go used to hold every
-  // later camp building (fields, shelters, the bunkhouse) behind it for good. Route checks are left to the placement.
+  // Is there open land for another stockpile: an expansion slot or, once homes and stations cover those, clear land near camp
+  // (frontier/construction.js stockpileSite)? A stockpile wanted with nowhere to go used to hold every later camp building
+  // (fields, shelters, the bunkhouse) behind it for good. Route checks are left to the placement.
   expansionSiteOpen() {
-    const doors = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []), ...this.extraPiles,
-      ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites()].filter(Boolean).map(site => site.entrance);
-    const blocked = this.blockedTiles();
-    return (this.map.sites.expansion ?? []).some(tile => frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point =>
-      this.walkable(point, undefined, blocked) && !frontierSameTile(point, this.map.camp) && !doors.some(door => frontierSameTile(door, point))
-        && !this.nodes.some(node => frontierSameTile(node.tile, point))));
+    return this.openPileTiles(this.map.sites.expansion ?? []).length > 0 || this.stockpileRing().length > 0;
   }
 
   // Where a settler starts walking: the nearest map edge with a way to their bed, at most ARRIVAL_WALK steps out.

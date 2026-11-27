@@ -119,7 +119,9 @@ assert.deepEqual(seen.map(entry => entry.want), plan, "the operator answered go,
   let answeredGoal = null;
   let checked = false;
   let id = 0;
-  while (check.tick < 200000 && !checked) {
+  // 260,000: since the storage-jam fix the crew builds a third stockpile near camp on day ~9, and the first check-in on
+  // an answered goal comes at tick ~204,000 instead of ~186,000.
+  while (check.tick < 260000 && !checked) {
     check.step();
     const open = check.continuity.questions?.open;
     if (open && open.id !== id) {

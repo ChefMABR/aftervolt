@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (storage-jam)
+
+Fix, with or without `households`: once homes and stations covered the map's 3 or 4 expansion slots, storage could never grow, and a store full of goods with no wood or stone left the logistics goal waiting for storage to free up for good, with the camp goal behind it. `stockpileSite(demand)` in `frontier/construction.js` falls back to open land within `SHELTER_RADIUS` of camp (up to `CAMP_PILE_EXTRA` 3 more piles than slots); the logistics budget counts deposits, and any stockpile gathers its own bill. Saves accept a crew pile near camp off the slots. Test `tests/frontier-storage-jam.js`. Next: households ticket 5.
+
 ## Pickup — 2026-11-27 (art-coasts-cliffs)
 
 Look 2 C2 done (display only). New `coast-art.js` (after `effect-art.js` in `index.html` and the art test lists). Shores: a land corner with water on both sides is rounded, a water corner with land on both sides gets a sand fillet, so stair-stepped coasts and river bends read as curves; where land stands in front of the lower water a sand bank face with a foam line replaces the dark gap. Cliffs are rock masses with columns, a stratum, moss and a sunlit top edge, and a ridge shares its sides; far view draws them as lit ridges. Water and far-view ground have no tile seams. Rivers ripple toward their lake. All in the ground bake, so Canvas and WebGL match. `frontier-art.js` shrank (drawCliff and glints moved). Test `tests/frontier-coast-art.js`. Screenshots: project files `look2-coasts/`. Next: B5 `art-world-life`.
