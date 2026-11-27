@@ -100,6 +100,16 @@ async function smoke() {
     assert.deepEqual(back, { kind: "canvas", hidden: true, stored: "canvas", canvasBase: true }, "the switch turns the WebGL map off");
     await page.click("label:has(#renderer-pixi)");
     await page.waitForFunction(() => globalThis.aftervoltRenderer.kind === "pixi");
+    // Turning it off while Pixi is still starting keeps Canvas (the latest request wins).
+    const raced = await page.evaluate(async () => {
+      const renderer = globalThis.aftervoltRenderer;
+      const starting = renderer.use("pixi");
+      await renderer.use("canvas");
+      await starting;
+      return renderer.kind;
+    });
+    assert.equal(raced, "canvas", "a later Canvas request is not undone by an earlier WebGL start");
+    await page.evaluate(() => globalThis.aftervoltRenderer.use("pixi"));
     // Reload: the switch is remembered, and resuming the autosave on load must not throw.
     await page.goto(pageUrl(""));
     await page.waitForFunction(() => globalThis.aftervoltRenderer?.kind === "pixi");

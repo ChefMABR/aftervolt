@@ -133,13 +133,16 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     show("canvas");
   }
 
+  // The latest request wins: turning the switch off while Pixi is still starting keeps Canvas.
+  let request = 0;
   async function use(kind) {
+    const mine = ++request;
     if (kind === "pixi" && state.unavailable) kind = "canvas";
     if (kind === "canvas") return show("canvas");
     try {
       state.starting ??= start();
       await state.starting;
-      show("pixi");
+      if (mine === request) show("pixi");
     } catch (error) {
       fallBack(error.message || "The WebGL map could not start");
     }
