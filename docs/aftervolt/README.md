@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (dead-code)
+
+- Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 78/78 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.
+
 ## Pickup — 2026-11-27 (pixi-seam)
 
 Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-renderer.js`; `world.js` `render()` draws its base through `mapBase` (Canvas or Pixi under `#map`). View switch "WebGL map (trial)" or `?renderer=pixi`; Canvas default and fallback. Also fixed a reload crash: resuming an autosave threw before `alerts` was declared. Test `tests/renderer-pixi.js`. Next: R2 `pixi-ground`.
@@ -27,10 +31,6 @@ Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-
 ## Pickup — 2026-11-27 (art-item-icons)
 
 - Look 2 A1: `item-art.js` draws every item as its own shape (24 icons), used for stockpile goods, carried and staged goods, hover cards and the Inventory table. Display only, no rule or save change. Test `tests/frontier-item-art.js`; the art test loaders now include `item-art.js`. Next: B1 `art-anim-clock`. Notes: [art-plan.md](../context/art-plan.md).
-
-## Pickup — 2026-11-27 (visual-audit)
-
-Docs only. Headless audit of v7 and v8 at several zooms, times and camp sizes; Look 2 plan with 13 display-only tickets and the AI sprite generator research in `docs/context/art-plan.md`. Waiting on chef's approval; first ticket `art-item-icons`.
 
 
 ## Read in this order
