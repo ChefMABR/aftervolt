@@ -13,7 +13,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const Colony = require("../simulation");
 const { startBuildQueue, refreshBuildQueue } = require("../build-queue");
-const { FRONTIER_ITEMS, FRONTIER_PATCH_DEFAULTS, FRONTIER_MAP_DEFAULTS, RESOURCE_GROUPS, ResourceRateLedger } = require("../frontier");
+const { FRONTIER_ITEMS, FRONTIER_PATCH_DEFAULTS, FRONTIER_MAP_DEFAULTS, RESOURCE_GROUPS, ResourceRateLedger, FoodLedger, FOOD_LEDGER_ITEMS } = require("../frontier");
 
 // A small fake page: enough DOM for the resource bar and the Build pane.
 function node(tag) {
@@ -29,7 +29,7 @@ function node(tag) {
 }
 const ids = {};
 const doc = { createElement: node, getElementById: id => (ids[id] ??= node("div")) };
-const page = vm.createContext({ document: doc, RESOURCE_GROUPS, ResourceRateLedger, itemIconHtml: () => "" });
+const page = vm.createContext({ document: doc, RESOURCE_GROUPS, ResourceRateLedger, FoodLedger, FOOD_LEDGER_ITEMS, itemIconHtml: () => "" });
 vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "resource-bar.js"), "utf8"), page);
 const bar = vm.runInContext("resourceBar", page); // a top-level const, so not on the context object
 const rates = new ResourceRateLedger();

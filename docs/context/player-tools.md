@@ -8,7 +8,7 @@
 
 ## Resource bar (ticket 1, done)
 
-- `frontier/resource-ledger.js` (`resourceLedger()`, `resourceTotals()`, `foodRunway()` in days, observer-side `ResourceRateLedger`, never saved) and `resource-bar.js` (chips with item icons, trend, hover card; click opens the Inventory). Trend is net change over the last sim day; made vs used is not tracked. Test `tests/hud-resources.js`.
+- `frontier/resource-ledger.js` (`resourceLedger()`, `resourceTotals()`, `foodRunway()` in days, observer-side `ResourceRateLedger`, never saved) and `resource-bar.js` (chips with item icons, trend, hover card; click opens the Inventory). Trend is net change over the last sim day; made vs eaten for food comes from `frontier/food-ledger.js` (Households ticket 1, see [households.md](households.md)). Test `tests/hud-resources.js`.
 
 ## Blueprints (ticket 3, done)
 

@@ -14,7 +14,7 @@ let colony = new FrontierColony({
 const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
 const fuelLedger = new FuelLineLedger();
-frameClock.onStep = stepped => fuelLedger.observe(stepped);
+frameClock.onStep = stepped => { fuelLedger.observe(stepped); foodLedger.observe(stepped); };
 const byId = id => document.getElementById(id);
 const canvas = byId("map");
 const ctx = canvas.getContext("2d");
@@ -495,6 +495,17 @@ let mapBase = canvasMapBase;
 // R3: the same for the objects layer (shadows, structures, workers). Canvas draws them here in
 // order; the Pixi renderer draws them as sprites in mapBase and only the campfire bubbles here.
 let mapObjects = drawFrontierObjects;
+// R4: the same for the underlay (closed tiles, grid, routes, supply squares): Canvas draws it
+// here; Pixi draws it into its own layer under the sprites. The selected worker's route line is
+// not part of it: it changes every step, so it stays on #map (above the sprites under Pixi).
+function canvasMapUnderlay(worker) {
+  for (const key of colony.closedTiles) {
+    const [x, y] = key.split(",").map(Number);
+    floor(x + 0.08, y + 0.08, 0.84, 0.84, 2, "#c35e4870", "#f29d72");
+  }
+  drawMapUnderlay(worker);
+}
+let mapUnderlay = canvasMapUnderlay;
 
 function render() {
   animClock.tick();
@@ -507,12 +518,8 @@ function render() {
   ctx.save();
   applyCamera(ctx);
   const worker = crewSelected ? colony.workers[selected] : undefined;
+  mapUnderlay(worker);
   const path = worker ? colony.workerRoute(worker) : [];
-  for (const key of colony.closedTiles) {
-    const [x, y] = key.split(",").map(Number);
-    floor(x + 0.08, y + 0.08, 0.84, 0.84, 2, "#c35e4870", "#f29d72");
-  }
-  drawMapUnderlay(worker);
   if (worker && path.length) line([iso(worker.x, worker.y, 1), ...path.map(([x, y]) => iso(x + 0.5, y + 0.5, 1))], "#c2edc6", 2);
   drawWaterGlints(Date.now());
   mapObjects(worker);

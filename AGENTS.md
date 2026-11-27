@@ -49,11 +49,12 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `build-menu.js`, `build-queue.js` | Build menu under the map, ghost and blueprint outlines; the dock's Build tab (display only) |
 | `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
-| `pixi-renderer.js` | Renderer R1 seam, R2 ground and R3 objects: WebGL map base (ground chunk textures, structure, worker, belt and shadow sprites) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
+| `pixi-renderer.js` | Renderer R1 seam, R2 ground, R3 objects and R4 belts: WebGL map base (ground chunk textures, structure, worker, belt, sliding item and shadow sprites, the underlay layer) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `machine-art.js` | Running machines move: fire flicker, sparks, smoke, flywheel, saw, arm; a loop of 8 frames from `anim-clock.js`, a `look()` per machine entry for the Pixi frame cache (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
+| `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
 | `sound.js`, `tour.js` | Web Audio sound, first-run tour (display only) |
 | `frontier.js` | Node entry: `FRONTIER_MODULES` load order (same as `index.html`; `tests/m01.js` checks) |
@@ -64,7 +65,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/gathering.js`, `hauling.js`, `construction.js`, `farming.js` | Node claims, stockpiles and hauling, stockpile expansion, farms |
 | `frontier/crafting.js`, `industry.js` | Workshop, tool wear and kits; pit and furnace jobs |
 | `frontier/goals.js`, `goals-steps.js`, `idle.js`, `crew.js` | Goal planning (`reassessColony` facts and choices; one step per goal rank), idle report, tick loop (`decide`, `step`, `work`) |
-| `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure and resource ledgers |
+| `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js`, `food-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure, resource and food ledgers |
 | `frontier/save.js`, `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` | `exportSave`; `fromSave` runs one `save<Section>(ctx)` function per rule family, in the order `fromSave` lists (the order decides which error a forged save reports; map and schema in `docs/context/saves.md`) |
 | `frontier/space.js`, `growth.js`, `forestry.js` | Districts and land clearing, camp growth and settlers, replanting |
 | `frontier/blueprints.js`, `blueprint-queue.js` | Operator blueprints: fit, place, cancel, move; the camp goal and industry loop build them; the build queue, cancel with refund and the one-day hold on a vetoed crew proposal |

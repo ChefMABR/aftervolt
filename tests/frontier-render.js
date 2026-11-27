@@ -62,7 +62,7 @@ function loadScene(colony) {
     STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
     WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, INDUSTRY_OUTPUT: 4,
     GENERATOR_WATTS: 100, PIT_MIN_WATTS: 30, FABRICATION,
-    LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30,
+    LEG_WATTS: 20, LEG_MIN_WATTS: 10, LEG_BELT_TICKS: 60, LEG_ARM_TICKS: 30, GENERATOR_FUEL: 4,
     reduced: false, selected: 0,
     // The few world.js helpers the art reads, copied from their real definitions.
     selectedPile: "stockpile-1",
@@ -80,7 +80,7 @@ function loadScene(colony) {
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "frontier-art.js"]) {
+  for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "frontier-art.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return { context, ctx, sandbox };
@@ -147,7 +147,7 @@ const labelSandbox = {
 };
 labelSandbox.globalThis = labelSandbox;
 const labelContext = vm.createContext(labelSandbox);
-for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "machine-art.js", "frontier-art.js"]) {
+for (const file of ["item-art.js", "canvas-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
 // Names are a view layer, off by default; turn it on to check where each name hangs.
@@ -678,5 +678,21 @@ assert.equal(legLights(false, "1, 1, 1, 1, 1, 1, 1").length, 0, "an idle belt th
 assert.equal(legLights(true, "null, null, null, null, null, null, null").length, 1, "a running, empty belt glows only at the inserter");
 assert.equal(legLights(true, "1, null, null, null, null, null, 1").length, 3, "a running belt glows where charcoal moves");
 assert.ok(farRun(true, legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFrontierFuelLeg(colony.logistics.leg);")).length < farRun(false, legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFrontierFuelLeg(colony.logistics.leg);")).length, "the far view drops belt ties, rails and the lamp");
+
+// --- 15. Renderer R4 / Look 2 B4: belt items slide between tiles ---
+const slide = (items, work, drains, still = false) => JSON.parse(vm.runInContext(`(() => {
+  const leg = { tiles: [[0, 0], [1, 0], [2, 0], [3, 0]], belt: [${items}], beltWork: ${work} };
+  const was = reduced;
+  reduced = ${still};
+  try { return JSON.stringify(beltItemPoints(leg, ${drains}).map(point => [point.index, point.x, point.y])); } finally { reduced = was; }
+})()`, context));
+assert.deepEqual(slide('"C", null, "C", null', 30, false), [[0, 0.5, 0], [2, 2.5, 0]], "items with room ahead are drawn halfway to the next tile mid-step");
+assert.deepEqual(slide('null, "C", "C", "C"', 30, false), [[1, 1, 0], [2, 2, 0], [3, 3, 0]], "a full run at the end of a belt that is not draining waits on its tiles");
+assert.deepEqual(slide('null, "C", "C", "C"', 30, true), [[1, 1.5, 0], [2, 2.5, 0], [3, 3.5, 0]], "a draining belt moves its whole run, the last item onward past the end");
+assert.deepEqual(slide('"C", "C", null, "C"', 45, false), [[0, 0.75, 0], [1, 1.75, 0], [3, 3, 0]], "the run behind a gap moves as one");
+assert.deepEqual(slide('"C", null, null, null', 30, false, true), [[0, 0, 0]], "under reduced motion items sit on their tiles");
+assert.ok(campFills(legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFuelLegBelt(colony.logistics.leg, 0, 7, false, false);")).length
+  < campFills(legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFuelLegBelt(colony.logistics.leg, 0, 7, false, true);")).length,
+  "the belt can be drawn without its cargo (Pixi slides the items as sprites)");
 
 console.log("frontier render: ok");

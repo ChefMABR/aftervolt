@@ -1,6 +1,6 @@
 "use strict";
 
-// Renderer R1 `pixi-seam` and R3 `pixi-objects`: the renderer choice, the page wiring, and a headless Chromium smoke test.
+// Renderer R1 `pixi-seam`, R3 `pixi-objects` and R4 `pixi-belts`: the renderer choice, the page wiring, and a headless Chromium smoke test.
 // The smoke test opens index.html over file:// (as a player double-clicking it would) and checks:
 // ?renderer=pixi starts the WebGL map under #map; it shows the same base pixels as the terrain
 // layer; #map stays on top and keeps the pointer; the View switch goes back to Canvas and is
@@ -227,6 +227,54 @@ async function smoke() {
     assert.equal(rebake.idle, 0, "a still frame bakes nothing");
     assert.ok(rebake.after > 0, "structures that change are rebaked");
 
+    // R4: belt items are pooled sprites that slide a little every tick, and the belt pieces under
+    // them are not rebaked for it.
+    const slide = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
+      const { things } = state;
+      const leg = colony.logistics.leg;
+      leg.belt = leg.belt.map((slot, i) => (i % 3 ? null : "Charcoal"));
+      for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending && !things.pending) break; }
+      const sigs = () => [...things.segments.values()].map(rec => rec.sig).join();
+      const before = things.itemSprites.filter(sprite => sprite.visible).map(sprite => sprite.x), sig0 = sigs();
+      for (let i = 0; i < 6; i++) colony.step();
+      render();
+      const after = things.itemSprites.filter(sprite => sprite.visible).map(sprite => sprite.x);
+      return { items: things.items, onBelt: state.items.children.length, moved: after.some((x, i) => x !== before[i]),
+        sameSigs: sigs() === sig0, powered: fuelLegPowered(leg) };
+    });
+    assert.ok(slide.items > 0 && slide.onBelt >= slide.items, `belt items are sprites (${slide.items} on screen)`);
+    if (slide.powered) assert.ok(slide.moved, "a running belt slides its items between ticks");
+    if (slide.powered) assert.ok(slide.sameSigs, "sliding items do not rebake the belt pieces");
+
+    // R4: the underlay (here the tile grid) is a screen layer between the ground and the sprites,
+    // not drawn on #map above them, and it is uploaded only while it shows something.
+    const under = await page.evaluate(() => {
+      const { state } = globalThis.aftervoltRenderer;
+      const { things } = state;
+      const children = state.app.stage.children;
+      Object.assign(mapView, { grid: false, routes: false, power: false });
+      colony.closedTiles.clear();
+      crewSelected = false;
+      mapHover = null;
+      render();
+      const quiet = !mapUnderlayShows();
+      const uploads = things.underlayUploads ?? 0;
+      render();
+      const idleUploads = (things.underlayUploads ?? 0) - uploads;
+      mapView.grid = true;
+      render();
+      const on = state.underlay.visible;
+      const between = children.indexOf(state.world) < children.indexOf(state.underlay) && children.indexOf(state.underlay) < children.indexOf(state.upper);
+      const noop = mapUnderlay !== canvasMapUnderlay;
+      mapView.grid = false;
+      render();
+      return { quiet, idleUploads, hidden: !state.underlay.visible, on, between, noop };
+    });
+    assert.ok(under.on && under.between, "the grid draws in the underlay layer, between the ground and the sprites");
+    assert.ok(under.noop, "#map does not draw the underlay while Pixi is on");
+    if (under.quiet) assert.ok(under.hidden && under.idleUploads === 0, "an empty underlay is hidden and not uploaded");
+
     // Look 2 B3: a running machine animates by its look; each frame of its loop is baked once and
     // then reused, so two seconds of motion bake at most one loop and swap textures after that.
     const machines = await page.evaluate(() => {
@@ -311,7 +359,7 @@ async function smoke() {
     assert.match(fallback.note, /WebGL/);
     assert.equal(fallback.pixiLoaded, false, "PixiJS is not even loaded without WebGL");
     assert.deepEqual(noGlErrors, []);
-    console.log(`renderer-pixi: choice, wiring and browser smoke ok (base difference ${pixi.meanDiff.toFixed(2)})`);
+    console.log(`renderer-pixi: choice, wiring and browser smoke ok (base difference ${pixi.meanDiff.toFixed(2)}, objects ${objects.meanDiff.toFixed(2)}, ${slide.items} belt items${slide.powered ? (slide.moved ? " sliding" : " NOT sliding") : " (belt unpowered)"})`);
   } finally {
     await browser.close();
   }
