@@ -27,7 +27,7 @@ frontierMixin(FrontierColony, class {
 
   shopWanted() {
     return this.upkeepOn() && this.bench?.status === "commissioned" && !this.upkeep.shop
-      && (this.upkeep.repairs > 0 || ROAMING_INDUSTRY.some(kind => this.stationWorn(kind)));
+      && (this.upkeep.repairs > 0 || ROAMING_INDUSTRY.some(kind => this.stationWorn(kind)) || this.blueprints.some(entry => entry.kind === "carpentry-shop"));
   }
 
   // Cumulative boards the bench must have made for upkeep: what is spent, plus what is owed right now.
@@ -58,6 +58,8 @@ frontierMixin(FrontierColony, class {
     }
     if (this.shopWanted() && this.spendBoards(SHOP_COST.Boards)) {
       u.shop = true;
+      // An operator order for the shop (frontier/blueprints.js) is filled.
+      this.blueprints = this.blueprints.filter(entry => entry.kind !== "carpentry-shop");
       this.say("Camp", "The workbench is upgraded to a carpentry shop. Repairs take fewer boards now.");
     }
   }

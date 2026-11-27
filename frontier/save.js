@@ -18,7 +18,9 @@ frontierMixin(FrontierColony, class {
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
       ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}),
       // P1 ticket 3: operator blueprints (frontier/blueprints.js), only once the operator has placed one.
-      ...(this.blueprintNext > 1 ? { blueprints: { next: this.blueprintNext, list: this.blueprints } } : {}), closedTiles: [...this.closedTiles] }, null, 2);
+      ...(this.blueprintNext > 1 ? { blueprints: { next: this.blueprintNext, list: this.blueprints } } : {}),
+      // P1 ticket 4: crew proposals the operator cancelled, held for a day, only while one holds.
+      ...(Object.keys(this.activeVetoes()).length ? { buildVetoes: this.activeVetoes() } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -538,9 +540,10 @@ frontierMixin(FrontierColony, class {
         && (index === 0 || cabins[index - 1].status === "commissioned" && cabin.proposedTick >= cabins[index - 1].commissionedTick), "camp cabin");
       run.cabins.push(cabin);
     }
-    valid(!run.industry.kiln || shelters[0]?.status === "commissioned" && run.industry.kiln.proposedTick >= shelters[0].commissionedTick, "brick kiln");
+    valid(!run.industry.kiln || run.buildOrdered(run.industry.kiln) || shelters[0]?.status === "commissioned" && run.industry.kiln.proposedTick >= shelters[0].commissionedTick, "brick kiln");
     valid(!run.industry.salvage || run.industry.furnace?.status === "commissioned", "salvage bench");
-    valid(!run.industry.glassworks || run.industry.kiln?.status === "commissioned" && shelters[0]?.status === "commissioned", "glassworks");
+    // An operator order (P1 ticket 4) may put a station up before the chain that would call for it.
+    valid(!run.industry.glassworks || run.buildOrdered(run.industry.glassworks) || run.industry.kiln?.status === "commissioned" && shelters[0]?.status === "commissioned", "glassworks");
     // Market (M5 ticket 1). Older saves have none: an empty book and no credits.
     if (save.market !== undefined) {
       // Saves from ticket 1 have no post, caravan or shipments yet.
@@ -1212,6 +1215,11 @@ frontierMixin(FrontierColony, class {
       valid(run.validBlueprints(save.blueprints, tick), "blueprints");
       run.blueprintNext = save.blueprints.next;
       run.blueprints = save.blueprints.list.map(entry => ({ ...entry, tile: [...entry.tile] }));
+    }
+    // P1 ticket 4: held crew proposals. Older saves have none.
+    if (save.buildVetoes !== undefined) {
+      valid(run.validVetoes(save.buildVetoes, tick), "build vetoes");
+      run.buildVetoes = { ...save.buildVetoes };
     }
     return run;
   }

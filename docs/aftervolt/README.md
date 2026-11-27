@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (blueprint-queue)
+
+P1 ticket 4 done. `frontier/blueprint-queue.js` (`buildQueue`, `cancelBuild` with refund, one-day hold `buildVetoes` on a vetoed crew proposal, saved only while it lasts), new blueprint kinds in `frontier/blueprints.js` (cabin and carpentry shop as one-click upgrades, kiln, glassworks, salvage, joinery, loom, lamp press taken by the industry loop through `takeStationOrder`), `build-queue.js` (dock Build tab). Save checks for an ordered kiln or glassworks skip the chain rule; `glassworksWanted` needs a shelter. Tests `tests/frontier-blueprint-queue.js`, `tests/hud-build-queue.js`. Next: `player-tools-gate`. Notes in [player-tools.md](../context/player-tools.md).
+
 ## Pickup — 2026-11-27 (pixi-seam)
 
 Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-renderer.js`; `world.js` `render()` draws its base through `mapBase` (Canvas or Pixi under `#map`). View switch "WebGL map (trial)" or `?renderer=pixi`; Canvas default and fallback. Also fixed a reload crash: resuming an autosave threw before `alerts` was declared. Test `tests/renderer-pixi.js`. Next: R2 `pixi-ground`.
