@@ -24,7 +24,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 - Code health lane (chef, 2026-11-27): small behaviour-neutral refactors, tickets and state in [CODE_HEALTH.md](CODE_HEALTH.md). `save-split` and `goals-split` done: `fromSave` is section functions in `frontier/save*.js` (see [saves.md](saves.md)), and `reassessColony` is facts plus rank-order steps in `frontier/goals-steps.js` ([goals-ai.md](goals-ai.md)); open PRs that edit either must move their change into the matching section or step. `test-helpers` done: new suites build configs and runs with `tests/helpers.js`. Re-audited 2026-11-27 after #102 to #128: healthy, ranked tickets in CODE_HEALTH.md.
 - Several lanes edit this file: merge `main` in right before merging, and keep PRs small.
-- CI (GitHub Actions) stopped running on 2026-11-27. Until it works, run the full suite locally (`node tests/run-all.js`, about 10 minutes; run it detached) and note the result in the PR. Codex still reviews each PR a few minutes after it opens: wait for its review before merging (#117 merged early and needed follow-up #119).
+- CI (GitHub Actions) stopped running on 2026-11-27. Until it works, run the full suite locally (`node tests/run-all.js`, about 14 minutes, detached) and note the result in the PR. Codex still reviews each PR a few minutes after it opens: wait for its review before merging (#117 merged early and needed follow-up #119).
 - Remote branches: many merged `claude/project-thread-*` and `ticket/*` branches remain. Threads cannot delete branches; chef does.
 - Line endings: most `frontier/*.js`, `frontier-art.js`, `canvas-art.js`, `tests/m01.js` and `tests/frontier-render.js` are CRLF; `world.js` is LF with a BOM. Do not renormalise (CODE_HEALTH ticket 9).
 
@@ -61,4 +61,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 ## Baselines
 
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Full suite: `node tests/run-all.js`, 98 suites, about 14 minutes (run it detached; the tool timeout is shorter).
+- Full suite: `node tests/run-all.js`, 98 suites, about 14 minutes, run detached.
