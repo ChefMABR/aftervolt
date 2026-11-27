@@ -28,6 +28,8 @@ for (const generatorVersion of [2, 3, 4]) {
     delete inventory.Bricks;
     delete inventory.Sand;
     delete inventory.Glass;
+    delete inventory.Scrap;
+    delete inventory["Radio parts"];
   }
   const migrated = Colony.fromSave(JSON.stringify(legacy));
   assert.equal(migrated.exportSave(), current);

@@ -46,7 +46,7 @@ Old I1 to I3 are I1, I2 + I3 (split: freight first, then controls and robots) an
 1. `content-registry`: one registry of items, recipes and buildings (id, tier, why it exists); a test for reachability and counts. No behaviour change.
 2. `clay-bricks` (done 2026-11-27): brick kiln (Clay 3 in, 2 Bricks out, no fuel) near camp once a shelter stands; clay banks silt back after 6,000 ticks (the "clay pit"); 4 bricks upgrade a shelter to a cabin in place (`frontier/bricks.js`). Opt-in with `bricks: true` like Stakes, so the page and older suites are unchanged until ticket 7. A cabin lifts its settler's morale with stakes on.
 3. `sand-glass` (done 2026-11-27): three sand bars on the shore near camp, a glassworks (Sand 3 in, Glass 2 out, no fuel) once the kiln fires, and glass for each cabin's windows (a cabin now costs 4 bricks and 2 glass). Opt-in with `glass: true` on top of `bricks: true`. Lamps are left for `crew-goods` (ticket 5), which needs glass too.
-4. `salvage`: ruin tiles give scrap; a salvage bench makes radio parts (the relay arc uses them).
+4. `salvage` (done 2026-11-27): three scrap piles in the foundry ruins near camp (finite); a salvage bench (Scrap 3 in, 2 Radio parts out, no fuel) once the furnace runs, 3 batches (`frontier/salvage.js`). Opt-in with `salvage: true`. The relay arc uses the parts.
 5. `crew-goods`: furniture, clothing and lamp oil; using them lifts morale (needs Stakes ticket 2), so there is lasting demand.
 6. `upgrades-upkeep`: bench to carpentry shop, slow wear on buildings and a repair job.
 7. `more-to-build-gate`: on v7 seed 197 the crew builds at least 5 new building types on its own and idle time with 8 workers falls (baseline about 50%).
