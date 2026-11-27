@@ -14,7 +14,7 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 ## Pickup — 2026-11-27 (pixi-trial)
 
-- Docs only. PixiJS spike (branch `claude/project-thread-7lid3u`, commit `20cdf75`, not merged) bakes the code-drawn art into WebGL textures; panning JS cost 3 to 9 times lower, file:// blocks PNG textures. Recommendation and R1 to R6 tickets in [renderer.md](../context/renderer.md); Look 2 paused after B1 until chef decides.
+- Docs only. PixiJS spike (commit `20cdf75`, not merged; copy in project files `pixi-spike/`) bakes the code-drawn art into WebGL textures; panning JS cost 3 to 9 times lower, file:// blocks PNG textures. Recommendation and R1 to R6 tickets in [renderer.md](../context/renderer.md); Look 2 paused after B1 until chef decides.
 
 ## Pickup — 2026-11-27 (hud-resource-bar)
 
