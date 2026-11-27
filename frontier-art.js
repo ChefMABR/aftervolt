@@ -844,11 +844,16 @@ function drawCampfire() {
 
 // A sleeper drifts z's; a talker shows a speech bubble in turns, so a circle of idle crew does
 // not look frozen. The label in the crew pane still says what the worker is waiting on.
+// Who naps at the fire: a lone worker, and every third one in a crowd (the rest talk).
+function campfireNaps(worker) {
+  return worker.gathered && (campfireCrowd().length < 2 || (worker.gatherIndex * 5) % 3 === 0);
+}
+
 function drawCampfireBubble(worker) {
   if (!worker.gathered) return;
-  const crowd = campfireCrowd().length;
-  const [sx, sy] = iso(worker.x, worker.y, 46);
-  const nap = crowd < 2 || (worker.gatherIndex * 5) % 3 === 0;
+  // Look 2 B2: gathered workers sit, so the bubble hangs lower than over a standing head.
+  const [sx, sy] = iso(worker.x, worker.y, 38);
+  const nap = campfireNaps(worker);
   pen.save();
   pen.textAlign = "center";
   if (nap) {

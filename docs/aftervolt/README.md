@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (art-worker-actions)
+
+Look 2 B2 done (display only). New `worker-art.js` (after `canvas-art.js` in `index.html`, `tests/m01.js`, `frontier-render.js` and `frontier-campfire.js`): `drawWorker` and the worker palette moved here; `workerAction(worker)` shows chop (trees, clearing), mine (ore, stone, scrap), dig (clay, sand, pit fire), pick (berries, reeds, seeds, survey, harvest), hammer (build, bench, workshop, machines), hoe (plant, water, replant), fish, stir (kitchen), haul (load in both arms), eat (a moment after a meal), and sit or sleep at the campfire (`campfireNaps` in `frontier-art.js`). Work poses show only at the job tile. Pixi `workerLook` keys textures by pose and frame. Test `tests/frontier-worker-art.js`. Screenshots: project files `look2-poses/`. Next: C3 `art-badges`.
+
 ## Pickup — 2026-11-27 (kitchen-fishery)
 
 Households ticket 3 done, opt-in `households: true`, schema 13 (Fish and Stew in every inventory, `kitchen` and `jetty` industry slots). New `frontier/kitchen.js` (after `households.js` in `FRONTIER_MODULES` and `index.html`): once all fields stand and food is short, a camp kitchen cooks 2 crops or 2 fish with 1 wood into 3 stew; a fishing jetty then opens two fishing grounds on the shore. Workers eat stew first; `mealsPerDay()` feeds the shelter rule. Station batch sizes now come from `industryBatchIn/Out`, `industryOutputCap` and `industryFuelItem`. Art for both buildings, fishing grounds, Fish and Stew. Test `tests/households-kitchen.js`. Crew growth now waits on the camp goal's turn, not food (households.md). Follow-up #119 (review findings): older households saves gain the fishing grounds and `stewMeals` on load; the kitchen, jetty and fishing ground art moved to `station-art.js`. Next: ticket 4 `beds-bunkhouse`.

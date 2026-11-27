@@ -480,18 +480,20 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     map.delete(key);
   }
 
-  // A worker stands at the origin of its own small texture, in one of a handful of stride steps.
+  // A worker stands at the origin of its own small texture, in one of a handful of stride steps,
+  // or one frame of a work pose (worker-art.js `workerAction`).
   function workerLook(worker, active) {
     const { facing } = workerPose(worker);
-    const step = worker.nextTile && !reduced ? Math.round(Math.sin(colony.time * 18) * 4) : 0;
-    const cargo = worker.haul?.pickedUp ? worker.haul.item : worker.job?.stage === "deliver" ? worker.job.item : "";
-    const key = `${worker.color}|${facing}|${step}|${cargo}|${active ? 1 : 0}|${things.scale}`;
+    const pose = workerAction(worker);
+    const step = Math.round(pose.stride / 0.08 * 4);
+    const cargo = pose.cargo ?? "";
+    const key = `${worker.color}|${facing}|${pose.action}|${pose.frame}|${step}|${cargo}|${active ? 1 : 0}|${things.scale}`;
     let found = things.workerTex.get(key);
     if (!found) {
       const [ox, oy] = iso(0, 0);
       // Campfire views are Object.create(worker): a spread would drop the inherited colour and pose.
       const ghost = Object.assign(Object.create(worker), { x: 0, y: 0 });
-      const texture = bakeTexture(ox - 24, oy - 56, 48, 68, things.scale, () => drawWorker(ghost, active, { stride: step / 4 * 0.08 }));
+      const texture = bakeTexture(ox - 24, oy - 56, 48, 68, things.scale, () => drawWorker(ghost, active, { ...pose, stride: step / 4 * 0.08 }));
       found = { texture, dx: -24, dy: -56, used: 0 };
       things.workerTex.set(key, found);
       things.workerBakes++;
