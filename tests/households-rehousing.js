@@ -10,7 +10,7 @@ const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, runUntil, roundTrip
 const { ROOF_WEAR_DAYS, ROOF_MEND_WORK } = require("../frontier");
 const { AlertLog, refreshRehousingRow } = require("../alerts");
 
-const colony = new Colony(frontierConfig({ version: 8, preset: "rich", flags: { ...NEW_COLONY, households: true } }));
+const colony = new Colony(frontierConfig({ version: 8, preset: "rich", flags: { ...NEW_COLONY, households: true, skills: false } }));
 const day = dayTicks(colony);
 assert.ok(colony.rehousingOn(), "households with upkeep turn rehousing on");
 

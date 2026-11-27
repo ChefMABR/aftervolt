@@ -234,7 +234,7 @@ frontierMixin(FrontierColony, class {
     const [x, y] = arriving ? this.arrivalStart(shelter.entrance) : shelter.entrance;
     const job = arriving && !frontierSameTile([x, y], shelter.entrance) ? { stage: "arrive", purpose: "arrive", tile: [...shelter.entrance], work: 0 } : null;
     const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job, nextTile: null,
-      facing: "south", cargo: { ...frontierCounts(), Tools: 1 } };
+      facing: "south", cargo: { ...frontierCounts(), Tools: 1 }, ...(this.skillsOn() ? { skills: {} } : {}) };
     const at = FRONTIER_CREW.length + this.workers.filter(worker => this.bedOf(worker) >= 0 && this.bedOf(worker) < index).length;
     if (this.stakesOn()) this.moraleRecords().splice(at, 0, this.newMoraleRecord());
     this.workers.splice(at, 0, settler);

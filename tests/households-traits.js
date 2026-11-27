@@ -106,8 +106,8 @@ refreshCrewCard(doc, colony, index, true);
 assert.equal(drawn, once, "the portrait is drawn once per worker");
 refreshCrewCard(doc, colony, index, false);
 assert.equal(nodes["crew-card"].hidden, true, "no card with nobody selected");
-refreshCrewCard(doc, new Colony({ ...config, traits: false }), 0, true);
-assert.equal(nodes["crew-card"].hidden, true, "no card without traits");
+refreshCrewCard(doc, new Colony({ ...config, traits: false, skills: false }), 0, true);
+assert.equal(nodes["crew-card"].hidden, true, "no card without traits or skills");
 
 // Not saved: a save round-trips, keeps no trait records, and plays on to the same state as the run.
 assert.ok(!("traitNotes" in JSON.parse(save)), "trait notes are not saved");

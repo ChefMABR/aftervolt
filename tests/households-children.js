@@ -12,7 +12,7 @@ const { mapgenPreset, CHILD_GROW_DAYS, CHILD_MEAL_DAYS, FRONTIER_CHILDREN, HOUSE
 const map = mapgenPreset("rich", 197);
 const colony = new Colony({ terrain: "frontier-generated", scenario: "frontier", generatorVersion: 8, size: "standard", seed: 197,
   patchSettings: map.patchSettings, mapSettings: map, stakes: true, contracts: true, bricks: true, glass: true, salvage: true,
-  comforts: true, upkeep: true, households: true, traits: false });
+  comforts: true, upkeep: true, households: true, traits: false, skills: false });
 const day = colony.dayTicks() * 60;
 const [pip] = FRONTIER_CHILDREN[0];
 

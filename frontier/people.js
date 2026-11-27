@@ -11,7 +11,15 @@
 // `traits: false` in the configuration keeps households play without traits (the suites from tickets 2 to 7 pin it,
 // so their measured days stand). The trait is not saved: a load gives the same name the same trait. The last time a trait changed a choice
 // (`traitNotes`, display only, not saved) is the observer's "why" on the Crew pane card (crew-card.js).
-// Skills, candidates and requests (tickets 9 to 11) go in this file too.
+// Candidates and requests (tickets 10 and 11) go in this file too.
+//
+// M5.8 Households ticket 9 `skills`: every worker practises five job families (SKILL_FAMILIES: gather, haul, build,
+// craft, farm). Practice is days of that work done (`worker.skills[family]`, saved, capped at SKILL_FULL_DAYS[family]) and
+// speeds that work up to +SKILL_BONUS (25%): the work ticks of gathering and clearing, building and roof mending,
+// the bench, workshop and stations, the farm and planting, and the walking speed while carrying a delivery. When the
+// worker deciding could take station, farm or build work and a free worker later in this tick's order is at least
+// SKILL_HANDOFF more skilled at it, the work is left to them (`skilledChoice` in `decide`); only on even ticks, so a
+// hand-off never holds work back more than one tick. `skills: false` turns skills off (the older households suites pin it).
 const HOMEBODY_REACH = 26;
 const EARLY_RISER_BREAK = 45;
 // The trips a Homebody may leave to others: stocking, trade and outlying supplies, never food, the farm or a build.
@@ -23,6 +31,16 @@ const FRONTIER_TRAITS = Object.freeze({
   earlyRiser: { label: "Early riser", line: `Takes fewer breaks: on Lift spirits they rest only when morale is under ${EARLY_RISER_BREAK}.` },
 });
 const FRONTIER_TRAIT_ORDER = Object.freeze(["homebody", "hardy", "tinkerer", "earlyRiser"]);
+const SKILL_FAMILIES = Object.freeze(["gather", "haul", "build", "craft", "farm"]);
+const SKILL_LABELS = Object.freeze({ gather: "Gather", haul: "Haul", build: "Build", craft: "Craft", farm: "Farm" });
+const SKILL_BONUS = 0.25;
+// Days of practice for the full bonus, set from how much of each a worker does: about a month of a usual mix fills
+// hauling, and a worker who takes most of the station, farm or build work fills that sooner.
+const SKILL_FULL_DAYS = Object.freeze({ gather: 1, haul: 10, build: 0.25, craft: 2, farm: 0.25 });
+const SKILL_HANDOFF = 0.05;
+// The job stages each family's skill speeds up (hauling is the walk with a delivery, see `haulEffort`).
+const SKILL_STAGES = Object.freeze({ gather: "gather", clear: "gather", build: "build", roof: "build", craft: "craft",
+  fabricate: "craft", process: "craft", plant: "farm", water: "farm", harvest: "farm", replant: "farm" });
 
 frontierMixin(FrontierColony, class {
   // The trait id of a worker (or a name), or null with households off.
@@ -85,5 +103,73 @@ frontierMixin(FrontierColony, class {
     if (!this.hasTrait(worker, "earlyRiser") || score < EARLY_RISER_BREAK) return false;
     this.traitChoice(worker, `they kept working instead of a break at morale ${Math.round(score)}.`);
     return true;
+  }
+
+  skillsOn() {
+    return this.householdsOn() && this.configuration.skills !== false;
+  }
+
+  // Practice days in a family, 0 to SKILL_FULL_DAYS[family].
+  skillPractice(worker, family) {
+    return worker.skills?.[family] ?? 0;
+  }
+
+  // The speed-up from practice, 0 to SKILL_BONUS (0 with skills off).
+  skillBonus(worker, family) {
+    if (!family || !this.skillsOn()) return 0;
+    return SKILL_BONUS * Math.min(this.skillPractice(worker, family) / SKILL_FULL_DAYS[family], 1);
+  }
+
+  // Add practice for `effort` ticks of work in a family and return the effort sped up by the skill held before it.
+  practise(worker, family, effort) {
+    if (!family || !this.skillsOn()) return effort;
+    const bonus = this.skillBonus(worker, family);
+    worker.skills ??= {};
+    worker.skills[family] = Math.min(SKILL_FULL_DAYS[family], this.skillPractice(worker, family) + effort / (this.dayTicks() * 60));
+    return effort * (1 + bonus);
+  }
+
+  // Work at the job tile: the family comes from the job stage.
+  skilledEffort(worker, effort) {
+    return this.practise(worker, SKILL_STAGES[worker.job?.stage] ?? null, effort);
+  }
+
+  // Walking: a worker carrying a delivery practises and speeds up hauling.
+  haulEffort(worker, effort) {
+    return worker.job?.stage === "deliver" ? this.practise(worker, "haul", effort) : effort;
+  }
+
+  // True when a free worker later in this tick's order is SKILL_HANDOFF more skilled at `family`: they take it.
+  skillDefers(worker, family) {
+    if (!this.skillsOn() || this.tick % 2) return false;
+    const own = this.skillBonus(worker, family);
+    const later = this.workers.slice(this.workers.indexOf(worker) + 1);
+    const other = later.find(next => !next.job && next.energy >= 48 && this.skillBonus(next, family) >= own + SKILL_HANDOFF);
+    if (!other) return false;
+    this.skillHandoffs ??= {};
+    this.skillHandoffs[other.name] = { tick: this.tick, family, from: worker.name };
+    return true;
+  }
+
+  // `choose()` unless the work is left to a more skilled free worker; a hand-off that worker takes is the observer's why.
+  skilledChoice(worker, family, choose) {
+    if (this.skillDefers(worker, family)) return false;
+    if (!choose()) return false;
+    const handoff = this.skillHandoffs?.[worker.name];
+    if (handoff && handoff.tick === this.tick && handoff.family === family) {
+      this.skillNotes ??= {};
+      this.skillNotes[worker.name] = { tick: this.tick, text: `${handoff.from} left the ${family} work to ${worker.name}, `
+        + `who is more practised at it (+${Math.round(this.skillBonus(worker, family) * 100)}%).` };
+    }
+    return true;
+  }
+
+  // The Crew pane's skills line: families with practice, best first, and the last hand-off this worker took.
+  skillsCard(worker) {
+    if (!this.skillsOn()) return null;
+    const skills = SKILL_FAMILIES.map(family => ({ family, label: SKILL_LABELS[family], bonus: Math.round(this.skillBonus(worker, family) * 100) }))
+      .filter(entry => entry.bonus > 0).sort((a, b) => b.bonus - a.bonus);
+    const text = skills.length ? `Skills: ${skills.map(entry => `${entry.label} +${entry.bonus}%`).join(", ")}` : "Skills: no practice yet";
+    return { skills, text, last: this.skillNotes?.[worker.name] ?? null };
   }
 });

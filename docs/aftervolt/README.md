@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (skills)
+
+Households ticket 9 done, with `households: true` (turn off with `skills: false`), no schema bump. In `frontier/people.js`: each worker's practice (days of work) in gather, haul, build, craft and farm speeds that work up to +25%, saved on the worker; on even ticks a worker leaves station, farm or build work to a free, more practised worker later in the order. Crew card shows skills and the last hand-off. Older households suites pin `skills: false`. Test `tests/households-skills.js`. Next: ticket 10 `settler-candidates`.
+
 ## Pickup — 2026-11-27 (traits)
 
 Households ticket 8 done, with `households: true` (turn off with `traits: false`), no save change. New `frontier/people.js` (after `rehousing.js`): one trait per person from their name (Homebody, Hardy, Tinkerer, Early riser), each changing one choice; `traitWhy` is the observer's why. New display file `crew-card.js` (after `build-queue.js`): Crew pane card with a drawn portrait. Older households suites pin `traits: false`. Test `tests/households-traits.js`. Next: ticket 9 `skills`.

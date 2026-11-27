@@ -3,8 +3,9 @@
 // Crew pane card (M5.8 Households ticket 8 `traits`). Display only: it reads the colony and paints a canvas; the rules
 // never see it. For the selected worker it shows a code-drawn portrait (tunic in their colour, hair and skin from
 // their name, a small emblem for their trait), the trait and what it does, and the observer's "why": the last
-// choice the trait changed (`colony.traitWhy`). Hidden with households off, when no worker is selected, or for a
-// worker with no trait.
+// choice the trait changed (`colony.traitWhy`), then their skills (`colony.skillsCard`, ticket 9). Hidden with
+// households off, when no worker is selected, or for a worker with neither a trait nor skills (`traits: false` and
+// `skills: false`).
 const CREW_PORTRAIT_SKIN = ["#f1c9a5", "#d9a77c", "#b07a52", "#8a5a3b"];
 const CREW_PORTRAIT_HAIR = ["#3d2b22", "#7a5236", "#d6a85a", "#a0412d", "#2a2a2e", "#c9c2b8"];
 
@@ -83,21 +84,26 @@ function refreshCrewCard(document, colony, index, shown) {
   if (!card) return;
   const worker = colony.workers[index];
   const why = shown && worker ? colony.traitWhy?.(worker) ?? null : null;
-  card.hidden = !why;
-  if (!why) return;
+  // Households ticket 9: skills show with traits off too, so the card needs either.
+  const skills = shown && worker ? colony.skillsCard?.(worker) ?? null : null;
+  card.hidden = !why && !skills;
+  if (card.hidden) return;
   const set = (id, text) => {
     const node = document.getElementById(id);
     if (node && node.textContent !== text) node.textContent = text;
   };
-  set("crew-trait", why.label);
-  set("crew-trait-line", why.line);
-  set("crew-trait-why", why.last ? `Why: ${why.last.text}` : "Why: the trait has not changed a choice yet.");
+  set("crew-trait", why ? why.label : "No trait");
+  set("crew-trait-line", why ? why.line : "traits are off in this colony.");
+  set("crew-trait-why", !why ? "" : why.last ? `Why: ${why.last.text}` : "Why: the trait has not changed a choice yet.");
+  // Households ticket 9: the worker's practised skills, best first, and the last job a less practised worker left them.
+  set("crew-skills", skills ? `${skills.text}.${skills.last ? ` ${skills.last.text}` : ""}` : "");
   const canvas = document.getElementById("crew-portrait");
-  const key = `${worker.name}|${worker.color}|${why.trait}`;
+  const trait = why?.trait ?? null;
+  const key = `${worker.name}|${worker.color}|${trait}`;
   if (!canvas || canvas.dataset?.portrait === key) return;
   const ctx = canvas.getContext?.("2d");
   if (!ctx) return;
-  drawCrewPortrait(ctx, worker, why.trait, canvas.width || 48);
+  drawCrewPortrait(ctx, worker, trait, canvas.width || 48);
   if (canvas.dataset) canvas.dataset.portrait = key;
 }
 

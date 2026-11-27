@@ -89,6 +89,9 @@ function saveWorker(ctx, worker, index) {
     // Saves from before ticket 3 counted wear up to 6 (the old TOOL_WEAR_USES); loading caps it at today's limit.
     && (saved.toolWear === undefined || whole(saved.toolWear) && saved.toolWear <= Math.max(6, TOOL_WEAR_USES))
     && ["east", "south", "west", "north"].includes(saved.facing), "worker or carry capacity");
+  // Households ticket 9: practice days per job family, each 0 to SKILL_FULL_DAYS[family] (older saves have none).
+  valid(saved.skills === undefined || record(saved.skills) && Object.entries(saved.skills).every(([family, days]) =>
+    SKILL_FAMILIES.includes(family) && between(days, 0, SKILL_FULL_DAYS[family])), "worker skills");
   const { nextTile, job, tile, x, y } = saved;
   valid(nextTile === null || (pair(nextTile) && run.walkable(nextTile)
     && Math.abs(nextTile[0] - tile[0]) + Math.abs(nextTile[1] - tile[1]) === 1), "movement");
@@ -100,6 +103,7 @@ function saveWorker(ctx, worker, index) {
     saved.cargo[item] === (job?.stage === "deliver" && job.item === item ? job.count : 0)), "unassigned material");
   Object.assign(worker, { tile, x, y, energy: saved.energy, meals: saved.meals, job, nextTile, facing: saved.facing, cargo: saved.cargo });
   if (saved.toolWear !== undefined) worker.toolWear = Math.min(saved.toolWear, TOOL_WEAR_USES);
+  if (saved.skills !== undefined) worker.skills = { ...saved.skills };
   if (job && !run.closedTiles.size) valid(run.route(nextTile || tile, run.jobTile(worker)) !== null, "unreachable job");
 }
 
