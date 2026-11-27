@@ -63,7 +63,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/gathering.js`, `hauling.js`, `construction.js`, `farming.js` | Node claims, stockpiles and hauling, stockpile expansion, farms |
 | `frontier/crafting.js`, `industry.js` | Workshop, tool wear and kits; pit and furnace jobs |
 | `frontier/goals.js`, `idle.js`, `crew.js` | Goal planning (`reassessColony`), idle report, tick loop (`decide`, `step`, `work`) |
-| `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure and resource ledgers |
+| `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js`, `food-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure, resource and food ledgers |
 | `frontier/save.js`, `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` | `exportSave`; `fromSave` runs one `save<Section>(ctx)` function per rule family, in the order `fromSave` lists (the order decides which error a forged save reports; map and schema in `docs/context/saves.md`) |
 | `frontier/space.js`, `growth.js`, `forestry.js` | Districts and land clearing, camp growth and settlers, replanting |
 | `frontier/blueprints.js`, `blueprint-queue.js` | Operator blueprints: fit, place, cancel, move; the camp goal and industry loop build them; the build queue, cancel with refund and the one-day hold on a vetoed crew proposal |

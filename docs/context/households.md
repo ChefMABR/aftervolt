@@ -1,6 +1,6 @@
 # M5.8 Households and people (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Ticket 1 `food-ledger` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #108). Ticket 1 `food-ledger` **done 2026-11-27**; ticket 2 `food-growth` is next. One PR per ticket, in order, opt-in with `households: true` until the gate turns it on for New Colony.
 - **Why:** the colony stops at 8 people and grows slowly even to that. Households makes people the long, grindy growth curve: every new mouth needs food made every day and a bed, and children cost care before they work. Specs 22 and 03, backlog "Workers".
 - **Roadmap gate:** a full house blocks growth until the crew builds housing; a child grows into a worker; a trait changes a choice the observer can name.
 
@@ -13,7 +13,7 @@
 
 ## Tickets (one PR each; each new building gets its art in its own ticket)
 
-1. `food-ledger` (read only, no behaviour change): food made and eaten per day by item (crops, berries, rations), the pantry counted with pockets, days of food left. The Food chip hover shows made vs eaten (closes the "net change only" gap). Never saved, like the morale ledger.
+1. `food-ledger` (read only): done, see Built so far.
 2. `food-growth` (fixes the P1 gap): with `households: true`, a field is dug when crops made per day fall short of meals eaten (berries and rations are filling the gap); a settler joins when the daily crop surplus covers one more person and the pantry holds a day of food. An ordered shelter's wait reason names the shortfall ("needs 2 more crops a day") and the crew digs a field toward it. Target: on v7 197 a shelter ordered on day 2 stands by day 6.
 3. `kitchen-fishery`: a camp kitchen (Crops 2 and Wood 1 in, 3 Stew out; one stew is one meal) stretches the harvest, and a fishing jetty on the shore (Fish, regrows like reeds) feeds it. Built when fields are capped and the ledger is short. New items Fish and Stew; smoke and steam drawn on the anim clock.
 4. `beds-bunkhouse`: housing becomes beds. Founders' huts 4, a shelter or cabin 1, a bunkhouse 4 (boards, bricks, glass and 4 furniture). A settler walks in from the map edge when a bed is free and food allows, so an empty bed is a saved state. Full housing blocks growth with a named reason. Cap 16 people in this milestone.
@@ -27,6 +27,11 @@
 12. `households-gate`: v7 197 and v8 197 with New Colony flags, 30 sim days: an ordered shelter on day 2 stands by day 6; a full house blocks growth until the crew builds housing; a child is born and becomes a worker; a trait changes a choice the observer names; idle does not rise above today's; crew reaches at least 12; a save taken during a pending birth loads to the same outcome with no duplicate people or beds. Then `households` on for New Colony.
 
 Content after M5.8: about 26 items, about 26 building types (kitchen, jetty, bunkhouse added). Content stays need-led, so the 32-item target is not chased.
+
+## Built so far
+
+- Ticket 1 `food-ledger` (read only): `frontier/food-ledger.js`. `foodCounts()` reads saved counters (made: `cropsGrown()`, `harvested.Berries`; eaten: `cropMeals`, `berryMeals`, `rationMeals`); `foodLedger(eatenPerDay)` gives the pantry with pockets and days left (measured rate, else the `foodMealsPerDay()` forecast). Observer `FoodLedger` (fed every tick in `world.js`, never saved) keeps made/eaten per day; `yesterday` only for a day watched whole. Shown in the Food and runway hover cards. Test `tests/hud-food-ledger.js` (v7 197 day 2: made 8, all berries; ate 9, 7 of them rations).
+- Ticket 2 reads `foodCounts()` and `foodLedger()`, never the unsaved observer window.
 
 ## Gotchas for the builder
 

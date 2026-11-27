@@ -14,7 +14,7 @@ let colony = new FrontierColony({
 const frameClock = new ColonyFrameClock(colony);
 // Observer-only charcoal counts for the fuel-line strip. Never saved; it restarts on load.
 const fuelLedger = new FuelLineLedger();
-frameClock.onStep = stepped => fuelLedger.observe(stepped);
+frameClock.onStep = stepped => { fuelLedger.observe(stepped); foodLedger.observe(stepped); };
 const byId = id => document.getElementById(id);
 const canvas = byId("map");
 const ctx = canvas.getContext("2d");
