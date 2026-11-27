@@ -25,7 +25,7 @@
 // wash and every light's pool erased out of it (blend "erase", Canvas destination-out); it is drawn
 // over the sprites, then the warm glows are added (blend "add", Canvas lighter). The light list,
 // colours and gradient stops are world.js's own (nightLightsOnScreen, NIGHT_*), so it matches Canvas.
-// #map then darkens only what it drew itself with the same mask (drawOverlayNight in world.js).
+// #map then darkens only what it drew itself with the same mask (drawOverlayNight).
 //
 // R6: WebGL is the default. ?renderer=pixi or ?renderer=canvas wins, then the View panel switch
 // (remembered in this browser; only a remembered "canvas" keeps Canvas). Canvas is the fallback
@@ -750,6 +750,17 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     if (things.workerTex.size > WORKER_CACHE_MAX) {
       for (const [key, look] of things.workerTex) if (look.used !== things.frame) { look.texture.destroy(true); things.workerTex.delete(key); }
     }
+  }
+
+  // The night is drawn in WebGL under #map, so #map darkens only what it drew itself (badges,
+  // bubbles, glints, route, ghost, power overlay) with the Canvas mask; source-atop keeps its
+  // clear pixels clear.
+  function drawOverlayNight() {
+    if (!paintNightMask()) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
+    ctx.restore();
   }
 
   // The campfire bubbles are text on the 2D overlay, above the sprites.

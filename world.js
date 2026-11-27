@@ -530,10 +530,8 @@ function render() {
   drawFrontierLabels();
 }
 
-// Night used to change only the "Night shift" caption. The map now dims through dusk, stays
-// dark from 20:00 to 04:00 and brightens through dawn, on the same clock as dayClock(). Lit
-// places (the camp, a burning generator, a working pit or furnace) cut warm pools out of the
-// dark. Labels are drawn after this so they stay readable.
+// Night dims the map through dusk, stays dark 20:00 to 04:00 (dayClock()); lit places (camp,
+// generator, pit, furnace) cut warm pools out of it. Labels are drawn after, so they stay readable.
 const nightLayer = document.createElement("canvas");
 const nightCtx = nightLayer.getContext("2d");
 
@@ -611,8 +609,7 @@ function nightLightsOnScreen() {
   return nightLights().map(light => ({ ...light, at: screenPoint(light.at), radius: light.radius * camera.zoom }));
 }
 
-// The dark with each light's pool cut out of it, painted on nightLayer; null by day.
-function paintNightMask() {
+function paintNightMask() { // the dark minus each light's pool, on nightLayer; null by day
   const depth = nightDepth();
   if (!depth) return null;
   const [r, g, b, a] = NIGHT_WASH;
@@ -632,11 +629,9 @@ function paintNightMask() {
   }
   return { depth, lights };
 }
-
 function drawNight() {
-  const mask = paintNightMask();
-  if (!mask) return;
-  const { depth, lights } = mask;
+  const { depth, lights } = paintNightMask() ?? {};
+  if (!lights) return;
   ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -650,17 +645,7 @@ function drawNight() {
   }
   ctx.restore();
 }
-// R5 seam: Canvas darkens the finished frame here. The Pixi renderer draws the night as a light
-// map in WebGL under #map; #map then only darkens what it drew itself (badges, bubbles, glints,
-// route, ghost, power overlay) with the same mask, "source-atop" so its clear pixels stay clear.
-let mapNight = drawNight;
-function drawOverlayNight() {
-  if (!paintNightMask()) return;
-  ctx.save();
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.drawImage(nightLayer, 0, 0, canvas.viewW, canvas.viewH);
-  ctx.restore();
-}
+let mapNight = drawNight; // R5 seam; Pixi swaps in drawOverlayNight (pixi-renderer.js)
 
 // Labels used to stack straight upward whenever they overlapped, so the camp grew a tower of
 // badges that no longer pointed at anything. Now each badge tries its own spot first, then a

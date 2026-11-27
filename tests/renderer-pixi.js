@@ -312,7 +312,7 @@ async function smoke() {
       }
       const children = state.app.stage.children;
       const result = { depth: nightDepth(), lights: state.night.lights, onTop: children.indexOf(state.night.sprite) > children.indexOf(state.upper),
-        shown: state.night.sprite.visible, rendered: state.night.renders > rendersBefore, overlayNight: mapNight === drawOverlayNight,
+        shown: state.night.sprite.visible, rendered: state.night.renders > rendersBefore, overlayNight: mapNight.name === "drawOverlayNight",
         meanDiff: diff / n / 3, bigFraction: big / n };
       // #map's own drawings (badges, bubbles) darken with the night; its clear pixels stay clear.
       ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
