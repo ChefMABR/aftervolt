@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (research-plan)
+
+Docs only: the M6 Research plan in [docs/context/research.md](../context/research.md), approved by chef 2026-11-27 (seasons move after I1). Measured on New Colony with households (30 days): radio parts and credits go unspent and idle climbs late (v7 197 to 54%). 11 tickets: tech registry, locks, paper and instruments, field lab, four-stage projects, Research pane, crew picks, first techs (Drainage, Coppicing, Radio repair), fog and scouts, finds, gate. Next: ticket 1 `tech-registry`.
+
 ## Pickup — 2026-11-27 (households-gate)
 
 Households ticket 12, the gate, done; New Colony now plays with `households: true` (`MORE_TO_BUILD` in `world.js`), saves keep their flags. The day-30 drops came from the "no break" stretch having no ceiling: with households on (`morale.js`) the crew rests in turns, a stretch counts at most a day and a break starts a new one. Growth stalls fixed in `households.js` (`growthKitWait`, `spareKitsWait`, `shelterReady`, `campRush`, `housingShort` for land clearing in `space.js`); `freeHand` in `people.js`. Gate `tests/households-gate.js` (~5 min). v7 197 idle rises with the bigger crew (STATUS Known bugs).

@@ -18,7 +18,8 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | P1 Player tools | **Done 2026-11-27** (resource bar, alerts, Build menu and blueprints, build queue, gate). Always on: no flag, a run with no orders saves as before. Gate `tests/frontier-player-tools-gate.js`: v7 197 with New Colony flags, a stockpile, field and kiln ordered on day 2 stand on their tiles by day 4 (limit day 6), runway never dry, the bar shows every held item; tour step for the Build menu. The Build menu stays pinned to the screen bottom on wide screens (it used to slide off when the resource bar grew). [player-tools.md](player-tools.md) |
 | M5.8 Households | **Done 2026-11-27** (12 tickets). **New Colony plays with `households: true`**; saves keep their own flags. Gate `tests/households-gate.js`: v7 197 and v8 197, 30 days, both reach 12 people with a child grown, nobody leaves, v8 idle 22.0% vs 24.7% without. [households.md](households.md) |
 | Renderer (PixiJS) | **Done 2026-11-27** (R1 to R6). The WebGL map is the default (chef's RTX 3070: 83+ fps everywhere, Canvas 15 to 55); the View switch "WebGL map" or `?renderer=canvas` gives Canvas, also the no-WebGL fallback. Night badges and bubbles now dim on WebGL too. [renderer.md](renderer.md) |
-| M6 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
+| M6 Research | **Plan approved by chef 2026-11-27** (PR #142); seasons move after I1: 11 tickets, opt-in `research: true` and `fog: true`, gate on v8 197, v8 4242 and v7 197. [research.md](research.md) |
+| I1 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
 ## In flight
 
@@ -43,7 +44,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- M6 Research is next in the approved order ([expansion.md](expansion.md)).
+- M6 Research: plan approved ([research.md](research.md)); ticket 1 `tech-registry` is next.
 - Look 2 ([art-plan.md](art-plan.md)): only the D2 sprite pilot is left; it waits on chef.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
