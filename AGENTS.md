@@ -49,7 +49,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `build-menu.js` | Build menu under the map, ghost and blueprint outlines (display only) |
 | `alerts.js` | Alert toasts with Locate over the map and the alert feed in the Radio pane (display only) |
 | `anim-clock.js` | The one animation clock: `animFrame(kind, fps, frames, offset)`, `animPhase(kind, seconds, offset)`; every moving thing uses it, still under reduced motion (display only) |
-| `pixi-renderer.js` | Renderer seam R1: WebGL map base under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
+| `pixi-renderer.js` | Renderer R1 seam and R2 ground: WebGL map base (ground chunk textures) under `#map` via PixiJS, `?renderer=pixi` or the View switch, Canvas fallback (display only) |
 | `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE` |
 | `item-art.js` | One drawn icon per item (`ITEM_ART`); add a row with every new item (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
