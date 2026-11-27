@@ -221,7 +221,7 @@ const frontierEntrance = (tile, width, depth, orientation = 0) => {
   return [tile[0] + w, tile[1] + across];
 };
 
-const FRONTIER_SIZES = Object.freeze({ compact: [40, 30], standard: [64, 44], expansive: [88, 60] });
+const FRONTIER_SIZES = Object.freeze({ compact: [40, 30], standard: [64, 44], expansive: [88, 60], large: [128, 88], huge: [192, 132] });
 const FRONTIER_DEFAULTS = Object.freeze({ size: "standard", woodAbundance: "standard", stoneAbundance: "standard" });
 const FRONTIER_PACE = Object.freeze({ dayLength: 1, batchDuration: 1, urgency: 1 });
 // Two piles, farm, bench, six boards, and one charcoal batch (two furnace batches).

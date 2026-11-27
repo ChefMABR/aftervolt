@@ -85,6 +85,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
 | `scenarios/frontier-perf.js` | M4 performance benchmark: a 2,816-tile belt with up to 2,700 items; sim tick timings, and real frame timings with `--browser` (Playwright) |
+| `scenarios/frontier-large-maps.js` | Map generator v8 ticket 6: build, tick, save and load times for every map size, and panning frame times with `--browser` |
 | `docs/context/` | Current state, decisions and per-system notes. Read STATUS.md first; update in every PR |
 | `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
 | `docs/aftervolt/roadmap.md` | Milestone tracker, current ticket, backlog and pitch, open decisions |
