@@ -510,6 +510,7 @@ frontierMixin(FrontierColony, class {
         && record(goods.batches) && Object.keys(goods.batches).length === GOODS_KINDS.length
         && GOODS_KINDS.every(kind => whole(goods.batches[kind])), "trade goods");
       validateSite(market.post, run.spaceEdgeSites(), TRADE_POST_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "trade post");
+      valid(market.contracts === undefined || validContracts(run, market, tick), "contracts");
       const caravan = market.caravan;
       const live = market.post?.status === "commissioned";
       valid(record(caravan) && whole(caravan.visits) && (caravan.status === "away"
@@ -1003,9 +1004,9 @@ frontierMixin(FrontierColony, class {
           "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
           "district-approved", "district-declined", "district-opened",
           "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
+          "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
           "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
-        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-")
+        && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
           || event.type === "shipment-failed" || event.type === "stand-grown" || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
           || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
     if (save.schemaVersion >= 7) {

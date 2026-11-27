@@ -4,6 +4,10 @@ Aftervolt is an original colony observer. The live colony is Frontier, an undeve
 
 The long-term experience is watching the crew discover a problem, propose different responses, commit resources, coordinate work, and explain the outcome. Factory depth comes from material flows, spatial constraints, machines, recipes, rates, and tradeoffs. Start with four agents and one district, then expand when their needs generate reasons to do so.
 
+## Pickup - 2026-11-27 (contract-offers)
+
+- M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit and, until ticket 2 delivers goods, fails at that departure. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).
+
 ## Pickup — 2026-11-27 (mapgen-settings)
 
 - Map generator v8 ticket 1: `frontier/mapsettings.js` holds one validated settings object, four presets and the `AV8-` map code; it is saved as optional `configuration.mapSettings`. No terrain change. Next is ticket 2 `mapgen-v8-climate` (reads these settings). Test: `tests/frontier-mapsettings.js`.
