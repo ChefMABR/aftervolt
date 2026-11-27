@@ -56,7 +56,12 @@ frontierMixin(FrontierColony, class {
   }
 
   // The name and colour of the k-th person (0-based) a shelter has housed: the settler, then newcomers.
+  // Households ticket 4: a bunkhouse bed (slot SHELTER_CAP and up, frontier/housing.js) has its own names.
   settlerEntry(index, k) {
+    if (index >= SHELTER_CAP) {
+      const bed = index - SHELTER_CAP;
+      return k === 0 ? BUNK_SETTLERS[bed] : BUNK_NEWCOMERS[(k - 1) * BUNK_SETTLERS.length + bed];
+    }
     return k === 0 ? FRONTIER_SETTLERS[index] : FRONTIER_NEWCOMERS[(k - 1) * FRONTIER_SETTLERS.length + index];
   }
 
@@ -106,7 +111,8 @@ frontierMixin(FrontierColony, class {
   // commissioned shelter, which is how they arrive today.
   moraleShelter(worker) {
     if (FRONTIER_CREW.some(([name]) => name === worker.name)) return { id: "shelter", delta: 0, pull: 0, text: "housed in the camp huts" };
-    const settler = this.shelterOf(worker);
+    const settler = this.bedOf(worker);
+    if (settler >= SHELTER_CAP) return { id: "shelter", delta: 0, pull: 0, text: `a bunk in ${this.bedLabel(settler)}` };
     if (settler >= 0 && this.cabins[settler]?.status === "commissioned") {
       return { id: "shelter", delta: 5, pull: MORALE_PULL.cabin, text: `housed in cabin ${settler + 1}` };
     }
@@ -148,7 +154,7 @@ frontierMixin(FrontierColony, class {
     const questions = this.continuity.questions;
     const leaving = questions?.open?.kind === "leaving" ? questions.open : null;
     for (const [index, worker] of [...this.workers.entries()].reverse()) {
-      if (this.shelterOf(worker) < 0) continue;
+      if (this.bedOf(worker) < 0) continue;
       const record = records[index];
       if (record.score >= LEAVE_BELOW) {
         record.miserableSince = null;
@@ -190,8 +196,8 @@ frontierMixin(FrontierColony, class {
   }
 
   settlerLeaves(worker, index) {
-    const slot = this.shelterOf(worker);
-    const shelter = this.shelters[slot];
+    const slot = this.bedOf(worker);
+    const shelter = this.bedSite(slot);
     // Food in their hands is eaten on the way out, so berries and crops stay counted, and their meals stay in the tally.
     this.berryMeals += worker.cargo.Berries;
     this.cropMeals += worker.cargo.Crops;
@@ -200,14 +206,17 @@ frontierMixin(FrontierColony, class {
     this.note("settler-left", worker, { site: shelter.id });
     this.workers.splice(index, 1);
     this.morale.splice(index, 1);
-    Object.assign(shelter, { occupants: shelter.occupants ?? 1, settler: null, vacantSince: this.tick });
+    const bed = this.bedRecord(slot);
+    Object.assign(bed, { occupants: bed.occupants ?? 1, settler: null, vacantSince: this.tick });
     this.cache.clear();
-    this.say("Camp", `${worker.name} packed up and left shelter ${slot + 1}. The crew is ${this.workers.length}.`);
+    this.say("Camp", `${worker.name} packed up and left ${slot < SHELTER_CAP ? `shelter ${slot + 1}` : this.bedLabel(slot)}. The crew is ${this.workers.length}.`);
     this.continuity.dirty = "settler left";
   }
 
   // A newcomer for an empty shelter, when it has stood empty a day, food is plentiful and no kit is owed.
+  // With households on, settlers walk in to any free bed instead (frontier/housing.js).
   refillShelter() {
+    if (this.householdsOn()) return;
     const shelter = this.vacantShelter();
     if (!shelter || this.tick - shelter.vacantSince < REFILL_DAYS * this.dayTicks() * 60 || shelter.occupants >= SETTLER_OCCUPANTS
       || this.farm?.status !== "commissioned" || this.kitDemand()) return;

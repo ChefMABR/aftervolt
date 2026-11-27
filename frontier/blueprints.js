@@ -18,9 +18,9 @@
 // and the crew's own proposals are in frontier/blueprint-queue.js.
 const STATION_KINDS = Object.freeze(["kiln", "glassworks", "salvage", "joinery", "loom", "press"]);
 const UPGRADE_KINDS = Object.freeze(["cabin", "carpentry-shop"]);
-const BLUEPRINT_COST = Object.freeze({ stockpile: EXTRA_COST, field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST,
+const BLUEPRINT_COST = Object.freeze({ stockpile: EXTRA_COST, field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST, bunkhouse: BUNKHOUSE_COST,
   ...Object.fromEntries(STATION_KINDS.map(kind => [kind, INDUSTRY[kind].cost])), "carpentry-shop": SHOP_COST });
-const BLUEPRINT_LABEL = Object.freeze({ stockpile: "Stockpile", field: "Field", shelter: "Shelter", cabin: "Cabin",
+const BLUEPRINT_LABEL = Object.freeze({ stockpile: "Stockpile", field: "Field", shelter: "Shelter", cabin: "Cabin", bunkhouse: "Bunkhouse",
   ...Object.fromEntries(STATION_KINDS.map(kind => [kind, INDUSTRY[kind].label])), "carpentry-shop": "Carpentry shop" });
 const BLUEPRINT_LIMIT = 8;
 const BLUEPRINT_PILE_RADIUS = 14;
@@ -59,7 +59,7 @@ frontierMixin(FrontierColony, class {
   // Is this kind part of the run? The M5.6 buildings only show up when their flag is on.
   blueprintOn(kind) {
     return kind === "kiln" || kind === "cabin" ? this.brickOn() : kind === "glassworks" ? this.glassOn() : kind === "salvage" ? this.salvageOn()
-      : COMFORT_KINDS.includes(kind) ? this.comfortsOn() : kind === "carpentry-shop" ? this.upkeepOn() : true;
+      : COMFORT_KINDS.includes(kind) ? this.comfortsOn() : kind === "carpentry-shop" ? this.upkeepOn() : kind === "bunkhouse" ? this.bunkhouseOn() : true;
   }
 
   // For an upgrade in place: the shelter or the bench it will be, or null (with a reason) when there is none yet.
@@ -77,6 +77,7 @@ frontierMixin(FrontierColony, class {
     if (kind === "stockpile" && this.project?.status !== "commissioned") return "Needs the first stockpile.";
     if (["field", "shelter"].includes(kind) && this.farm?.status !== "commissioned") return "Needs the farm.";
     if (STATION_KINDS.includes(kind) && this.industry.furnace?.status !== "commissioned") return "Needs the stone furnace.";
+    if (kind === "bunkhouse" && (this.shelters.length < SHELTER_CAP || this.shelters.some(site => site.status !== "commissioned"))) return `Needs all ${SHELTER_CAP} shelters built.`;
     if (kind === "loom" && !this.nodes.some(node => node.item === "Reeds" && this.route(this.map.camp, node.tile) !== null)) return "Needs a reed bed in reach.";
     if (this.blueprintRoom(kind) <= 0) {
       return STATION_KINDS.includes(kind) ? (this.industry[kind] ? "Already built or under way." : "Already ordered.")
@@ -92,6 +93,7 @@ frontierMixin(FrontierColony, class {
     const waiting = this.blueprints.filter(entry => entry.kind === kind && entry.id !== exceptId).length;
     const cap = kind === "stockpile" ? (this.map.sites.expansion?.length ?? 0) - this.extraPiles.length
       : kind === "field" ? FIELD_CAP - this.fields.length : kind === "shelter" ? SHELTER_CAP - this.shelters.length
+      : kind === "bunkhouse" ? BUNKHOUSE_CAP - this.bunkhouses.length
       : kind === "cabin" ? this.shelters.length - this.cabins.length : kind === "carpentry-shop" ? Number(!this.upkeep?.shop)
       : Number(!this.industry[kind]);
     return cap - waiting;
@@ -117,7 +119,7 @@ frontierMixin(FrontierColony, class {
     const blocked = this.blockedTiles();
     const reserved = this.blueprintTiles(id);
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
-      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.shelters].filter(Boolean);
+      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites()].filter(Boolean);
     for (const point of footprint) {
       if (this.closedTiles.has(frontierKey(point))) return no("The crew cannot walk there; the tile is closed.");
       if (blocked.has(frontierKey(point))) return no("Something is already built there.");
@@ -129,7 +131,7 @@ frontierMixin(FrontierColony, class {
     if (this.blueprintRoom(kind, id) <= 0) {
       return no(kind === "stockpile" ? "The camp has no more room for stockpiles."
         : STATION_KINDS.includes(kind) ? "There is one already, built or ordered."
-        : `The cap is reached: ${kind === "field" ? `${FIELD_CAP} fields` : `${SHELTER_CAP} shelters`}.`);
+        : `The cap is reached: ${kind === "field" ? `${FIELD_CAP} fields` : kind === "bunkhouse" ? `${BUNKHOUSE_CAP} bunkhouses` : `${SHELTER_CAP} shelters`}.`);
     }
     if (kind === "stockpile" && this.project?.status !== "commissioned") return no("Build the first stockpile before another.");
     if (["field", "shelter"].includes(kind) && this.farm?.status !== "commissioned") return no("Build the farm first.");
@@ -137,7 +139,7 @@ frontierMixin(FrontierColony, class {
     if (kind === "loom" && this.blueprintGate("loom") === "Needs a reed bed in reach.") return no("The loom needs a reed bed in reach.");
     const reach = (from, radius) => Math.max(Math.abs(tile[0] - from[0]), Math.abs(tile[1] - from[1])) <= radius;
     if (kind === "stockpile" && !reach(this.map.camp, BLUEPRINT_PILE_RADIUS)) return no("It is too far from camp.");
-    if (kind === "shelter" && !reach(this.map.camp, SHELTER_RADIUS)) return no("It is too far from camp.");
+    if ((kind === "shelter" || kind === "bunkhouse") && !reach(this.map.camp, SHELTER_RADIUS)) return no("It is too far from camp.");
     if (STATION_KINDS.includes(kind) && !reach(this.map.camp, KILN_RADIUS)) return no("It is too far from camp.");
     if (kind === "field") {
       if (!reach(this.farm.tile, FIELD_RADIUS)) return no("It is too far from the farm.");
@@ -215,6 +217,10 @@ frontierMixin(FrontierColony, class {
       if (this.upkeep.shop) return "Skipped: the workbench is a carpentry shop already.";
       return this.bench?.status === "commissioned" ? null : "Waiting for the workbench.";
     }
+    if (entry.kind === "bunkhouse") {
+      if (this.shelters.length < SHELTER_CAP || this.shelters.some(site => site.status !== "commissioned")) return `Waiting for all ${SHELTER_CAP} shelters to be built.`;
+      if (this.freeBed() >= 0) return "Waiting: a free bed is filled first.";
+    }
     if (entry.kind === "shelter") {
       const crops = food.stock + food.farmFood;
       const plenty = this.workers.length * SHELTER_CROPS_PER_WORKER;
@@ -223,7 +229,7 @@ frontierMixin(FrontierColony, class {
         if (wait) return wait;
         if (!food.ready) return "Waiting for food: the crew is hungry right now.";
       } else if (!food.ready || crops < plenty) return `Waiting for food: ${crops} of the ${plenty} crops a new settler needs are stored.`;
-      if (this.vacantShelter()) return "Waiting: an empty shelter is filled first.";
+      if (this.householdsOn() ? this.freeBed() >= 0 : this.vacantShelter()) return "Waiting: an empty shelter is filled first.";
       if (this.kitDemand()) return "Waiting for tool kits to be made.";
     }
     const fit = this.blueprintFit(entry.kind, entry.tile, entry.orientation, entry.id);

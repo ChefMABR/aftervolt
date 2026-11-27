@@ -6,7 +6,7 @@
 // cancel any of them: staged materials (and what a worker was carrying to it) go back to storage, the
 // workers drop the job, and a crew proposal is not made again for a day (`buildVetoes`, saved only while one
 // is active, so a run that never cancels saves as before). Plan: docs/context/player-tools.md.
-const VETO_KINDS = Object.freeze(["stockpile", "field", "shelter", "cabin", ...STATION_KINDS]);
+const VETO_KINDS = Object.freeze(["stockpile", "field", "shelter", "cabin", "bunkhouse", ...STATION_KINDS]);
 const ORDERED_PREFIX = "You ordered";
 
 frontierMixin(FrontierColony, class {
@@ -107,7 +107,7 @@ frontierMixin(FrontierColony, class {
     if (kind === "stockpile") this.extraPiles.splice(this.extraPiles.indexOf(site), 1);
     else if (STATION_KINDS.includes(kind)) this.industry[kind] = null;
     else {
-      const list = kind === "field" ? this.fields : kind === "cabin" ? this.cabins : this.shelters;
+      const list = kind === "field" ? this.fields : kind === "cabin" ? this.cabins : kind === "bunkhouse" ? this.bunkhouses : this.shelters;
       list.splice(list.indexOf(site), 1);
     }
     const goal = this.continuity.active;

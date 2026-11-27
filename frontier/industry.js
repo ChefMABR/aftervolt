@@ -64,7 +64,8 @@ frontierMixin(FrontierColony, class {
   boardBatchTarget(goods = true) {
     const base = BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
       + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH) + Math.ceil(this.upkeepBoardsNeeded() / BOARDS_PER_BATCH);
-    const extra = this.extraBatches("bench", goods);
+    // Households ticket 4: plus what the next bunkhouse still lacks (frontier/housing.js).
+    const extra = this.extraBatches("bench", goods) + this.housingBatches("bench");
     if (!extra) return base;
     const craft = this.benchOperator()?.job;
     return Math.max(base, this.bench.batches + Number(craft?.stage === "craft" && craft.started === true) + extra);
@@ -126,7 +127,7 @@ frontierMixin(FrontierColony, class {
 
   industryBatchTarget(kind, goods = true) {
     const base = this.plannedBatchTarget(kind);
-    const extra = this.extraBatches(kind, goods) + (kind === "charcoal" ? this.generatorRefillBatches() + this.coldNightBatches() : 0);
+    const extra = this.extraBatches(kind, goods) + this.housingBatches(kind) + (kind === "charcoal" ? this.generatorRefillBatches() + this.coldNightBatches() : 0);
     if (!extra) return base;
     const site = this.industry[kind];
     const running = Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));

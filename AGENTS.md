@@ -55,7 +55,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `worker-art.js` | Workers and their poses: walk, haul, chop, mine, dig, pick, hammer, hoe, fish, stir, eat, sit, sleep; 4-frame loops from `anim-clock.js` (display only) |
 | `machine-art.js` | Running machines move: fire flicker, sparks, smoke, flywheel, saw, arm; a loop of 8 frames from `anim-clock.js`, a `look()` per machine entry for the Pixi frame cache (display only) |
 | `deposit-art.js` | Deposits look like what they hold (ore rocks, boulders, clay pit, sand ripples, scrap heap, berry bush, wild grass, reeds) and shrink as they are worked (display only) |
-| `station-art.js` | Camp kitchen, fishing jetty and fishing ground art (display only) |
+| `station-art.js` | Camp kitchen, fishing jetty, fishing ground and bunkhouse art (display only) |
 | `stockpile-art.js` | Stockpile goods stacked the way they are kept (`STOCK_STYLE`: log piles, heaps, sacks, pallets, crates); a new item that should not stand as its icon adds a row (display only) |
 | `belt-art.js` | Where belt items are drawn between tiles (`beltItemPoints`) and one item's look, shared by Canvas and Pixi (display only) |
 | `frontier-art.js`, `canvas-art.js` | Isometric drawing (display only) |
@@ -70,7 +70,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/goals.js`, `goals-steps.js`, `idle.js`, `crew.js` | Goal planning (`reassessColony` facts and choices; one step per goal rank), idle report, tick loop (`decide`, `step`, `work`) |
 | `frontier/power.js`, `belts.js`, `diagnostics.js`, `pressure.js`, `resource-ledger.js`, `food-ledger.js` | Power and brownout, fuel belt and splitter, read-only fuel-line, pressure, resource and food ledgers |
 | `frontier/save.js`, `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` | `exportSave`; `fromSave` runs one `save<Section>(ctx)` function per rule family, in the order `fromSave` lists (the order decides which error a forged save reports; map and schema in `docs/context/saves.md`) |
-| `frontier/space.js`, `growth.js`, `forestry.js`, `households.js`, `kitchen.js` | Districts and land clearing, camp growth and settlers, replanting; M5.8 food growth (fields and settlers on food a day, `households: true`), camp kitchen, fishing jetty and stew |
+| `frontier/space.js`, `growth.js`, `forestry.js`, `households.js`, `kitchen.js`, `housing.js` | Districts and land clearing, camp growth and settlers, replanting; M5.8 food growth (fields and settlers on food a day, `households: true`), camp kitchen, fishing jetty and stew, beds and the bunkhouse |
 | `frontier/blueprints.js`, `blueprint-queue.js` | Operator blueprints: fit, place, cancel, move; the camp goal and industry loop build them; the build queue, cancel with refund and the one-day hold on a vetoed crew proposal |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
 | `frontier/morale.js`, `stakes.js`, `questions.js` | Morale and leaving, seeded events, operator questions and pins |

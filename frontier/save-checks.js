@@ -176,7 +176,7 @@ function saveMaterials(ctx) {
   const made = kind => (run.industry[kind]?.batches ?? 0) * 2;
   const held = kind => (run.industry[kind]?.output ?? 0) + run.stored(INDUSTRY[kind].output) + inCargo(INDUSTRY[kind].output);
   valid(["Furniture", "Clothing", "Lamp oil", "Reeds"].every(item => !harvested[item] || item === "Reeds")
-    && made("joinery") === held("joinery") + run.comforts.furnished
+    && made("joinery") === held("joinery") + run.comforts.furnished + run.campSites().reduce((sum, site) => sum + (site.staged.Furniture ?? 0), 0)
     && made("loom") === held("loom") + run.comforts.issued
     && made("press") === held("press") + run.comforts.burned, "comforts accounting");
   const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
@@ -200,7 +200,8 @@ function saveMaterials(ctx) {
     "tool accounting");
   const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
   valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
-    + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") + run.upkeep.boards === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
+    + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") + run.upkeep.boards
+    + run.campSites().reduce((sum, site) => sum + (site.staged.Boards ?? 0), 0) === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
   // Stew: every pot cooked is in the kitchen's output, a stockpile, a cart, or eaten.
   valid(!harvested.Stew && (kitchen?.batches ?? 0) * industryBatchOut("kitchen") === (kitchen?.output ?? 0) + run.stored("Stew") + inCargo("Stew")
     + (save.stewMeals ?? 0) && pots - (kitchen?.batches ?? 0) === Number(run.industryOperator("kitchen")?.job.started === true), "stew accounting");
@@ -229,7 +230,7 @@ function saveEvents(ctx) {
         "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-        "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
+        "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
         "seeds-kept", "tree-planted", "stand-grown"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
         || event.type === "shipment-failed" || event.type === "stand-grown" || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))

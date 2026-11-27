@@ -16,7 +16,7 @@ function saveContinuity(ctx) {
       record(choice) && typeof choice.action === "string" && typeof choice.reason === "string" && typeof choice.feasible === "boolean");
     const goal = value => record(value) && whole(value.id) && value.id > 0 && value.id < state.nextId
       && ["food", "logistics", "workshop", "wood-yield", "pressure", "space", "district", "ambition", "camp", "trade", "replant", "spirits"].includes(value.kind) && clock(value.startedTick)
-      && (value.kind === "camp" ? typeof value.site === "string" && /^(field|stockpile|shelter|cabin)-\d+$/.test(value.site) : value.site === undefined)
+      && (value.kind === "camp" ? typeof value.site === "string" && /^(field|stockpile|shelter|cabin|bunkhouse)-\d+$/.test(value.site) : value.site === undefined)
       // Trade goals (M5 ticket 3): building the post, or the orders placed with one caravan visit.
       && (value.kind === "trade" ? ["post", "orders"].includes(value.stage) && Array.isArray(value.orders)
         && value.orders.length <= MARKET_ITEMS.length * 2 && value.orders.every(id => whole(id) && id > 0 && id < run.market.nextOrder)
@@ -93,7 +93,7 @@ function saveStakes(ctx) {
       && (entry.breakUntil === null || whole(entry.breakUntil) && entry.breakUntil <= tick + breakTicks)
       && (entry.miserableSince === null || whole(entry.miserableSince) && entry.miserableSince <= tick)
       && (entry.warnedAt === null || whole(entry.warnedAt) && entry.warnedAt <= tick && entry.miserableSince !== null
-        && entry.warnedAt >= entry.miserableSince && run.shelterOf(run.workers[index]) >= 0)), "morale");
+        && entry.warnedAt >= entry.miserableSince && run.bedOf(run.workers[index]) >= 0)), "morale");
     run.morale = save.morale.map(({ score, stretch, breakUntil, miserableSince, warnedAt }) => ({ score, stretch, breakUntil, miserableSince, warnedAt }));
     // Ticket 4: the last event day handled, the cold night forecast or under way, and the charcoal the huts have burned (part of the charcoal accounting). Older stakes saves have none.
     const stakes = save.stakes ?? { handled: 0, current: null, burned: 0 };

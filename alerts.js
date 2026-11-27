@@ -124,10 +124,10 @@ class AlertLog {
     if (this.lastEvent === null) { this.lastEvent = last; return; }
     for (const event of events) {
       if (event.id <= this.lastEvent) continue;
-      const shelter = colony.shelters?.find(entry => entry.id === event.site);
+      const shelter = (colony.homeSites?.() ?? colony.shelters ?? []).find(entry => entry.id === event.site);
       const where = shelter?.tile ? { tile: [...shelter.tile] } : { camp: true };
       if (event.type === "settler-arrived") {
-        raise(`event:${event.id}`, "settler", `${event.worker} arrived and moved into a shelter.`, { link: "crew", locate: { worker: event.worker } });
+        raise(`event:${event.id}`, "settler", colony.householdsOn?.() ? `${event.worker} is walking in to take a free bed.` : `${event.worker} arrived and moved into a shelter.`, { link: "crew", locate: { worker: event.worker } });
       } else if (event.type === "settler-left") {
         raise(`event:${event.id}`, "settler", `${event.worker} packed up and left. The crew is ${colony.workers.length}.`, { link: "radio", locate: where });
       }
