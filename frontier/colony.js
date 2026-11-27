@@ -25,6 +25,9 @@ class FrontierColony {
   extraPiles = [];
   fields = [];
   shelters = [];
+  // P1 ticket 3: operator blueprints waiting for the crew (frontier/blueprints.js), and the next id.
+  blueprints = [];
+  blueprintNext = 1;
   // M5.6 ticket 2: cabins upgrade shelters in place (frontier/bricks.js), one per shelter, in shelter order.
   cabins = [];
   district = null;
@@ -225,7 +228,8 @@ class FrontierColony {
     return result;
   }
 
-  chooseFootprint(kind = "stockpile", demand = [], siteList = null) {
+  // `options.orientations` tries only those turns (the blueprint check); `options.except` is a blueprint id whose own tiles are free.
+  chooseFootprint(kind = "stockpile", demand = [], siteList = null, options = {}) {
     const size = kind === "farm" ? FARM_SIZE : STOCKPILE_SIZE;
     const width = kind === "bench" ? BENCH_WIDTH : kind === "workshop" ? 3 : kind === "pole" ? 1 : size;
     const depth = kind === "bench" || kind === "pole" ? 1 : size;
@@ -233,6 +237,7 @@ class FrontierColony {
     if (!locations?.length) return null;
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
       ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.shelters].filter(Boolean);
+    const reserved = this.blueprints.length ? this.blueprintTiles(options.except) : null;
     const score = (tile, orientation) => {
       const entrance = frontierEntrance(tile, width, depth, orientation);
       const footprint = frontierFootprint(tile, width, depth, orientation);
@@ -240,7 +245,7 @@ class FrontierColony {
       if (!footprint.every(point => this.walkable(point))
         || footprint.some(point => frontierSameTile(point, this.map.camp)
           || sites.some(site => frontierSameTile(point, site.entrance))
-          || this.nodes.some(node => frontierSameTile(node.tile, point)))) return null;
+          || this.nodes.some(node => frontierSameTile(node.tile, point)) || reserved?.has(frontierKey(point)))) return null;
       const approach = this.workers.map(worker => this.route(worker.nextTile || worker.tile, entrance, draft, false));
       const delivery = kind !== "stockpile" ? this.route(this.project.entrance, entrance, draft, false) : [];
       if (kind === "farm" && !this.farmWaterAccess(entrance)) return null;
@@ -256,6 +261,7 @@ class FrontierColony {
     const best = candidates => candidates.filter(Boolean).sort((a, b) => a.distance - b.distance || a.orientation - b.orientation)[0] || null;
     // South stays the default so existing layouts do not move. A turned site is used only
     // when no south-facing site works, so rotation fills gaps without reshuffling the colony.
+    if (options.orientations) return best(locations.flatMap(tile => options.orientations.map(orientation => score(tile, orientation))));
     const south = best(locations.map(tile => score(tile, 0)));
     if (south) return south;
     return best(locations.flatMap(tile => [1, 2, 3].map(orientation => score(tile, orientation))));
