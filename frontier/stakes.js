@@ -120,9 +120,12 @@ frontierMixin(FrontierColony, class {
   }
 
   // The morale pull of a cold night with no fire, for moraleReasons.
-  moraleEvent() {
+  moraleEvent(worker) {
     const current = this.stakesOn() ? this.stakes?.current : null;
     if (!current || current.warm !== false) return null;
+    // Households ticket 8: a Hardy worker shrugs it off (frontier/people.js).
+    const hardy = worker && this.hardyColdNight(worker);
+    if (hardy) return hardy;
     return { id: "event", delta: -15, pull: COLD_PULL, text: "a cold night with no charcoal for the huts" };
   }
 

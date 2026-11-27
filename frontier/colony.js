@@ -89,6 +89,8 @@ class FrontierColony {
       ...(configuration.contracts === true ? { contracts: true } : {}),
       // M5.8 Households ticket 2: households true grows the camp on food made per day (frontier/households.js). Off unless asked for.
       ...(configuration.households === true ? { households: true } : {}),
+      // M5.8 Households ticket 8: traits false keeps households play without traits (older households suites pin it).
+      ...(configuration.traits === false ? { traits: false } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

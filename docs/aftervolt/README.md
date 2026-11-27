@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (traits)
+
+Households ticket 8 done, with `households: true` (turn off with `traits: false`), no save change. New `frontier/people.js` (after `rehousing.js`): one trait per person from their name (Homebody, Hardy, Tinkerer, Early riser), each changing one choice; `traitWhy` is the observer's why. New display file `crew-card.js` (after `build-queue.js`): Crew pane card with a drawn portrait. Older households suites pin `traits: false`. Test `tests/households-traits.js`. Next: ticket 9 `skills`.
+
 ## Pickup — 2026-11-27 (rehousing)
 
 Households ticket 7 done, needs `households: true` and `upkeep: true`, no schema bump. New `frontier/rehousing.js` (after `families.js` in `FRONTIER_MODULES` and `index.html`): home roofs wear 8 days after they are built or mended; a leaking home's people sleep at the campfire (morale reason), growth pauses on a "Rehousing" reason, the Crew pane line and a sticky alert have Locate, the boards come from a stockpile and one worker mends the roof at the door (job `roof`). Saved as `save.rehousing`. Test `tests/households-rehousing.js`. Next: ticket 8 `traits`.
