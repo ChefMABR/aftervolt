@@ -8,7 +8,7 @@
 frontierMixin(FrontierColony, class {
   // The buildings camp growth stages itself (stockpiles go through construction.js).
   campSites() {
-    return [...this.fields, ...this.shelters, ...this.cabins];
+    return [...this.fields, ...this.shelters, ...this.cabins, ...this.bunkhouses];
   }
 
   campSite(id) {
@@ -53,7 +53,7 @@ frontierMixin(FrontierColony, class {
     // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it.
     const share = this.householdsOn() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
     if (piles.length && free < capacity * share && this.campAffordable(EXTRA_COST) && !this.buildVetoed("stockpile")
-      && this.extraPiles.length < (this.map.sites.expansion?.length ?? 0)) {
+      && this.extraPiles.length < (this.map.sites.expansion?.length ?? 0) && (!this.householdsOn() || this.expansionSiteOpen())) {
       return { kind: "stockpile", why: `Storage is ${free < capacity * CAMP_STORAGE_SHARE ? "nearly full" : "filling up"}: ${free} of ${capacity} slots free. `
         + `Another stockpile adds ${STOCKPILE_CAPACITY} slots.` };
     }
@@ -82,17 +82,22 @@ frontierMixin(FrontierColony, class {
     // Stakes: a shelter that a settler left is filled again before another is built.
     // Households: food made per day and a day in the pantry instead of a stored-crop snapshot.
     const fed = this.householdsOn() ? this.householdShelterWait() === null : crops >= plenty;
+    // Households ticket 4 (frontier/housing.js): housing is built only when every bed is taken; a free bed waits for its settler.
+    const bedFree = this.householdsOn() ? this.freeBed() >= 0 || this.workers.length >= HOUSEHOLD_CREW_CAP : Boolean(this.vacantShelter());
     if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && !this.buildVetoed("shelter") && food.ready && fed
-      && !this.vacantShelter() && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
+      && !bedFree && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];
       const plentiful = this.householdsOn()
         ? this.industry.kitchen?.status === "commissioned"
           ? `the kitchen and fields make about ${Math.floor(this.mealsPerDay())} meals a day, enough for ${this.workers.length + 1} people`
           : `the farm makes about ${Math.floor(this.cropsPerDay())} crops a day, enough for ${this.workers.length + 1} people`
         : `${crops} crops stored for ${this.workers.length} workers`;
-      return { kind: "shelter", why: `Food is plentiful: ${plentiful}, and no tool kit is owed. `
+      const beds = this.householdsOn() ? `Every bed is taken (${this.workers.length} people, ${this.bedCount()} beds). ` : "";
+      return { kind: "shelter", why: `${beds}Food is plentiful: ${plentiful}, and no tool kit is owed. `
         + `A shelter near camp lets ${name} join the crew (shelter ${this.shelters.length + 1} of ${SHELTER_CAP}).` };
     }
+    const bunkhouse = this.householdsOn() ? this.bunkhousePlan(food, fed) : null;
+    if (bunkhouse) return bunkhouse;
     // A cabin (M5.6 ticket 2): bricks in store upgrade the next shelter in place.
     return this.buildVetoed("cabin") ? null : this.cabinPlan(food);
   }
@@ -151,7 +156,7 @@ frontierMixin(FrontierColony, class {
     const site = plan.kind === "cabin" ? shelter && { tile: [...shelter.tile], entrance: [...shelter.entrance], orientation: shelter.orientation }
       : plan.site ?? (field ? this.campFieldSite() : this.campShelterSite());
     if (!site) return null;
-    const list = field ? this.fields : plan.kind === "cabin" ? this.cabins : this.shelters;
+    const list = field ? this.fields : plan.kind === "cabin" ? this.cabins : plan.kind === "bunkhouse" ? this.bunkhouses : this.shelters;
     const id = `${plan.kind}-${list.length + 1}`;
     list.push({ id, kind: plan.kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation,
       sponsor: worker.name, reason: plan.why, proposedTick: this.tick, status: "supplying",
@@ -163,6 +168,7 @@ frontierMixin(FrontierColony, class {
     if (plan.blueprint) this.takeBlueprint(plan.blueprint);
     this.say(worker.name, plan.blueprint ? `On it. ${plan.why}` : field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`
       : plan.kind === "cabin" ? `We have bricks. I marked shelter ${list.length} for a cabin: ${plan.why}`
+      : plan.kind === "bunkhouse" ? `We are out of beds. I marked a bunkhouse near camp at ${site.tile.join(",")}: ${plan.why}`
       : `We have food to spare. I marked a shelter near camp at ${site.tile.join(",")}: ${plan.why}`);
     return id;
   }
@@ -185,6 +191,15 @@ frontierMixin(FrontierColony, class {
   }
 
   finishCampBuilding(worker, site) {
+    // Households ticket 4: a finished home is empty beds; settlers walk in for them (frontier/housing.js).
+    if (this.householdsOn() && (site.kind === "shelter" || site.kind === "bunkhouse")) {
+      this.emptyBeds(site);
+      this.note(`${site.kind}-commissioned`, worker, { site: site.id, tile: [...site.tile] });
+      this.say("Camp", site.kind === "bunkhouse" ? `Bunkhouse ${site.id.split("-")[1]} is up: ${BUNK_BEDS} beds are ready for settlers.`
+        : `Shelter ${site.id.split("-")[1]} is up: a bed is ready for a settler.`);
+      if (this.continuity.startedTick !== null) this.continuity.dirty = `${site.kind} built`;
+      return;
+    }
     if (site.kind === "shelter") {
       const settler = this.addSettler(site);
       this.note("shelter-commissioned", worker, { site: site.id, tile: [...site.tile] });
@@ -210,13 +225,15 @@ frontierMixin(FrontierColony, class {
   // A loaded save rebuilds the same entry before it checks the saved crew.
   // Stakes ticket 3: a shelter holds at most SETTLER_OCCUPANTS settlers over time, each with their own name
   // (`settlerEntry`); the crew stays in shelter order, so a newcomer is slotted in, not pushed on the end.
-  addSettler(shelter) {
-    const index = this.shelters.indexOf(shelter);
-    const [name, color] = this.settlerEntry(index, (shelter.occupants ?? 1) - 1);
-    const [x, y] = shelter.entrance;
-    const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job: null, nextTile: null,
+  // Households ticket 4: `slot` is the bed (frontier/housing.js; bunkhouse beds follow the shelters), and an arriving
+  // settler starts at the map edge with a walk to the bed's door. A load puts every settler where the save says.
+  addSettler(shelter, index = this.shelters.indexOf(shelter), arriving = false) {
+    const [name, color] = this.settlerEntry(index, (this.bedRecord(index).occupants ?? 1) - 1);
+    const [x, y] = arriving ? this.arrivalStart(shelter.entrance) : shelter.entrance;
+    const job = arriving && !frontierSameTile([x, y], shelter.entrance) ? { stage: "arrive", purpose: "arrive", tile: [...shelter.entrance], work: 0 } : null;
+    const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job, nextTile: null,
       facing: "south", cargo: { ...frontierCounts(), Tools: 1 } };
-    const at = FRONTIER_CREW.length + this.workers.filter(worker => this.shelterOf(worker) >= 0 && this.shelterOf(worker) < index).length;
+    const at = FRONTIER_CREW.length + this.workers.filter(worker => this.bedOf(worker) >= 0 && this.bedOf(worker) < index).length;
     if (this.stakesOn()) this.moraleRecords().splice(at, 0, this.newMoraleRecord());
     this.workers.splice(at, 0, settler);
     return settler;

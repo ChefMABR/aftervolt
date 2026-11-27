@@ -107,7 +107,14 @@ const WEAR_BATCHES = 6;
 const REPAIR_COST = Object.freeze({ Boards: 3 });
 const SHOP_REPAIR_COST = Object.freeze({ Boards: 1 });
 const REPAIR_TICKS = 300;
-const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST });
+// M5.8 Households ticket 4 (frontier/housing.js): with `households: true` housing is beds. The founders' huts hold 4,
+// a shelter (or its cabin) 1 and a bunkhouse BUNK_BEDS, up to BUNKHOUSE_CAP bunkhouses once every shelter stands, so
+// at most HOUSEHOLD_CREW_CAP people. A bunkhouse needs bricks, glass and furniture, so it needs those flags on too.
+const BUNKHOUSE_COST = Object.freeze({ Boards: 4, Bricks: 4, Glass: 2, Furniture: 4 });
+const BUNKHOUSE_CAP = 2;
+const BUNK_BEDS = 4;
+const HOUSEHOLD_CREW_CAP = 16;
+const CAMP_COST = Object.freeze({ field: FIELD_COST, shelter: SHELTER_COST, cabin: CABIN_COST, bunkhouse: BUNKHOUSE_COST });
 const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
@@ -257,7 +264,15 @@ const FRONTIER_ROSTER = [...FRONTIER_CREW, ...FRONTIER_SETTLERS];
 // Slot i takes FRONTIER_NEWCOMERS[i] first, then FRONTIER_NEWCOMERS[4 + i]. Every name that can appear in a save.
 const FRONTIER_NEWCOMERS = [["Isla", "#7fd6c2"], ["Corin", "#e8a0a0"], ["Maren", "#c3b1f0"], ["Teo", "#e6d27a"],
   ["Linnet", "#9ccfe6"], ["Piers", "#f0b98a"], ["Sable", "#b9d98a"], ["Dov", "#e4a6d8"]];
-const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS];
+// M5.8 Households ticket 4: bunkhouse bed b (0 to 7, bunkhouse 1 then 2) takes BUNK_SETTLERS[b] first, then
+// BUNK_NEWCOMERS[b] and BUNK_NEWCOMERS[8 + b] if earlier sleepers leave.
+const BUNK_SETTLERS = [["Hollis", "#9fc4f0"], ["Juno", "#f3b0a0"], ["Ash", "#b5d99c"], ["Perrin", "#e9cf86"],
+  ["Rhea", "#c9a8ec"], ["Odell", "#8fd8c8"], ["Fen", "#efa9c9"], ["Lark", "#d6dd8e"]];
+const BUNK_NEWCOMERS = [["Tobin", "#a6cde8"], ["Elska", "#f0bf96"], ["Rook", "#a9d6a0"], ["Mira", "#e3a7d3"],
+  ["Calder", "#cfe08f"], ["Ines", "#9fd3e0"], ["Quill", "#f2b48c"], ["Nell", "#bfb3ee"],
+  ["Haldor", "#8ed0b6"], ["Sorrel", "#ebc07c"], ["Wynn", "#aac3f2"], ["Pia", "#f0a6b4"],
+  ["Ezra", "#b8dc90"], ["Yara", "#dcb0e6"], ["Bastian", "#e0d888"], ["Cleo", "#94d4d0"]];
+const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS, ...BUNK_SETTLERS, ...BUNK_NEWCOMERS];
 const frontierCounts = () => Object.fromEntries(FRONTIER_ITEMS.map(item => [item, 0]));
 const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
 const frontierKey = ([x, y]) => x + "," + y;

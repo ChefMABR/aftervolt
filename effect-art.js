@@ -54,7 +54,7 @@ function spawnEffect(kind, at, extra = {}) {
 
 // Footprint sizes for a finished building's puff, by event type (falls back to 2 by 2).
 function puffSize(type) {
-  if (["shelter-commissioned", "cabin-commissioned", "post-commissioned", "commissioned"].includes(type)) return [STOCKPILE_SIZE, STOCKPILE_SIZE];
+  if (["shelter-commissioned", "cabin-commissioned", "bunkhouse-commissioned", "post-commissioned", "commissioned"].includes(type)) return [STOCKPILE_SIZE, STOCKPILE_SIZE];
   if (["field-commissioned", "farm-commissioned"].includes(type)) return [FARM_SIZE, FARM_SIZE];
   if (type === "workshop-commissioned") return [3, 2];
   if (["logistics-commissioned", "splitter-commissioned", "wood-commissioned"].includes(type)) return [1, 1];
@@ -439,7 +439,7 @@ function nightLights() {
     lights.push({ at: iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 38), radius: 34, warmth: 0.5 });
   }
   // A hut's windows glow, so each one throws a small pool of lamplight.
-  for (const shelter of colony.shelters ?? []) {
+  for (const shelter of colony.homeSites?.() ?? colony.shelters ?? []) {
     if (shelter.status !== "commissioned") continue;
     const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 8), radius: 48, warmth: 0.5 });

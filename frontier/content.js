@@ -87,6 +87,7 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "kitchen", label: INDUSTRY.kitchen.label, tier: 1, cost: INDUSTRY.kitchen.cost, makes: ["Stew"], why: "Cooks stew once every field is dug and the crew still eats more than it grows." },
   { id: "jetty", label: INDUSTRY.jetty.label, tier: 1, cost: INDUSTRY.jetty.cost, yields: "Fish", why: "Opens the fishing grounds once the kitchen cooks, so the pot needs no field." },
   { id: "cabin", label: "Cabin", tier: 2, cost: CABIN_COST, why: "Upgrades a shelter in place: warmer, dry, and lifts its settler's morale." },
+  { id: "bunkhouse", label: "Bunkhouse", tier: 2, cost: BUNKHOUSE_COST, why: "Four beds once every shelter stands and every bed is taken, so the crew can grow past 8." },
 ]);
 
 const contentCounts = () => ({

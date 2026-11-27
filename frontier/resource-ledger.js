@@ -46,7 +46,7 @@ frontierMixin(FrontierColony, class {
       for (const buffer of [store?.input, store?.output]) for (const [item, count] of Object.entries(buffer ?? {})) add(item, count);
     }
     // Materials already delivered to a site that is still being built.
-    const sites = [this.pile(), ...this.extraPiles, this.bench, this.farm, this.workshop, ...this.fields, ...this.shelters, ...Object.values(this.industry)];
+    const sites = [this.pile(), ...this.extraPiles, this.bench, this.farm, this.workshop, ...this.fields, ...this.homeSites(), ...Object.values(this.industry)];
     for (const site of sites) {
       if (!site?.staged || site.status === "commissioned") continue;
       for (const [item, count] of Object.entries(site.staged)) add(item, count);

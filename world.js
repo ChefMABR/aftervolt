@@ -316,10 +316,9 @@ function mapTipContent(target) {
     return { title: pileLabel(key), rows: [built ? [null, `${countSlots(site.inventory ?? {})} of ${STOCKPILE_CAPACITY} slots used`] : status,
       ...goods.map(([item, count]) => [`item:${item}`, `${count} ${item}`])] };
   }
-  if (key.startsWith("shelter-")) {
-    const cabin = colony.cabins?.[Number(key.split("-")[1]) - 1];
-    return { title: cabin?.status === "commissioned" ? `Cabin ${key.split("-")[1]}` : `Shelter ${key.split("-")[1]}`,
-      rows: [status ?? [null, cabin?.status === "commissioned" ? "Brick cabin: warmer and dry" : "Sleeps settlers"]] };
+  if (key.startsWith("shelter-") || key.startsWith("bunkhouse-")) {
+    const cabin = key.startsWith("shelter-") && colony.cabins?.[Number(key.split("-")[1]) - 1]?.status === "commissioned";
+    return { title: homeName(site), rows: [status ?? [null, site.kind === "bunkhouse" ? "Brick bunkhouse: four bunks" : cabin ? "Brick cabin: warmer and dry" : "Sleeps settlers"]] };
   }
   if (key.startsWith("cabin-")) return { title: `Cabin ${key.split("-")[1]}`, rows: [status ?? [null, "Brick cabin: warmer and dry"]] };
   if (key.startsWith("field-")) return { title: `Field ${key.split("-")[1]}`, rows: [status ?? [null, `Growing ${colony.farm?.crop ?? "crops"}`]] };
@@ -901,6 +900,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "plant") return "Planting the protected seed";
   if (job.stage === "replant") return `Planting a tree seed at (${job.tile.join(", ")})`;
   if (job.stage === "extinguish") return "Putting out the fire at the charcoal pit";
+  if (job.stage === "arrive") return "Walking in from the map edge to a free bed";
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";

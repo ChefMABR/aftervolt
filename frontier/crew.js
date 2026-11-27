@@ -44,7 +44,7 @@ frontierMixin(FrontierColony, class {
       if (this.chooseWorkshopWork(worker)) return;
       // Households ticket 3: a shelter under way is supplied before station batches; the kitchen keeps every station
       // busy, and the next settler's home would otherwise wait for a quiet moment that never comes.
-      if (this.householdsOn() && this.shelters.some(site => site.status === "supplying") && this.chooseCampWork(worker)) return;
+      if (this.householdsOn() && this.homeSites().some(site => site.status === "supplying") && this.chooseCampWork(worker)) return;
       if (this.chooseIndustryWork(worker, food)) return;
       if (this.continuity.decision?.chosen !== "food" && (this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
       if (this.chooseClearing(worker)) return;
@@ -94,7 +94,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -175,6 +175,7 @@ frontierMixin(FrontierColony, class {
     this.advanceComforts();
     this.advanceUpkeep();
     this.advanceMorale();
+    this.advanceHousing();
     this.advanceStakes();
     this.reassessColony();
     for (const worker of this.workers) {
@@ -253,6 +254,8 @@ frontierMixin(FrontierColony, class {
 
   work(worker, effort) {
     const job = worker.job;
+    // Households ticket 4: a settler walking in from the map edge has reached their bed.
+    if (job.stage === "arrive") return this.finishArrival(worker);
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);
