@@ -1,6 +1,6 @@
 # File map (detail)
 
-One row per source file with the functions it owns. `AGENTS.md` carries the short map; open this only when you need to know which function lives where. Keep rows in load order. Add a row for every new file.
+One row per source file with the functions it owns. Grep it for the file or function you need; do not read it whole. Keep rows in load order. Add a row for every new file.
 
 | File | What it owns |
 | --- | --- |
@@ -45,6 +45,7 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `frontier/resource-ledger.js` | P1 ticket 1: `resourceLedger()` (items across piles, crew cargo, machine buffers; state), `resourceTotals()`, `foodRunway()` (days), and observer-side `ResourceRateLedger` (trend window, seen items; never saved). |
 | `frontier/food-ledger.js` | Households ticket 1 (read only): `foodCounts()`, `foodPantry()`, `foodMealsPerDay()`, `foodLedger(eatenPerDay)` (pantry with pockets, days left), and observer-side `FoodLedger` (made/eaten per day by item; never saved). |
 | `pixi-renderer.js` | Renderer R1 seam, R2 ground, R3 objects, R4 belts and R5 night: `chooseRenderer(query, stored)`; in the page swaps `world.js` `mapBase` between `canvasMapBase` and a Pixi base drawn on `#pixi-map` under `#map`, loads `vendor/pixi.min.js` on demand, falls back to Canvas (no WebGL, failed start, context lost); `bakeCell` / `drawGround` paint each 12 by 12 chunk's floors and its props and cliffs into textures (canvases freed after upload, LRU cap `GROUND_TEXTURE_PIXELS`), a camera move only sets the world container's transform; `updateObjects` turns `frontierObjectList()` (frontier-art.js) into sprites: a record per entry key (own paint baked, `entrySig` decides a rebake by `live` class: still, state, anim), `workerLook` (frame cache), `shadowLook` (shared parallelograms under an AlphaFilter) and belt segments (`drawFuelLegBelt` pieces without cargo); R4 `updateBeltItems` places pooled item sprites at `beltItemPoints()` every frame, `drawUnderlay` paints `world.js` `canvasMapUnderlay` into a screen layer between `world` and `upper` when `mapUnderlayShows()`; bakes share a per-frame time budget (`canBake`); `world.js` `mapObjects` is swapped for `drawBubbles`; R5 `drawNightLight` renders the night wash with `erase` pool sprites into a render texture above `upper` and `add` glow sprites over it, and `mapNight` becomes a no-op; `globalThis.aftervoltRenderer` for tests. Test `tests/renderer-pixi.js` (Playwright smoke, skipped without Playwright). |
+| `vendor/` | Third-party files as shipped: `pixi.min.js` (PixiJS 8.23.0, MIT) and `PIXI-LICENSE`. Never edit; upgrade by replacing and updating this row |
 | `frontier/households.js` | Households ticket 2 (`households: true`): `cropsPerDay(extraFields)`, `mealsPerPerson()`, `householdFood()` (crops a day vs meals for the crew plus one, pantry with the harvest due), `householdShelterWait()`, `householdFieldPlan(food)`, `householdAffordable(cost)` (keeps the next stockpile's bill), `householdCropRoom()` (crops hauled to storage leave a quarter free) |
 | `frontier/housing.js` | Households ticket 4 (`households: true`): beds and the bunkhouse. `bunkhouseOn()`, `homeSites()`, bed slots (`bedSite`, `bedRecord`, `bedSettler`, `bedOf`, `bedCount`, `freeBed`, `bedLabel`), `emptyBeds(site)`, `householdArrivalWait()`, `housingWait()` (the named full-housing reason), `bunkhousePlan`, `bunkhousesBilled`, `housingOwed(item)`/`housingBatches(kind)` (stations make and the caravan keeps the next bunkhouse's bill), `expansionSiteOpen()`, `arrivalStart`, `advanceHousing` (a settler walks in), `finishArrival`, `loadBunkhouses(ctx)` (save check) |
 | `frontier/families.js` | Households ticket 5: households and births. `householdList()`, `householdHome(worker)`, `householdOf(name)`, `heldBeds()` (kept and child beds), `peopleCount()`, `advanceHouseholds` (due births, `formHousehold`, `expectChild`), `householdExpectWait(household)`, `childBorn`, `householdLoses(worker)`, `householdLabel(worker)` (Crew pane), `loadHouseholds(ctx)` and `saveHouseholds(ctx)` (save check) |
@@ -87,9 +88,10 @@ One row per source file with the functions it owns. `AGENTS.md` carries the shor
 | `.github/workflows/tests.yml` | CI: runs `tests/run-all.js` on every pull request and every push to main |
 | `scenarios/frontier-idle.js` | Idle-time report (`--summary`) |
 | `scenarios/frontier-perf.js` | M4 performance benchmark: a 2,816-tile belt with up to 2,700 items; sim tick timings, and real frame timings with `--browser` (Playwright) |
-| `docs/context/` | Current state, decisions and per-system notes. Read STATUS.md first; update in every PR |
-| `docs/aftervolt/README.md` | Systems handoff, dated Pickup notes |
-| `docs/aftervolt/roadmap.md` | Milestone tracker, current ticket, backlog and pitch, open decisions |
+| `CLAUDE.md`, `AGENTS.md` | Always-read entry point with chef's standing rules; rules for every agent (docs, security, code, tests, git) |
+| `docs/context/` | STATUS.md (the one source of state), decisions, per-system notes, TESTING, LOG, BACKLOG; index in its README.md |
+| `docs/aftervolt/README.md` | Systems handoff and the spec index |
+| `docs/aftervolt/roadmap.md` | Milestone plan: scope, dependencies, gates; decisions to revisit |
 | `docs/aftervolt/roadmap-archive.md` | Completed M0–M3 notes, audits and old ticket write-ups (history only) |
 | `frontier/bricks.js` | M5.6 ticket 2 (only with `bricks: true`): brick kiln near camp (Clay in, Bricks out), shelter-to-cabin upgrade. Details: `docs/context/expansion.md`. |
 | `frontier/glass.js` | M5.6 ticket 3 (only with `glass: true`): sand bars on the shore, glassworks (Sand in, Glass out), glazed cabins. |

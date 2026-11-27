@@ -151,7 +151,7 @@ For each new gameplay constraint, verify at least one discoverable, achievable r
 
 ## Next ticket — split frontier.js into modules (decided 2026-11-25)
 
-Brandon decided the tech direction on 2026-11-25. The full order is in `AGENTS.md` under "Tech direction". Stay on JavaScript. Split the code first, then TypeScript plus a bundler (a build step is now allowed), then PixiJS sprites when the visuals become the priority. Reconsider an engine only if the M4 performance check fails.
+chef decided the tech direction on 2026-11-25. The full order is in `AGENTS.md` under "Tech direction". Stay on JavaScript. Split the code first, then TypeScript plus a bundler (a build step is now allowed), then PixiJS sprites when the visuals become the priority. Reconsider an engine only if the M4 performance check fails.
 
 This ticket: split `frontier.js` (~250 KB) into one file per system. No behaviour change: every suite must pass with identical ticks. Simulation files must not touch the DOM or canvas. Until the bundler ticket, load the modules with plain `<script>` tags so double-clicking `index.html` still works. Update the tests' loaders and the file map in `AGENTS.md`.
 
@@ -400,7 +400,7 @@ Earlier, camp growth part 1:
 Earlier, M5 ticket 1 (treasury and order book):
 
 - **Fix: saves at any batch duration load.** Found in review on PR #23. Before this, a run at a batch duration other than 1 failed to load once anything was built, crafted, smelted, farmed or fabricated: `fromSave` checked work against the batch-1 targets (180 build work and so on). The operator can also change the pace mid-task. Now `frontier/save.js` checks work in progress against the longest target the pace allows (`paced(base)`, base x 3), and checks a commissioned site only for some work done. Play is unchanged. Evidence: `tests/frontier-pace.js` saves every 97 ticks to tick 40,000 at batch 2 then 0.5, and at 0.5 then 2.
-- **M5 started.** Plan approved by Brandon 2026-11-26 (all three recommendations): https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx . A visiting caravan is the counterparty; the crew trades on its own within a budget and the operator can cancel any colony order; the colony starts with 0 credits. Four tickets: market rules (this one), trade post and caravan, the crew trades for a reason, failure paths.
+- **M5 started.** Plan approved by chef 2026-11-26 (all three recommendations): https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx . A visiting caravan is the counterparty; the crew trades on its own within a budget and the operator can cancel any colony order; the colony starts with 0 credits. Four tickets: market rules (this one), trade post and caravan, the crew trades for a reason, failure paths.
 - **Ticket 1 built: `frontier/market.js` (loaded last).** `colony.market` holds the treasury, escrowed credits, `earned` and `spent` (always `treasury + escrow === earned - spent`), the open orders, the last 24 closed orders (`done`) and fills, the trade crate (items set aside for colony sell orders), `received` (bought items waiting to be hauled in, ticket 2) and cumulative `imported` / `exported`. `placeOrder({ owner, side, item, quantity, price, minFill, expires, why })` escrows on placement (a colony sell sets the items aside from storage, a colony buy moves `quantity x price` from the treasury), matches the other side's open orders by best price then oldest at the resting order's price with minimum fills, and settles each fill at once (delivery is at the depot until ticket 2). `cancelOrder(id)` and expiry (`advanceMarket()`, every tick, nothing while the book is empty) release what is left. Tradeable: wood, stone, ore, boards, alloy, tool kits (`MARKET_ITEMS`).
 - **Nothing places orders yet** (the caravan arrives in ticket 2), so play is unchanged: v5 197, v6 4242 and v7 197 to 84,000 ticks give saves identical to `main` apart from the new `market` block.
 - Observer: a Market section in the Goals pane (hidden until the colony has traded or holds an order) shows the treasury, escrow, earned and spent, the open orders with a Cancel order button on colony orders, and recent trades (`refreshMarket` in `world.js`).
@@ -409,7 +409,7 @@ Earlier, M5 ticket 1 (treasury and order book):
 
 Earlier, growth choices explained:
 
-- **Pitch step 4 built: the observer shows why each growth choice was made.** Brandon said "continue" after the M4 performance check. When a goal opens, `reassessColony()` (`frontier/goals.js`, inside `setDecision`) stores the reason it opened with as `why` on the goal, and for a growth goal (`GROWTH_GOALS` in `constants.js`: ambition, wood-yield, pressure, space, district) also `basis`, a one-line summary of wood, ore and power from the pressure ledger (`growthBasis()`, e.g. "Wood 5 owed, 0 on hand, 49 in reach (needs gathering). Ore 3 owed, ... Power no load, 1 charcoal held."). Both go into the goal history when it closes.
+- **Pitch step 4 built: the observer shows why each growth choice was made.** chef said "continue" after the M4 performance check. When a goal opens, `reassessColony()` (`frontier/goals.js`, inside `setDecision`) stores the reason it opened with as `why` on the goal, and for a growth goal (`GROWTH_GOALS` in `constants.js`: ambition, wood-yield, pressure, space, district) also `basis`, a one-line summary of wood, ore and power from the pressure ledger (`growthBasis()`, e.g. "Wood 5 owed, 0 on hand, 49 in reach (needs gathering). Ore 3 owed, ... Power no load, 1 charcoal held."). Both go into the goal history when it closes.
 - **What the player sees (Goals pane, `world.js`):** the start line reads "Opened day 3 08:00 because: ... Resources then: ..."; while a growth goal (or a dry wait) is the decision, the evidence line shows the live wood, ore and power facts instead of meals and storage slots; each Goal history row now reads "Day 3 14:00 · Relieve resource pressure, 0.6 days. Why: ... Resources then: ... Result: ..." (`goalHistoryLine`). Entries from older saves, and the first workshop, show the outcome only, as before.
 - **No rule change:** v5 197, v6 4242 and v7 197 play to 84,000 ticks with saves identical to `main` once `why` and `basis` are removed.
 - Save: optional `why` (string, up to 600) and `basis` (string, up to 1,200, growth kinds only) on the active goal and history entries. Older saves load. Schema version unchanged.
@@ -443,7 +443,7 @@ Earlier, eat on the way:
 
 Earlier, default map v7:
 
-- **The page now opens on generator version 7, seed 197** (`FRONTIER_GENERATOR_VERSION` in `world.js`, and `frontierLaunch()` in `simulation.js`, which `new Colony()` uses with no arguments). Brandon asked to keep building after the v7 and ground-art tickets; this was the roadmap's next map ticket.
+- **The page now opens on generator version 7, seed 197** (`FRONTIER_GENERATOR_VERSION` in `world.js`, and `frontierLaunch()` in `simulation.js`, which `new Colony()` uses with no arguments). chef asked to keep building after the v7 and ground-art tickets; this was the roadmap's next map ticket.
 - **Who moved:** only `tests/m01.js` used the default (page harness and `new Colony()`); it passes unchanged apart from expecting version 7. Every other suite already passes its own configuration (mostly v5 seed 197 or v6 seed 4242), so their measured baselines in the entries below still hold and still name v5 or v6.
 - **Measured, v7 seed 197 (100,000 ticks):** the drive is stored at tick 21,201 (v5: 13,710); the crew never waits on "needs new land" (v5: about 10% of post-drive time before the Space step); it clears 16 tiles and fits 20 tool kits; no district is proposed; saves round-trip every 20,000 ticks.
 - **Seen, not changed:** before the drive one worker on a long delivery reaches 0 energy (they carry rations but only eat mid-job after the drive). At 0 energy work runs at 32% effort; nobody dies. Now visible on the default map.
@@ -458,7 +458,7 @@ Earlier, ground art:
 
 Earlier, map generator v7:
 
-- **New Colony now builds maps with generator version 7** (`frontier/terrain.js`), chosen by Brandon 2026-11-25 because v5 and v6 spawned things in visible patterns. Causes found: v5 and v6 put every field patch centre on one 8-tile grid; every patch grew by the same fixed-order flood, so all were the same T or line of 3–4 sites; v6 biomes were one octave of value noise on a 16-tile lattice (blocky blobs, staircase edges); the camp was always near the centre; the v5 lake is one oval.
+- **New Colony now builds maps with generator version 7** (`frontier/terrain.js`), chosen by chef 2026-11-25 because v5 and v6 spawned things in visible patterns. Causes found: v5 and v6 put every field patch centre on one 8-tile grid; every patch grew by the same fixed-order flood, so all were the same T or line of 3–4 sites; v6 biomes were one octave of value noise on a 16-tile lattice (blocky blobs, staircase edges); the camp was always near the centre; the v5 lake is one oval.
 - **What v7 does.** Elevation, moisture and a ruin-density field are each 5 octaves of gradient noise, every octave turned ~37° so no lattice lines up with the tile grid, then domain-warped (sampled at a point pushed by two more noise fields) for coastlines and lobes. Each field is rank-equalized over the map, so biome shares hold steady from seed to seed (water about 8%). Biomes: low ground is water, dense ruins on higher ground are foundry, dry ground brine, wet low ground silt, the rest timber; damp shores become silt; a small per-tile jitter and one majority pass give ragged but speck-free edges. If no water is in reach of camp, a pond fills from the lowest ground, lowest tile first. The camp is a random land tile within a quarter of the map of the centre. Starter pockets grow as irregular blobs (`terrainGrow`, random edge growth) and still guarantee `FRONTIER_STARTER_FLOORS` within 18 tiles. Field patches take Poisson-disk centres (Bridson, spacing about sqrt(area / 60)), each becoming the resource of the biome it lands in (silt alternates clay and berries), preferring centres well inside their biome; patch sizes vary by -1..+1 site around the size setting, and richness varies per patch (ore by ruin density).
 - **Unchanged:** v1–v6 are byte-identical (`tests/frontier-terrain.js` checks fingerprints of v5 seed 197 and v6 seeds 197 and 4242), so old saves load as before. (The page default moved to v7 in a later ticket.) Patch settings, `patchStats`, `biomeAt`, clearing land and districts work the same on v7.
 - **Measured.** 72 maps (24 seeds × 3 sizes) build in under 0.1 s each; patch centres cover all 64 positions mod 8 (the old grid gave a handful) with 75 distinct patch shapes. Eleven standard seeds played to 40,000–60,000 ticks: the drive is stored at ticks 16,600–21,200 (v6: about 16,800–19,500 on the same seeds) and every save round-trips.
@@ -520,7 +520,7 @@ Earlier, pressure goal:
 
 - **Pressure step, ticket 3 of 3: the pressure goal and spare-kit floors are in.** A growth target that closes as met raises `continuity.growthLevel`: "Raise food output" to 1 (the crew keeps `ceil(workers / 2)` spare kits), "Raise alloy output" to 2 (one spare per worker). `spareKitFloor()` never asks for more kits than free stockpile room allows, less `KIT_FLOOR_SLACK` (4) slots. `kitDemand()` (worn sets plus the floor, less kits in camp and a running batch) now drives `kitBatches()`, the bench wood gather and the replacement fabrication; `kitShortfall()` still governs when a set may give out or be patched. Floor kits the wood and ore in reach cannot cover are not owed.
 - `reassessColony()` has a new kind and choice, `pressure` / "Relieve resource pressure", ranked below wood yield and above ambition. It opens while kits are owed and can be made, states the kits and the ledger's wood and ore owed (`pressureWhy`), closes when nothing is owed, then rests one sim day (`continuity.pressureCooldown`). Food and jams preempt it. When kits are wanted but nothing in reach can make them, the decision says `PRESSURE_DRY` ("No reachable wood or ore for kits. The crew needs new land.") and idle workers report wait reason `resource-pressure`: the hand-off to pitch step 3 (Space).
-- **`TOOL_WEAR_USES` is now 3 (Brandon chose this, 2026-11-25).** At 6, making a kit wore out less than one more set, so demand faded by about tick 32,000 even with the floors. At 3 the chain keeps going until the deposits in reach run dry.
+- **`TOOL_WEAR_USES` is now 3 (chef chose this, 2026-11-25).** At 6, making a kit wore out less than one more set, so demand faded by about tick 32,000 even with the floors. At 3 the chain keeps going until the deposits in reach run dry.
 - Two fixes the longer post-drive trips exposed: after the drive a worker below 24 energy eats carried food mid-job (`eatCarried`, `crew.js`), where one used to starve on a far ore trip; and the fuel leg's inserter no longer takes pit charcoal that a worker is on the way to pick up for the furnace (`legCanPull`, `belts.js`), which made a save invalid ("industry overclaimed").
 - Save: optional `continuity.growthLevel` (0-2, only after the drive) and `continuity.pressureCooldown`; kind and decision `pressure`; batch caps allow one floor kit per worker once the level is above 0; `worker.toolWear` from older saves (up to 6) loads capped at 3. Schema version unchanged; old saves load. A mid-job meal never eats food the worker's delivery is carrying.
 - **Measured (84,000 ticks):** v5 seed 197: ore in reach goes from 30 at the drive to 0 by about tick 56,000; post-drive Routine upkeep 0-1% per worker (81% on main, 63% after ticket 2), with about a third of post-drive time waiting on "needs new land" after the ore runs out. v6 seed 4242: that map's wood is gone early, so upkeep is 0-1% and nearly all post-drive waiting is "needs new land". Power is still barely drawn after the drive.
@@ -1016,3 +1016,212 @@ Moved from `docs/context/households.md` to keep that note short. Text unchanged.
 - Ticket 7 `rehousing` (`frontier/rehousing.js`, households and upkeep both on, no schema bump): a home's roof (shelter, cabin, bunkhouse; not the founders' huts) wears `ROOF_WEAR_DAYS` (8) after it was built, made a cabin or mended. While it leaks its people sleep at the campfire (morale "shelter" reason, pull -15), and `householdShelterWait` returns the "Rehousing: ..." reason first, so no settler walks in, no birth is forecast and no new home is planned (fields still are). Boards (`repairCost()`) leave a stockpile like a station repair and count as one, so a mend can bring the carpentry shop (`advanceRehousing`; owed via `roofBoardsOwed`), then one worker mends the roof at the door (job `roof`, `ROOF_MEND_WORK` 180, after care in `decide`). `rehousingCard()` feeds the Crew pane line (`#crew-rehousing`, Locate) and a sticky "Rehousing" alert. Test `tests/households-rehousing.js` (~22 s): Rich 197 shelter 1 leaks day 14.32, mended 14.39; with no boards it waits about half a day for the bench. Over 30 days on Rich 197 homes leak about 0.7 days in all.
 - Ticket 8 `traits` (`frontier/people.js`, no save change): a person's trait is fixed by their name, `FRONTIER_TRAIT_ORDER[index in FRONTIER_NAMES % 4]` (founders Morrow Homebody, Vesper Hardy, Iona Tinkerer, Kite Early riser; a grown child has their own). Each changes one choice: Homebody leaves a stocking, trade or station-input trip to a node more than `HOMEBODY_REACH` (26) tiles from camp while another worker is free (`homebodySkips`, in `chooseGather`); Hardy has no cold-night morale pull (`hardyColdNight`, in `moraleEvent(worker)`); Tinkerer leaves clearing and planting to a free worker (`tinkererSkipsField`, in `decide`); Early riser on Lift spirits breaks only below `EARLY_RISER_BREAK` (45) (`earlyRiserWorks`, in `liftSpirits`). `traitWhy(worker)` is the observer's why ("Kite is an Early riser, so they kept working..."), from `traitNotes` (display only, not saved). `traits: false` turns them off (older households suites pin it). Crew pane card `crew-card.js`: portrait, trait, line, why. Test `tests/households-traits.js` (~50 s): on Rich 197 every trait changes a choice by day 28. Traits that added work (Tinkerer before farm work) overworked the crew ("no break") and stalled growth, so a trait now only hands work to a free worker.
 - Ticket 9 `skills` (`frontier/people.js`, no schema bump): `worker.skills[family]` is days of practice in gather (gather, clear), haul (the walk with a delivery), build (build, roof), craft (craft, fabricate, process) and farm (plant, water, harvest, replant), capped at `SKILL_FULL_DAYS` (gather 1, haul 10, build 0.25, craft 2, farm 0.25: about a month of a usual mix fills hauling). `skilledEffort` and `haulEffort` (crew.js `step`) add practice and speed the work by up to `SKILL_BONUS` (25%). `skilledChoice(worker, family, choose)` wraps the farm, bench, workshop, station, camp and expansion choices in `decide`: on even ticks, a free worker later in the order with energy 48+ and `SKILL_HANDOFF` (5 points) more bonus takes it; the hand-off they take is the observer's why (`skillNotes`, display only). Crew card line `#crew-skills` (`skillsCard`). Every worker gets `skills: {}` at creation so a load keeps key order; a ticket 8 save loads with none. `skills: false` turns it off. Test `tests/households-skills.js` (~25 s): Rich 197 first hand-off day 5.96 (Vesper leaves craft work to Iona, +9%). Day 30 crew Rich 12, Standard 12 (skills off 11 and 8).
+
+## Pickup log, last entries (moved from docs/aftervolt/README.md 2026-11-27, up to #137)
+
+From #137 on, each PR adds one line to `docs/context/LOG.md` instead of a Pickup.
+
+### Pickup — 2026-11-27 (skills)
+
+Households ticket 9 done, with `households: true` (turn off with `skills: false`), no schema bump. In `frontier/people.js`: each worker's practice (days of work) in gather, haul, build, craft and farm speeds that work up to +25%, saved on the worker; on even ticks a worker leaves station, farm or build work to a free, more practised worker later in the order. Crew card shows skills and the last hand-off. Older households suites pin `skills: false`. Test `tests/households-skills.js`. Next: ticket 10 `settler-candidates`.
+
+### Pickup — 2026-11-27 (traits)
+
+Households ticket 8 done, with `households: true` (turn off with `traits: false`), no save change. New `frontier/people.js` (after `rehousing.js`): one trait per person from their name (Homebody, Hardy, Tinkerer, Early riser), each changing one choice; `traitWhy` is the observer's why. New display file `crew-card.js` (after `build-queue.js`): Crew pane card with a drawn portrait. Older households suites pin `traits: false`. Test `tests/households-traits.js`. Next: ticket 9 `skills`.
+
+### Pickup — 2026-11-27 (build-menu-visible)
+
+chef saw the Build menu "disappear randomly". It was never hidden mid-game: on wide screens the map column is pinned at the top and the menu sits under the map, so when the resource bar above gains or loses a row the menu slides past the bottom edge (the wheel zooms the map, so it could not be scrolled back). Fix: `world.css` pins `.build-menu` to the screen bottom above 850 px (`.world` now `overflow:clip`, which sticky needs). `build-menu.js` keeps the bar shown at game start, greyed, with "Nothing to order yet" and the reason. Display only.
+
+### Pickup — 2026-11-27 (rehousing)
+
+Households ticket 7 done, needs `households: true` and `upkeep: true`, no schema bump. New `frontier/rehousing.js` (after `families.js` in `FRONTIER_MODULES` and `index.html`): home roofs wear 8 days after they are built or mended; a leaking home's people sleep at the campfire (morale reason), growth pauses on a "Rehousing" reason, the Crew pane line and a sticky alert have Locate, the boards come from a stockpile and one worker mends the roof at the door (job `roof`). Saved as `save.rehousing`. Test `tests/households-rehousing.js`. Next: ticket 8 `traits`.
+
+### Pickup — 2026-11-27 (fuel-haul-save)
+
+v8 4242 Standard households saves at day 6.07 failed "industry haul": a furnace fuel haul carries up to `FURNACE_FUEL` (4) charcoal, but the industry branch of `saveJobStage` (frontier/save-crew.js) capped every industry haul at 3. Fuel hauls now allow 4. `FURNACE_FUEL` is exported from `frontier.js`; `tests/frontier-v8-saves.js` adds the 4242 run, a save with a full fuel haul and a forged count of 5.
+### Pickup — 2026-11-27 (children)
+
+Households ticket 6 done, opt-in `households: true`, no schema bump. In `frontier/families.js`: a child eats half rations (hungry 0.8 days after a meal) that a parent brings home on a short `care` job, and grows into a worker with their own name in the bed they grew up in after 6 days (`grownTick`). New display file `child-art.js` (after `worker-art.js`): children play by their door on both renderers. Test `tests/households-children.js`. Next: ticket 7 `rehousing`.
+
+### Pickup — 2026-11-27 (v8-saves)
+
+Two v8 New Colony save-load bugs fixed. `saveWorkshop` (frontier/save-sites.js) now checks the workshop with `frontierFootprint(tile, 3, 2, orientation)`, so a turned workshop (2 x 3) no longer reads as overlapping its neighbour ("workshop footprint", 9001 Standard from day 1). `stockpileFree` (frontier/hauling.js) counts wood-yield trips into the main stockpile, so other hauls stop filling it while one is out ("stockpile storage", 197 Rich households day 13.8); the load check `storage overclaimed` still leaves them out so older saves load. New suite `tests/frontier-v8-saves.js`.
+### Pickup — 2026-11-27 (code-health re-audit)
+
+Audit after #102 to #128: full suite 97/97 locally (CI down), healthy. Two live save bugs on v8 New Colony runs (9001 Standard "workshop footprint", 197 Rich households "stockpile storage"); `work` in `crew.js` is 328 lines; ranked tickets A to G in `docs/context/CODE_HEALTH.md`. Removed unused `buildActive` (`build-menu.js`).
+
+### Pickup — 2026-11-27 (households)
+
+Households ticket 5 done, opt-in `households: true`, no schema bump. New `frontier/families.js` (after `housing.js` in `FRONTIER_MODULES` and `index.html`): two settlers in cabin or bunkhouse beds pair into a household (seeded, stable `household-N`); a settled household with a free bed and food for one more keeps the bed, the radio forecasts the birth, and it is applied once at its due tick (`save.households`). Children and pending births count as people; a child is only a name holding a bed until ticket 6. Test `tests/households-births.js`. Next: ticket 6 `children`.
+
+### Pickup — 2026-11-27 (art-sprite-cache)
+
+Look 2 D1 done (display only, infrastructure). New `sprite-sheets.js` (after `anim-clock.js` in `index.html` and the art test lists). A sprite sheet is a `.js` file whose `data:` URI image (file:// blocks PNG files in WebGL) and frame table (rect, strip count, anchor, scale) go to `registerSpriteSheet`. `item:<item>` frames replace the drawn item icon everywhere it shows, `worker:<action>[:<facing>]` frames replace a worker's body; anything missing, broken or off its image falls back to the code art for that key. WebGL rebakes when a sheet loads or `?sprites=off` is used. No sheet ships yet (`SPRITE_SHEET_FILES` is empty), so nothing looks different. Test `tests/frontier-sprite-sheets.js` (Node registry plus a file:// browser check on both renderers). Next: D2 pilot, waits on chef (generator, and a folder for sheet files).
+
+### Pickup — 2026-11-27 (art-world-life)
+
+Look 2 B5 done (display only). New `life-art.js` (after `coast-art.js` in `index.html` and the art test lists). Trees sway in a wind that rolls across the map in gusts (harder in a dust storm); the renderers shear the tree about its trunk base (Canvas transform, WebGL sprite skew), so it costs no texture bakes. Crops show their stage (furrow, sown, sprout, leafy, tall, heading, ripe, stubble) and tall ones ripple row by row; farms and fields got a `look()` for the WebGL frame cache. Flocks circle over wide water by day. Only a hut someone lives in smokes: a thin wisp by day, puffs from dusk (smoke code moved out of `frontier-art.js`, now on the animation clock). All still under reduced motion, also switched mid-game. Test `tests/frontier-life-art.js`, sway check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-growth/`. Next: D1 `art-sprite-cache`.
+
+### Pickup — 2026-11-27 (storage-jam)
+
+Fix, with or without `households`: once homes and stations covered the map's 3 or 4 expansion slots, storage could never grow, and a store full of goods with no wood or stone left the logistics goal waiting for storage to free up for good, with the camp goal behind it. `stockpileSite(demand)` in `frontier/construction.js` falls back to open land within `SHELTER_RADIUS` of camp (up to `CAMP_PILE_EXTRA` 3 more piles than slots); the logistics budget counts deposits, and any stockpile gathers its own bill. Saves accept a crew pile near camp off the slots. Test `tests/frontier-storage-jam.js`. Next: households ticket 5.
+
+### Pickup — 2026-11-27 (art-coasts-cliffs)
+
+Look 2 C2 done (display only). New `coast-art.js` (after `effect-art.js` in `index.html` and the art test lists). Shores: a land corner with water on both sides is rounded, a water corner with land on both sides gets a sand fillet, so stair-stepped coasts and river bends read as curves; where land stands in front of the lower water a sand bank face with a foam line replaces the dark gap. Cliffs are rock masses with columns, a stratum, moss and a sunlit top edge, and a ridge shares its sides; far view draws them as lit ridges. Water and far-view ground have no tile seams. Rivers ripple toward their lake. All in the ground bake, so Canvas and WebGL match. `frontier-art.js` shrank (drawCliff and glints moved). Test `tests/frontier-coast-art.js`. Screenshots: project files `look2-coasts/`. Next: B5 `art-world-life`.
+
+### Pickup — 2026-11-27 (beds-bunkhouse)
+
+Households ticket 4 done, opt-in `households: true`, no schema bump. New `frontier/housing.js` (after `kitchen.js` in `FRONTIER_MODULES` and `index.html`): housing is beds (huts 4, shelter 1, bunkhouse 4, cap 16); a finished home is saved empty beds and a settler walks in from the map edge (job stage `arrive`) when food allows; full housing names its reason; the bunkhouse (boards, bricks, glass, furniture) follows the 4 shelters, its bill kept from the caravan and made by its stations; orderable in the Build menu. A wanted stockpile with no open expansion slot no longer blocks camp growth (households only). Bunkhouse art in `station-art.js`. Test `tests/households-beds.js`. Crew at day 16 up on 4 of 6 v8 maps (households.md). Screenshots: project files `households-beds/`. Next: ticket 5 `households`.
+
+### Pickup — 2026-11-27 (art-effects)
+
+Look 2 C1 done (display only). New `effect-art.js` (after `badge-art.js` in `index.html`, `tests/m01.js` and `frontier-render.js`); `render()` calls `drawMapEffects()` after the objects and before the night, on `#map` in both renderers. From new `colony.events` entries and worker steps: footfall dust, a chopped-out tree tips over away from the cutter and lands in dust, a finished building puffs with chips, drop-offs sparkle. From the stakes state: dust storm haze and blowing streaks, pit fire flames, smoke and embers (plus a night light in `nightLights`), frost on a cold night (harsher if the huts were cold), blight browning plants in `drawFrontierFarm`. Nothing spawns under reduced motion. Test `tests/frontier-effect-art.js`. Screenshots: project files `look2-effects/`. Next: C2 `art-coasts-cliffs`.
+
+### Pickup — 2026-11-27 (art-badges)
+
+Look 2 C3 done (display only). New `badge-art.js` (after `station-art.js` in `index.html` and the art test lists): `drawMachineBadge` moved here from `frontier-art.js`; `drawPowerOverlay` now calls `drawMachineBadges()`. Badges are about 6.5 px on screen at any zoom, sit on the east roof corner below the peak (chimneys and smoke stay visible), neighbours in one state with no batch merge into one badge with a count chip and pips, and far view shows a 2 px dot per machine. Still drawn on `#map` before the night, so they dim in Canvas and WebGL. Test `tests/frontier-badge-art.js`. Screenshots: project files `look2-badges/`. Next: C1 `art-effects`.
+
+### Pickup — 2026-11-27 (art-worker-actions)
+
+Look 2 B2 done (display only). New `worker-art.js` (after `canvas-art.js` in `index.html`, `tests/m01.js`, `frontier-render.js` and `frontier-campfire.js`): `drawWorker` and the worker palette moved here; `workerAction(worker)` shows chop (trees, clearing), mine (ore, stone, scrap), dig (clay, sand, pit fire), pick (berries, reeds, seeds, survey, harvest), hammer (build, bench, workshop, machines), hoe (plant, water, replant), fish, stir (kitchen), haul (load in both arms), eat (a moment after a meal), and sit or sleep at the campfire (`campfireNaps` in `frontier-art.js`). Work poses show only at the job tile. Pixi `workerLook` keys textures by pose and frame. Test `tests/frontier-worker-art.js`. Screenshots: project files `look2-poses/`. Next: C3 `art-badges`.
+
+### Pickup — 2026-11-27 (kitchen-fishery)
+
+Households ticket 3 done, opt-in `households: true`, schema 13 (Fish and Stew in every inventory, `kitchen` and `jetty` industry slots). New `frontier/kitchen.js` (after `households.js` in `FRONTIER_MODULES` and `index.html`): once all fields stand and food is short, a camp kitchen cooks 2 crops or 2 fish with 1 wood into 3 stew; a fishing jetty then opens two fishing grounds on the shore. Workers eat stew first; `mealsPerDay()` feeds the shelter rule. Station batch sizes now come from `industryBatchIn/Out`, `industryOutputCap` and `industryFuelItem`. Art for both buildings, fishing grounds, Fish and Stew. Test `tests/households-kitchen.js`. Crew growth now waits on the camp goal's turn, not food (households.md). Follow-up #119 (review findings): older households saves gain the fishing grounds and `stewMeals` on load; the kitchen, jetty and fishing ground art moved to `station-art.js`. Next: ticket 4 `beds-bunkhouse`.
+
+### Pickup — 2026-11-27 (art-deposits)
+
+Look 2 A3 done (display only). New `deposit-art.js` (after `machine-art.js` in `index.html` and the art test sandboxes): `drawDeposit(node)` gives ore (angular rocks, rust veins, glints), stone (boulders), clay (dug pit and cut bank), sand (ripples and a heap), scrap (rusted heap), berries (bush with berries), wild seed (grass heads) and reeds (stalks with heads) their own shapes; pieces and size follow `remaining / capacity`; worked-out ore, stone and scrap leave a scar, renewable kinds show a bare form. `frontierNodeHeight` uses `depositHeight`; far-view blocks shrink too. Trees are unchanged. Pixi needs no change (node entries rebake on `watch`). Test `tests/frontier-deposit-art.js`. Screenshots: project files `look2-deposits/`. Next: B2 `art-worker-actions`.
+
+### Pickup — 2026-11-27 (pixi-default)
+
+Renderer R6 done (display only): the WebGL map is the default (`chooseRenderer`: only a remembered or `?renderer=canvas` keeps Canvas; no WebGL falls back). chef's RTX 3070 run is in docs/context/renderer.md and DECISIONS.md. Fixed the R5 gap: under Pixi `mapNight` is `drawOverlayNight`, which darkens `#map`'s badges and bubbles with the night mask (`source-atop`); `overlayNightDim` is gone. Parity shots in project files `pixi-default/`. The renderer plan is complete.
+
+### Pickup — 2026-11-27 (food-growth)
+
+Households ticket 2 done, opt-in `households: true` (no save change beyond the flag). New `frontier/households.js` (last in `FRONTIER_MODULES` and `index.html`): fields are dug when crops a day fall short of meals for the crew plus one, and a shelter waits for that surplus and a day in the pantry; the wait names the shortfall. With the flag storage grows at half free and big harvests leave a quarter of slots free. Test `tests/households-food-growth.js`. Sweep and gaps in docs/context/households.md. Next: ticket 3 `kitchen-fishery`.
+
+### Pickup — 2026-11-27 (art-machines-working)
+
+Look 2 B3 done (display only). New `machine-art.js` (after `stockpile-art.js` in `index.html` and the art test sandboxes): running machines move in an 8-frame loop from `animFrame` (fire, sparks, smoke, flywheel, saw, shuttle, beam, grinder arm), slow at half speed, stalled ones show embers and a rest pose. Machine entries carry a `look()`; `pixi-renderer.js` keeps up to 16 baked looks per record and swaps them, so a loop bakes once. Tests: `tests/frontier-machine-art.js`, a frame-cache check in `tests/renderer-pixi.js`. Screenshots and GIFs: project files `look2-machines/`. Next: A3 `art-deposits`.
+
+### Pickup — 2026-11-27 (pixi-night)
+
+Renderer R5 done (display only). Night is a `mapNight` seam in `world.js`; under Pixi it is a light map (wash render texture with `erase` pools, `add` glows) above the sprites, built from the same `nightLights` and `NIGHT_*` constants as Canvas. Overlays on `#map` (status badges, bubbles) stay bright at night under Pixi; glints dim. Fixed a Pixi crash when crew sit at the campfire. Details in docs/context/renderer.md. Next: R6 `pixi-default` after chef's GPU run.
+
+### Pickup — 2026-11-27 (food-ledger)
+
+Households ticket 1 done (read only, no flag). New `frontier/food-ledger.js` (in `FRONTIER_MODULES` and `index.html` after `resource-ledger.js`): `foodLedger()` counts the pantry with pockets and days left; observer `FoodLedger` (fed every tick in `world.js`, never saved) keeps made vs eaten per day by item. Food chip and runway hover cards show them. Test `tests/hud-food-ledger.js`. Next: ticket 2 `food-growth`.
+
+### Pickup — 2026-11-27 (goals-split)
+
+- Code health ticket 5: `reassessColony` (~490 lines) is now `goalsFacts`, `goalsChoices` and `goalsHelpers` in `frontier/goals.js`, then 16 rank-order steps in the new `frontier/goals-steps.js` (added to `FRONTIER_MODULES` and `index.html`); each step returns true once it decides. Bodies moved verbatim. Behaviour-neutral: 10 colonies over 20 days, with random operator answers and pins, give identical saves at every 1,000 ticks. Next code-health ticket: `test-helpers`.
+
+### Pickup — 2026-11-27 (households-plan)
+
+M5.8 Households plan written in [households.md](../context/households.md): 12 tickets, opt-in `households: true`. Measured the ordered-shelter gap: the farm makes half the diet and workers carry the crops, so stored crops never reach 8; tickets 1 `food-ledger` and 2 `food-growth` fix it. Approved by chef 2026-11-27 as written; no code. Next: ticket 1 `food-ledger`.
+
+### Pickup — 2026-11-27 (art-stockpiles)
+
+Look 2 A2 done (display only). New `stockpile-art.js` (after `canvas-art.js` in `index.html` and the art test sandboxes): stockpile goods stand in five bays clear of the drop-off pad, stacked by `STOCK_STYLE` (log pile, heap, sacks, pallet, crates, else rising icons) and taller with the count; `drawFrontierStockpile` calls `drawStockpileGoods`. Pixi bakes it unchanged. `tests/frontier-render.js` checks styles and growth. Screenshots: project files `look2-stockpiles/`. Next: B3 `art-machines-working`.
+
+### Pickup — 2026-11-27 (player-tools-gate)
+
+P1 ticket 5 done, so P1 Player tools is done. `tests/frontier-player-tools-gate.js` (stockpile, field and kiln ordered on day 2 on v7 197 with New Colony flags, built by day 6, runway never dry, resource bar shows every held item, round trip) and a "Build menu" tour step in `tour.js`. An ordered shelter waits for crops past day 6 on this map (known gap). Next in the order: M5.8 Households, which needs a plan chef approves. Notes in [player-tools.md](../context/player-tools.md).
+
+### Pickup — 2026-11-27 (save-split)
+
+- Code health ticket 4: `fromSave` (~1,140 lines) is now `saveContext` plus 28 `save<Section>(ctx)` calls in `frontier/save.js`; sections moved verbatim into `save-sites.js`, `save-camp.js`, `save-market.js`, `save-crew.js`, `save-checks.js`, `save-state.js` (added to `FRONTIER_MODULES` and `index.html`). Behaviour-neutral: 21,000 mutated saves load or fail with identical results. Next code-health ticket: `goals-split`.
+
+### Pickup — 2026-11-27 (pixi-objects)
+
+Renderer R3 done (display only; `pixi-renderer.js`, a split of `drawFrontierObjects` into `frontierObjectList` plus `frontierDrawWorkers`, a `pose` argument on `drawWorker`, `drawFuelLegBelt`/`drawFuelLegHead` split out of `drawFrontierFuelLeg`, and a `mapObjects` seam in `world.js`; Canvas output is unchanged). With the WebGL map on, structures, workers, shadows and the fuel belt are sprites from the existing art, ordered by `groundDrawOrder`; ground and structure bakes share a 6 ms per-frame budget (stale textures keep showing, missing ones wait). Details and numbers in docs/context/renderer.md. Next: R4 `pixi-belts`; Look 2 A2 can start once R3 is merged. Follow-up (review findings): the belt no longer vanishes when its head is off screen, and every baked ground texture is uploaded at bake time (prefetched chunks were freed before first upload).
+
+### Pickup — 2026-11-27 (blueprint-queue)
+
+P1 ticket 4 done. `frontier/blueprint-queue.js` (`buildQueue`, `cancelBuild` with refund, one-day hold `buildVetoes` on a vetoed crew proposal, saved only while it lasts), new blueprint kinds in `frontier/blueprints.js` (cabin and carpentry shop as one-click upgrades, kiln, glassworks, salvage, joinery, loom, lamp press taken by the industry loop through `takeStationOrder`), `build-queue.js` (dock Build tab). Save checks for an ordered kiln or glassworks skip the chain rule; `glassworksWanted` needs a shelter. Tests `tests/frontier-blueprint-queue.js`, `tests/hud-build-queue.js`. Next: `player-tools-gate`. Notes in [player-tools.md](../context/player-tools.md).
+
+### Pickup — 2026-11-27 (pixi-ground)
+
+Renderer R2 done (display only, `pixi-renderer.js` and its test only). With the WebGL map on, ground chunks (12 by 12 tiles) are baked once by the existing art functions into a floor texture and a props-and-cliffs texture, canvases freed after upload, least-recently-shown cells dropped past 48M pixels, rebaked on a map, chunk-scale or far-view change. Panning only moves the world container; the 2D terrain layer is not redrawn. Same pixels as Canvas (mean difference 0.01 on v8 197). Headless render() JS time, Canvas to Pixi: standard pan 12.6 to 1.1 ms, zoom 0.4 17.2 to 0.6, huge zoom 0.3 13.0 to 0.9 (p95 21 to 13: a bake on entering new chunks). Next: R3 `pixi-objects`.
+
+### Pickup — 2026-11-27 (dead-code)
+
+- Code health ticket 3: removed `fireLost` (`frontier/stakes.js`) and `cabinFor` (`frontier/bricks.js`), both never called. A scan of method names in `frontier/` and `world.js` found no other unused name. Behaviour-neutral; full suite 78/78 pass locally (CI down). Ticket 4 `save-split` next, after chef's go.
+
+### Pickup — 2026-11-27 (pixi-seam)
+
+Renderer R1 done (display only). `vendor/pixi.min.js` loaded on demand by `pixi-renderer.js`; `world.js` `render()` draws its base through `mapBase` (Canvas or Pixi under `#map`). View switch "WebGL map (trial)" or `?renderer=pixi`; Canvas default and fallback. Also fixed a reload crash: resuming an autosave threw before `alerts` was declared. Test `tests/renderer-pixi.js`. Next: R2 `pixi-ground`.
+
+### Pickup — 2026-11-27 (blueprint-orders)
+
+P1 ticket 3 done: `frontier/blueprints.js` (place, cancel, move, fit with reasons, plan into the camp goal), `build-menu.js` (menu, ghost, outlines), optional `save.blueprints`, `tests/frontier-blueprints.js`. Shelter blueprints wait for food rather than standing empty. Next: `blueprint-queue` (Build pane, states, crew proposals, cabin and M5.6 kinds). Details: docs/context/player-tools.md.
+
+### Pickup — 2026-11-27 (art-anim-clock)
+
+- Look 2 B1: `anim-clock.js` (loads before `item-art.js`; `world.js` `render()` calls `animClock.tick()`). `animFrame`/`animPhase` give every later motion ticket one shared, reduced-motion-aware clock. No visible change. Test `tests/frontier-anim-clock.js`; `tests/m01.js` loads it. Perf scenario reports clock cost. Next: A2 `art-stockpiles`.
+
+### Pickup — 2026-11-27 (mapgen-gate)
+
+- Map generator v8 ticket 7: `tests/frontier-mapgen-gate.js` (80 maps, workshop reached, richness by distance, perf) and v8 becomes the default (`world.js` page start and dialog, `tests/m01.js`). `terrain.js`: v8 asks for at least 2 patches per resource (one beyond the pocket) and, from attempt 3, camps only on well-connected land. Open: Sparse stalls on 7 of 20 seeds, and v8 4242 builds few More to build types (STATUS.md).
+
+### Pickup — 2026-11-27 (more-gate)
+
+- M5.6 ticket 7: New Colony starts with bricks, glass, salvage, comforts and upkeep on (`MORE_TO_BUILD` in `world.js`, page start and both setup configurations). Gate `tests/frontier-more-gate.js` (v7 197, 16 days, stakes on, against the plain colony): 7 new building types built by the crew, idle 34.7% to 26.0%. M5.6 is done.
+
+### Pickup — 2026-11-27 (art-item-icons)
+
+- Look 2 A1: `item-art.js` draws every item as its own shape (24 icons), used for stockpile goods, carried and staged goods, hover cards and the Inventory table. Display only, no rule or save change. Test `tests/frontier-item-art.js`; the art test loaders now include `item-art.js`. Next: B1 `art-anim-clock`. Notes: [art-plan.md](../context/art-plan.md).
+
+## Roadmap ticket sections (moved from roadmap.md 2026-11-27)
+
+### Old roadmap ticket — camp growth (chef approved 2026-11-26, "do both, bottleneck first")
+
+chef saw the crew build one of each building and stop. Part 1 (done 2026-11-26): the `camp` goal builds a stockpile when storage runs low and fields beside the farm when the crew eats nearly every crop (`node tests/frontier-camp-growth.js`). Part 2 (done 2026-11-26): shelters, and a settler joins with each while food is plentiful (`node tests/frontier-settlers.js`). Next: a second furnace or pit when one is the bottleneck.
+
+### Old roadmap tickets — Operator voice (chef picked 2026-11-26)
+
+From the growth brainstorm (https://claude.ai/artifact/LnZBzyR5H3VPadDYmJJDrN), built beside M5 as small tickets, one at a time. Gate: on the default map the crew asks at least one real question per sim day after the drive, and the player's answer shows in the Goals pane.
+
+1. **`ticket/crew-questions` (done 2026-11-26):** crew questions on a card with 2 or 3 answers, the crew's pick recommended, and a deadline (a quarter sim day). Asked when a tool-kit, clear-land, camp or growth-target goal opens (after 120 ticks, so goals that close at once are not asked about), and once a day by midday as a check-in on a long goal or, on a quiet day, whether to start a resting goal early. At most one open question, a quarter day apart. Answers: go ahead; another goal first (steers the crew to that kind for half a sim day); hold off (rests that kind half a day, camp a day). The answer is kept on the goal as `answer` and shown beside its why. Evidence: `node tests/frontier-questions.js` (v7 seed 197: a question every sim day from the drive, day 2, to day 13; unanswered saves identical to before to 200,000 ticks).
+2. **Pin a priority:** pick from food, alloy, timber, power, growth, trade; the pin becomes a goal ranked below emergencies, with the reason "Operator asked", and says why it can't yet when it can't.
+3. **Idle crew at the campfire:** idle workers gather at a campfire and chat or nap instead of standing still.
+4. **First-run tour and sound:** a five-step first-run tour, and a basic Web Audio sound pass with a mute.
+
+### Old roadmap tickets — M5 credits, orders and trade (approved 2026-11-26)
+
+Plan: https://claude.ai/artifact/MJPQiUk2PAvaKKR1F8bzKx . chef chose a visiting caravan as the counterparty, the crew trading on its own within a budget (the operator can cancel any colony order), and 0 starting credits. Spec: [10 Economy](systems/10-economy.md).
+
+1. **`ticket/market-orders` (done 2026-11-26):** treasury and order book in `frontier/market.js`: escrow on placement, best price then oldest at the resting price, minimum and partial fills, cancel and expiry release escrow, saved and checked. Evidence: `node tests/frontier-market.js`.
+2. **`ticket/trade-post` (done 2026-11-26):** a trade post on an edge site, built from 4 wood and 2 stone; a caravan camps there for a day every 3 days with standing orders; fills at the post become shipments of up to 3 (accepted, in transit, settled) hauled by workers and paid when handed over; bought goods hauled into a pile. Cancelled and failed shipments are ticket 4. Evidence: `node tests/frontier-trade-post.js`.
+3. **`ticket/trade-goal` (done 2026-11-26):** a `trade` goal: sell surplus above target reserves, buy what the pressure ledger says is dry when credits allow, never sell essential reserves, at most half the treasury committed; each order records why; the space survey compares trade with clearing land and a district. Evidence: `node tests/frontier-trade-goal.js`.
+4. **`ticket/trade-failures` (done 2026-11-26):** a closed route, missing stock or a caravan leaving early fails the shipment visibly, returns escrow and cargo, and names who recovers it. The caravan waits at most half a day for loads owed. Evidence: `node tests/frontier-trade-failures.js` (the full M5 gate).
+5. **`ticket/trade-goods` (done 2026-11-26):** spare hands make boards and alloy to sell to the caravan while deposits last, so the crew has surplus to trade and credits to buy with once the land runs dry. Evidence: `node tests/frontier-trade-goods.js` (v5 seed 197 sells 36 credits of goods with no help, then buys wood and ore).
+
+### Old roadmap ticket — M4 performance check (done 2026-11-25)
+
+**Done 2026-11-25.** Tech direction step 5: a few thousand belt items on the map, measured. `node scenarios/frontier-perf.js --browser` (2,816-tile belt, 2,700 charcoal, 118 stakes). After three kept answers and batched belt drawing: 0.38 ms a tick mean (was 26 ms), 60 fps at zoom 1 and about 30-37 fps fully zoomed out in headless software rendering. No engine change; faster drawing is Tech direction step 4 (PixiJS). Evidence: `node tests/frontier-perf.js`.
+
+### Old roadmap tickets — map generation upgrade (approved 2026-11-25)
+
+chef asked for better map generation: features spawned in visible patterns. Plan approved 2026-11-25, New Colony only for now.
+
+1. **`ticket/map-terrain-v7` (done 2026-11-25):** generator version 7 in `frontier/terrain.js` for New Colony. Evidence: `node tests/frontier-terrain.js` (frozen v5/v6 fingerprints, no grid residue, varied patch shapes, starter floors in reach, save round-trip).
+2. **`ticket/ground-art` (done 2026-11-25):** display only. Fix the 4×4 repeating grass marks in `drawFrontierGround`, add per-tile tone variation, soften biome edges, scatter props (trees, rocks, reeds, rubble) by hash. No rule or save change.
+3. **`ticket/default-v7` (done 2026-11-25): switch the page default from v5 seed 197 to v7.** Changes every first-launch timing; suites that rely on v5 seed 197 must pin v5 explicitly and the baselines must be re-measured.
+
+### Old roadmap ticket — M4 brownout throttle and recovery (done 2026-11-25)
+
+**Done 2026-11-25.** The last M4 gate sentence, "A brownout throttles production and recovers predictably", now has a test: `node tests/frontier-brownout.js`. An overload shares the generator's 100 W (fuel belt and splitter first, then the workshop and pit in proportion), so production slows by the allocated fraction and returns to full speed the tick the load fits; an emptied generator gets a refill pit batch and recovers on its own. Spec followed: [09 Power](systems/09-power.md) ("a demand spike reduces work by the allocated fraction, and supply recovery resumes production predictably"). Still open in M4: the performance check (Tech direction step 5 in `AGENTS.md`).
+
+### Old roadmap ticket — M4.1 throughput diagnostics for the fuel line (done 2026-11-25)
+
+**Done 2026-11-25.** The Fuel line strip under the HUD names each stage with its state and shows charcoal moved per day; see `frontier/diagnostics.js` and `node tests/frontier-fuel-line.js`. The counts are observer-side and restart after a load. No next ticket is chosen yet; the remaining M4 gate item is the brownout throttle-and-recover check.
+
+The module split and the earlier M4 pieces (fuel belt, automated charcoal pit, wood yield, splitter, turned buildings, pacing) are done; their write-ups are in the archive. This is the first remaining item in the M4 row: throughput diagnostics.
+
+The M4 gate says a line "exposes a blocked output, and recovers when the blockage clears." The line already blocks and recovers (the pit holds its paid wood when the output is full; the generator pauses the pit under 30 W). What is missing is the observer showing it. Scope: in the observer HUD, name each automated stage on the fuel line (pit, fuel belt, splitter, generator buffer, furnace buffer) with its state (running, waiting for input, output full, unpowered) and a per-day count of charcoal moved, so a player can see where the line is stuck without reading the radio log.
+
+Rules for this ticket: read-only diagnostics, no change to ticks or saves, no new belts or machines. Add a Node test that blocks the line and checks the reported state and the recovery. Specs to read first: [17 Automation](systems/17-automation.md) and [20 Observer](systems/20-observer.md). chef may replace this with a different first ticket; if so, edit this section in the same pull request.
