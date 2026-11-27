@@ -356,3 +356,7 @@ header{min-height:48px;padding-block:6px}
 @keyframes alert-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.alert-toast{animation:none}}
 @media(max-width:600px){.alert-stack{top:70px}}
+/* Renderer R1: the WebGL map sits exactly under #map, which keeps overlays and pointer events. */
+.pixi-map{position:absolute;z-index:0;pointer-events:none;margin:0}
+.renderer-pixi #map{position:relative;z-index:1}
+.renderer-note{margin:2px 0 4px;max-width:190px;color:var(--muted);font-size:12px}
