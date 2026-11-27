@@ -53,7 +53,7 @@ frontierMixin(FrontierColony, class {
     // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it.
     const share = this.householdsOn() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
     if (piles.length && free < capacity * share && this.campAffordable(EXTRA_COST) && !this.buildVetoed("stockpile")
-      && this.extraPiles.length < (this.map.sites.expansion?.length ?? 0) && (!this.householdsOn() || this.expansionSiteOpen())) {
+      && this.extraPiles.length < this.extraPileCap() && this.expansionSiteOpen()) {
       return { kind: "stockpile", why: `Storage is ${free < capacity * CAMP_STORAGE_SHARE ? "nearly full" : "filling up"}: ${free} of ${capacity} slots free. `
         + `Another stockpile adds ${STOCKPILE_CAPACITY} slots.` };
     }
@@ -140,7 +140,7 @@ frontierMixin(FrontierColony, class {
     if (plan.kind === "stockpile") {
       const demand = [this.farm, this.bench, this.industry.furnace, this.industry.charcoal]
         .filter(site => site?.status === "commissioned").map(site => site.entrance);
-      const site = plan.site ?? this.chooseFootprint("expansion", demand);
+      const site = plan.site ?? this.stockpileSite(demand);
       if (!site) return null;
       const id = this.placeStockpile(worker, site, plan.why);
       this.pile(id).camp = true;
