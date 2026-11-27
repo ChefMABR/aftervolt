@@ -38,6 +38,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 - **v5 seed 197 with goods on** (no `tradeGoods: false`): a save at tick 58,000 fails to load with "splitter record". Suites pin goods off, so CI misses it. Needs its own fix in `frontier/save.js`.
 - **Without `households` (older saves) an ordered shelter waits long on v7 197** (8 stored crops). With it: day 3.9.
 - **Households: v7 197 idle rises with the bigger crew** (29.5% to about 40 to 65% with 12 people; the map has little work left). Waiting on chef: gate idle on v8 only (current), or build clear land for goods wood now. Growth stops at 4 on v8 5150 (no field ground) and at 8 on 4242 and v7 9001 (bunkhouse bill); see [households.md](households.md).
+- `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921 on Canvas, 2026-11-27); it passes alone. Not yet looked into.
 - Crew has no job about half the time with 8 workers: lack of demand, not machine slots (measured 2026-11-26).
 
 ## Next
