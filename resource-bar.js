@@ -114,14 +114,25 @@ function resourceItemLines(row, trend, colony, pileLabelOf) {
   if (row.reserved || row.incoming) lines.push(`${row.reserved} reserved for jobs · ${row.incoming} on the way in`);
   if (trend.ticks) {
     const per = trend.perDay;
-    lines.push(`${per > 0 ? "+" : ""}${per} a day (net, over the last ${Math.max(1, Math.round(trend.ticks / colony.dayTicks() * 24))} sim hours)`);
+    lines.push(`${per > 0 ? "+" : ""}${per} a day (net, over the last ${Math.max(1, Math.round(trend.ticks / (colony.dayTicks() * 60) * 24))} sim hours)`);
   }
   if (row.state !== "ok") lines.push(`${row.stateLabel[0].toUpperCase()}${row.stateLabel.slice(1)}${row.detail ? `: ${row.detail}` : "."}`);
   lines.push("Click to open the Inventory.");
   return lines;
 }
 
-function refreshResourceBar(colony, rates, open, pileLabelOf) {
+// Observer-only stock window behind the trend arrows. Never saved; restarts on load.
+const resourceRates = new ResourceRateLedger();
+// Click targets live in world.js (global functions, called lazily).
+const resourceOpen = {
+  inventory: () => showInventory(),
+  food: () => inspectFrontierSite("farm", true),
+  market: () => { showInspector("site"); byId("frontier-market").scrollIntoView?.({ block: "nearest" }); },
+  crew: () => showInspector("crew"),
+  power: () => inspectFrontierSite("generator", true),
+};
+
+function refreshResourceBar(colony, rates = resourceRates, open = resourceOpen, pileLabelOf = pileLabel) {
   if (!resourceBar.root) buildResourceBar(colony);
   rates.observe(colony);
   if (colony === resourceBar.colony && colony.tick - resourceBar.tick < RESOURCE_BAR_EVERY && colony.tick >= resourceBar.tick) return;

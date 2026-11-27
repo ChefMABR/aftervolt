@@ -41,6 +41,16 @@ frontierMixin(FrontierColony, class {
     }
     if (this.power.generator?.status === "commissioned") add("Charcoal", this.power.generator.fuel);
     add("Charcoal", this.legCharcoal());
+    // Workshop and fabrication buffers hold real stock: kits and fittings wait there to be hauled.
+    for (const store of [this.fabrication, this.workshop]) {
+      for (const buffer of [store?.input, store?.output]) for (const [item, count] of Object.entries(buffer ?? {})) add(item, count);
+    }
+    // Materials already delivered to a site that is still being built.
+    const sites = [this.pile(), ...this.extraPiles, this.bench, this.farm, this.workshop, ...this.fields, ...this.shelters, ...Object.values(this.industry)];
+    for (const site of sites) {
+      if (!site?.staged || site.status === "commissioned") continue;
+      for (const [item, count] of Object.entries(site.staged)) add(item, count);
+    }
     return out;
   }
 
@@ -54,7 +64,7 @@ frontierMixin(FrontierColony, class {
   foodRunway() {
     const forecast = this.foodReserve();
     const supply = forecast.portions + forecast.stock + forecast.farmFood + forecast.berries;
-    const daySeconds = this.dayTicks() / 60;
+    const daySeconds = this.dayTicks(); // dayTicks() is sim seconds per day (60 ticks a second)
     // The forecast asks for `demand` meals in the next 150 sim s, so supply lasts 150 * supply / demand.
     const days = forecast.demand ? 150 * supply / forecast.demand / daySeconds : Infinity;
     const state = forecast.margin < 0 || days < FOOD_DAYS_DRY ? "dry" : days < FOOD_DAYS_SHORT ? "short" : "ok";
@@ -102,7 +112,7 @@ class ResourceRateLedger {
   }
 
   static interval(colony) {
-    return Math.max(1, Math.floor(colony.dayTicks() / 24));
+    return Math.max(1, Math.floor(colony.dayTicks() * 60 / 24)); // a sim hour, in ticks
   }
 
   observe(colony) {
@@ -126,7 +136,7 @@ class ResourceRateLedger {
     if (!first || colony.tick <= first.tick) return { delta: 0, perDay: 0, direction: "flat", ticks: 0 };
     const delta = total - first.totals[item];
     const ticks = colony.tick - first.tick;
-    return { delta, perDay: Math.round(delta * colony.dayTicks() / ticks), direction: delta > 0 ? "up" : delta < 0 ? "down" : "flat", ticks };
+    return { delta, perDay: Math.round(delta * colony.dayTicks() * 60 / ticks), direction: delta > 0 ? "up" : delta < 0 ? "down" : "flat", ticks };
   }
 
   has(item) {

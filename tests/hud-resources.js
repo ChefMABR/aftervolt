@@ -51,7 +51,7 @@ for (let i = 0; i < 12000; i++) {
   if (i % 1500 === 0) {
     check();
     const view = colony.resourceLedger();
-    for (const row of view.rows) if (row.total > 0) assert(ledger.has(row.item), `${row.item} seen once held`);
+    for (const [item, count] of Object.entries(ledger.samples.at(-1).totals)) if (count > 0) assert(ledger.has(item), `${item} seen once sampled held`);
     sawSeen ||= ledger.seen.size > 0;
     const wood = view.rows.find(row => row.item === "Wood");
     const trend = ledger.trend(colony, "Wood", wood.total);
@@ -62,11 +62,26 @@ for (let i = 0; i < 12000; i++) {
 check();
 assert(sawSeen && sawTrend, "the window saw items and a changing stock");
 assert(ledger.samples.length <= ResourceRateLedger.SAMPLES);
+// A window is one sim day of hourly samples: 25 samples, an hour (day seconds x 60 / 24 ticks) apart.
+const hour = Math.floor(colony.dayTicks() * 60 / 24);
+assert.equal(ResourceRateLedger.interval(colony), hour);
+assert(ledger.samples.at(-1).tick - ledger.samples[0].tick >= hour * 5, "the window spans hours, not seconds");
+const fresh24 = ledger.trend(colony, "Wood", 0);
+assert.equal(fresh24.perDay, Math.round(fresh24.delta * colony.dayTicks() * 60 / fresh24.ticks));
+// Workshop and fabrication buffers count: three kits waiting in the output buffer show in the total.
+const before = colony.resourceTotals()["Tool kits"];
+colony.fabrication.output["Tool kits"] += 3;
+assert.equal(colony.resourceTotals()["Tool kits"], before + 3);
+// Food runway is in days: supply * 150 / demand sim s, over the day length in sim s.
+const fr = colony.foodRunway();
+if (Number.isFinite(fr.days)) assert(Math.abs(fr.days - 150 * fr.supply / fr.demand / colony.dayTicks()) < 1e-9);
 
 // Food: the runway is in days, and an empty store with no demand is not an emergency.
 const food = colony.foodRunway();
 assert(food.days > 0);
 assert.equal(food.state, food.margin < 0 || food.days < 1 ? "dry" : food.days < 2 ? "short" : "ok");
+
+colony.fabrication.output["Tool kits"] -= 3;
 
 // Watching changes nothing: the run saves exactly as one nobody watched.
 assert.equal(colony.exportSave(), quiet.exportSave(), "reading the ledger leaves the save unchanged");
