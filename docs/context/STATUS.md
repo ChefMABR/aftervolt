@@ -28,6 +28,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Known bugs and gaps
 
+- Fixed 2026-11-27 (R1): reloading the page with an autosave threw "Cannot access 'alerts' before initialization" and stopped the page's start-up (since #96).
 - **Saves with the pit's wood feed fail to load.** `logistics.wood` has no save validation, so `wood-supply` gather and `wood-build` jobs are refused. Forestry keeps planted stands out of the wood feed for this reason. Fix the checks in `frontier/save.js` before planted stands may feed the pit.
 - **Ambition goal never closes with 8 workers.** It waits for every worker to be jobless. Closing it on "no pit or furnace job" cut idle 51% to 44% on v7 197 but broke `frontier-brownout`, `-fuel-line`, `-settlers` and `-pressure-goal`. Needs its own ticket.
 - **Idle once spare floors are met:** nothing wears if every worker has Tools and the spare-kit floor is stocked, so the crew idles.
@@ -38,20 +39,19 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 ## Next
 
-- **Renderer: PixiJS trial done 2026-11-27, waiting for chef** ([renderer.md](renderer.md)). Recommendation: adopt Pixi in stages (R1 to R6), Canvas as fallback, before Look 2 A2. Look 2 tickets after B1 are paused until chef decides.
+- **Renderer: PixiJS in stages** (chef chose 2026-11-27, [renderer.md](renderer.md)). R1 `pixi-seam` done: View switch "WebGL map (trial)" or `?renderer=pixi`, Canvas default and fallback, same pixels as Canvas for now. Next R2 `pixi-ground`, then R3 `pixi-objects`; Look 2 A2 onward waits for R3.
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1 and B1 done, the rest paused for the renderer decision. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
+- Look 2 ([art-plan.md](art-plan.md)) approved 2026-11-27: A1 and B1 done, A2 onward after renderer R3. Waiting on chef to connect an AI sprite generator (PixelLab recommended) for the D2 pilot.
 - P1 Player tools ([player-tools.md](player-tools.md)): next ticket 3 `blueprint-orders`. Known gap from ticket 1: the resource hover shows net change, not made vs used.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
 
-Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). B1 `art-anim-clock` done 2026-11-27 (`anim-clock.js`: `animFrame(kind, fps, frames, offset)` whole frames and `animPhase(kind, seconds, offset)` smooth 0..1, one instant per drawn frame, still pose under reduced motion; new motion code calls these, not `Date.now()` or `colony.time`). Next in Look 2 (paused for the renderer decision): A2 `art-stockpiles`, then the rest, see [art-plan.md](art-plan.md); the P1 resource bar reuses `itemIconImage(item)`.
+Look 2 ticket A1 `art-item-icons` done 2026-11-27 (display only): `item-art.js` draws all 24 items as their own shape (log, stone, clay, ore with glints, berry basket, planks, sacks, ingot, gear, bricks, sand, glass, scrap, circuit board, reeds, chair, cloth, flask...). Add a row to `ITEM_ART` with every new item (`tests/frontier-item-art.js` fails without it). B1 `art-anim-clock` done 2026-11-27 (`anim-clock.js`: `animFrame(kind, fps, frames, offset)` whole frames and `animPhase(kind, seconds, offset)` smooth 0..1, one instant per drawn frame, still pose under reduced motion; new motion code calls these, not `Date.now()` or `colony.time`). Next in Look 2 (after renderer R3): A2 `art-stockpiles`, then the rest, see [art-plan.md](art-plan.md); the P1 resource bar reuses `itemIconImage(item)`.
 
 ## Open decisions for chef
 
-- Renderer: adopt PixiJS in stages, run the GPU benchmark first, or stay on Canvas ([renderer.md](renderer.md)).
 - Clear land for goods wood: approved 2026-11-26, not started.
 
 Chef's choices are in [DECISIONS.md](DECISIONS.md).

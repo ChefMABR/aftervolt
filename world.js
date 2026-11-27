@@ -475,14 +475,23 @@ function refreshTerrain() {
   terrainView = { ...camera };
 }
 
+// Renderer seam (R1, docs/context/renderer.md): mapBase draws what sits under everything else.
+// Canvas 2D copies the terrain layer onto #map; pixi-renderer.js swaps in a WebGL base drawn on
+// its own canvas under #map, and #map keeps the overlays, night and labels either way.
+function canvasMapBase() {
+  refreshTerrain();
+  ctx.drawImage(terrainLayer, 0, 0, canvas.viewW, canvas.viewH);
+}
+let mapBase = canvasMapBase;
+
 function render() {
   animClock.tick();
-  refreshTerrain();
   pen = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-  ctx.drawImage(terrainLayer, 0, 0, canvas.viewW, canvas.viewH);
+  mapBase();
+  pen = ctx;
   ctx.save();
   applyCamera(ctx);
   const worker = crewSelected ? colony.workers[selected] : undefined;
@@ -2090,6 +2099,10 @@ function offerAutosave() {
   saveStatus.textContent = `Resumed the saved colony at tick ${restored.tick}.`;
 }
 
+// Declared before the autosave resume below, whose refresh() reaches refreshAlerts().
+let alerts = null;
+function refreshAlerts(current) { alerts?.refresh(current); }
+
 // Offer the saved run once, before the crew does anything in the fresh default colony.
 // replaceColony paints through refresh() and render(), which need the crew rows: when they
 // are not ready yet, the resumed colony is swapped in and the load-time refresh paints it.
@@ -2167,8 +2180,6 @@ const alertOpen = {
   crew: () => showInspector("crew"),
   radio: () => showInspector("radio"),
 };
-let alerts = null;
-function refreshAlerts(current) { alerts?.refresh(current); }
 if (typeof startAlerts === "function") alerts = startAlerts({ document, clock: tick => dayClock(tick), locate: locateAlert, open: alertOpen });
 if (typeof startSound === "function") {
   sound = startSound({
