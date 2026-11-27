@@ -388,7 +388,7 @@ function drawPitFire(now) {
   pen.globalAlpha = 1;
 }
 
-// The pit fire lights the night like any lamp (world.js nightLights adds it).
+// The pit fire lights the night like any lamp (nightLights adds it).
 function effectLights() {
   const pit = colony.industry?.charcoal;
   if (!pit || !colony.pitOnFire?.()) return [];
@@ -418,4 +418,45 @@ function drawMapEffects() {
   const storm = stormStrength();
   if (storm) drawStormHaze(storm, view, now);
   pen.restore();
+}
+
+// Every light source of the night, in map units (moved here from world.js with Look 2 C1). Both
+// renderers read it through nightLightsOnScreen() in world.js.
+function nightLights() {
+  const lights = [{ at: iso(colony.map.camp[0] + 0.5, colony.map.camp[1] + 0.5, 8), radius: 95, warmth: 0.55 }];
+  // The campfire only burns while crew sit round it (frontier-art.js).
+  if (colony.frontier && campfireLit()) {
+    const [fx, fy] = campfireTile();
+    lights.push({ at: iso(fx + 0.5, fy + 0.5, 8), radius: 70, warmth: 0.6 });
+  }
+  const generator = colony.power?.generator;
+  if (generator?.status === "commissioned" && colony.power.reading?.connection === "burning") {
+    const box = structureFrame(generator, 2, 2).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 12), radius: 120, warmth: 0.6 });
+  }
+  // Pole lamps on the live network glow a little after dark.
+  for (const pole of colony.power ? colony.livePoles() : []) {
+    lights.push({ at: iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 38), radius: 34, warmth: 0.5 });
+  }
+  // A hut's windows glow, so each one throws a small pool of lamplight.
+  for (const shelter of colony.shelters ?? []) {
+    if (shelter.status !== "commissioned") continue;
+    const box = structureFrame(shelter, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 8), radius: 48, warmth: 0.5 });
+  }
+  // The trade post's lantern burns at night, and brighter while the caravan camps there.
+  const post = colony.market?.post;
+  if (post?.status === "commissioned") {
+    const box = structureFrame(post, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 14), radius: colony.market.caravan?.status === "camped" ? 85 : 52, warmth: 0.5 });
+  }
+  // The fuel belt glows where charcoal moves while it runs.
+  lights.push(...fuelLegLights());
+  lights.push(...effectLights()); // a pit fire
+  for (const site of Object.values(colony.industry)) {
+    if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;
+    const box = structureFrame(site, 2, 2).box;
+    lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 10), radius: 80, warmth: 0.45 });
+  }
+  return lights;
 }
