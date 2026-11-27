@@ -16,7 +16,9 @@ frontierMixin(FrontierColony, class {
       // M5.6 ticket 6: carpentry shop and repairs, only with upkeep on.
       ...(this.upkeepOn() ? { upkeep: this.upkeep } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
-      ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}), closedTiles: [...this.closedTiles] }, null, 2);
+      ...(this.departedMeals ? { departedMeals: this.departedMeals } : {}),
+      // P1 ticket 3: operator blueprints (frontier/blueprints.js), only once the operator has placed one.
+      ...(this.blueprintNext > 1 ? { blueprints: { next: this.blueprintNext, list: this.blueprints } } : {}), closedTiles: [...this.closedTiles] }, null, 2);
   }
 
   static fromSave(save) {
@@ -217,8 +219,9 @@ frontierMixin(FrontierColony, class {
         && (pressureSince === null || whole(pressureSince) && pressureSince <= lastExpansionCheck), "storage planner");
       Object.assign(run, { pressureSince, lastExpansionCheck });
       for (const [index, pile] of extraPiles.entries()) {
-        validateSite(pile, run.map.sites.expansion, EXTRA_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "extra stockpile site");
+        validateSite(pile, pile?.operator === true && pair(pile.tile) ? [pile.tile] : run.map.sites.expansion, EXTRA_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "extra stockpile site");
         valid(record(pile) && pile.id === `stockpile-${index + 2}` && project?.status === "commissioned"
+          && (pile.operator === undefined || pile.operator === true && pile.camp === true)
           && pile.proposedTick >= project.commissionedTick
           && (index === 0 || extraPiles[index - 1].status === "commissioned"
             && pile.proposedTick >= extraPiles[index - 1].commissionedTick)
@@ -1204,6 +1207,12 @@ frontierMixin(FrontierColony, class {
     } else valid(save.morale === undefined && save.stakes === undefined, "morale");
     Object.assign(run, { tick, storage, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys });
     if (save.departedMeals) run.departedMeals = save.departedMeals;
+    // P1 ticket 3: operator blueprints. Older saves have none.
+    if (save.blueprints !== undefined) {
+      valid(run.validBlueprints(save.blueprints, tick), "blueprints");
+      run.blueprintNext = save.blueprints.next;
+      run.blueprints = save.blueprints.list.map(entry => ({ ...entry, tile: [...entry.tile] }));
+    }
     return run;
   }
 });
