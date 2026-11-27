@@ -10,7 +10,7 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 ## Pickup — 2026-11-27 (research-plan)
 
-Docs only: the M6 Research plan in [docs/context/research.md](../context/research.md), waiting for chef's approval. Measured on New Colony with households (30 days): radio parts and credits go unspent and idle climbs late (v7 197 to 54%). 11 tickets: tech registry, locks, paper and instruments, field lab, four-stage projects, Research pane, crew picks, first techs (Drainage, Coppicing, Radio repair), fog and scouts, finds, gate. Seasons recommended after I1 (chef's call). Next: chef approves, then ticket 1 `tech-registry`.
+Docs only: the M6 Research plan in [docs/context/research.md](../context/research.md), approved by chef 2026-11-27 (seasons move after I1). Measured on New Colony with households (30 days): radio parts and credits go unspent and idle climbs late (v7 197 to 54%). 11 tickets: tech registry, locks, paper and instruments, field lab, four-stage projects, Research pane, crew picks, first techs (Drainage, Coppicing, Radio repair), fog and scouts, finds, gate. Next: ticket 1 `tech-registry`.
 
 ## Pickup — 2026-11-27 (households-gate)
 

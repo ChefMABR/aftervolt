@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan written 2026-11-27, **waiting for chef's approval** (docs-only PR). No code until chef approves. Then one PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Ticket 1 `tech-registry` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
@@ -41,9 +41,9 @@
 
 Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart), about 29 building types (field lab, scout post, radio mast) and about 16 technologies. Content stays need-led, so the 40-item target is not chased.
 
-## Open for chef
+## Scope notes
 
-- **Seasons:** the roadmap lists them under M6. Recommended: move them after I1, so winter can ask for stored fuel, water and batteries, not only food. If chef wants them in M6, they become ticket 11 (`seasons`, own flag) and the gate moves to 12.
+- **Seasons:** moved after I1 (chef, 2026-11-27), so winter can ask for stored fuel, water and batteries, not only food. Not in M6.
 - **Second biome:** v8 already has six. M6 meets it through Drainage (marsh and sand become useful) and scouts reaching far biomes. No new biome is planned.
 
 ## Fits I1 Process next
