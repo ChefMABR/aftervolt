@@ -4,8 +4,8 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 
 ## Findings
 
-- Biggest files: `world.js` 2,160 lines / 110 KB (85 functions, lines up to 885 chars), `frontier-art.js` 1,509 / 80 KB, `frontier/save.js` was 1,158 / 100 KB (split 2026-11-27, now 7 files of 80 to 370 lines), `frontier/goals.js` 621 / 44 KB, `frontier/market.js` 723 / 39 KB, `frontier/map.js` 656 (frozen, leave alone).
-- One function is still the real problem for agents: `reassessColony` in `goals.js` (one ~500-line function). `fromSave` (was ~1,140 lines) is now split into per-section functions (ticket 4).
+- Biggest files: `world.js` 2,160 lines / 110 KB (85 functions, lines up to 885 chars), `frontier-art.js` 1,509 / 80 KB, `frontier/save.js` was 1,158 / 100 KB (split 2026-11-27, now 7 files of 80 to 370 lines), `frontier/goals.js` was 621 / 44 KB (split 2026-11-27: `goals.js` 367 and `goals-steps.js` 369 lines), `frontier/market.js` 723 / 39 KB, `frontier/map.js` 656 (frozen, leave alone).
+- The two giant functions are gone: `fromSave` (was ~1,140 lines, ticket 4) and `reassessColony` (was ~490 lines, ticket 5) are now short lists of named steps. Largest `frontier/` rules function left: `goalsFacts` (116 lines).
 - Dead code: none left after ticket 3 (`fireLost`, `cabinFor` removed 2026-11-27). A repo-wide scan of method names found no others.
 - Flags: `stakes`, `bricks`, `glass`, `salvage`, `contracts` are opt-in until their gate tickets. Not dead; when a gate flips the flag on, delete the off branch in that ticket.
 - Tests: 8.6k lines of plain suites; each repeats its own setup (`require`, `Colony`, `configuration`). A shared `tests/helpers.js` would cut tokens, but touching 60 suites conflicts with every lane: do it only for new suites first.
@@ -20,7 +20,7 @@ Goal (chef): files clean and organised, easy for agents, token efficient, refact
 | 2 | `status-trim`: STATUS.md to under 8 KB; move detail to system notes | done 2026-11-27 (4.5 KB) |
 | 3 | `dead-code`: remove or use `fireLost`, `cabinFor`; re-run the unused-name scan | done 2026-11-27: both removed; a scan of 395 methods in `frontier/` and `world.js` found no other unused name |
 | 4 | `save-split`: break `fromSave` into per-section validators in new `frontier/save-*.js` files (inventory, industry, market, stakes, ...); same errors, same order | done 2026-11-27: `fromSave` is a list of 28 `save<Section>(ctx)` calls over a shared `ctx`; sections moved verbatim into `save-sites/camp/market/crew/checks/state.js`; 21,000 mutated saves give identical results before and after; largest function 102 lines |
-| 5 | `goals-split`: break `reassessColony` into named steps (`goalsFood`, `goalsWorkshop`, ...) in `goals.js` plus new files | todo |
+| 5 | `goals-split`: break `reassessColony` into named steps (`goalsFood`, `goalsWorkshop`, ...) in `goals.js` plus new files | done 2026-11-27: `reassessColony` is `goalsFacts`, `goalsChoices`, `goalsHelpers` (in `goals.js`) then 16 rank-order steps in `goals-steps.js` that return true once they decide; bodies moved verbatim; 10 colonies (v5 to v8, flags, random operator answers and pins) give identical saves every 1,000 ticks over 20 days |
 | 6 | `test-helpers`: `tests/helpers.js` (colony builder, tick runner); use in new suites, port old ones only when touched | todo |
 | 7 | `world-split`: carve `world.js` into `ui-*.js` files (hud, panes, save-load UI), loaded from `index.html` and checked by `m01` | todo (conflicts with HUD/visual lanes: wait for a quiet window) |
 | 8 | `art-split`: `frontier-art.js` by building family (camp, industry, power, belts, workers); R4's belt-item code is already in `belt-art.js` | todo (same wait) |

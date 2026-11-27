@@ -12,6 +12,14 @@ Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.m
 
 Renderer R4 done (display only). Belt items slide between tiles in both renderers: `beltItemPoints` and `fuelLegDrains` in the new `belt-art.js` (Look 2 B4's sliding; rollers and the inserter arm are left). Pixi bakes the belt pieces without cargo and pools one item sprite per item. Fixed the R3 gap: `world.js` `canvasMapUnderlay` is a `mapUnderlay` seam, and under Pixi the grid, routes, supply squares and closed tiles draw in a layer between the ground and the sprites. Details in docs/context/renderer.md. Next: R5 `pixi-night`.
 
+## Pickup — 2026-11-27 (goals-split)
+
+- Code health ticket 5: `reassessColony` (~490 lines) is now `goalsFacts`, `goalsChoices` and `goalsHelpers` in `frontier/goals.js`, then 16 rank-order steps in the new `frontier/goals-steps.js` (added to `FRONTIER_MODULES` and `index.html`); each step returns true once it decides. Bodies moved verbatim. Behaviour-neutral: 10 colonies over 20 days, with random operator answers and pins, give identical saves at every 1,000 ticks. Next code-health ticket: `test-helpers`.
+
+## Pickup — 2026-11-27 (households-plan)
+
+M5.8 Households plan written in [households.md](../context/households.md): 12 tickets, opt-in `households: true`. Measured the ordered-shelter gap: the farm makes half the diet and workers carry the crops, so stored crops never reach 8; tickets 1 `food-ledger` and 2 `food-growth` fix it. Approved by chef 2026-11-27 as written; no code. Next: ticket 1 `food-ledger`.
+
 ## Pickup — 2026-11-27 (art-stockpiles)
 
 Look 2 A2 done (display only). New `stockpile-art.js` (after `canvas-art.js` in `index.html` and the art test sandboxes): stockpile goods stand in five bays clear of the drop-off pad, stacked by `STOCK_STYLE` (log pile, heap, sacks, pallet, crates, else rising icons) and taller with the count; `drawFrontierStockpile` calls `drawStockpileGoods`. Pixi bakes it unchanged. `tests/frontier-render.js` checks styles and growth. Screenshots: project files `look2-stockpiles/`. Next: B3 `art-machines-working`.
