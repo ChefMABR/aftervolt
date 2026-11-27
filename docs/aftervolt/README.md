@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 - Map generator v8 ticket 2: `frontier/climate.js` (`generateClimateFrontier`, `climateFields`, `climateBiomes`) is `generatorVersion: 8`. It reuses v7's camp, site and patch layout through a biome hook in `terrain.js` (v7 maps unchanged, pinned in `tests/frontier-climate.js`). Reads `mapSettings` roughness, water and lakeSize; trees, cliffs and start are read in tickets 3 and 4. Adds `sand` and `marsh` biomes (no resources, not clearable yet). Next is ticket 3 `mapgen-v8-resources`. Test: `tests/frontier-climate.js`.
 
+## Pickup — 2026-11-27 (sand-glass)
+
+- M5.6 ticket 3: with `glass: true` and `bricks: true`, three sand bars appear on the shore near camp (`frontier/glass.js`, item `Sand`, they wash back after 4,000 ticks), a glassworks (industry kind `glassworks`, Sand 3 in, Glass 2 out, no fuel) is built once the kiln fires, and each cabin is glazed: its bill is 4 bricks and 2 glass (`cabinCost()`). `Sand` and `Glass` are new items, saves are schema 10. Off by default until ticket 7. On v7 197 the glassworks is commissioned about tick 79,900 and cabin 1 about 84,300 (was 79,500 with bricks alone). Test: `tests/frontier-glass.js`. Next: ticket 4 `salvage`.
+
 ## Pickup - 2026-11-27 (contract-offers)
 
 - M5.7 ticket 1: with `contracts: true` each caravan visit posts one contract (alloy or boards, bid plus half again); the operator accepts or declines on the Goals pane card; unanswered offers lapse; an accepted one is due next visit and, until ticket 2 delivers goods, fails at that departure. Code `frontier/contracts.js`, test `tests/frontier-contracts.js`, plan [docs/context/contracts.md](../context/contracts.md).

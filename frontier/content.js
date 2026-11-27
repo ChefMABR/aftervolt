@@ -10,7 +10,7 @@
 // Tiers: 0 raw or start stock, 1 first crafts, 2 workshop and drive. Later chains add higher tiers.
 
 // source: how the item enters the colony. "start" (a worker's pack), "node" (gathered from a
-// deposit), "farm" (grown), "recipe" (made at a station, named in RECIPES).
+// deposit), "shore" (a sand bar on the water's edge, glass runs only), "farm" (grown), "recipe" (made at a station, named in RECIPES).
 const CONTENT_ITEMS = Object.freeze([
   { id: "Tools", tier: 0, source: "start", why: "Each worker's tool: needed to cut wood and work ore; wears out." },
   { id: "Rations", tier: 0, source: "start", why: "Starting meals that carry the crew until the farm and berries feed it." },
@@ -28,6 +28,8 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Tool kits", tier: 2, source: "recipe", why: "Replace worn Tools, so wear keeps demand alive." },
   { id: "Drive assemblies", tier: 2, source: "recipe", why: "The workshop's goal item: the drive that ends the starter chain." },
   { id: "Bricks", tier: 1, source: "recipe", why: "Fired clay: each cabin upgrade takes a batch, so clay has a use once the shelters are up." },
+  { id: "Sand", tier: 0, source: "shore", why: "Dug from sand bars on the shore; melts into glass." },
+  { id: "Glass", tier: 1, source: "recipe", why: "Panes for a cabin's windows, so a cabin costs sand as well as clay." },
 ]);
 
 // station: the building or station kind that makes it. Amounts come from the rule constants.
@@ -40,6 +42,7 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "shop-kit", station: "workshop", inputs: FABRICATION.replacement.inputs, output: "Tool kits", count: FABRICATION.replacement.count, why: "Powered, slower kits once the workshop stands." },
   { id: "drive", station: "workshop", inputs: FABRICATION.drive.inputs, output: "Drive assemblies", count: FABRICATION.drive.count ?? 1, why: "The starter chain's goal." },
   { id: "bricks", station: "kiln", inputs: { Clay: 3 }, output: "Bricks", count: 2, why: "Clay fired into bricks for the cabin upgrade." },
+  { id: "glass", station: "glassworks", inputs: { Sand: 3 }, output: "Glass", count: 2, why: "Sand melted into panes for the cabins' windows." },
 ]);
 
 // Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
@@ -61,6 +64,7 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "waystation", label: "Waystation", tier: 2, cost: WAYSTATION_COST, why: "Opens a district at the map edge when nearby land runs out." },
   { id: "trade-post", label: "Trade post", tier: 2, cost: TRADE_POST_COST, why: "Where the visiting caravan buys and sells." },
   { id: "kiln", label: INDUSTRY.kiln.label, tier: 1, cost: INDUSTRY.kiln.cost, makes: ["Bricks"], why: "Fires clay into bricks once a shelter stands and a cabin is wanted." },
+  { id: "glassworks", label: INDUSTRY.glassworks.label, tier: 1, cost: INDUSTRY.glassworks.cost, makes: ["Glass"], why: "Melts shore sand into glass once the kiln fires and a cabin wants windows." },
   { id: "cabin", label: "Cabin", tier: 2, cost: CABIN_COST, why: "Upgrades a shelter in place: warmer, dry, and lifts its settler's morale." },
 ]);
 

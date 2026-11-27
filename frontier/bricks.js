@@ -24,9 +24,11 @@ frontierMixin(FrontierColony, class {
     return Math.ceil(this.commissionedShelters() * CABIN_COST.Bricks / 2);
   }
 
-  // 2 x 2 land near camp that keeps every route open, nearest camp first. The kiln has no
-  // fixed site on the map, so the candidates are found the way shelter sites are.
-  kilnSite() {
+  kilnSite() { return this.landSite("kiln", "Clay"); }
+
+  // 2 x 2 land near camp that keeps every route open, nearest the item's deposits first. The kiln and
+  // the glassworks have no fixed site on the map, so the candidates are found the way shelter sites are.
+  landSite(kind, item) {
     const [cx, cy] = this.map.camp;
     const blocked = this.blockedTiles();
     const candidates = [];
@@ -35,17 +37,24 @@ frontierMixin(FrontierColony, class {
         if (frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked))) candidates.push([x, y]);
       }
     }
-    const clay = this.nodes.filter(node => node.item === "Clay").map(node => node.tile);
-    return candidates.length ? this.chooseFootprint("kiln", clay.length ? [clay[0]] : [this.map.camp], candidates) : null;
+    // Only a deposit the camp can still reach counts: a building may have boxed another one in.
+    const deposits = this.nodes.filter(node => node.item === item && this.route(this.map.camp, node.tile) !== null).map(node => node.tile);
+    return candidates.length ? this.chooseFootprint(kind, deposits.length ? [deposits[0]] : [this.map.camp], candidates) : null;
   }
 
   // The next cabin, once the bricks for it are in store and the shelter it upgrades stands.
   cabinPlan(food) {
     if (!this.brickOn() || !food.ready || this.cabins.length >= this.shelters.length
-      || this.shelters[this.cabins.length].status !== "commissioned" || !this.campAffordable(CABIN_COST)) return null;
-    return { kind: "cabin", why: `${CABIN_COST.Bricks} bricks are in store. Shelter ${this.cabins.length + 1} can become a cabin: `
+      || this.shelters[this.cabins.length].status !== "commissioned" || !this.campAffordable(this.cabinCost())) return null;
+    const glazed = this.glassOn() ? ` and ${CABIN_GLASS} panes of glass` : "";
+    return { kind: "cabin", why: `${CABIN_COST.Bricks} bricks${glazed} are in store. Shelter ${this.cabins.length + 1} can become a cabin: `
       + `warmer, dry and built to last (cabin ${this.cabins.length + 1} of ${this.shelters.length}).` };
   }
+
+  // The cabin's bill: bricks, plus its windows when glass is on (frontier/glass.js).
+  cabinCost() { return this.glassOn() ? CABIN_GLAZED_COST : CABIN_COST; }
+
+  campCost(kind) { return kind === "cabin" ? this.cabinCost() : CAMP_COST[kind]; }
 
   cabinFor(shelter) {
     const index = this.shelters.indexOf(shelter);

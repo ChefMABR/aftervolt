@@ -135,7 +135,7 @@ frontierMixin(FrontierColony, class {
     const id = `${plan.kind}-${list.length + 1}`;
     list.push({ id, kind: plan.kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation,
       sponsor: worker.name, reason: plan.why, proposedTick: this.tick, status: "supplying",
-      staged: Object.fromEntries(Object.keys(CAMP_COST[plan.kind]).map(item => [item, 0])), work: 0, trips: 0,
+      staged: Object.fromEntries(Object.keys(this.campCost(plan.kind)).map(item => [item, 0])), work: 0, trips: 0,
       ...(field ? { harvests: 0 } : {}) });
     this.cache.clear();
     this.navigationRevision++;
@@ -151,7 +151,7 @@ frontierMixin(FrontierColony, class {
     const field = this.campSites().find(site => site.status === "supplying");
     if (!field || this.route(worker.tile, field.entrance) === null) return false;
     const target = { id: field.id, entrance: field.entrance, campSite: true };
-    const bill = CAMP_COST[field.kind];
+    const bill = this.campCost(field.kind);
     for (const [item, cost] of Object.entries(bill)) {
       const missing = cost - field.staged[item] - this.campClaims(field, item);
       if (missing > 0 && (this.assignHaul(worker, "camp-supply", item, missing, target)

@@ -15,6 +15,8 @@ const frontierItemColor = {
   Crops: ["#e0cf7b", "#a89952", "#73683d"],
   Seed: ["#e8e2a0", "#bbac72", "#786b49"],
   Bricks: ["#c98d6c", "#a3664a", "#7c4c36"],
+  Sand: ["#e6d7a2", "#c2ae78", "#8f7f56"],
+  Glass: ["#cfeae6", "#8fbdb8", "#5d8a88"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.
@@ -562,6 +564,18 @@ function drawFrontierMachine(site) {
     if (active) {
       const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
       frameBlock(frame, 0.86 + rise * 0.1, 0.78 + rise * 0.1, 0.22, 0.22, 40 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
+    }
+  } else if (site.kind === "glassworks") {
+    // A glassworks: a stone-ringed hearth under a low sand-coloured hood, a glowing mouth and a tall stack.
+    frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
+    frameBlock(frame, 0.3, 0.3, 1.3, 1.25, 7, 10, frontierItemColor.Sand);
+    frameBlock(frame, 0.42, 0.42, 1.06, 1, 17, 4, LOOK.metal);
+    frameBlock(frame, 0.7, 0.62, 0.4, 0.4, 21, 14, LOOK.rock);
+    frameBlock(frame, 0.54, 1.5, 0.6, 0.05, 6, 8, active ? ["#fff1b8", "#ffc15a", "#d98a38"] : [LOOK.ink, LOOK.ink, LOOK.ink]);
+    frameBlock(frame, 1.22, 1.46, 0.3, 0.05, 8, 6, frontierItemColor.Glass);
+    if (active) {
+      const rise = reduced ? 0.5 : (colony.time * 0.4) % 1;
+      frameBlock(frame, 0.76 + rise * 0.1, 0.68 + rise * 0.1, 0.22, 0.22, 36 + rise * 12, 4, ["#d8d6cf", "#bdbab2", "#a29f98"]);
     }
   } else {
     // A charcoal pit: a stone-ringed earth mound with a vent, embers at the door and smoke when burning.
@@ -1333,7 +1347,7 @@ function drawMachineBadge(x, y, state, progress) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how

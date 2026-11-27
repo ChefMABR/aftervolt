@@ -59,6 +59,7 @@ frontierMixin(FrontierColony, class {
       ["bench", this.bench, "Tool kits", this.fabrication.output["Tool kits"], "fabrication-store"],
       ["furnace", this.industry.furnace, "Alloy", this.industry.furnace?.output, "industry-store"],
       ["kiln", this.industry.kiln, "Bricks", this.industry.kiln?.output, "industry-store"],
+      ["glassworks", this.industry.glassworks, "Glass", this.industry.glassworks?.output, "industry-store"],
       ["workshop", this.workshop, "Drive assemblies", this.workshop?.output["Drive assemblies"], "fabrication-store"],
       ["workshop", this.workshop, "Tool kits", this.workshop?.output["Tool kits"], "fabrication-store"],
     ].flatMap(([source, site, item, count, purpose]) => {
