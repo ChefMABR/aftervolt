@@ -4,7 +4,7 @@ Grep this file; do not read it whole. Nothing here is built unless chef names it
 
 ## New ideas (one line each, newest first)
 
-- (none yet)
+- 2026-11-28 (from the iOS plan): a Live Activity or widget showing the colony's day and alerts; Android version of the iOS game.
 
 ## Pitch (moved from roadmap.md) — need-led growth when idle (brainstorming, not scheduled)
 
