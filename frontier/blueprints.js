@@ -74,6 +74,8 @@ frontierMixin(FrontierColony, class {
 
   // Why this kind cannot be ordered right now, or null when it can. The Build menu reads this.
   blueprintGate(kind) {
+    const locked = this.researchNeed(kind);
+    if (locked) return locked;
     if (kind === "stockpile" && this.project?.status !== "commissioned") return "Needs the first stockpile.";
     if (["field", "shelter"].includes(kind) && this.farm?.status !== "commissioned") return "Needs the farm.";
     if (STATION_KINDS.includes(kind) && this.industry.furnace?.status !== "commissioned") return "Needs the stone furnace.";
@@ -105,6 +107,8 @@ frontierMixin(FrontierColony, class {
     const no = reason => ({ ok: false, reason });
     if (!Object.hasOwn(BLUEPRINT_COST, kind)) return no("The crew does not know that building.");
     if (!this.blueprintOn(kind)) return no("That building is not part of this run.");
+    const locked = this.researchNeed(kind);
+    if (locked) return no(locked);
     if (!Array.isArray(tile) || tile.length !== 2 || !tile.every(Number.isInteger) || ![0, 1, 2, 3].includes(orientation)) return no("That is not a place on the map.");
     // An upgrade stands where its shelter or bench already is, so only the thing it upgrades has to be there.
     if (kind === "cabin") return this.cabins.length < this.shelters.length ? { ok: true, site: { tile: [...tile], orientation } } : no("Every shelter is a cabin already.");
@@ -204,6 +208,8 @@ frontierMixin(FrontierColony, class {
     const cost = this.blueprintCost(entry.kind);
     const short = Object.entries(cost).map(([item, count]) => [item, count - this.campStock(item)]).filter(([, lack]) => lack > 0);
     if (!this.blueprintOn(entry.kind)) return "Skipped: that building is not part of this run.";
+    const locked = this.researchNeed(entry.kind);
+    if (locked) return `Waiting for research: ${locked}`;
     if (short.length) return `Waiting for ${short.map(([item, lack]) => `${lack} ${item.toLowerCase()}`).join(" and ")}.`;
     if (STATION_KINDS.includes(entry.kind)) {
       if (this.industry[entry.kind]) return "Skipped: there is one already, built or under way.";

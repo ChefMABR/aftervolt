@@ -1,9 +1,9 @@
 "use strict";
 
-// M6 Research, ticket 1: the tech registry (read only). One row per technology: its tier, the
-// techs it needs, the samples a project uses up at the field lab, the lab work in days, what it
-// unlocks and why the crew would want it. It changes no rules yet: research-locks (ticket 2) reads
-// it to gate the build menu, blueprints, goals and recipes when `research: true`.
+// M6 Research, ticket 1: the tech registry. One row per technology: its tier, the techs it needs,
+// the samples a project uses up at the field lab, the lab work in days, what it unlocks and why the
+// crew would want it. Ticket 2 (`research-locks`, below the registry): with `research: true`,
+// `knows(tech)` and `available(id, kind)` gate the build menu, blueprints, crew proposals and recipes.
 // Tiers 0 to 2 are "known": they sum up everything the crew can build today, so nothing that exists
 // is ever locked. Tier 3 and up are learned at the lab and unlock only new content.
 // Plan: docs/context/research.md. tests/frontier-research.js runs researchProblems on this list.
@@ -116,4 +116,88 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
     if (!lockedBy.has(entry.kind + " " + entry.id)) problems.push(`${entry.id}: locked with no tech to unlock it`);
   }
   return problems;
+}
+
+// M6 Research ticket 2 `research-locks`. With `research: true` the colony keeps the techs it knows
+// (`research.known`, saved). Known tiers are always known, so nothing the crew can build today is ever
+// locked; only content a tier 3+ tech unlocks waits. Every gate asks `available(id, kind)`: the build
+// menu greys a locked kind with "Needs Drainage.", blueprints refuse it, crew proposals skip it
+// (through `buildVetoed`), and a new recipe or ability checks it where the crew would pick it.
+const RESEARCH_KINDS = Object.freeze({ building: "buildings", recipe: "recipes", ability: "abilities" });
+
+frontierMixin(FrontierColony, class {
+  researchOn() { return this.configuration.research === true; }
+
+  // The registry the locks read; one place, so a test can forge a lock on today's content.
+  researchTechs() { return RESEARCH_TECHS; }
+
+  // The techs known at the start: every known tier.
+  researchStart() { return this.researchTechs().filter(researchKnownTech).map(row => row.id); }
+
+  // The saved research state, made on first use.
+  researchState() {
+    this.research ??= { known: this.researchStart() };
+    return this.research;
+  }
+
+  knows(techId) {
+    return !this.researchOn() || this.researchState().known.includes(techId);
+  }
+
+  // The tech that unlocks this building, recipe or ability and is not yet known, or null.
+  researchLock(id, kind = "building") {
+    if (!this.researchOn()) return null;
+    const list = RESEARCH_KINDS[kind];
+    const row = this.researchTechs().find(entry => entry.unlocks[list]?.includes(id));
+    return row && !this.knows(row.id) ? row : null;
+  }
+
+  available(id, kind = "building") { return this.researchLock(id, kind) === null; }
+
+  // What the build menu and the queue say about a locked entry, or null.
+  researchNeed(id, kind = "building") {
+    const row = this.researchLock(id, kind);
+    return row ? `Needs ${row.label}.` : null;
+  }
+
+  // Does a building of this kind stand (commissioned) on the map? A save loaded with research on
+  // counts a tech as known when one of its buildings already stands.
+  researchStands(id) {
+    const lists = { field: this.fields, shelter: this.shelters, cabin: this.cabins, bunkhouse: this.bunkhouses, pole: this.power.poles };
+    const single = { stockpile: this.project, farm: this.farm, bench: this.bench, workshop: this.workshop, generator: this.power.generator,
+      waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null };
+    const sites = lists[id] ?? [Object.hasOwn(single, id) ? single[id] : this.industry[id]];
+    return sites.some(site => site?.status === "commissioned");
+  }
+
+  // Save check for `save.research` (schema 14): known ids are registry techs, once each, in registry
+  // order, with every known tier and every need met.
+  validResearch(block) {
+    const techs = this.researchTechs();
+    const ids = techs.map(row => row.id);
+    if (!block || typeof block !== "object" || Array.isArray(block) || Object.keys(block).join() !== "known" || !Array.isArray(block.known)) return false;
+    const known = new Set(block.known);
+    return known.size === block.known.length && block.known.every(id => ids.includes(id))
+      && block.known.every((id, index) => index === 0 || ids.indexOf(block.known[index - 1]) < ids.indexOf(id))
+      && techs.every(row => !researchKnownTech(row) || known.has(row.id))
+      && techs.every(row => !known.has(row.id) || row.needs.every(need => known.has(need)));
+  }
+});
+
+// Load `save.research` after every site is placed (fromSave runs it last). Older saves (schema 13 and
+// before) and research-off saves have none: a research run starts with every known tech.
+function saveResearch(ctx) {
+  const { run, save, valid } = ctx;
+  if (!run.researchOn()) {
+    valid(save.research === undefined, "research");
+    return;
+  }
+  if (save.schemaVersion >= 14) valid(run.validResearch(save.research), "research");
+  else valid(save.research === undefined, "research");
+  const known = new Set(save.research?.known ?? run.researchStart());
+  for (const row of run.researchTechs()) {
+    const { buildings = [] } = row.unlocks;
+    if (buildings.some(id => run.researchStands(id))) known.add(row.id);
+  }
+  run.research = { known: run.researchTechs().map(row => row.id).filter(id => known.has(id)) };
 }

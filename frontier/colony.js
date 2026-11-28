@@ -34,6 +34,8 @@ class FrontierColony {
   cabins = [];
   // M5.8 Households ticket 4: bunkhouses (frontier/housing.js), 4 beds each, once every shelter stands.
   bunkhouses = [];
+  // M6 Research ticket 2: the techs known (frontier/research.js), made on first use, saved only with research on.
+  research = null;
   // M5.8 Households ticket 7: mended roofs and paid roof mends (frontier/rehousing.js), saved only with rehousing on.
   rehousing = { roofs: {}, mending: [] };
   district = null;
@@ -97,6 +99,8 @@ class FrontierColony {
       ...(configuration.candidates === false ? { candidates: false } : {}),
       // M5.8 Households ticket 11: requests false keeps workers from asking for things (older households suites pin it).
       ...(configuration.requests === false ? { requests: false } : {}),
+      // M6 Research ticket 2: research true locks new content behind techs (frontier/research.js). Off unless asked for.
+      ...(configuration.research === true ? { research: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

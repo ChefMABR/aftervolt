@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-27 (research-locks)
+
+M6 Research ticket 2 done, opt-in `research: true`, schema 14. `frontier/research.js` gains `knows(tech)`, `available(id, kind)` and `researchNeed`; the Build menu greys a locked kind with "Needs <tech>.", blueprints refuse it, crew proposals skip it (`buildVetoed`) and `proposeIndustry` never makes it. Every tier 0 to 2 tech starts known, so nothing buildable today is locked. `save.research { known }` loads last; older saves start with every known tech and a standing building's tech counts as known. `tests/research-locks.js` forges a lock on the farm and kiln. Next: `paper-instruments`.
+
 ## Pickup — 2026-11-27 (tech-registry)
 
 M6 Research ticket 1 done, no behaviour change, no flag, no save change. New `frontier/research.js` (loaded last): 18 tech rows, 14 known (tiers 0 to 2 sum up every building and recipe today, so nothing is locked) and 4 tier 3 (Drainage, Coppicing, Radio repair, Field survey) with samples of existing items and 1 to 2 lab days. `researchProblems` and `tests/frontier-research.js` refuse cycles, unknown items or buildings, a lock with no tech and a tech that unlocks nothing. `contentCounts()` gains `technologies`. Next: `research-locks`.
