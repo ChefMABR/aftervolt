@@ -25,7 +25,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
 - Research: Coppicing never gets its 4 Seed on v7 197 (one 1-seed node) and stays paused; Boards, Glass and Radio parts samples come only from spare stock (fittings are made). For ticket 8 `first-techs`.
-- View-only figure moves (campfire walk) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
+- View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.
 
 ## Next

@@ -31,7 +31,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 const context = vm.createContext(sandbox);
-for (const file of ["item-art.js", "canvas-art.js", "worker-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "coast-art.js", "life-art.js", "frontier-art.js"]) vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+for (const file of ["item-art.js", "canvas-art.js", "worker-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "badge-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 const run = code => vm.runInContext(code, context);
 
 // A fire stands on a free tile near the camp.
@@ -122,12 +122,30 @@ for (let t = 0; t <= 6000; t += 5) {
   onLand(wetView, "the walk to the fire stays on land");
 }
 assert.equal(wetView.gathered, true, "the worker still reaches the fire by the long way round");
+// The worker takes a job and really walks away from the fire (a tile every ~30 ticks); the figure,
+// drawn every tick, must catch up along land and not keep stepping back to its own tile's centre.
 walker.job = { purpose: "forage", stage: "walk" };
-for (let t = 5; t <= 6000; t += 5) {
-  wet.tick = wetTick + 6000 + t;
-  onLand(run("campfireView(colony.workers[0])"), "the walk back stays on land");
+let away = null;
+for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+  const tile = [shore[0] + dx, shore[1] + dy];
+  const far = Math.hypot(tile[0] - wetFire[0], tile[1] - wetFire[1]);
+  if (wet.walkable(tile) && wet.route(shore, tile)?.length <= 12 && (!away || far > away.far)) away = { tile, far };
 }
-assert.equal(run("campfireView(colony.workers[0])"), walker, "back at its tile the worker is drawn as itself");
+const errand = wet.route(shore, away.tile);
+assert.ok(errand.length >= 6, "the errand is a real walk");
+let caught = null;
+let gone = null;
+for (let t = 1; t <= 3000 && caught === null; t++) {
+  wet.tick = wetTick + 6000 + t;
+  if (!walker.nextTile && errand.length) walker.nextTile = errand.shift();
+  if (walker.nextTile) wet.advance(walker, 1.9 / 60);
+  const view = run("campfireView(colony.workers[0])");
+  if (t === 300) gone = Math.abs(view.x - wetFire[0] - 0.5) + Math.abs(view.y - wetFire[1] - 0.5);
+  if (view === walker) caught = t;
+  else onLand(view, "the walk back stays on land");
+}
+assert.ok(gone > 10, "300 ticks into the walk back the figure is well on its way, not stuck at the fire (" + gone + ")");
+assert.ok(caught !== null, "the figure catches up with the walking worker and is drawn as itself");
 
 // A seat whose tile is not walkable (here a closed tile) is skipped, so nobody sits in the water.
 const seats = Array.from({ length: 8 }, (_, i) => run(`campfireSlot(${i})`).map(Math.floor));
