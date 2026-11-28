@@ -49,6 +49,7 @@ Needs from chef before any purchase can go live: the paid Apple Developer Progra
 
 | ID | Milestone | Scope | Gate |
 | --- | --- | --- | --- |
+| D0 | Game design (before any code) | The iOS game's own design doc for chef to shape: core loop and a 5-minute session loop, the crew and what the player controls, world 1's resources, items, buildings and tech tree, progression pace and where the full-game unlock sits, events and stakes, what differs from the web game, off-world later | chef approves the design doc; N1 to N7 are then written from it. |
 | N0 | Setup | Repo rules and STATUS, Xcode project, `AftervoltCore` package, test target, style guide and asset list, how threads build and test (below) | An empty map scene runs on chef's iPhone at 120 or 60 fps, and core tests pass on the Mac. |
 | N1 | Core sim | Ticks, seeded map generator made for phones, crew with goals, gathering, hauling, stockpiles, building, food | Four workers on a new map feed themselves for 3 days and build a workshop with no player input; a save and reload matches unbroken play. |
 | N2 | The look | SpriteKit map, Metal ground and water, camera and gestures, day and night, placeholder sprite sheets with animation | A colony of 50 animated sprites holds the frame budget for 10 minutes on chef's iPhone. |
