@@ -50,14 +50,14 @@ frontierMixin(FrontierColony, class {
       // Households ticket 3: a shelter under way is supplied before station batches; the kitchen keeps every station
       // busy, and the next settler's home would otherwise wait for a quiet moment that never comes.
       if (this.householdsOn() && this.homeSites().some(site => site.status === "supplying") && this.skilledChoice(worker, "build", () => this.chooseCampWork(worker))) return;
+      // M6 Research ticket 5, I1 ticket 1: samples, bench test and write-up at the field lab rank with station work.
+      if (this.chooseLabWork(worker)) return;
       if (this.skilledChoice(worker, "craft", () => this.chooseIndustryWork(worker, food))) return;
       if (this.continuity.decision?.chosen !== "food" && this.skilledChoice(worker, "build", () => this.chooseExpansionWork(worker) || this.chooseCampWork(worker))) return;
       // Households ticket 8: a Tinkerer leaves clearing and planting to the others (frontier/people.js).
       if (!this.tinkererSkipsField(worker) && (this.chooseClearing(worker) || this.choosePlanting(worker))) return;
       if (this.chooseDistrictWork(worker)) return;
       if (this.chooseTradeWork(worker)) return;
-      // M6 Research ticket 5: samples, bench test and write-up at the field lab (frontier/projects.js).
-      if (this.chooseLabWork(worker)) return;
       // M6 Research ticket 9: with nothing else to do, walk out and reveal unknown ground (frontier/scouting.js).
       if (this.chooseScouting(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no

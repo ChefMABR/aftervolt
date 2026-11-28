@@ -12,10 +12,11 @@ frontierMixin(FrontierColony, class {
     return this.shelters.filter(shelter => shelter.status === "commissioned").length;
   }
 
-  // The kiln is wanted once the first shelter stands; its bricks are the cabins' (see kilnBatchTarget).
+  // The kiln is wanted once the first shelter stands; its bricks are the cabins' (see kilnBatchTarget). A picked
+  // research project's field lab also calls it (labCallsStations), so a camp that never grows still gets one.
   // Clay banks silt back in a bricks run (CLAY_RECOVERY), so clay is slow, not gone.
   kilnWanted() {
-    return this.brickOn() && !this.industry.kiln && this.commissionedShelters() > 0;
+    return this.brickOn() && !this.industry.kiln && (this.commissionedShelters() > 0 || this.labCallsStations());
   }
 
   // Cumulative batches the kiln should have fired: one cabin's bricks per commissioned shelter.

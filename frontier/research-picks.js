@@ -10,15 +10,33 @@
 const RESEARCH_PICK_DAYS = 0.5;
 const RESEARCH_HOLD_DAYS = 0.5;
 const RESEARCH_OPTIONS = 2;
+// Days a camp with no field ground stays short of crops before its crew turns to research (campStalled).
+const FIELD_STALL_DAYS = 3;
 
 frontierMixin(FrontierColony, class {
   crewPicksOn() { return this.researchOn() && this.configuration.crewPicks !== false; }
 
-  // The lab can be built or stands: the stations behind its bill are up (the pick is the only thing missing).
+  // The lab can be built or stands: the stations behind its bill are up (the pick is the only thing missing). A camp
+  // that cannot grow (v8 5150 at 4 people: short of crops, no field ground, no shelter) asks with only the workshop up,
+  // and its pick then calls the kiln and glassworks (labCallsStations, field-lab.js).
   researchPickReady() {
     if (this.industry.lab) return true;
     return this.available("lab") && this.workshop?.status === "commissioned"
-      && ["kiln", "glassworks"].every(kind => this.industry[kind]?.status === "commissioned");
+      && (["kiln", "glassworks"].every(kind => this.industry[kind]?.status === "commissioned") || this.campStalled());
+  }
+
+  // No shelter, and short of crops with no field ground for FIELD_STALL_DAYS since the farm's last field (a site that
+  // is missing for a moment while workers stand on it is not a stall). Reads saved state only.
+  campStalled() {
+    if (this.shelters.length || this.farm?.status !== "commissioned" || this.fields.some(field => field.status !== "commissioned")) return false;
+    const since = Math.max(this.farm.commissionedTick ?? 0, ...this.fields.map(field => field.commissionedTick ?? 0));
+    return this.tick - since >= FIELD_STALL_DAYS * this.dayTicks() * 60 && this.fieldGroundShort() > 0;
+  }
+
+  // Crops a day the crew is short while no field ground is left beside the farm (Drainage's bottleneck); 0 otherwise.
+  fieldGroundShort() {
+    if (this.farm?.status !== "commissioned" || this.fields.length >= FIELD_CAP || this.campFieldSite()) return 0;
+    return this.householdsOn() ? this.householdFood().short : 0;
   }
 
   // How hard each pickable tech answers a bottleneck now: { row, score, why }, worst bottleneck first, then registry order.
@@ -29,7 +47,7 @@ frontierMixin(FrontierColony, class {
     const stock = (state, high) => state === "dry" ? high : state === "gathering" ? 1 : 0;
     const need = row => {
       if (row.unlocks.abilities?.includes("drain") && this.farm?.status === "commissioned" && this.fields.length < FIELD_CAP && !this.campFieldSite()) {
-        const short = this.householdsOn() ? this.householdFood().short : 0;
+        const short = this.fieldGroundShort();
         return { score: short > 0 ? 4 : 3, why: `No field ground is left beside the farm${short > 0 ? `, and the crew is ${short} crops a day short` : ""}. Drained marsh and sand would take more fields.` };
       }
       if (row.unlocks.abilities?.includes("coppice") && stock(ledger.wood.state, 3)) {
