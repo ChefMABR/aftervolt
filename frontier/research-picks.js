@@ -96,7 +96,9 @@ frontierMixin(FrontierColony, class {
   labLeftToTinkerer(worker, stage) {
     if (this.hasTrait(worker, "tinkerer")) return false;
     const lab = this.industry.lab;
-    const fits = other => this.hasTrait(other, "tinkerer") && this.freeHand(other) && this.route(other.tile, lab.entrance) !== null
+    // A Tinkerer the operator keeps to other work (a focus) would leave the shift too, so it is not left to them.
+    const fits = other => this.hasTrait(other, "tinkerer") && this.freeHand(other) && [null, "craft"].includes(this.focusOf(other))
+      && this.route(other.tile, lab.entrance) !== null
       && (stage === "bench" ? this.mayBenchTest(other) : this.mayWriteUp(other));
     if (!this.workers.slice(this.workers.indexOf(worker) + 1).some(fits)) return false;
     this.traitChoice(worker, "they left a lab shift to a Tinkerer.");
