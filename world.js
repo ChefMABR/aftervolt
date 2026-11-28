@@ -1,8 +1,8 @@
 ﻿"use strict";
 
 const FRONTIER_GENERATOR_VERSION = 8; // map generator v8 is the default since the gate (2026-11-27); saves keep their own version
-// M5.6 ticket 7: New Colony plays with the More to build chains on. Saves keep their own configuration.
-const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true };
+// M5.6 ticket 7: New Colony plays with the More to build chains on; M5.8 ticket 12 adds Households. Saves keep their own configuration.
+const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true, households: true };
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
@@ -307,7 +307,7 @@ function mapTipContent(target) {
   if (key === "leg") return { title: "Fuel belt", rows: built ? [stateRow, [null, feeders()], [null, `${LEG_WATTS} W while it moves`]] : [status] };
   if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks" || key === "salvage" || COMFORT_KINDS.includes(key) || KITCHEN_KINDS.includes(key)) {
     const rows = built ? [stateRow, [null, key === "jetty" ? colony.industryView(key).waiting
-      : `Holds ${site.input} ${colony.industryInput(key).toLowerCase()}, ${site.output} ${INDUSTRY[key].output.toLowerCase()}`]] : [status];
+      : `Holds ${site.input} ${colony.industryInput(key).toLowerCase()}, ${site.output} ${colony.industryOutput(key).toLowerCase()}`]] : [status];
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
   }
@@ -741,7 +741,7 @@ function refresh() {
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
   refreshHud(); refreshResourceBar(colony); if (typeof refreshAlerts === "function") refreshAlerts(colony);
   if (typeof refreshBuildMenu === "function") refreshBuildMenu(colony);
-  if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected);
+  if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected, (name, family) => colony.frontier && colony.setFocus(name, family) && refresh());
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();
@@ -891,7 +891,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "build" && job.station === "workshop") return "Commissioning workshop";
   if (job.stage === "pickup" && job.purpose === "fabrication-store")
     return `Collecting ${job.count} ${job.item.toLowerCase()} from ${job.station === "bench" ? "the workbench" : "the workshop"}`;
-  if (job.stage === "process") return job.started ? `Making ${INDUSTRY[job.machine].output.toLowerCase()}`
+  if (job.stage === "process") return job.started ? `Making ${colony.industryOutput(job.machine).toLowerCase()}`
     : `Taking the ${INDUSTRY[job.machine].label.toLowerCase()} operator slot`;
   if (job.stage === "build" && job.machine) return `Commissioning ${INDUSTRY[job.machine].label.toLowerCase()}`;
   if (job.stage === "pickup" && job.purpose === "industry-fuel") return `Collecting ${job.count} charcoal from the pit`;
@@ -1582,13 +1582,13 @@ function refreshIndustry() {
     const fuelItem = industryFuelItem(kind);
     const fuelDue = colony.industryClaims(kind, "industry-fuel", fuelItem);
     const outgoing = kind === "charcoal" ? colony.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
-      : colony.industryClaims(kind, "industry-store", recipe.output, "pickup");
+      : colony.industryClaims(kind, "industry-store", colony.industryOutput(kind), "pickup");
     const fuel = recipe.fuel ? ` · ${fuelItem} fuel ${site.fuel}/${FURNACE_FUEL}, ${fuelDue} incoming` : "";
     const pct = operator ? Math.floor(100 * operator.job.work / recipe.work) : 0;
     const made = industryBatchOut(kind);
     const progressText = operator ? `${operator.name} · ${pct}% · ${made} output slots held` : "No operator";
     const progressHTML = operator ? `${operator.name}${jobProgressBar(operator)} · ${made} output slots held` : "No operator";
-    const baseText = `${location}. ${industryBatchIn(kind)} ${input}${recipe.fuel ? ` + ${recipe.fuel} ${fuelItem}` : ""} → ${made} ${recipe.output}. Input ${site.input}/${INDUSTRY_INPUT}, ${incoming} incoming${fuel}. Output ${site.output}/${industryOutputCap(kind)}, ${outgoing} reserved.`;
+    const baseText = `${location}. ${industryBatchIn(kind)} ${input}${recipe.fuel ? ` + ${recipe.fuel} ${fuelItem}` : ""} → ${made} ${colony.industryOutput(kind)}. Input ${site.input}/${INDUSTRY_INPUT}, ${incoming} incoming${fuel}. Output ${site.output}/${industryOutputCap(kind)}, ${outgoing} reserved.`;
     panel.textContent = `${baseText} ${progressText}. ${waiting}`;
     panel.innerHTML = `${baseText} ${progressHTML}. ${waiting}`;
   }

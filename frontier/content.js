@@ -38,6 +38,9 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Lamp oil", tier: 1, source: "recipe", why: "Each lamp burns a measure every night, so the press always has work." },
   { id: "Fish", tier: 0, source: "shore", why: "Caught at fishing grounds by the jetty (they refill); the kitchen cooks it." },
   { id: "Stew", tier: 1, source: "recipe", why: "A meal: two crops or two fish make three, so the same fields feed more people." },
+  // M6 Research ticket 3: research supplies, made only when the field lab asks (frontier/lab-supplies.js).
+  { id: "Paper", tier: 1, source: "recipe", why: "Woven from reeds at the loom; a project's write-up uses it up." },
+  { id: "Instruments", tier: 2, source: "recipe", why: "Glass and fittings made at the workshop; the field lab is fitted out with them." },
 ]);
 
 // station: the building or station kind that makes it. Amounts come from the rule constants.
@@ -56,6 +59,8 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "clothing", station: "loom", inputs: { Reeds: 3 }, output: "Clothing", count: 2, why: "Reeds woven into clothes that wear out." },
   { id: "lamp-oil", station: "press", inputs: { Wood: 3 }, output: "Lamp oil", count: 2, why: "Resin pressed from wood to burn in the lamps." },
   { id: "stew", station: "kitchen", inputs: { Crops: industryBatchIn("kitchen"), Wood: KITCHEN_WOOD }, output: "Stew", count: industryBatchOut("kitchen"), why: "A pot of crops over a wood fire: more meals from each harvest." },
+  { id: "paper", station: "loom", inputs: { Reeds: industryBatchIn("loom") }, output: "Paper", count: industryBatchOut("loom"), why: "The loom's second weave: reed fibre pressed into sheets for the lab." },
+  { id: "instruments", station: "workshop", inputs: FABRICATION.instruments.inputs, output: "Instruments", count: FABRICATION.instruments.count, why: "Glass and fittings made into lab instruments." },
   { id: "fish-stew", station: "kitchen", inputs: { Fish: industryBatchIn("kitchen"), Wood: KITCHEN_WOOD }, output: "Stew", count: industryBatchOut("kitchen"), why: "The same pot filled with fish from the jetty." },
 ]);
 
@@ -69,7 +74,7 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "furnace", label: INDUSTRY.furnace.label, tier: 1, cost: INDUSTRY.furnace.cost, makes: ["Alloy"], why: "Turns ore into alloy." },
   { id: "generator", label: "Generator", tier: 2, cost: GENERATOR_COST, why: "Burns charcoal to power the workshop and belt." },
   { id: "pole", label: "Power pole", tier: 2, cost: POLE_COST, why: "Carries power to machines out of the generator's reach." },
-  { id: "workshop", label: "Workshop", tier: 2, cost: WORKSHOP_COST, makes: ["Drive assemblies", "Tool kits"], why: "Makes the drive and slow, powered tool kits." },
+  { id: "workshop", label: "Workshop", tier: 2, cost: WORKSHOP_COST, makes: ["Drive assemblies", "Tool kits", "Instruments"], why: "Makes the drive, slow powered tool kits and lab instruments." },
   { id: "fuel-belt", label: "Fuel belt and inserter", tier: 2, cost: LEG_COST, why: "Moves charcoal from the pit to the generator without hauling." },
   { id: "splitter", label: "Splitter", tier: 2, cost: SPLITTER_COST, why: "Shares belt charcoal between the generator and the furnace." },
   { id: "wood-feed", label: "Wood feed", tier: 2, cost: WOOD_FEED_COST, why: "Feeds wood to the pit by belt." },
@@ -81,7 +86,7 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "glassworks", label: INDUSTRY.glassworks.label, tier: 1, cost: INDUSTRY.glassworks.cost, makes: ["Glass"], why: "Melts shore sand into glass once the kiln fires and a cabin wants windows." },
   { id: "salvage", label: INDUSTRY.salvage.label, tier: 1, cost: INDUSTRY.salvage.cost, makes: ["Radio parts"], why: "Strips ruin scrap into radio parts once the furnace runs." },
   { id: "joinery", label: INDUSTRY.joinery.label, tier: 1, cost: INDUSTRY.joinery.cost, makes: ["Furniture"], why: "Cuts furniture for each worker once the glassworks fires." },
-  { id: "loom", label: INDUSTRY.loom.label, tier: 1, cost: INDUSTRY.loom.cost, makes: ["Clothing"], why: "Weaves reeds into clothes; a set wears out in three days." },
+  { id: "loom", label: INDUSTRY.loom.label, tier: 1, cost: INDUSTRY.loom.cost, makes: ["Clothing", "Paper"], why: "Weaves reeds into clothes (a set wears out in three days) and paper for the lab." },
   { id: "press", label: INDUSTRY.press.label, tier: 1, cost: INDUSTRY.press.cost, makes: ["Lamp oil"], why: "Presses oil for the lamps, which burn it every night and need glass." },
   { id: "carpentry-shop", label: "Carpentry shop", tier: 2, cost: SHOP_COST, why: "Upgrades the workbench in place once a station wears out: every repair takes fewer boards." },
   { id: "kitchen", label: INDUSTRY.kitchen.label, tier: 1, cost: INDUSTRY.kitchen.cost, makes: ["Stew"], why: "Cooks stew once every field is dug and the crew still eats more than it grows." },
@@ -90,6 +95,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "bunkhouse", label: "Bunkhouse", tier: 2, cost: BUNKHOUSE_COST, why: "Four beds once every shelter stands and every bed is taken, so the crew can grow past 8." },
 ]);
 
+// technologies come from frontier/research.js (loaded later; read when the counts are asked for).
 const contentCounts = () => ({
   items: CONTENT_ITEMS.length, recipes: CONTENT_RECIPES.length, buildings: CONTENT_BUILDINGS.length,
+  technologies: RESEARCH_TECHS.length,
 });

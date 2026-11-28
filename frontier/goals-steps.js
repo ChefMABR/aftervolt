@@ -138,11 +138,11 @@ frontierMixin(FrontierColony, class {
   // Camp growth: the goal stays open while its building goes up. Tool kits, cleared land and a
   // district still come first; the half-built site stays where it is and spare hands finish it.
   goalsCampActive(g) {
-    const { state, yieldWait, kitsPossible, dry, clearLand, wantDistrict, setDecision } = g;
+    const { state, yieldWait, kitsPress, dry, clearLand, wantDistrict, setDecision } = g;
     if (state.active?.kind === "camp") {
       const site = this.campSite(state.active.site);
       const done = site && (site.status === "commissioned" && (site.kind || site.inventory));
-      const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict);
+      const preempt = kitsPress && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict);
       if (done || !site) {
         state.campCooldown = this.tick + Math.round(this.dayTicks() * 60 * CAMP_REST_DAYS);
         this.finishFollowOn(!site ? "No clear site was found. The camp waits." : site.kind === "field"
@@ -165,16 +165,16 @@ frontierMixin(FrontierColony, class {
   // kits, new land, a district, trade, the camp's next building) closes it; seeds already going in are
   // still planted.
   goalsReplantActive(g) {
-    const { state, yieldWait, kitsPossible, dry, clearLand, wantDistrict, campPlan, tradeOrders, wantPost,
+    const { state, yieldWait, kitsPress, dry, clearLand, wantDistrict, campPlan, tradeOrders, wantPost,
       replantPlan, planting, pinHeld, setDecision } = g;
     if (state.active?.kind === "replant") {
-      const preempt = kitsPossible && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict)
-        || campPlan && (this.tick >= (state.campCooldown ?? 0) || campPlan.blueprint) && !pinHeld("camp") || (wantPost || tradeOrders.length > 0) && !pinHeld("trade");
+      const preempt = kitsPress && !yieldWait && this.tick >= (state.pressureCooldown ?? 0) || dry && (clearLand || wantDistrict)
+        || campPlan && (this.tick >= (state.campCooldown ?? 0) || this.campRush(campPlan)) && !pinHeld("camp") || (wantPost || tradeOrders.length > 0) && !pinHeld("trade");
       if (preempt || !planting && !replantPlan) {
         state.replantCooldown = this.tick + Math.round(this.dayTicks() * 60 * FORESTRY_REST_DAYS);
         const planted = this.groves().filter(node => node.planted >= state.active.startedTick).length;
         const going = planting ? `, ${planting} going in` : "";
-        this.finishFollowOn(preempt ? `Paused for ${dry ? "new land" : kitsPossible ? "tool kits" : campPlan ? "the camp's next building" : "trade with the caravan"}: ${planted} planted${going}, ${this.forestry.seeds} kept for later.`
+        this.finishFollowOn(preempt ? `Paused for ${dry ? "new land" : kitsPress ? "tool kits" : campPlan ? "the camp's next building" : "trade with the caravan"}: ${planted} planted${going}, ${this.forestry.seeds} kept for later.`
           : planted ? `Planted ${planted} tree seed${planted === 1 ? "" : "s"}. Each grows into a stand of ${GROVE_WOOD} wood in about ${GROVE_GROW_DAYS} days.`
             : "No open ground was found for the seeds. They are kept for later.");
       } else {
@@ -188,9 +188,9 @@ frontierMixin(FrontierColony, class {
   // closes once no kit is owed, and then rests for a sim day so it opens at most once a day.
   // A shortage with nothing in reach to cover it does not open a goal: the crew needs new land.
   goalsPressure(g) {
-    const { state, owedKits, kitsPossible, dry, pressureWhy, canOpen, setDecision, start } = g;
+    const { state, owedKits, kitsPress, dry, pressureWhy, canOpen, setDecision, start } = g;
     if (state.active?.kind === "pressure") {
-      if (owedKits > 0 && kitsPossible) {
+      if (owedKits > 0 && kitsPress) {
         setDecision("pressure", pressureWhy);
         return true;
       }
@@ -315,7 +315,7 @@ frontierMixin(FrontierColony, class {
   // An operator blueprint opens it even through a hold or a rest: the operator asked for it.
   goalsCamp(g) {
     const { state, campPlan, openable, canOpen, setDecision, start } = g;
-    if ((!state.active || state.active.kind === "ambition") && (canOpen("camp") || campPlan?.blueprint && openable("camp", true))) {
+    if ((!state.active || state.active.kind === "ambition") && (canOpen("camp") || this.campRush(campPlan) && openable("camp", true))) {
       const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile && worker.energy >= 48);
       const id = sponsor ? this.proposeCamp(sponsor, campPlan) : null;
       if (id) {

@@ -10,9 +10,10 @@ const VETO_KINDS = Object.freeze(["stockpile", "field", "shelter", "cabin", "bun
 const ORDERED_PREFIX = "You ordered";
 
 frontierMixin(FrontierColony, class {
-  // Is a crew proposal of this kind on hold because the operator cancelled one?
+  // Is a crew proposal of this kind on hold because the operator cancelled one, or because research
+  // has not unlocked it yet (M6 research-locks)?
   buildVetoed(kind) {
-    return (this.buildVetoes[kind] ?? 0) > this.tick;
+    return (this.buildVetoes[kind] ?? 0) > this.tick || !this.available(kind);
   }
 
   // The vetoes that still hold, for the save.

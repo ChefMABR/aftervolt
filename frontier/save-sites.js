@@ -112,6 +112,8 @@ function saveIndustry(ctx) {
         && Object.keys(site.cooked).length === 2 && KITCHEN_POT_ITEMS.every(item => whole(site.cooked[item]))
         && site.cooked.Crops + site.cooked.Fish - site.batches >= 0 && site.cooked.Crops + site.cooked.Fish - site.batches <= 1
         : site.pot === undefined && site.cooked === undefined, "kitchen pot");
+      // M6 Research ticket 3: a research run's loom weaves clothing or paper and counts batches by weave.
+      valid(run.validLoomWeave(site), "loom weave");
       valid(kind !== "jetty" || site.batches === 0 && site.input === 0 && site.output === 0
         && (run.buildOrdered(site) || run.industry.kitchen?.status === "commissioned"), "fishing jetty");
       run.industry[kind] = site;
@@ -129,7 +131,8 @@ function saveWorkshop(ctx) {
     valid(record(fabrication) && inventory(fabrication.input, ["Alloy", "Boards"])
       && inventory(fabrication.output, ["Fittings", "Tool kits"])
       && inventory(fabrication.batches, Object.keys(FABRICATION)) && typeof fabrication.spareRequested === "boolean"
-      && fabrication.batches.fittings <= FITTINGS_BATCH_TARGET && fabrication.batches.drive <= 1
+      && fabrication.batches.fittings <= run.fittingsCap(fabrication.batches) && fabrication.batches.drive <= 1
+      && (run.researchOn() || !fabrication.batches.instruments)
       && (fabrication.toolsWorn === undefined || whole(fabrication.toolsWorn) && fabrication.toolsWorn > 0)
       && (fabrication.kitsUsed === undefined || whole(fabrication.kitsUsed) && fabrication.kitsUsed <= worn)
       && (fabrication.toolsPatched === undefined || whole(fabrication.toolsPatched)
@@ -152,7 +155,15 @@ function saveWorkshop(ctx) {
       // Workshops saved before post-drive kits moved there have no Boards input or Tool kits output.
       if (record(workshop.input) && !Object.hasOwn(workshop.input, "Boards")) workshop.input.Boards = 0;
       if (record(workshop.output) && !Object.hasOwn(workshop.output, "Tool kits")) workshop.output["Tool kits"] = 0;
-      valid(inventory(workshop.input, ["Alloy", "Fittings", "Boards"]) && inventory(workshop.output, ["Drive assemblies", "Tool kits"])
+      // Schema 15 (M6 Research ticket 3): glass in and instruments out, last in each buffer as a new workshop keeps them.
+      if (save.schemaVersion < 15 && record(workshop.input) && record(workshop.output)) {
+        valid([undefined, 0].includes(workshop.input.Glass) && [undefined, 0].includes(workshop.output.Instruments), "legacy workshop slots");
+        delete workshop.input.Glass;
+        delete workshop.output.Instruments;
+        workshop.input.Glass = 0;
+        workshop.output.Instruments = 0;
+      }
+      valid(inventory(workshop.input, ["Alloy", "Fittings", "Boards", "Glass"]) && inventory(workshop.output, ["Drive assemblies", "Tool kits", "Instruments"])
         && (workshop.status === "commissioned" || !countSlots(workshop.input) && !countSlots(workshop.output) && !fabrication.batches.drive),
         "workshop buffers");
       run.workshop = workshop;

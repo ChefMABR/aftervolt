@@ -20,6 +20,7 @@ Always read [../../CLAUDE.md](../../CLAUDE.md) and [STATUS.md](STATUS.md). Read 
 | [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 tickets (approved 2026-11-26) |
 | [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (done 2026-11-27) |
 | [households.md](households.md) | M5.8 Households and people: food gap measured, beds, households, children, traits, ticket order (approved 2026-11-27) |
+| [research.md](research.md) | M6 Research and the wider world: what the crew has spare, tech tree, lab, fog and scouts, ticket order (approved 2026-11-27) |
 | [contracts.md](contracts.md) | M5.7 Contracts: caravan contract offers, the operator's answer, ticket order |
 | [CODE_HEALTH.md](CODE_HEALTH.md) | Code audit and the behaviour-neutral refactor ticket list |
 | [saves.md](saves.md) | Save format rules and the traps that keep biting |

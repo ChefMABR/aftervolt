@@ -16,7 +16,7 @@ class FrontierColony {
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
   fabrication = { input: { Alloy: 0, Boards: 0 }, output: { Fittings: 0, "Tool kits": 0 },
-    batches: { fittings: 0, replacement: 0, drive: 0 }, spareRequested: false };
+    batches: { fittings: 0, replacement: 0, drive: 0, instruments: 0 }, spareRequested: false };
   closedTiles = new Set();
   power = { generator: null, poles: [], burnWt: 0, burned: 0, skipped: false, reading: null };
   logistics = { skipped: false, leg: null, wood: null, splitter: null };
@@ -34,6 +34,8 @@ class FrontierColony {
   cabins = [];
   // M5.8 Households ticket 4: bunkhouses (frontier/housing.js), 4 beds each, once every shelter stands.
   bunkhouses = [];
+  // M6 Research ticket 2: the techs known (frontier/research.js), made on first use, saved only with research on.
+  research = null;
   // M5.8 Households ticket 7: mended roofs and paid roof mends (frontier/rehousing.js), saved only with rehousing on.
   rehousing = { roofs: {}, mending: [] };
   district = null;
@@ -93,6 +95,12 @@ class FrontierColony {
       ...(configuration.traits === false ? { traits: false } : {}),
       // M5.8 Households ticket 9: skills false keeps households play without skills (older households suites pin it).
       ...(configuration.skills === false ? { skills: false } : {}),
+      // M5.8 Households ticket 10: candidates false lets settlers walk in with no choice on the radio (older households suites pin it).
+      ...(configuration.candidates === false ? { candidates: false } : {}),
+      // M5.8 Households ticket 11: requests false keeps workers from asking for things (older households suites pin it).
+      ...(configuration.requests === false ? { requests: false } : {}),
+      // M6 Research ticket 2: research true locks new content behind techs (frontier/research.js). Off unless asked for.
+      ...(configuration.research === true ? { research: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

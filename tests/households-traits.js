@@ -11,7 +11,7 @@ const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, runTo, roundTrip
 const { FRONTIER_TRAITS, FRONTIER_TRAIT_ORDER, HOMEBODY_REACH, EARLY_RISER_BREAK, FRONTIER_CHILDREN } = require("../frontier");
 const { refreshCrewCard } = require("../crew-card");
 
-const config = frontierConfig({ version: 8, preset: "rich", flags: { ...NEW_COLONY, households: true } });
+const config = frontierConfig({ version: 8, preset: "rich", flags: { ...NEW_COLONY, households: true, candidates: false } });
 const colony = new Colony(config);
 const day = dayTicks(colony);
 const byName = (run, name) => run.workers.find(worker => worker.name === name);

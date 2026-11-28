@@ -65,7 +65,7 @@
 <button type="button" id="dock-goals" aria-pressed="false">Goals</button><button type="button" id="dock-build" aria-pressed="false">Build</button><button type="button" id="dock-radio" aria-pressed="false">Radio</button>
 </nav>
 <div id="dock-crew-panel" class="dock-panel">
-<section id="worker-inspector"><p id="crew-rehousing" class="crew-rehousing" role="status" hidden><span id="crew-rehousing-text"></span> <button type="button" id="crew-rehousing-locate">Locate</button></p><div id="crew"></div><p id="detail"></p><div id="crew-card" class="crew-card" hidden><canvas id="crew-portrait" width="96" height="96" aria-hidden="true"></canvas><div><p><b id="crew-trait"></b>: <span id="crew-trait-line"></span></p><p id="crew-trait-why"></p><p id="crew-skills"></p></div></div><p id="worker-morale"></p><p id="last-cargo-event"></p><p id="access-status" role="status"></p>
+<section id="worker-inspector"><p id="crew-rehousing" class="crew-rehousing" role="status" hidden><span id="crew-rehousing-text"></span> <button type="button" id="crew-rehousing-locate">Locate</button></p><div id="crew"></div><p id="detail"></p><div id="crew-card" class="crew-card" hidden><canvas id="crew-portrait" width="96" height="96" aria-hidden="true"></canvas><div><p><b id="crew-trait"></b>: <span id="crew-trait-line"></span></p><p id="crew-trait-why"></p><p id="crew-skills"></p></div></div><div id="crew-focus" class="crew-focus" hidden><p id="crew-focus-text"></p><div id="crew-focus-options" role="group" aria-label="Keep to one kind of work"></div></div><p id="worker-morale"></p><p id="last-cargo-event"></p><p id="access-status" role="status"></p>
 <button id="inspect-destination" type="button" hidden>Inspect destination</button>
 <button id="deselect-worker" type="button" aria-label="Deselect worker (Esc)" title="Deselect worker (Esc)">Close</button>
 <div id="worker-inspector-tabs" class="inspector-tabs" role="group" aria-label="Worker inspector view">
@@ -266,6 +266,8 @@
 <script src="frontier/families.js"></script>
 <script src="frontier/rehousing.js"></script>
 <script src="frontier/people.js"></script>
+<script src="frontier/research.js"></script>
+<script src="frontier/lab-supplies.js"></script>
 <script src="anim-clock.js"></script>
 <script src="sprite-sheets.js"></script>
 <script src="item-art.js"></script>

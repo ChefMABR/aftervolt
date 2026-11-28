@@ -113,13 +113,15 @@ frontierMixin(FrontierColony, class {
     // Camp growth: what the camp is short of, once the drive is stored.
     const campBuilding = this.campBuilding();
     const campPlan = state.startedTick !== null && food.margin >= 5 ? this.campPlan(food) : null;
+    // Households ticket 12: kits for the spare floor only wait while the camp grows (frontier/households.js).
+    const kitsPress = kitsPossible && !this.spareKitsWait(campPlan, state);
     // Trade (M5 ticket 3): sell surplus above reserves, buy what the crew needs new land for.
     const market = this.market;
     const wantTrade = space?.recommended === "trade";
     const surplus = state.startedTick !== null ? this.tradeSurplus() : [];
     const surplusText = surplus.map(entry => this.tradeUnits(entry.count, entry.item)).join(", ");
     const tradeFresh = market.caravan.visits !== (state.tradeVisit ?? 0);
-    const tradePlan = state.startedTick !== null && tradeFresh ? this.tradePlan(dry && space ? space.short : []) : null;
+    const tradePlan = state.startedTick !== null && tradeFresh ? this.tradePlan([...dry && space ? space.short : [], ...this.housingShort()]) : null;
     const tradeOrders = tradePlan ? [...tradePlan.sells, ...tradePlan.buys] : [];
     const wantPost = !market.post && surplus.length > 0 && this.campAffordable(TRADE_POST_COST);
     // Trade goods (M5 ticket 5): spare hands make boards and alloy to sell while deposits last.
@@ -132,7 +134,7 @@ frontierMixin(FrontierColony, class {
     return { state, trigger, outputs, piles, slots, carried, hungry, food, urgent, reach, pending, inFlight,
       stranded, waitingCarrier, alternate, reachableOutputs, reachablePiles, pairedPiles, free, jam, blocked,
       sustained, plannedWithdrawal, budget, buildAllowed, camp, manhattan, cuttingWood, shortWood, yieldTarget,
-      yieldWait, owedKits, kitsPossible, wantedKits, dry, pressureWhy, space, clearLand, district, wantDistrict,
+      yieldWait, owedKits, kitsPossible, kitsPress, wantedKits, dry, pressureWhy, space, clearLand, district, wantDistrict,
       districtItem, campBuilding, campPlan, market, wantTrade, surplus, surplusText, tradeFresh, tradePlan,
       tradeOrders, wantPost, goods, goodsText, replantPlan, planting };
   }
@@ -179,7 +181,7 @@ frontierMixin(FrontierColony, class {
             : !tradeFresh ? "The crew has traded with this caravan already."
               : tradeOrders.length ? tradeOrders.map(entry => entry.why).join(" ")
                 : "Nothing is above its reserves to sell, and nothing short fits the budget." },
-      { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && (this.tick >= (state.campCooldown ?? 0) || Boolean(campPlan.blueprint)),
+      { action: "Grow the camp", feasible: Boolean(campPlan) && !blocked && !urgent && (this.tick >= (state.campCooldown ?? 0) || this.campRush(campPlan)),
         reason: campBuilding ? `${campBuilding.id} is under way.` : campPlan ? campPlan.why
           : this.tick < (state.campCooldown ?? 0) ? "Letting the last camp building settle."
           // Households tickets 4 and 7: a leaking roof or full housing names what growth waits for (housing.js, rehousing.js).
@@ -214,7 +216,7 @@ frontierMixin(FrontierColony, class {
   // Shared by the goal steps: the evidence kept with a decision, the operator's pin and holds,
   // which goal kinds may open, and how a decision is recorded and a goal started.
   goalsHelpers(g) {
-    const { state, trigger, carried, food, urgent, pending, free, blocked, yieldTarget, yieldWait, kitsPossible, dry,
+    const { state, trigger, carried, food, urgent, pending, free, blocked, yieldTarget, yieldWait, kitsPress, dry,
       clearLand, campPlan, tradeOrders, wantPost, replantPlan, choices } = g;
     const evidence = { carried, reachableFood: food.stock + food.farmFood, berries: food.berries, margin: food.margin,
       harvestTick: this.farm?.readyTick ?? null, pending, free, blockedFor: state.blockedSince === null ? 0 : this.tick - state.blockedSince };
@@ -227,9 +229,9 @@ frontierMixin(FrontierColony, class {
     const pin = this.pinGoalKind();
     // `early` ignores the rest a goal kind takes after it closes (the quiet-day question asks about it).
     const openable = (kind, early) => !blocked && !urgent && (kind === "pressure"
-      ? kitsPossible && !yieldWait && food.margin >= 5 && (early || this.tick >= (state.pressureCooldown ?? 0))
+      ? kitsPress && !yieldWait && food.margin >= 5 && (early || this.tick >= (state.pressureCooldown ?? 0))
       : kind === "space" ? dry && clearLand && food.margin >= 5
-        : kind === "camp" ? Boolean(campPlan) && !yieldTarget && !yieldWait && (early || this.tick >= (state.campCooldown ?? 0) || Boolean(campPlan.blueprint))
+        : kind === "camp" ? Boolean(campPlan) && !yieldTarget && !yieldWait && (early || this.tick >= (state.campCooldown ?? 0) || this.campRush(campPlan))
           : kind === "ambition" && !yieldTarget && !yieldWait && food.margin >= 5
             && (early || this.tick >= (state.ambitionCooldown ?? 0)) && this.growthWorkAvailable());
     const pinHeld = kind => pinReady && pin !== kind && PIN_OUTRANKED.includes(kind);
@@ -307,7 +309,7 @@ frontierMixin(FrontierColony, class {
     const { job } = operator;
     // kitDemand() already leaves out a started kit, so one owed then is a kit queued behind it.
     if (job.stage === "fabricate") return job.recipe === "replacement" ? this.kitDemand() > (job.started === true ? 0 : 1)
-      : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < FITTINGS_BATCH_TARGET;
+      : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < this.fittingsBatchTarget();
     if (job.stage === "craft") return this.bench.batches + 1 < this.boardBatchTarget();
     return this.industry[job.machine].batches + 1 < this.industryBatchTarget(job.machine);
   }

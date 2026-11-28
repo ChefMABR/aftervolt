@@ -420,7 +420,9 @@ frontierMixin(FrontierColony, class {
       if (job.work < this.workTicks(recipe.work)) return;
       site.output += industryBatchOut(job.machine);
       site.batches++;
-      this.note("industry-processed", worker, { machine: job.machine, item: recipe.output, count: industryBatchOut(job.machine) });
+      // M6 Research ticket 3: the loom counts its batches by weave (frontier/lab-supplies.js).
+      if (site.woven) site.woven[site.weave]++;
+      this.note("industry-processed", worker, { machine: job.machine, item: this.industryOutput(job.machine), count: industryBatchOut(job.machine) });
       this.wearTools(worker);
       worker.job = null;
       return;

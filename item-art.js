@@ -334,6 +334,30 @@ const ITEM_ART = {
     itemEllipse(g, 19.5, 17.2, 2.8, 1.1, "#c3d2d8", false);
     itemLine(g, [[9, 28], [23, 28]], "#00000040", 1.4);
   },
+  Paper(g) {
+    // M6 Research ticket 3: a stack of pale reed-fibre sheets, slightly askew, tied with a reed cord; the top sheet ruled.
+    itemPoly(g, [[4, 22], [26, 20], [28, 27], [6, 29]], "#cdbf95");
+    itemPoly(g, [[5, 18], [27, 17], [28, 23], [6, 25]], "#ddd2ad");
+    itemPoly(g, [[3, 12], [25, 10], [28, 19], [6, 21]], "#efe7cc");
+    itemPoly(g, [[3, 12], [25, 10], [25.6, 12], [3.6, 14]], "#fbf6e6", false);
+    for (const y of [14.5, 16.5, 18.5]) itemLine(g, [[7, y + 0.6], [22, y - 0.8]], "#9fb0b8", 0.8);
+    itemLine(g, [[15, 11], [17.5, 20], [18, 28]], "#6f8a3a", 1.8);
+    itemLine(g, [[4, 29.5], [27, 28]], "#00000040", 1.4);
+  },
+  Instruments(g) {
+    // M6 Research ticket 3: lab instruments: a glass flask with green liquid beside a brass dial gauge on a wooden base.
+    itemPoly(g, [[2, 25], [30, 25], [30, 29], [2, 29]], "#8a6a40");
+    itemPoly(g, [[2, 25], [30, 25], [29.4, 26.2], [2.6, 26.2]], "#b08a56", false);
+    itemPoly(g, [[8, 5], [12, 5], [12, 12], [16, 22], [16, 25], [4, 25], [4, 22], [8, 12]], "#d6ebe9b8");
+    itemPoly(g, [[5.4, 19], [14.6, 19], [16, 22], [16, 25], [4, 25], [4, 22]], "#5fae6a", false);
+    itemLine(g, [[7, 4.5], [13, 4.5]], "#5d8a88", 1.6);
+    itemLine(g, [[9.4, 7], [9.4, 13], [6.6, 20]], "#ffffffcc", 1.2);
+    itemEllipse(g, 23, 15, 6.5, 6.5, "#c9a24a");
+    itemEllipse(g, 23, 15, 4.6, 4.6, "#f3ecd6", false);
+    itemLine(g, [[23, 15], [25.6, 12]], "#b23a32", 1.2);
+    itemLine(g, [[23, 21.5], [23, 25]], "#7d5f2c", 2.2);
+    itemGlint(g, 12.5, 9, 2.6, "#ffffff");
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.

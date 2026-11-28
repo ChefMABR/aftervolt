@@ -24,6 +24,11 @@ const MORALE_EFFORT_FLOOR = 0.85;
 const SPIRITS_BREAK_DAYS = 0.08;
 const SPIRITS_MAX_DAYS = 1;
 const SPIRITS_REST_DAYS = 0.5;
+// Households ticket 12 (households on): the crew rests in turns. A worker whose stretch reaches MORALE_STRETCH_DAYS
+// takes a break of SPIRITS_BREAK_DAYS by the fire before the next job (while fewer than half the crew rest), a
+// finished break starts a new stretch, and a stretch counts at most MORALE_STRETCH_CAP_DAYS. Without this the stretch
+// grew without end (half the crew past 2 days of owed rest by day 30), so "no break" pulled settlers until they left.
+const MORALE_STRETCH_CAP_DAYS = 1;
 // Leaving (ticket 3): a settler who stays Miserable for LEAVE_WARN_DAYS asks the operator; if still
 // Miserable LEAVE_NOTICE_DAYS after asking they leave (founders never do). A day off from the operator
 // lifts them by LEAVE_REST_LIFT and rests them LEAVE_DAY_OFF of a day. An empty shelter takes a newcomer
@@ -133,14 +138,17 @@ frontierMixin(FrontierColony, class {
     if (!this.stakesOn()) return;
     const records = this.moraleRecords();
     const day = this.dayTicks() * 60;
+    const turns = this.householdsOn();
+    const cap = Math.round(MORALE_STRETCH_CAP_DAYS * day);
     this.workers.forEach((worker, index) => {
       const record = records[index];
-      if (worker.job) record.stretch++;
+      if (worker.job) record.stretch = Math.min(record.stretch + 1, turns ? cap : Infinity);
       else record.stretch = Math.max(0, record.stretch - MORALE_REST_RECOVERY);
       let lift = 0;
       if (record.breakUntil !== null && this.tick >= record.breakUntil) {
         record.breakUntil = null;
         if (!worker.job) lift = MORALE_BREAK_LIFT;
+        if (turns) record.stretch = 0;
       }
       const pull = this.moraleReasons(worker, record).reduce((sum, reason) => sum + reason.pull, 0);
       record.score = Math.round(Math.max(0, Math.min(100, record.score + lift + pull / day)) * 1e4) / 1e4;
@@ -210,6 +218,7 @@ frontierMixin(FrontierColony, class {
     this.workers.splice(index, 1);
     this.morale.splice(index, 1);
     this.householdLoses(worker);
+    this.dropRequests(worker);
     // Their clothes go with them: no more people clothed than the crew (found in households ticket 5; a save refused it).
     if (this.comforts?.worn.length > this.workers.length) this.comforts.worn.pop();
     const bed = this.bedRecord(slot);
@@ -286,13 +295,30 @@ frontierMixin(FrontierColony, class {
     const record = this.moraleRecords()[this.workers.indexOf(worker)];
     // A break ends early for a hungry worker, who goes to eat.
     if (record.breakUntil !== null && this.tick < record.breakUntil && worker.energy >= 48) return true;
+    if (this.restTurn(worker, record)) return true;
     if (this.continuity.active?.kind !== "spirits" || record.score >= 60) return false;
     // Households ticket 8: an Early riser keeps working unless morale is well down (frontier/people.js).
     if (this.earlyRiserWorks(worker, record.score)) return false;
     if (worker.energy < 60 && this.eatCarried(worker)) return true;
-    const resting = this.workers.filter((other, index) => other !== worker && this.morale[index].breakUntil > this.tick).length;
-    // Keep at least half the crew working while others rest.
-    if (resting >= Math.floor(this.workers.length / 2)) return false;
+    if (this.othersResting(worker) >= Math.floor(this.workers.length / 2)) return false;
+    record.breakUntil = this.tick + Math.round(SPIRITS_BREAK_DAYS * this.dayTicks() * 60);
+    return true;
+  }
+
+  // A worker on a break now (stakes on).
+  onBreak(worker) {
+    return this.stakesOn() && this.moraleRecords()[this.workers.indexOf(worker)].breakUntil > this.tick;
+  }
+
+  // Workers other than `worker` on a break now. At least half the crew keeps working while others rest.
+  othersResting(worker) {
+    return this.workers.filter((other, index) => other !== worker && this.morale[index].breakUntil > this.tick).length;
+  }
+
+  // Households ticket 12: a fed worker at the end of a long stretch takes their turn by the fire before the next job.
+  restTurn(worker, record) {
+    if (!this.householdsOn() || worker.energy < 48 || record.stretch < MORALE_STRETCH_DAYS * this.dayTicks() * 60
+      || this.othersResting(worker) >= Math.floor(this.workers.length / 2) || this.earlyRiserWorks(worker, record.score)) return false;
     record.breakUntil = this.tick + Math.round(SPIRITS_BREAK_DAYS * this.dayTicks() * 60);
     return true;
   }

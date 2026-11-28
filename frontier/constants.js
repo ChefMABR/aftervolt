@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -177,6 +177,8 @@ const FABRICATION = Object.freeze({
   fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },
   replacement: { station: "bench", inputs: { Alloy: 1, Boards: 1 }, output: "Tool kits", count: 1, work: 240 },
   drive: { station: "workshop", inputs: { Alloy: 2, Fittings: 2 }, output: "Drive assemblies", count: 1, work: 360 },
+  // M6 Research ticket 3: made only when the field lab asks (frontier/lab-supplies.js).
+  instruments: { station: "workshop", inputs: { Glass: 1, Fittings: 1 }, output: "Instruments", count: 1, work: 360 },
 });
 const FITTINGS_BATCH_TARGET = Math.ceil((WORKSHOP_COST.Fittings + FABRICATION.drive.inputs.Fittings) / FABRICATION.fittings.count);
 const WORKSHOP_ALLOY_TARGET = FITTINGS_BATCH_TARGET * FABRICATION.fittings.inputs.Alloy + FABRICATION.drive.inputs.Alloy;
@@ -280,7 +282,17 @@ const FRONTIER_CHILDREN = [["Pip", "#b3e0f2"], ["Bea", "#f6c1cf"], ["Arlo", "#bf
   ["Clover", "#cdb8f2"], ["Ottie", "#a3e0cf"], ["Rue", "#f2b8b0"], ["Finch", "#d9e3a0"],
   ["Moss", "#a9c9b0"], ["Tilly", "#f0c8a4"], ["Jory", "#b0c6ee"], ["Lumi", "#e9b6e0"],
   ["Ada", "#c2e2b4"], ["Hob", "#e6d3a6"], ["Posy", "#f3bccd"], ["Emrys", "#a8d4e4"]];
-const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS, ...BUNK_SETTLERS, ...BUNK_NEWCOMERS, ...FRONTIER_CHILDREN];
+// M5.8 Households ticket 10: the second candidate the radio offers for each bed entry (frontier/people.js
+// `candidateEntries`). Entry e (shelter slot s, k-th person: k * 4 + s; bunkhouse bed b: 12 + k * 8 + b) offers
+// FRONTIER_CANDIDATES[(e + 2) % 36]; the offset of 2 gives the second candidate a trait other than the first's.
+const FRONTIER_CANDIDATES = [
+  ["Aldo", "#e5b6f4"], ["Briar", "#c3eef4"], ["Cass", "#e9d999"], ["Dax", "#d1b5e9"], ["Edda", "#9caaa4"], ["Falk", "#c5d2b5"],
+  ["Greer", "#c6dba3"], ["Hale", "#dfb597"], ["Ivo", "#f3b1ca"], ["Jessa", "#b9adc7"], ["Kell", "#aa9fa7"], ["Lio", "#e5e5ce"],
+  ["Mabry", "#a6a696"], ["Noor", "#96b0b1"], ["Orrin", "#ababbb"], ["Petra", "#beafdb"], ["Quinn", "#ece6b0"], ["Rafe", "#adeeaf"],
+  ["Saoirse", "#c7bc98"], ["Tamar", "#c4cbab"], ["Ulric", "#a8b79e"], ["Vale", "#c0bce3"], ["Wilda", "#e196e2"], ["Xan", "#ecf0c1"],
+  ["Yusuf", "#9ebdc3"], ["Zinnia", "#bdd3ef"], ["Anselm", "#beadd3"], ["Bryn", "#d2f0ac"], ["Cato", "#9db698"], ["Delia", "#f5c3c9"],
+  ["Emeric", "#98dccb"], ["Fiora", "#c4c6e0"], ["Gideon", "#97cf9b"], ["Hester", "#f0ade5"], ["Ilse", "#afa5b5"], ["Jasper", "#d1c2d7"]];
+const FRONTIER_NAMES = [...FRONTIER_ROSTER, ...FRONTIER_NEWCOMERS, ...BUNK_SETTLERS, ...BUNK_NEWCOMERS, ...FRONTIER_CHILDREN, ...FRONTIER_CANDIDATES];
 const frontierCounts = () => Object.fromEntries(FRONTIER_ITEMS.map(item => [item, 0]));
 const countSlots = inventory => Object.values(inventory).reduce((sum, count) => sum + count, 0);
 const frontierKey = ([x, y]) => x + "," + y;

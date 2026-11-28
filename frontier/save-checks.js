@@ -91,7 +91,7 @@ function saveStationClaims(ctx) {
       && site.fuel + run.industryClaims(kind, "industry-fuel", industryFuelItem(kind)) <= (recipe.fuel ? FURNACE_FUEL : 0)
       && site.output >= (kind === "charcoal" ? run.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
         + run.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "pickup" ? job.count : 0), 0)
-        : run.industryClaims(kind, "industry-store", recipe.output, "pickup")), "industry overclaimed");
+        : run.industryClaims(kind, "industry-store", run.industryOutput(kind), "pickup")), "industry overclaimed");
     valid(Object.entries(recipe.cost).every(([item, cost]) => site.staged[item] + run.industryClaims(kind, "industry-supply", item) <= cost)
       && run.workers.filter(({ job }) => job?.machine === kind && job.stage === "build").length
         === (site.status === "building" ? 1 : 0), "industry construction overclaimed");
@@ -167,23 +167,26 @@ function saveMaterials(ctx) {
   // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin.
   valid(!harvested.Bricks && (kiln?.batches ?? 0) * 2 === (kiln?.output ?? 0) + run.stored("Bricks") + inCargo("Bricks")
     + run.campSites().reduce((sum, site) => sum + (site.staged.Bricks ?? 0), 0), "brick accounting");
-  // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows.
-  valid(!harvested.Glass && (glassworks?.batches ?? 0) * 2 === (glassworks?.output ?? 0) + run.stored("Glass") + inCargo("Glass")
-    + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0) + run.comforts.lamps * LAMP_GLASS, "glass accounting");
-  // Radio parts: every part made is in the bench's output, a stockpile or a cart (nothing spends them yet).
-  valid(!harvested["Radio parts"] && (salvage?.batches ?? 0) * 2 === (salvage?.output ?? 0) + run.stored("Radio parts") + inCargo("Radio parts"),
-    "radio parts accounting");
-  // Comforts: every good made is in its station's output, a stockpile, a cart, or used (furnished, issued, burned).
-  const made = kind => (run.industry[kind]?.batches ?? 0) * 2;
-  const held = kind => (run.industry[kind]?.output ?? 0) + run.stored(INDUSTRY[kind].output) + inCargo(INDUSTRY[kind].output);
-  valid(["Furniture", "Clothing", "Lamp oil", "Reeds"].every(item => !harvested[item] || item === "Reeds")
-    && made("joinery") === held("joinery") + run.comforts.furnished + run.campSites().reduce((sum, site) => sum + (site.staged.Furniture ?? 0), 0)
-    && made("loom") === held("loom") + run.comforts.issued
-    && made("press") === held("press") + run.comforts.burned, "comforts accounting");
   const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
     const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
     return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
   }, 0);
+  // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows.
+  valid(!harvested.Glass && (glassworks?.batches ?? 0) * 2 === (glassworks?.output ?? 0) + run.stored("Glass") + inCargo("Glass")
+    + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0) + run.comforts.lamps * LAMP_GLASS
+    + (run.workshop?.input.Glass ?? 0) + fabricatedInputs("Glass"), "glass accounting");
+  // Radio parts: every part made is in the bench's output, a stockpile or a cart (nothing spends them yet).
+  valid(!harvested["Radio parts"] && (salvage?.batches ?? 0) * 2 === (salvage?.output ?? 0) + run.stored("Radio parts") + inCargo("Radio parts"),
+    "radio parts accounting");
+  // Comforts: every good made is in its station's output, a stockpile, a cart, or used (furnished, issued, burned).
+  // A research run's loom counts clothing and paper batches apart (paper: saveLabSupplies in frontier/lab-supplies.js).
+  const made = kind => (run.industry[kind]?.woven?.Clothing ?? run.industry[kind]?.batches ?? 0) * 2;
+  const held = kind => (run.industryOutput(kind) === INDUSTRY[kind].output ? run.industry[kind]?.output ?? 0 : 0)
+    + run.stored(INDUSTRY[kind].output) + inCargo(INDUSTRY[kind].output);
+  valid(["Furniture", "Clothing", "Lamp oil", "Reeds"].every(item => !harvested[item] || item === "Reeds")
+    && made("joinery") === held("joinery") + run.comforts.furnished + run.campSites().reduce((sum, site) => sum + (site.staged.Furniture ?? 0), 0)
+    && made("loom") === held("loom") + run.comforts.issued
+    && made("press") === held("press") + run.comforts.burned, "comforts accounting");
   const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"]
     + (run.workshop?.output["Tool kits"] ?? 0) + run.marketHeld("Tool kits");
   const driveStock = run.stored("Drive assemblies") + inCargo("Drive assemblies") + (run.workshop?.output["Drive assemblies"] ?? 0);

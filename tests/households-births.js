@@ -14,7 +14,7 @@ const map = mapgenPreset("rich", 197);
 const flags = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 8, size: "standard", seed: 197,
   patchSettings: map.patchSettings, mapSettings: map, stakes: true, contracts: true, bricks: true, glass: true, salvage: true,
   comforts: true, upkeep: true };
-const colony = new Colony({ ...flags, households: true, traits: false, skills: false });
+const colony = new Colony({ ...flags, households: true, traits: false, skills: false, requests: false });
 const day = colony.dayTicks() * 60;
 const people = target => target.workers.length + target.households.reduce((sum, entry) => sum + entry.children.length, 0);
 

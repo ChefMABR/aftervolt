@@ -50,8 +50,9 @@ frontierMixin(FrontierColony, class {
     const piles = this.piles().filter(pile => pile.inventory);
     const capacity = piles.length * STOCKPILE_CAPACITY;
     const free = piles.reduce((sum, pile) => sum + this.stockpileFree(pile.id), 0);
-    // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it.
-    const share = this.householdsOn() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
+    // Households: a growing crew wants room sooner, before the goods and a bigger harvest fill it, unless the next
+    // shelter is waiting on nothing but its turn (ticket 12: stockpile after stockpile held v8 197 at 5 people for 13 days).
+    const share = this.householdsOn() && !this.shelterReady() ? HOUSEHOLD_STORAGE_SHARE : CAMP_STORAGE_SHARE;
     if (piles.length && free < capacity * share && this.campAffordable(EXTRA_COST) && !this.buildVetoed("stockpile")
       && this.extraPiles.length < this.extraPileCap() && this.expansionSiteOpen()) {
       return { kind: "stockpile", why: `Storage is ${free < capacity * CAMP_STORAGE_SHARE ? "nearly full" : "filling up"}: ${free} of ${capacity} slots free. `
@@ -85,7 +86,7 @@ frontierMixin(FrontierColony, class {
     // Households ticket 4 (frontier/housing.js): housing is built only when every bed is taken; a free bed waits for its settler.
     const bedFree = this.householdsOn() ? this.freeBed() >= 0 || this.peopleCount() >= HOUSEHOLD_CREW_CAP : Boolean(this.vacantShelter());
     if (this.farm?.status === "commissioned" && this.shelters.length < SHELTER_CAP && !this.buildVetoed("shelter") && food.ready && fed
-      && !bedFree && !this.kitDemand() && this.campAffordable(SHELTER_COST)) {
+      && !bedFree && !this.growthKitWait() && this.campAffordable(SHELTER_COST)) {
       const name = FRONTIER_SETTLERS[this.shelters.length][0];
       const plentiful = this.householdsOn()
         ? this.industry.kitchen?.status === "commissioned"
@@ -230,11 +231,12 @@ frontierMixin(FrontierColony, class {
   // Households ticket 6: a child who grew up in the bed keeps their own name (FRONTIER_CHILDREN), not the bed's next entry.
   addSettler(shelter, index = this.shelters.indexOf(shelter), arriving = false) {
     const grown = FRONTIER_CHILDREN.find(([entry]) => entry === this.bedRecord(index).settler);
-    const [name, color] = grown ?? this.settlerEntry(index, (this.bedRecord(index).occupants ?? 1) - 1);
+    // Households ticket 10: the bed record names which candidate came (frontier/people.js `bedEntry`).
+    const [name, color] = grown ?? this.bedEntry(index, (this.bedRecord(index).occupants ?? 1) - 1, this.bedRecord(index).settler);
     const [x, y] = arriving ? this.arrivalStart(shelter.entrance) : shelter.entrance;
     const job = arriving && !frontierSameTile([x, y], shelter.entrance) ? { stage: "arrive", purpose: "arrive", tile: [...shelter.entrance], work: 0 } : null;
     const settler = { name, color, tile: [x, y], x: x + 0.5, y: y + 0.5, energy: 78, meals: 0, job, nextTile: null,
-      facing: "south", cargo: { ...frontierCounts(), Tools: 1 }, ...(this.skillsOn() ? { skills: {} } : {}) };
+      facing: "south", cargo: { ...frontierCounts(), Tools: 1 }, ...(this.skillsOn() ? { skills: grown ? {} : this.arrivalSkills(name) } : {}) };
     const at = FRONTIER_CREW.length + this.workers.filter(worker => this.bedOf(worker) >= 0 && this.bedOf(worker) < index).length;
     if (this.stakesOn()) this.moraleRecords().splice(at, 0, this.newMoraleRecord());
     this.workers.splice(at, 0, settler);

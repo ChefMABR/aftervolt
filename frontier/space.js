@@ -81,12 +81,14 @@ frontierMixin(FrontierColony, class {
   }
 
   // An idle worker with Tools clears the nearest tile whose biome gives a short item, while the
-  // clears already under way do not yet cover the shortfall.
+  // clears already under way do not yet cover the shortfall. Households ticket 12: outside the space goal, the stone or
+  // clay the next shelter lacks (housingShort, frontier/households.js) is cleared for the same way.
   chooseClearing(worker) {
-    if (this.continuity.active?.kind !== "space" || !worker.cargo.Tools || worker.energy < 48) return false;
-    const survey = this.spaceSurvey(true);
+    if (!worker.cargo.Tools || worker.energy < 48) return false;
+    const short = this.continuity.active?.kind === "space" ? this.spaceSurvey(true).short : this.housingShort();
+    if (!short.length) return false;
     const clearing = this.workers.filter(member => member.job?.stage === "clear");
-    const wanted = survey.short.filter(entry => clearing.reduce((sum, member) =>
+    const wanted = short.filter(entry => clearing.reduce((sum, member) =>
       sum + (member.job.item === entry.item ? member.job.count : 0), 0) < entry.missing).map(entry => entry.item);
     if (!wanted.length) return false;
     const taken = new Set(clearing.map(member => frontierKey(member.job.tile)));

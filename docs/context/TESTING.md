@@ -4,7 +4,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Commands
 
-- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 102 suites, about 15 minutes (measured 2026-11-27). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 108 suites, about 15 minutes (2026-11-28). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 - One suite: `node tests/<name>.js` (exit 0 = pass).
 - Do not run every suite in parallel: they time out from CPU contention, not failure.
 - New suites use `tests/helpers.js` (config builder, tick runners, save checks).
@@ -12,7 +12,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Slow suites (two at a time, 2026-11-27)
 
-`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; most others under 30 s.
+`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; `households-gate` about 5 min; most others under 30 s. `frontier-sprite-sheets` can fail under `run-all` load and pass alone (see STATUS).
 
 ## Sets by area
 
@@ -24,5 +24,5 @@ Grep this file; read only the part you need. The rules on when to run what are i
 ## Baselines
 
 - Default page map: generator v8, seed 197, Standard preset. Older suites pin v5 seed 197 and `tradeGoods: false`.
-- Households suites of tickets 2 to 7, `frontier-storage-jam` and `frontier-v8-saves` pin `traits: false, skills: false` (rehousing pins only `skills: false`).
-- With traits on, Rich 197 first birth is day 28.0 (21.3 with traits off). Skills raise the day-30 crew to 12 on Rich and Standard 197 (11 and 8 with skills off).
+- Households suites of tickets 2 to 7 (and skills) and `frontier-v8-saves` pin `requests: false`; most also `traits: false, skills: false`, later ones `candidates: false`.
+- Day-30 people with households, no orders: 8 of 12 v8 and v7 maps reach 12 (197 Standard 12, Rich 12), nobody leaves; table in `households.md`.
