@@ -2,7 +2,7 @@
 
 Grep this file; do not read it whole. Every PR adds one line at the top of the list in the same PR: `- YYYY-MM-DD #PR short-name: what changed for the player or the code (tests run, or NOT RUN)`. Current state is in [STATUS.md](STATUS.md), not here. Older detail (Pickup notes, ticket write-ups) is in `docs/aftervolt/roadmap-archive.md`.
 
-- 2026-11-28 #PR projects: M6 Research ticket 5, the field lab runs projects in four stages with different workers (samples hauled, bench test, write-up on paper, radio review), a sample with no source pauses with a reason and Locate, event `tech-learned`, schema 17 (TESTS)
+- 2026-11-28 #PR projects: M6 Research ticket 5, the field lab runs projects in four stages with different workers (samples hauled, bench test, write-up on paper, radio review), a sample with no source pauses with a reason and Locate, event `tech-learned`, schema 17 (touched suites and full suite 110/110 pass locally; CI skipped)
 - 2026-11-28 #146 field-lab: M6 Research ticket 4, with research on and a project picked the crew builds a field lab (boards, bricks, glass, 2 instruments; art with a night lamp and turning wind gauge), schema 16 (touched suites and full suite 109/109 pass locally; CI skipped)
 - 2026-11-28 #138 docs-cleanup: CLAUDE.md is the entry point, AGENTS.md rules only, STATUS slimmed, BACKLOG.md and this Log added, Pickups moved to the archive (docs only; tests NOT RUN, no code changed)
 - 2026-11-28 #145 M6 Research ticket 3: paper and instruments (made only when the lab asks, schema 15)
