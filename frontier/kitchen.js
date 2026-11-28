@@ -51,9 +51,9 @@ frontierMixin(FrontierColony, class {
       capacity: FISH_CAPACITY, remaining: FISH_CAPACITY, recovery: FISH_RECOVERY, recoveryTick: null, gathered: 0 }));
   }
 
-  // Fish are caught only from a standing jetty.
+  // Fish are caught only from a standing jetty. With fog on, only known deposits are open (frontier/scouting.js).
   nodeOpen(node) {
-    return node.item !== "Fish" || this.industry.jetty?.status === "commissioned";
+    return (node.item !== "Fish" || this.industry.jetty?.status === "commissioned") && (node.district || this.tileKnown(node.tile));
   }
 
   // The kitchen: once every field is dug and the crew (plus the next settler) still eats more than the farm grows.

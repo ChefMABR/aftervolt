@@ -66,7 +66,7 @@ function drawLabStation(frame, site) {
 // lattice mast held by guy lines, with cross arms of salvaged wire and a lamp at the top that glows while a call goes
 // out (someone works the mast) and after dark.
 function drawMastStation(frame, site) {
-  if (site.kind !== "mast") return false;
+  if (site.kind !== "mast") return drawScoutStation(frame, site);
   frameBlock(frame, 0.2, 0.9, 0.9, 0.8, 1, 3, [LOOK.stone, "#6e695f", "#54504a"]);
   frameBlock(frame, 0.26, 0.96, 0.78, 0.68, 4, 12, LOOK.plank);
   frameBlock(frame, 0.22, 0.92, 0.86, 0.76, 16, 2, LOOK.roof);
@@ -104,6 +104,7 @@ function stillMachineState(key) {
     return ["idle", pick ? `Ready for project work on ${pick.label}` : "Ready for the next research project"];
   }
   if (key === "mast" && !colony.industryOperator?.("mast")) return ["idle", colony.mastStatus()];
+  if (key === "scout") return ["idle", colony.scoutStatus()];
   return null;
 }
 

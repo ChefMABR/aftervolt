@@ -117,6 +117,7 @@ frontierMixin(FrontierColony, class {
     const entrance = frontierEntrance(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, orientation);
     for (const [x, y] of footprint) {
       if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return no("That is off the map.");
+      if (!this.tileKnown([x, y])) return no("The crew has not scouted that ground yet.");
       const surface = this.surface(x, y);
       if (surface !== "land") return no(surface === "water" ? "Water is in the way." : "A cliff is in the way.");
     }

@@ -335,6 +335,8 @@ function saveJobOther(ctx, saved) {
       && Object.keys(job).length === 4, "lab job");
     return true;
   }
+  // M6 Research ticket 9: a scout's trip; its tile and the cap are checked in saveFogChecks (frontier/scouting.js).
+  if (job.stage === "scout") return true;
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)

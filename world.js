@@ -38,7 +38,7 @@ let frontierSiteSignature = "";
 const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", build: "Build queue", research: "Research", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
-  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", mast: "frontier-mast-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", mast: "frontier-mast-panel", scout: "frontier-scout-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
   generator: "frontier-power-panel",
 };
 
@@ -305,8 +305,8 @@ function mapTipContent(target) {
       ? `${feeders()} · ${reading?.loadsW?.workshop ?? 0} of ${WORKSHOP_WATTS} W` : "Hand work: no live pole covers it"]] : [status] };
   }
   if (key === "leg") return { title: "Fuel belt", rows: built ? [stateRow, [null, feeders()], [null, `${LEG_WATTS} W while it moves`]] : [status] };
-  if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks" || key === "salvage" || COMFORT_KINDS.includes(key) || KITCHEN_KINDS.includes(key) || key === "lab" || key === "mast") {
-    const rows = built ? [stateRow, [null, key === "jetty" || key === "lab" || key === "mast" ? colony.industryView(key).waiting
+  if (key === "charcoal" || key === "furnace" || key === "kiln" || key === "glassworks" || key === "salvage" || COMFORT_KINDS.includes(key) || KITCHEN_KINDS.includes(key) || key === "lab" || key === "mast" || key === "scout") {
+    const rows = built ? [stateRow, [null, key === "jetty" || key === "lab" || key === "mast" || key === "scout" ? colony.industryView(key).waiting
       : `Holds ${site.input} ${colony.industryInput(key).toLowerCase()}, ${site.output} ${colony.industryOutput(key).toLowerCase()}`]] : [status];
     if (built && key === "charcoal" && colony.logistics?.leg?.status === "commissioned") rows.push([null, colony.pitCovered() ? `${feeders()} · runs on its own when fed` : "Needs one pole over all four tiles to run on its own"]);
     return { title: INDUSTRY[key].label, rows };
@@ -499,6 +499,7 @@ let mapObjects = drawFrontierObjects;
 // here; Pixi draws it into its own layer under the sprites. The selected worker's route line is
 // not part of it: it changes every step, so it stays on #map (above the sprites under Pixi).
 function canvasMapUnderlay(worker) {
+  drawFog(); // M6 Research ticket 9: unknown ground under the haze (fog-art.js)
   for (const key of colony.closedTiles) {
     const [x, y] = key.split(",").map(Number);
     floor(x + 0.08, y + 0.08, 0.84, 0.84, 2, "#c35e4870", "#f29d72");
@@ -844,6 +845,7 @@ function jobProgressBar(worker) {
   if (job.stage === "gather") return ` ${progressBar(job.work, colony.workTicks(105))}`;
   if (job.stage === "survey") return ` ${progressBar(job.work, colony.workTicks(60))}`;
   if (job.stage === "replant") return ` ${progressBar(job.work, colony.workTicks(TREE_PLANT_WORK))}`;
+  if (job.stage === "scout") return ` ${progressBar(job.work, colony.workTicks(SCOUT_WORK))}`;
   if (job.stage === "extinguish") return ` ${progressBar(job.work, colony.workTicks(FIRE_OUT_WORK))}`;
   if (["plant", "water", "harvest"].includes(job.stage)) return ` ${progressBar(job.work, colony.workTicks(120))}`;
   if (job.stage === "build") {
@@ -903,6 +905,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "extinguish") return "Putting out the fire at the charcoal pit";
   if (job.stage === "arrive" || job.stage === "care" || job.stage === "roof") return job.stage === "care" ? colony.careLabel(job) : job.stage === "roof" ? colony.roofLabel(job) : "Walking in from the map edge to a free bed";
   if (job.stage === "lab") return colony.labJobLabel(job);
+  if (job.stage === "scout") return colony.scoutLabel(job);
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";
@@ -1055,7 +1058,7 @@ function refreshFrontierLocations() {
   byId("frontier-pile-panel").hidden = !frontierSite.startsWith("stockpile-");
   for (const [key, panel] of Object.entries(frontierPanels)) byId(panel).hidden = frontierSite !== key;
   if (String(frontierSite).startsWith("pole-")) byId("frontier-power-panel").hidden = false;
-  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast"].includes(frontierSite);
+  byId("frontier-industry").hidden = !["furnace", "charcoal", "kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout"].includes(frontierSite);
 }
 byId("frontier-site").onchange = () => inspectFrontierSite(byId("frontier-site").value, true);
 
@@ -1575,7 +1578,7 @@ function refreshIndustry() {
       panel.textContent = `${location}. ${site.sponsor}: ${site.reason} ${materials}. ${waiting}`;
       continue;
     }
-    if (kind === "jetty" || kind === "lab" || kind === "mast") {
+    if (kind === "jetty" || kind === "lab" || kind === "mast" || kind === "scout") {
       panel.textContent = `${location}. ${waiting}`;
       continue;
     }

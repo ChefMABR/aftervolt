@@ -18,9 +18,7 @@ const RESEARCH_ABILITIES = Object.freeze([
 
 // Content a tier 3 tech unlocks that no ticket has built yet. The ticket that adds the content row
 // removes its line here; the test refuses an id that is in both.
-const RESEARCH_PLANNED = Object.freeze([
-  { id: "scout-post", kind: "building", ticket: "fog-scouts", why: "Idle hands walk out from it and reveal unknown ground." },
-]);
+const RESEARCH_PLANNED = Object.freeze([]);
 
 const RESEARCH_KNOWN_TIER = 2;
 
@@ -198,7 +196,7 @@ frontierMixin(FrontierColony, class {
   researchStands(id) {
     const lists = { field: this.fields, shelter: this.shelters, cabin: this.cabins, bunkhouse: this.bunkhouses, pole: this.power.poles };
     const single = { stockpile: this.project, farm: this.farm, bench: this.bench, workshop: this.workshop, generator: this.power.generator,
-      waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null, "radio-mast": this.industry.mast };
+      waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null, "radio-mast": this.industry.mast, "scout-post": this.industry.scout };
     const sites = lists[id] ?? [Object.hasOwn(single, id) ? single[id] : this.industry[id]];
     return sites.some(site => site?.status === "commissioned");
   }

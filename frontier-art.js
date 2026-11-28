@@ -701,8 +701,8 @@ function frontierObjectList() {
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   for (const node of colony.nodes) {
-    // A district's deposits lie past the map edge; the waystation stands for them.
-    if (node.district) continue;
+    // A district's deposits lie past the map edge; the waystation stands for them. Fog hides unknown ones (fog-art.js).
+    if (node.district || !fogSeen(node.tile)) continue;
     const [nx, ny] = node.tile;
     const [sx, sy] = iso(nx, ny);
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
@@ -1104,7 +1104,7 @@ function supplySquare(pole, fill, stroke, dashed = false) {
 // On the ground, under the buildings: the tile grid, everyone's routes, and supply squares.
 // Will the underlay draw anything this frame? The Pixi renderer uploads its underlay layer only then.
 function mapUnderlayShows() {
-  if (mapView.grid || mapView.routes || colony.closedTiles.size) return true;
+  if (mapView.grid || mapView.routes || colony.closedTiles.size || fogShows()) return true;
   const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
   return poles.length > 0 && (mapView.power || farView() || hoverPoles().length > 0 || poles.some(pole => poleFault(pole)));
 }
