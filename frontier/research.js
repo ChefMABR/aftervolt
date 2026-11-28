@@ -39,7 +39,7 @@ const RESEARCH_TECHS = Object.freeze([
   tech("salvage", "Salvage", 1, ["smelting"], { buildings: ["salvage"], recipes: ["radio-parts"] }, "Strip ruin scrap into radio parts."),
   tech("power", "Power", 2, ["smelting"], { buildings: ["generator", "pole"] }, "Burn charcoal for power and carry it on poles."),
   tech("belts", "Belts", 2, ["power"], { buildings: ["fuel-belt", "splitter", "wood-feed"] }, "Move fuel by belt instead of by hand."),
-  tech("workshop", "Workshop", 2, ["power"], { buildings: ["workshop", "carpentry-shop"], recipes: ["shop-kit", "drive", "instruments"] }, "Powered work: the drive, kits, lab instruments and the upgraded bench."),
+  tech("workshop", "Workshop", 2, ["power"], { buildings: ["workshop", "carpentry-shop", "lab"], recipes: ["shop-kit", "drive", "instruments"] }, "Powered work: the drive, kits, lab instruments, the field lab and the upgraded bench."),
   tech("goods", "Crew goods", 1, ["carpentry", "farming"], { buildings: ["joinery", "loom", "press", "kitchen", "jetty"], recipes: ["furniture", "clothing", "paper", "lamp-oil", "stew", "fish-stew"] }, "Furniture, clothes, paper, lamp oil and stew keep the crew well."),
   tech("housing", "Housing", 2, ["fired-clay", "glass", "farming"], { buildings: ["shelter", "cabin", "bunkhouse"] }, "Shelters, cabins and the bunkhouse let the crew grow."),
   tech("camp", "Frontier camp", 2, ["hand-work", "smelting"], { buildings: ["waystation", "trade-post"] }, "New districts and a post for the caravan."),
@@ -134,10 +134,36 @@ frontierMixin(FrontierColony, class {
   // The techs known at the start: every known tier.
   researchStart() { return this.researchTechs().filter(researchKnownTech).map(row => row.id); }
 
-  // The saved research state, made on first use.
+  // The saved research state, made on first use: the techs known and the project picked (ticket 4), or null.
   researchState() {
-    this.research ??= { known: this.researchStart() };
+    this.research ??= { known: this.researchStart(), pick: null };
     return this.research;
+  }
+
+  // M6 Research ticket 4: the project the operator picked (the Research pane, ticket 6, and the crew's own pick,
+  // ticket 7, call this). A pick is a tech not yet known whose needs are all known. The crew builds the field lab
+  // once a project is picked (frontier/field-lab.js). Returns { ok } or { ok: false, reason }.
+  pickResearch(techId) {
+    if (!this.researchOn()) return { ok: false, reason: "Research is off in this run." };
+    const row = this.researchTechs().find(entry => entry.id === techId);
+    if (!row) return { ok: false, reason: "There is no such project." };
+    if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
+    const state = this.researchState();
+    if (state.pick === row.id) return { ok: true };
+    state.pick = row.id;
+    this.say("Camp", this.industry.lab ? `Next project: ${row.label}. ${row.why}` : `Next project: ${row.label}. We will need a field lab to study it.`);
+    return { ok: true };
+  }
+
+  researchPickable(row) {
+    return Boolean(row) && !this.knows(row.id) && row.needs.every(need => this.knows(need));
+  }
+
+  // The picked tech row, or null.
+  researchPick() {
+    if (!this.researchOn()) return null;
+    const id = this.researchState().pick;
+    return id ? this.researchTechs().find(row => row.id === id) ?? null : null;
   }
 
   knows(techId) {
@@ -170,17 +196,20 @@ frontierMixin(FrontierColony, class {
     return sites.some(site => site?.status === "commissioned");
   }
 
-  // Save check for `save.research` (schema 14): known ids are registry techs, once each, in registry
-  // order, with every known tier and every need met.
+  // Save check for `save.research` (schema 14, pick from 16; older blocks gain `pick: null` in saveLegacy): known
+  // ids are registry techs, once each, in registry order, with every known tier and every need met; the pick is null
+  // or a tech not known whose needs are known.
   validResearch(block) {
     const techs = this.researchTechs();
     const ids = techs.map(row => row.id);
-    if (!block || typeof block !== "object" || Array.isArray(block) || Object.keys(block).join() !== "known" || !Array.isArray(block.known)) return false;
+    if (!block || typeof block !== "object" || Array.isArray(block) || Object.keys(block).join() !== "known,pick" || !Array.isArray(block.known)) return false;
     const known = new Set(block.known);
+    const pick = techs.find(row => row.id === block.pick);
     return known.size === block.known.length && block.known.every(id => ids.includes(id))
       && block.known.every((id, index) => index === 0 || ids.indexOf(block.known[index - 1]) < ids.indexOf(id))
       && techs.every(row => !researchKnownTech(row) || known.has(row.id))
-      && techs.every(row => !known.has(row.id) || row.needs.every(need => known.has(need)));
+      && techs.every(row => !known.has(row.id) || row.needs.every(need => known.has(need)))
+      && (block.pick === null || Boolean(pick) && !known.has(pick.id) && pick.needs.every(need => known.has(need)));
   }
 });
 
@@ -199,5 +228,7 @@ function saveResearch(ctx) {
     const { buildings = [] } = row.unlocks;
     if (buildings.some(id => run.researchStands(id))) known.add(row.id);
   }
-  run.research = { known: run.researchTechs().map(row => row.id).filter(id => known.has(id)) };
+  // A pick whose tech now counts as known (one of its buildings stands) is done with.
+  const pick = save.research?.pick ?? null;
+  run.research = { known: run.researchTechs().map(row => row.id).filter(id => known.has(id)), pick: known.has(pick) ? null : pick };
 }

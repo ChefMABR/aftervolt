@@ -84,7 +84,11 @@ const KITCHEN_REASON = Object.freeze({
   kitchen: "The fields are all dug and the crew still eats more than it grows. A pot of stew makes two crops feed three.",
   jetty: "The kitchen cooks whatever it is given. Fish from the shore fill the pot without a field.",
 });
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS]);
+// M6 Research ticket 4 `field-lab` (frontier/field-lab.js): with `research: true` and a project picked, the crew builds a
+// field lab near camp from boards, bricks, glass and two instruments. It stands like a station but makes no batch: its
+// work is the project (ticket 5), so its batch target is 0, like the jetty's.
+const LAB_COST = Object.freeze({ Boards: 4, Bricks: 4, Glass: 2, Instruments: 2 });
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab"]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -137,6 +141,8 @@ const INDUSTRY = Object.freeze({
   kitchen: { label: "Camp kitchen", cost: { Wood: 3, Clay: 3 }, input: "Crops", output: "Stew", fuel: KITCHEN_WOOD, fuelItem: "Wood", work: 240, batch: 2, yield: 3, buffer: 6 },
   // The jetty makes nothing itself: it opens the fishing grounds (frontier/kitchen.js), so its batch target is always 0.
   jetty: { label: "Fishing jetty", cost: { Wood: 6 }, input: "Fish", output: "Fish", fuel: 0, work: 240 },
+  // The field lab makes nothing itself either: its paper is used up by project work (ticket 5).
+  lab: { label: "Field lab", cost: LAB_COST, input: "Paper", output: "Paper", fuel: 0, work: 240 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

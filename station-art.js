@@ -4,7 +4,7 @@
 // fishing jetty's frames, and a fishing ground. Display only, drawn with the shared iso helpers.
 // The kitchen's fire, steam and smoke are working parts in machine-art.js.
 
-// A station frame for the kitchen or the jetty; false for any other kind, so frontier-art.js draws it.
+// A station frame for the kitchen, the jetty or the field lab; false for any other kind, so frontier-art.js draws it.
 function drawKitchenStation(frame, site, mouth) {
   if (site.kind === "kitchen") {
     // A camp kitchen: a clay hearth under a timber lean-to, a black pot on the fire, a clay chimney and a wood stack.
@@ -32,7 +32,57 @@ function drawKitchenStation(frame, site, mouth) {
     frameBlock(frame, 1.1, 1.0, 0.45, 0.4, 8, 4, ["#a99a76", "#857654", "#5f553e"]);
     return true;
   }
-  return false;
+  return drawLabStation(frame, site);
+}
+
+// M6 Research ticket 4: the field lab. A timber lab on a stone footing: plank walls with a glazed front, a shed roof,
+// a bench of glassware under the window and a lamp that is lit after dark. On the roof a wind gauge (the lab's
+// instrument) turns on the animation clock (machine-art.js).
+function drawLabStation(frame, site) {
+  if (site.kind !== "lab") return false;
+  frameBlock(frame, 0.18, 0.2, 1.6, 1.5, 1, 4, [LOOK.stone, "#6e695f", "#54504a"]);
+  frameBlock(frame, 0.24, 0.26, 1.48, 1.38, 5, 16, LOOK.plank);
+  const entranceFar = frame.pad().v > 1;
+  const faceV = entranceFar ? 1.64 : 0.26 - 0.04;
+  const glass = nightDepth() > 0.5 ? SHELTER_LIT : frontierItemColor.Glass;
+  frameBlock(frame, 0.34, faceV, 0.62, 0.04, 9, 8, glass);
+  frameBlock(frame, 1.16, faceV, 0.3, 0.04, 5, 12, [LOOK.ink, LOOK.ink, LOOK.ink]);
+  frameBlock(frame, 0.16, 0.18, 1.64, 1.54, 21, 2, LOOK.roof);
+  frameBlock(frame, 0.3, 0.3, 1.36, 1.3, 23, 2, LOOK.roof);
+  // The bench outside the window: flasks and a retort in glass, a sheaf of paper.
+  frameBlock(frame, 0.3, 0.9, 0.7, 0.34, 1, 6, frontierItemColor.Boards);
+  for (const [u, h] of [[0.36, 5], [0.56, 7], [0.76, 4]]) frameBlock(frame, u, 0.98, 0.1, 0.12, 7, h, frontierItemColor.Glass);
+  frameBlock(frame, 0.86, 1.02, 0.12, 0.14, 7, 1, ["#f4efe2", "#d9d2c0", "#b8b09c"]);
+  // The lamp on its post by the door: warm after dark.
+  frameBlock(frame, 1.6, 1.5, 0.06, 0.06, 1, 14, LOOK.plank);
+  frameBlock(frame, 1.56, 1.46, 0.14, 0.14, 15, 4, nightDepth() > 0.5 ? SHELTER_LIT : LOOK.metal);
+  // The wind gauge's mast; its cups are the working part.
+  frameBlock(frame, 1.28, 0.42, 0.06, 0.06, 25, 14, LOOK.metal);
+  return true;
+}
+
+// A machine's goods staged on its plot while it is built: stone, clay and wood where they always stood, and a
+// field lab's boards, bricks, glass and instruments in the other corners.
+function drawStagedBill(frame, site) {
+  const staged = site.staged;
+  if (staged.Stone) frameBlock(frame, 0.24, 0.25, 0.58, 0.64, 1, 8, frontierItemColor.Stone);
+  if (staged.Clay) frameBlock(frame, 1.05, 0.42, 0.55, 0.52, 1, 10, frontierItemColor.Clay);
+  if (staged.Wood) frameBlock(frame, 0.3, 1.05, 0.9, 0.4, 1, 3 + 2 * Math.min(staged.Wood, 4), frontierItemColor.Wood);
+  const piles = [["Boards", 0.3, 0.3], ["Bricks", 1.1, 0.3], ["Glass", 0.3, 1.1], ["Instruments", 1.1, 1.1]];
+  for (const [item, u, v] of piles) if (staged[item]) frameBlock(frame, u, v, 0.5, 0.42, 1, 2 + 2 * staged[item], frontierItemColor[item] ?? LOOK.metal);
+}
+
+// Badges for the stations that take no batch: the jetty (its fishing grounds) and the field lab (its project).
+function stillMachineState(key) {
+  if (key === "jetty") {
+    const fish = colony.nodes.filter(node => node.item === "Fish").reduce((sum, node) => sum + node.remaining, 0);
+    return ["idle", `The fishing grounds are open: ${fish} fish to catch`];
+  }
+  if (key === "lab") {
+    const pick = colony.researchPick?.();
+    return ["idle", pick ? `Ready for project work on ${pick.label}` : "Ready for the next research project"];
+  }
+  return null;
 }
 
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).

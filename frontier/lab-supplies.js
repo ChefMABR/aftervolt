@@ -17,8 +17,12 @@ const LOOM_WEAVES = Object.freeze(["Clothing", "Paper"]);
 const LAB_FITTINGS_SLACK = 2;
 
 frontierMixin(FrontierColony, class {
-  // What the field lab wants in hand, by item. Nothing asks until the lab stands (ticket 4); tests patch this.
-  labAsks() { return { Paper: 0, Instruments: 0 }; }
+  // What the field lab wants in hand, by item: the instruments its bill still lacks (frontier/field-lab.js); paper
+  // from ticket 5. Tests patch this.
+  labAsks() {
+    const lab = this.industry.lab;
+    return { Paper: 0, Instruments: lab?.status === "supplying" ? LAB_COST.Instruments - lab.staged.Instruments : 0 };
+  }
 
   // A batch running at a station: 1 while its operator has taken the inputs, else 0.
   instrumentsRunning() {
@@ -79,9 +83,10 @@ frontierMixin(FrontierColony, class {
     return this.loomOwes(loom.weave) > 0;
   }
 
-  // Instruments the lab is owed, and what they still lack in glass and fittings after what is in hand.
+  // Instruments the lab is owed, and what they still lack in glass and fittings after what is in hand. Glass adds
+  // the panes the lab's own bill still lacks (frontier/field-lab.js).
   labShort(item) {
-    const owed = this.labOwed("Instruments") * FABRICATION.instruments.inputs[item];
+    const owed = this.labOwed("Instruments") * FABRICATION.instruments.inputs[item] + (item === "Glass" ? this.labBillOwed("Glass") : 0);
     if (!owed) return 0;
     const shop = (this.workshop?.input[item] ?? 0) + this.fabricationClaims("workshop", "fabrication-input", item);
     const made = item === "Glass" ? this.industry.glassworks?.output ?? 0
@@ -140,7 +145,7 @@ frontierMixin(FrontierColony, class {
 });
 
 // Paper and instruments accounting (after saveMaterials): every sheet woven is in the loom, a stockpile or a cart,
-// and every instrument made is in the workshop, a stockpile or a cart (nothing spends them until ticket 5).
+// and every instrument made is in the workshop, a stockpile, a cart or staged for the field lab.
 function saveLabSupplies(ctx) {
   const { harvested, run, valid } = ctx;
   const loom = run.industry.loom;
@@ -148,6 +153,6 @@ function saveLabSupplies(ctx) {
   valid(LAB_SUPPLIES.every(item => !harvested[item])
     && (loom?.woven?.Paper ?? 0) * industryBatchOut("loom") === paper + run.stored("Paper") + run.carriedItem("Paper")
     && run.fabrication.batches.instruments * FABRICATION.instruments.count
-      === (run.workshop?.output.Instruments ?? 0) + run.stored("Instruments") + run.carriedItem("Instruments")
+      === (run.workshop?.output.Instruments ?? 0) + run.stored("Instruments") + run.carriedItem("Instruments") + (run.industry.lab?.staged.Instruments ?? 0)
     && (run.researchOn() || !run.fabrication.batches.instruments), "lab supplies accounting");
 }

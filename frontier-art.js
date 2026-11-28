@@ -551,9 +551,7 @@ function drawFrontierMachine(site) {
   const pad = frame.pad();
   frameFloor(frame, pad.u, pad.v, 0.72, 0.72, 1, "#9d765b80", "#e3ab80");
   if (site.status !== "commissioned") {
-    if (site.staged.Stone) frameBlock(frame, 0.24, 0.25, 0.58, 0.64, 1, 8, frontierItemColor.Stone);
-    if (site.staged.Clay) frameBlock(frame, 1.05, 0.42, 0.55, 0.52, 1, 10, frontierItemColor.Clay);
-    if (site.staged.Wood) frameBlock(frame, 0.3, 1.05, 0.9, 0.4, 1, 3 + 2 * Math.min(site.staged.Wood, 4), frontierItemColor.Wood);
+    drawStagedBill(frame, site); // station-art.js
     return;
   }
   // Look 2 B3: the motion state and frame of its working parts (machine-art.js).
@@ -604,7 +602,7 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.45, 0.45, 0.8, 0.8, 7, 8, frontierItemColor.Wood);
     frameBlock(frame, 0.55, 0.55, 0.6, 0.6, 15, 3, frontierItemColor["Lamp oil"]);
   } else if (drawKitchenStation(frame, site, mouth)) {
-    // The camp kitchen and fishing jetty (station-art.js).
+    // The camp kitchen, fishing jetty and field lab (station-art.js).
   } else if (site.kind === "salvage") {
     // A salvage bench: a low stone-footed work table under a rust-coloured scrap heap with a small green board on top.
     frameBlock(frame, 0.2, 0.2, 1.5, 1.45, 1, 6, LOOK.rock);
@@ -1364,7 +1362,7 @@ function drawPowerOverlay(time = 0) {
 
 const MACHINE_STATE_COLORS = LOOK.state;
 const MACHINE_STATE_LABELS = { running: "Running", idle: "Idle", waiting: "Waiting for input", blocked: "Blocked", none: "No power" };
-const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", joinery: "Joinery", loom: "Loom", press: "Lamp press", kitchen: "Camp kitchen", jetty: "Fishing jetty", leg: "Fuel belt" };
+const MACHINE_NAMES = { generator: "Generator", workshop: "Workshop", charcoal: "Charcoal pit", furnace: "Stone furnace", kiln: "Brick kiln", glassworks: "Glassworks", salvage: "Salvage bench", joinery: "Joinery", loom: "Loom", press: "Lamp press", kitchen: "Camp kitchen", jetty: "Fishing jetty", lab: "Field lab", leg: "Fuel belt" };
 
 // One entry per working building, read from what the simulation already reports. `state` picks the
 // badge colour and glyph, `reason` says why in a sentence, and `progress` (0 to 1, or null) is how
@@ -1413,9 +1411,9 @@ function machineStates() {
     const auto = key === "charcoal" && site.autoFed && !paused;
     const height = key === "furnace" ? 60 : 36;
     const out = recipe.output.toLowerCase();
-    if (key === "jetty") {
-      const fish = colony.nodes.filter(node => node.item === "Fish").reduce((sum, node) => sum + node.remaining, 0);
-      entry(key, site, 2, 2, height, "idle", `The fishing grounds are open: ${fish} fish to catch`);
+    const still = stillMachineState(key); // the jetty and the field lab take no batch (station-art.js)
+    if (still) {
+      entry(key, site, 2, 2, height, ...still);
       continue;
     }
     if (operator?.job.started) {

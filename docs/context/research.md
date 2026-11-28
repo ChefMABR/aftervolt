@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 `tech-registry` and 2 `research-locks` done 2026-11-27, 3 `paper-instruments` 2026-11-28; ticket 4 `field-lab` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 `tech-registry` and 2 `research-locks` done 2026-11-27, 3 `paper-instruments` and 4 `field-lab` 2026-11-28; ticket 5 `projects` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
@@ -60,6 +60,15 @@ Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart)
 - `frontier/lab-supplies.js`: Paper (loom, 3 reeds to 2) and Instruments (workshop, 1 glass and 1 fitting), in known techs (goods, workshop) because the lab needs them first. Made only for `labAsks()` (zeros until ticket 4 fills it; tickets 4 and 5 add their use to `saveLabSupplies`).
 - A research loom saves `weave` and `woven { Clothing, Paper }` (sum = batches); it switches only while empty, paper first while owed (`loomReady`). Use `industryOutput(kind)`, not `INDUSTRY[kind].output`.
 - Short instruments add glassworks, bench fittings, furnace and pit batches (`labBatches`, `fittingsBatchTarget`); the save allows fittings batches up to the drive's line + instruments + 2. Schema 15. `tests/lab-supplies.js` forges asks.
+
+## Field lab (ticket 4, done)
+
+- `research.pick` (saved, schema 16): `pickResearch(id)` takes a tech not yet known whose needs are known, says so on the radio, and returns `{ ok, reason }`; `researchPick()` is the row. Nothing calls it in play yet: the Research pane (ticket 6) and crew picks (ticket 7) will. A pick whose tech counts as known on load is cleared.
+- `frontier/field-lab.js`: once a project is picked and the workshop, kiln and glassworks stand (`labBilled`), the crew marks `industry.lab` ("Field lab", in the known `workshop` tech) on open land near camp (`landSite`) and builds it from `LAB_COST` (4 boards, 4 bricks, 2 glass, 2 instruments) like any station. It never takes a batch (target 0, like the jetty); ticket 5 gives it its stages. It outlives its pick.
+- `labAsks()` now asks for the instruments the lab's bill lacks (cost minus staged), so instruments are made only then. The lab's boards and bricks add bench and kiln batches (`labBillBatches`), its glass is in `labShort("Glass")` with the instruments' glass, and `tradeReserve` keeps the bill from the caravan.
+- Saves: board, brick, glass and instrument accounting count what is staged at the lab; `validLab` refuses a lab with research off or with any batch, input or output; the batch caps allow one lab's bill. Schema 15 and older gain `industry.lab: null` and `research.pick: null`.
+- Measured (v7 197, New Colony flags plus research, picked at tick 0): workshop, kiln and glassworks stand by tick 116,861; the lab is marked the next tick and built by 128,024. With no pick no lab and no instrument ever.
+- Art: a timber lab on a stone footing with a glazed front and a bench of glassware (`station-art.js`), a lamp that lights at night (also a night light), a wind gauge on the roof that turns on the animation clock (`machine-art.js`), staged bill piles, and an idle badge naming the project.
 
 ## Scope notes
 

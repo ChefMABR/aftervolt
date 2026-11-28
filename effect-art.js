@@ -456,6 +456,12 @@ function nightLights() {
   lights.push(...fuelLegLights());
   lights.push(...effectLights()); // a pit fire
   for (const site of Object.values(colony.industry)) {
+    // The field lab's lamp burns every night (station-art.js), like a hut's window.
+    if (site?.kind === "lab" && site.status === "commissioned") {
+      const box = structureFrame(site, 2, 2).box;
+      lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 12), radius: 56, warmth: 0.5 });
+      continue;
+    }
     if (site?.status !== "commissioned" || !colony.industryOperator(site.kind)?.job.started) continue;
     const box = structureFrame(site, 2, 2).box;
     lights.push({ at: iso(box.x + box.w / 2, box.y + box.d / 2, 10), radius: 80, warmth: 0.45 });
