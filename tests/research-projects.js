@@ -105,6 +105,20 @@ assert.equal(replay.exportSave(), reference.exportSave());
 
 // Forged projects are refused.
 const mid = Colony.fromSave(benchSave);
+
+// A worker walled off on the way to the lab gives up the bench, so a reachable worker can take it.
+const walled = Colony.fromSave(benchSave);
+for (const other of walled.workers) if (other.job?.stage === "lab") other.job = null;
+const lab = walled.industry.lab.entrance;
+const close = tile => { try { walled.setTileClosed(...tile, true); } catch { /* occupied or impassable already */ } };
+const away = walled.workers.find(other => {
+  if (other.nextTile || Math.abs(other.tile[0] - lab[0]) + Math.abs(other.tile[1] - lab[1]) < 4) return false;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) close([other.tile[0] + dx, other.tile[1] + dy]);
+  return walled.route(other.tile, lab) === null;
+});
+assert.ok(away && walled.takeLabShift(away, "bench-test"), "a walled-off worker takes a bench shift");
+walled.step();
+assert.notEqual(away.job?.stage, "lab", "the walled-off worker releases the bench");
 const refused = (change, label, reason = /Invalid Frontier save/) => assert.throws(forge(mid, change), reason, label);
 refused(save => { save.research.project.held.Clay -= 1; }, "a sample lost", /research project|accounting/);
 refused(save => { save.research.project.stage = "review"; }, "a review with no write-up", /research project/);

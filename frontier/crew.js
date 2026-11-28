@@ -207,10 +207,11 @@ frontierMixin(FrontierColony, class {
       }
       if (worker.job && this.closedTiles.size) {
         this.releaseBlockedPickup(worker);
-        // A blocked approach must not hold an operator slot before any ingredients are paid.
-        if (worker.job && ["craft", "process", "fabricate"].includes(worker.job.stage) && !worker.job.started
+        // A blocked approach must not hold an operator slot before any ingredients are paid, nor the field lab's bench
+        // (its progress is in the project, so nothing is lost).
+        if (worker.job && ["craft", "process", "fabricate", "lab"].includes(worker.job.stage) && !worker.job.started
           && this.route(worker.tile, this.jobTile(worker)) === null) {
-          this.note("operator-released", worker, { machine: worker.job.machine ?? worker.job.station ?? "bench" });
+          this.note("operator-released", worker, { machine: worker.job.stage === "lab" ? "lab" : worker.job.machine ?? worker.job.station ?? "bench" });
           worker.job = null;
         }
       }
