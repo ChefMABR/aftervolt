@@ -34,5 +34,5 @@ Nothing starts without chef.
 
 - M6 Research ticket 9 `fog-scouts`: unknown map beyond the start, Field survey's scout post ([research.md](research.md)).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
-- Native iOS game (approved 2026-11-28): next is N0 setup in the `kinkyrascal/aftervolt-ios` repo; design in the D0 doc ([ios-plan.md](../aftervolt/ios-plan.md)) ([ios-plan.md](../aftervolt/ios-plan.md)).
+- Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).
