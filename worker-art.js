@@ -35,7 +35,7 @@ const WORKER_FRAMES = 4;
 const WORKER_ACTION_FPS = { chop: 5, mine: 5, dig: 4, hoe: 4, hammer: 7, pick: 4, fish: 2, stir: 3, eat: 3, sit: 1.5, sleep: 1 };
 // Job stages where the worker stands at its job tile and works over time (frontier/crew.js `work`).
 const WORKER_WORK_STAGES = new Set(["gather", "clear", "replant", "extinguish", "survey", "plant", "water", "harvest",
-  "craft", "fabricate", "process", "build", "roof"]);
+  "craft", "fabricate", "process", "build", "roof", "lab"]);
 const WORKER_GATHER_ACTION = { Wood: "chop", Ore: "mine", Stone: "mine", Scrap: "mine", Clay: "dig", Sand: "dig", Fish: "fish" };
 const WORKER_STAGE_ACTION = { clear: "chop", extinguish: "dig", survey: "pick", replant: "hoe", plant: "hoe", water: "hoe", harvest: "pick" };
 // A meal is instant in the rules; the eat pose shows for this many sim ticks after one.

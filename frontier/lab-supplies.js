@@ -17,11 +17,13 @@ const LOOM_WEAVES = Object.freeze(["Clothing", "Paper"]);
 const LAB_FITTINGS_SLACK = 2;
 
 frontierMixin(FrontierColony, class {
-  // What the field lab wants in hand, by item: the instruments its bill still lacks (frontier/field-lab.js); paper
-  // from ticket 5. Tests patch this.
+  // What the field lab wants in hand, by item: the instruments its bill still lacks (frontier/field-lab.js) and the
+  // paper its project's write-up still lacks (frontier/projects.js). Tests patch this.
   labAsks() {
     const lab = this.industry.lab;
-    return { Paper: 0, Instruments: lab?.status === "supplying" ? LAB_COST.Instruments - lab.staged.Instruments : 0 };
+    const project = this.labProject();
+    return { Paper: project && project.stage !== "review" ? LAB_PAPER - project.held.Paper : 0,
+      Instruments: lab?.status === "supplying" ? LAB_COST.Instruments - lab.staged.Instruments : 0 };
   }
 
   // A batch running at a station: 1 while its operator has taken the inputs, else 0.
@@ -84,9 +86,10 @@ frontierMixin(FrontierColony, class {
   }
 
   // Instruments the lab is owed, and what they still lack in glass and fittings after what is in hand. Glass adds
-  // the panes the lab's own bill still lacks (frontier/field-lab.js).
+  // the panes the lab's own bill still lacks (frontier/field-lab.js), fittings a project's fittings samples
+  // (frontier/projects.js).
   labShort(item) {
-    const owed = this.labOwed("Instruments") * FABRICATION.instruments.inputs[item] + (item === "Glass" ? this.labBillOwed("Glass") : 0);
+    const owed = this.labOwed("Instruments") * FABRICATION.instruments.inputs[item] + (item === "Glass" ? this.labBillOwed("Glass") : this.projectOwed("Fittings"));
     if (!owed) return 0;
     const shop = (this.workshop?.input[item] ?? 0) + this.fabricationClaims("workshop", "fabrication-input", item);
     const made = item === "Glass" ? this.industry.glassworks?.output ?? 0
@@ -106,9 +109,11 @@ frontierMixin(FrontierColony, class {
       + Math.ceil(short / FABRICATION.fittings.count));
   }
 
-  // The save's bound on fittings batches (frontier/save-sites.js, save-crew.js).
+  // The save's bound on fittings batches (frontier/save-sites.js, save-crew.js), with the batches research projects'
+  // fittings samples take (saveProjects loads them first).
   fittingsCap(batches) {
-    return FITTINGS_BATCH_TARGET + (this.researchOn() ? batches.instruments + LAB_FITTINGS_SLACK : 0);
+    return FITTINGS_BATCH_TARGET + (this.researchOn() ? batches.instruments + LAB_FITTINGS_SLACK
+      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0);
   }
 
   // Extra station batches the lab's instruments need (industryBatchTarget adds them, like housingBatches).
@@ -144,14 +149,14 @@ frontierMixin(FrontierColony, class {
   }
 });
 
-// Paper and instruments accounting (after saveMaterials): every sheet woven is in the loom, a stockpile or a cart,
-// and every instrument made is in the workshop, a stockpile, a cart or staged for the field lab.
+// Paper and instruments accounting (after saveMaterials): every sheet woven is in the loom, a stockpile, a cart or used
+// by a research project (frontier/projects.js), and every instrument made is in the workshop, a stockpile, a cart or staged for the field lab.
 function saveLabSupplies(ctx) {
   const { harvested, run, valid } = ctx;
   const loom = run.industry.loom;
   const paper = loom?.weave === "Paper" ? loom.output : 0;
   valid(LAB_SUPPLIES.every(item => !harvested[item])
-    && (loom?.woven?.Paper ?? 0) * industryBatchOut("loom") === paper + run.stored("Paper") + run.carriedItem("Paper")
+    && (loom?.woven?.Paper ?? 0) * industryBatchOut("loom") === paper + run.stored("Paper") + run.carriedItem("Paper") + run.labSamples("Paper")
     && run.fabrication.batches.instruments * FABRICATION.instruments.count
       === (run.workshop?.output.Instruments ?? 0) + run.stored("Instruments") + run.carriedItem("Instruments") + (run.industry.lab?.staged.Instruments ?? 0)
     && (run.researchOn() || !run.fabrication.batches.instruments), "lab supplies accounting");

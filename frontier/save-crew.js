@@ -198,6 +198,8 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     const allowed = {
       "industry-supply": site.status === "supplying" && Object.hasOwn(recipe.cost, job.item),
       "industry-input": site.status === "commissioned" && job.item === run.industryInput(site.kind) && !["jetty", "lab"].includes(site.kind),
+      // M6 Research ticket 5: a sample or paper for the field lab's project (frontier/projects.js).
+      "industry-sample": site.kind === "lab" && site.status === "commissioned" && run.sampleJobFits(job.item),
       "industry-fuel": ["furnace", "kitchen"].includes(site.kind) && site.status === "commissioned" && job.item === industryFuelItem(site.kind),
       "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
         || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === run.industryOutput(site.kind)
@@ -206,7 +208,7 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     const nodeJob = Boolean(job.node);
     // A fuel haul fills the furnace or kitchen fuel slot in one trip, up to FURNACE_FUEL (4); other hauls carry at most 3.
     valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= (job.purpose === "industry-fuel" ? FURNACE_FUEL : 3)
-      && (nodeJob ? (["industry-supply", "industry-input"].includes(job.purpose) || job.purpose === "industry-fuel" && site.kind === "kitchen")
+      && (nodeJob ? (["industry-supply", "industry-input", "industry-sample"].includes(job.purpose) || job.purpose === "industry-fuel" && site.kind === "kitchen")
         && run.nodes.some(node => node.id === job.node && node.item === job.item)
         && ["gather", "deliver"].includes(job.stage) : ["pickup", "deliver"].includes(job.stage))
       && (job.stage === "gather" ? between(job.work, 0, gatherWork(job)) && job.work < gatherWork(job) : job.work === 0)
@@ -315,6 +317,12 @@ function saveJobOther(ctx, saved) {
   if (job.stage === "roof") {
     valid(run.rehousingOn() && job.purpose === "roof" && pair(job.tile) && typeof job.site === "string" && between(job.work, 0, paced(ROOF_MEND_WORK))
       && job.work < paced(ROOF_MEND_WORK) && Object.keys(job).length === 5, "roof job");
+    return true;
+  }
+  // M6 Research ticket 5: a bench test or write-up shift at the field lab's door (frontier/projects.js).
+  if (job.stage === "lab") {
+    valid(run.researchOn() && run.validLabJob(job) && between(job.work, 0, paced(LAB_SHIFT)) && job.work < paced(LAB_SHIFT)
+      && Object.keys(job).length === 4, "lab job");
     return true;
   }
   if (job.stage === "extinguish") {

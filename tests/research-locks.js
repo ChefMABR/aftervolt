@@ -17,7 +17,7 @@ const loads = (text, label) => assert.throws(() => Colony.fromSave(text), /Inval
 // Research off: nothing changes and nothing is saved.
 const off = new Colony(frontierConfig({ flags: NEW_COLONY }));
 assert.ok(off.knows("drainage") && off.available("radio-mast") && off.available("drain", "ability"));
-assert.equal(JSON.parse(off.exportSave()).schemaVersion, 16);
+assert.equal(JSON.parse(off.exportSave()).schemaVersion, 17);
 assert.ok(!("research" in JSON.parse(off.exportSave())), "a research-off save has no research block");
 
 // Research on with the real registry: today's content is all available, tier 3 is locked.
@@ -32,18 +32,18 @@ assert.ok(colony.available("bricks", "recipe") && colony.available("kiln"));
 while (colony.farm?.status !== "commissioned") colony.step();
 assert.ok(colony.blueprintMenu().every(entry => colony.researchNeed(entry.kind) === null), "no menu entry is locked today");
 const saved = colony.exportSave();
-assert.deepEqual(JSON.parse(saved).research, { known: knownIds, pick: null });
+assert.deepEqual(JSON.parse(saved).research, { known: knownIds, pick: null, project: null, used: {} });
 assert.equal(Colony.fromSave(saved).exportSave(), saved, "a research save loads to the same save");
 
 // Forged saves are refused.
 const forge = patch => JSON.stringify(Object.assign(JSON.parse(saved), patch));
-loads(forge({ research: { known: [...knownIds, "moon-base"], pick: null } }), "an unknown tech");
-loads(forge({ research: { known: knownIds.slice(1), pick: null } }), "a known tier missing");
-loads(forge({ research: { known: [...knownIds, "drainage", "drainage"], pick: null } }), "a tech twice");
+loads(forge({ research: { known: [...knownIds, "moon-base"], pick: null, project: null, used: {} } }), "an unknown tech");
+loads(forge({ research: { known: knownIds.slice(1), pick: null, project: null, used: {} } }), "a known tier missing");
+loads(forge({ research: { known: [...knownIds, "drainage", "drainage"], pick: null, project: null, used: {} } }), "a tech twice");
 loads(forge({ research: { known: [...knownIds, "drainage"], pick: null, extra: 1 } }), "an extra field");
 loads(forge({ research: undefined }), "no block on schema 14");
-loads(JSON.stringify(Object.assign(JSON.parse(off.exportSave()), { research: { known: knownIds, pick: null } })), "a block with research off");
-const drained = forge({ research: { known: [...knownIds, "drainage"], pick: null } });
+loads(JSON.stringify(Object.assign(JSON.parse(off.exportSave()), { research: { known: knownIds, pick: null, project: null, used: {} } })), "a block with research off");
+const drained = forge({ research: { known: [...knownIds, "drainage"], pick: null, project: null, used: {} } });
 assert.ok(Colony.fromSave(drained).knows("drainage"), "a learned tech loads");
 
 // An older save (schema 13) with research on starts with every known tech.

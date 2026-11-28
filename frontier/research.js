@@ -134,9 +134,10 @@ frontierMixin(FrontierColony, class {
   // The techs known at the start: every known tier.
   researchStart() { return this.researchTechs().filter(researchKnownTech).map(row => row.id); }
 
-  // The saved research state, made on first use: the techs known and the project picked (ticket 4), or null.
+  // The saved research state, made on first use: the techs known, the project picked (ticket 4), the project under
+  // way and what learned projects used up (ticket 5, frontier/projects.js).
   researchState() {
-    this.research ??= { known: this.researchStart(), pick: null };
+    this.research ??= { known: this.researchStart(), pick: null, project: null, used: {} };
     return this.research;
   }
 
@@ -150,6 +151,7 @@ frontierMixin(FrontierColony, class {
     if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
     const state = this.researchState();
     if (state.pick === row.id) return { ok: true };
+    if (state.project) return { ok: false, reason: `The field lab is busy with ${this.projectRow(state.project).label}; it finishes first.` };
     state.pick = row.id;
     this.say("Camp", this.industry.lab ? `Next project: ${row.label}. ${row.why}` : `Next project: ${row.label}. We will need a field lab to study it.`);
     return { ok: true };
@@ -196,13 +198,13 @@ frontierMixin(FrontierColony, class {
     return sites.some(site => site?.status === "commissioned");
   }
 
-  // Save check for `save.research` (schema 14, pick from 16; older blocks gain `pick: null` in saveLegacy): known
-  // ids are registry techs, once each, in registry order, with every known tier and every need met; the pick is null
-  // or a tech not known whose needs are known.
+  // Save check for `save.research` (schema 14, pick from 16, project and used from 17; older blocks gain them in
+  // saveLegacy; the project and used are checked in saveProjects): known ids are registry techs, once each, in registry
+  // order, with every known tier and every need met; the pick is null or a tech not known whose needs are known.
   validResearch(block) {
     const techs = this.researchTechs();
     const ids = techs.map(row => row.id);
-    if (!block || typeof block !== "object" || Array.isArray(block) || Object.keys(block).join() !== "known,pick" || !Array.isArray(block.known)) return false;
+    if (!block || typeof block !== "object" || Array.isArray(block) || Object.keys(block).join() !== "known,pick,project,used" || !Array.isArray(block.known)) return false;
     const known = new Set(block.known);
     const pick = techs.find(row => row.id === block.pick);
     return known.size === block.known.length && block.known.every(id => ids.includes(id))
@@ -228,7 +230,12 @@ function saveResearch(ctx) {
     const { buildings = [] } = row.unlocks;
     if (buildings.some(id => run.researchStands(id))) known.add(row.id);
   }
-  // A pick whose tech now counts as known (one of its buildings stands) is done with.
+  // A pick whose tech now counts as known (one of its buildings stands) is done with, and so is its project: what it
+  // held counts as used. saveProjects loaded the project and used.
   const pick = save.research?.pick ?? null;
-  run.research = { known: run.researchTechs().map(row => row.id).filter(id => known.has(id)), pick: known.has(pick) ? null : pick };
+  const project = run.research?.project ?? null;
+  const used = { ...run.research?.used };
+  if (project && known.has(pick)) for (const [item, count] of Object.entries(project.held)) if (count) used[item] = (used[item] ?? 0) + count;
+  run.research = { known: run.researchTechs().map(row => row.id).filter(id => known.has(id)), pick: known.has(pick) ? null : pick,
+    project: known.has(pick) ? null : project, used };
 }

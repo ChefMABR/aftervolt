@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 `tech-registry` and 2 `research-locks` done 2026-11-27, 3 `paper-instruments` and 4 `field-lab` 2026-11-28; ticket 5 `projects` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 and 2 done 2026-11-27, 3 to 5 (`paper-instruments`, `field-lab`, `projects`) 2026-11-28; ticket 6 `research-pane` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
@@ -41,34 +41,16 @@
 
 Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart), about 29 building types (field lab, scout post, radio mast) and about 16 technologies. Content stays need-led, so the 40-item target is not chased.
 
-## Registry (ticket 1, done)
+## Built (tickets 1 to 5)
 
-- `frontier/research.js`: `RESEARCH_TECHS` rows `{ id, label, tier, needs, samples, work (lab days), unlocks: { buildings, recipes, abilities }, why }`. Tiers 0 to 2 (`RESEARCH_KNOWN_TIER`) are known and take no samples or work; together they unlock every `CONTENT_BUILDINGS` and `CONTENT_RECIPES` row exactly once.
-- Tier 3: Drainage (ability `drain`), Coppicing (`coppice`), Radio repair (`radio-mast`), Field survey (`scout-post`). Buildings not built yet sit in `RESEARCH_PLANNED` with their ticket; the ticket that adds the content row drops the planned line. Abilities are `RESEARCH_ABILITIES`.
-- `researchProblems(techs, content)` lists every fault (cycle, unknown need, sample, building, recipe or ability, a lock with no tech, a tech that unlocks nothing, today's content locked or uncovered); `tests/frontier-research.js` forges each. `contentCounts()` gains `technologies`.
-- A tech may need one of its own tier; it never needs a higher one.
-
-## Locks (ticket 2, done)
-
-- Flag `research: true` (off unless asked for). `research.known` (tech ids, registry order) starts with every known tier, so nothing buildable today is locked; `tests/research-locks.js` forges a lock on the farm and kiln to prove each gate.
-- API in `frontier/research.js`: `knows(tech)`, `available(id, kind)` (kind `building`, `recipe` or `ability`), `researchLock`, `researchNeed` ("Needs Drainage."), `researchTechs()` (the one registry read; tests patch it).
-- Gates: `blueprintGate` (Build menu greys the entry with the reason), `blueprintFit` (order refused), `blueprintWhy` ("Waiting for research: ..."), `buildVetoed` (every crew proposal skips a locked kind as if vetoed) and `proposeIndustry` (no station, ordered or not). A new recipe or ability calls `available(id, "recipe")` where the crew would pick it (ticket 3 on).
-- Save (schema 14): `save.research` `{ known }`, only with research on, checked last in `saveResearch`: registry ids once each in order, every known tier, every need met. Schema 13 or older starts with every known tech; on any load a tech counts as known when one of its buildings stands (`researchStands`). A research-off save must have none.
-
-## Supplies (ticket 3, done)
-
-- `frontier/lab-supplies.js`: Paper (loom, 3 reeds to 2) and Instruments (workshop, 1 glass and 1 fitting), in known techs (goods, workshop) because the lab needs them first. Made only for `labAsks()` (zeros until ticket 4 fills it; tickets 4 and 5 add their use to `saveLabSupplies`).
-- A research loom saves `weave` and `woven { Clothing, Paper }` (sum = batches); it switches only while empty, paper first while owed (`loomReady`). Use `industryOutput(kind)`, not `INDUSTRY[kind].output`.
-- Short instruments add glassworks, bench fittings, furnace and pit batches (`labBatches`, `fittingsBatchTarget`); the save allows fittings batches up to the drive's line + instruments + 2. Schema 15. `tests/lab-supplies.js` forges asks.
-
-## Field lab (ticket 4, done)
-
-- `research.pick` (saved, schema 16): `pickResearch(id)` takes a tech not yet known whose needs are known, says so on the radio, and returns `{ ok, reason }`; `researchPick()` is the row. Nothing calls it in play yet: the Research pane (ticket 6) and crew picks (ticket 7) will. A pick whose tech counts as known on load is cleared.
-- `frontier/field-lab.js`: once a project is picked and the workshop, kiln and glassworks stand (`labBilled`), the crew marks `industry.lab` ("Field lab", in the known `workshop` tech) on open land near camp (`landSite`) and builds it from `LAB_COST` (4 boards, 4 bricks, 2 glass, 2 instruments) like any station. It never takes a batch (target 0, like the jetty); ticket 5 gives it its stages. It outlives its pick.
-- `labAsks()` now asks for the instruments the lab's bill lacks (cost minus staged), so instruments are made only then. The lab's boards and bricks add bench and kiln batches (`labBillBatches`), its glass is in `labShort("Glass")` with the instruments' glass, and `tradeReserve` keeps the bill from the caravan.
-- Saves: board, brick, glass and instrument accounting count what is staged at the lab; `validLab` refuses a lab with research off or with any batch, input or output; the batch caps allow one lab's bill. Schema 15 and older gain `industry.lab: null` and `research.pick: null`.
-- Measured (v7 197, New Colony flags plus research, picked at tick 0): workshop, kiln and glassworks stand by tick 116,861; the lab is marked the next tick and built by 128,024. With no pick no lab and no instrument ever.
-- Art: a timber lab on a stone footing with a glazed front and a bench of glassware (`station-art.js`), a lamp that lights at night (also a night light), a wind gauge on the roof that turns on the animation clock (`machine-art.js`), staged bill piles, and an idle badge naming the project.
+- **Registry** (`frontier/research.js`): `RESEARCH_TECHS` rows `{ id, label, tier, needs, samples, work (lab days), unlocks: { buildings, recipes, abilities }, why }`. Tiers 0 to 2 (`RESEARCH_KNOWN_TIER`) are known and cover every content building and recipe once; tier 3 is Drainage, Coppicing, Radio repair, Field survey. Unbuilt buildings sit in `RESEARCH_PLANNED`. `researchProblems()` lists every fault; `tests/frontier-research.js` forges each. A tech never needs a higher tier.
+- **Locks** (flag `research: true`): `knows`, `available(id, kind)`, `researchNeed` ("Needs Drainage."), `researchTechs()` (tests patch it). Gates: `blueprintGate`, `blueprintFit`, `blueprintWhy`, `buildVetoed`, `proposeIndustry`; a new recipe or ability checks `available` where the crew picks it. `tests/research-locks.js`.
+- **Supplies** (`frontier/lab-supplies.js`): Paper (loom weave, `weave` and `woven` saved) and Instruments (workshop), made only for `labAsks()`. Short instruments or fittings samples add glassworks, fittings, furnace and pit batches (`labShort`, `labBatches`); the fittings cap allows instruments + 2 + the projects' fittings samples. Use `industryOutput(kind)`.
+- **Field lab** (`frontier/field-lab.js`): `pickResearch(id)` sets `research.pick` (refused while another project runs); once the workshop, kiln and glassworks stand the crew builds `industry.lab` from `LAB_COST` (4 boards, 4 bricks, 2 glass, 2 instruments). It never takes a batch and outlives its pick. Art in `station-art.js` and `machine-art.js`.
+- **Projects** (`frontier/projects.js`, ticket 5): with the lab built the pick becomes `research.project` `{ tech, stage, held, bench, write, testers, writers, paused, reviewAt }`. Samples: haulers bring the samples (job purpose `industry-sample`, from stock or a deposit) into `held`. Bench test: shifts of 600 work (job stage `lab`, `bench-test`) by at most 2 testers, never the whole crew. Write-up: 2 paper (`LAB_PAPER`, asked of the loom through `labAsks`) and shifts by workers who did not test. Review: a quarter day, then the tech is known, the pick clears, `tech-learned` is logged and the radio names the unlock. Work: two thirds of the tech's lab days bench, the rest write-up.
+- **Pause:** every half minute, a sample still owed with no free stock and no open, reachable deposit pauses Samples (`project.paused`, radio line, `projectCard` alert with Locate on the nearest deposit or maker); it resumes when the source returns. A pause keeps its item while that item stays blocked.
+- **Saves:** schema 17. `save.research` `{ known, pick, project, used }`; `saveProjects` (after the lab, before the workshop) checks the project against its stage, `saveProjectClaims` the hauls and one worker at the bench, `saveResearch` (last) the rest. Held and used samples count in the material, board, glass, fittings, radio parts and paper accounting (`labSamples`). Older saves gain `project: null, used: {}`. `tests/research-projects.js`.
+- **Measured** (v7 197, New Colony flags plus research, picked at tick 0; lab built 128,024): Drainage learned at 155,554, Field survey at 162,856, Radio repair at 200,667 (fittings made for it). Coppicing never gets its 4 Seed (one 1-seed node on that map) and stays paused with the reason: ticket 8 `first-techs` should change its samples.
 
 ## Scope notes
 

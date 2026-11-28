@@ -56,6 +56,8 @@ frontierMixin(FrontierColony, class {
       if (!this.tinkererSkipsField(worker) && (this.chooseClearing(worker) || this.choosePlanting(worker))) return;
       if (this.chooseDistrictWork(worker)) return;
       if (this.chooseTradeWork(worker)) return;
+      // M6 Research ticket 5: samples, bench test and write-up at the field lab (frontier/projects.js).
+      if (this.chooseLabWork(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no
       // work path at all. Let them keep the line fed and gather for known demand instead.
       if (this.workshop) {
@@ -99,7 +101,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -180,6 +182,7 @@ frontierMixin(FrontierColony, class {
     this.advanceComforts();
     this.advanceUpkeep();
     this.advanceRehousing();
+    this.advanceProjects();
     this.advanceMorale();
     // Households ticket 5: births and households before a settler may take a free bed.
     this.advanceHouseholds();
@@ -204,10 +207,11 @@ frontierMixin(FrontierColony, class {
       }
       if (worker.job && this.closedTiles.size) {
         this.releaseBlockedPickup(worker);
-        // A blocked approach must not hold an operator slot before any ingredients are paid.
-        if (worker.job && ["craft", "process", "fabricate"].includes(worker.job.stage) && !worker.job.started
+        // A blocked approach must not hold an operator slot before any ingredients are paid, nor the field lab's bench
+        // (its progress is in the project, so nothing is lost).
+        if (worker.job && ["craft", "process", "fabricate", "lab"].includes(worker.job.stage) && !worker.job.started
           && this.route(worker.tile, this.jobTile(worker)) === null) {
-          this.note("operator-released", worker, { machine: worker.job.machine ?? worker.job.station ?? "bench" });
+          this.note("operator-released", worker, { machine: worker.job.stage === "lab" ? "lab" : worker.job.machine ?? worker.job.station ?? "bench" });
           worker.job = null;
         }
       }
@@ -272,6 +276,8 @@ frontierMixin(FrontierColony, class {
     }
     // Households ticket 7: mending a worn roof (frontier/rehousing.js).
     if (job.stage === "roof") { job.work += effort; if (job.work >= this.workTicks(ROOF_MEND_WORK)) this.finishRoof(worker); return; }
+    // M6 Research ticket 5: a bench test or write-up shift at the field lab (frontier/projects.js).
+    if (job.stage === "lab") return this.labShift(worker, effort);
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);
@@ -543,6 +549,8 @@ frontierMixin(FrontierColony, class {
         site.trips++;
       } else if (job.purpose === "industry-input") {
         this.industry[job.machine].input += job.count;
+      } else if (job.purpose === "industry-sample") {
+        this.deliverLabSample(job);
       } else if (job.purpose === "industry-fuel") {
         this.industry[job.machine ?? "furnace"].fuel += job.count;
       } else if (job.purpose === "power-supply") {
