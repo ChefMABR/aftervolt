@@ -62,8 +62,9 @@ frontierMixin(FrontierColony, class {
     return GROVE_STAGES[Math.min(GROVE_STAGES.length - 1, Math.max(0, Math.floor(share * GROVE_STAGES.length)))];
   }
 
+  // M6 Research ticket 8: Coppicing grows a stand in COPPICE_GROW_DAYS (frontier/first-techs.js).
   growTicks() {
-    return Math.round(this.dayTicks() * 60 * GROVE_GROW_DAYS);
+    return Math.round(this.dayTicks() * 60 * (this.coppiceOn() ? COPPICE_GROW_DAYS : GROVE_GROW_DAYS));
   }
 
   plantingJobs() {
@@ -76,7 +77,8 @@ frontierMixin(FrontierColony, class {
   // deposits and the camp itself, like clearing land does.
   plantSites() {
     const groves = this.groves();
-    const felled = groves.filter(node => node.readyTick === null && !node.remaining && !this.nodeClaims(node));
+    // With Coppicing known a felled stand regrows from its stump, so it needs no seed.
+    const felled = this.coppiceOn() ? [] : groves.filter(node => node.readyTick === null && !node.remaining && !this.nodeClaims(node));
     const key = `${this.navigationRevision}|${this.nodes.length}|${[...this.closedTiles].join(";")}|${this.structureFootprints().length}`;
     let open = this.plantTileCache?.key === key ? this.plantTileCache.tiles : null;
     if (!open) {
@@ -116,7 +118,7 @@ frontierMixin(FrontierColony, class {
     const standing = this.nodes.reduce((sum, node) => sum + (node.item === "Wood" ? node.remaining : 0), 0);
     const growing = this.groves().filter(node => node.readyTick !== null).length;
     return { why: `${seeds} tree seed${seeds === 1 ? "" : "s"} kept from felled stands, and only ${standing} wood is left standing. `
-      + `Planting ${seeds === 1 ? "it" : "them"} on open timber ground grows stand${seeds === 1 ? "" : "s"} of ${GROVE_WOOD} wood in about ${GROVE_GROW_DAYS} days`
+      + `Planting ${seeds === 1 ? "it" : "them"} on open timber ground grows stand${seeds === 1 ? "" : "s"} of ${this.groveWood()} wood in about ${this.coppiceOn() ? COPPICE_GROW_DAYS : GROVE_GROW_DAYS} day${this.coppiceOn() ? "" : "s"}`
       + `${growing ? ` (${growing} already growing)` : ""}.` };
   }
 
@@ -149,23 +151,26 @@ frontierMixin(FrontierColony, class {
     worker.job = null;
     const grove = this.groves().find(node => frontierSameTile(node.tile, tile));
     const readyTick = this.tick + this.growTicks();
+    const wood = this.groveWood();
+    const coppiced = node => wood === GROVE_WOOD ? {} : { coppiced: (node?.coppiced ?? 0) + 1 };
     if (grove && grove.readyTick === null && !grove.remaining) {
-      Object.assign(grove, { planted: this.tick, readyTick, plantings: grove.plantings + 1 });
+      Object.assign(grove, { capacity: wood, planted: this.tick, readyTick, plantings: grove.plantings + 1, ...coppiced(grove) });
     } else if (!grove && this.walkable(tile) && !this.nodes.some(node => frontierSameTile(node.tile, tile))
       && !this.workers.some(member => member.job?.stage === "clear" && frontierSameTile(member.job.tile, tile))) {
-      this.nodes.push({ id: `grove-${tile[0]}-${tile[1]}`, item: "Wood", tile: [...tile], capacity: GROVE_WOOD, remaining: 0,
-        recovery: 0, recoveryTick: null, gathered: 0, planted: this.tick, readyTick, plantings: 1 });
+      this.nodes.push({ id: `grove-${tile[0]}-${tile[1]}`, item: "Wood", tile: [...tile], capacity: wood, remaining: 0,
+        recovery: 0, recoveryTick: null, gathered: 0, planted: this.tick, readyTick, plantings: 1, ...coppiced(null) });
     } else {
       this.forestry.seeds++;
       return;
     }
     const id = `grove-${tile[0]}-${tile[1]}`;
     this.note("tree-planted", worker, { node: id, tile: [...tile] });
-    this.say(worker.name, `Planted a tree seed at ${tile.join(",")}. It should be a stand of ${GROVE_WOOD} wood in about ${GROVE_GROW_DAYS} days.`);
+    this.say(worker.name, `Planted a tree seed at ${tile.join(",")}. It should be a stand of ${wood} wood in about ${this.coppiceOn() ? COPPICE_GROW_DAYS : GROVE_GROW_DAYS} day${this.coppiceOn() ? "" : "s"}.`);
   }
 
   // Each tick: a planted stand whose time has come is grown and can be cut.
   advanceForestry() {
+    this.advanceCoppice();
     for (const node of this.nodes) {
       if (node.planted === undefined || node.readyTick === null || node.readyTick > this.tick) continue;
       node.readyTick = null;

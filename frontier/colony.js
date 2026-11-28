@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null };
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
@@ -276,7 +276,7 @@ class FrontierColony {
           || this.nodes.some(node => frontierSameTile(node.tile, point)) || reserved?.has(frontierKey(point)))) return null;
       const approach = this.workers.map(worker => this.route(worker.nextTile || worker.tile, entrance, draft, false));
       const delivery = kind !== "stockpile" ? this.route(this.project.entrance, entrance, draft, false) : [];
-      if (kind === "farm" && !this.farmWaterAccess(entrance)) return null;
+      if (kind === "farm" && !(options.drained ? this.fieldWaterAccess(entrance) : this.farmWaterAccess(entrance))) return null;
       if (sites.some(site => this.route(entrance, site.entrance, draft, false) === null)) return null;
       if (approach.some(path => path === null) || this.workers.some(worker => !this.walkable(worker.tile, draft))
         || delivery === null || (this.configuration.generatorVersion < 5 || this.closedTiles.size)

@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 17, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 18, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -91,7 +91,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -276,6 +276,12 @@ function saveLegacy(ctx) {
     save.research.project = null;
     save.research.used = {};
   }
+  // Schema 18 (M6 Research ticket 8) adds the radio mast's slot.
+  if (save.schemaVersion < 18 && record(save.industry)) {
+    valid(!Object.hasOwn(save.industry, "mast") || save.industry.mast === null, "legacy radio mast");
+    delete save.industry.mast;
+    save.industry.mast = null;
+  }
   ctx.bench = bench;
   ctx.cropMeals = cropMeals;
   ctx.farm = farm;
@@ -310,7 +316,9 @@ function saveLimits(ctx) {
   // The kitchen cooks for as long as the crew eats: a pot takes at least a quarter of its work (the fastest pace).
   const comfortCap = kind => COMFORT_KINDS.includes(kind) ? Math.ceil(save.tick / 2265) * 4
     : kind === "kitchen" ? Math.ceil(save.tick / (INDUSTRY.kitchen.work * 0.25)) : 0;
-  const industryCap = (usesFuel, workshopOpen, spare, kind) => comfortCap(kind) + housing(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
+  // M6 Research ticket 8: the radio mast's calls, and the salvage batches for their parts, run as long as the caravan comes.
+  const mastCap = kind => save.configuration?.research === true && ["mast", "salvage"].includes(kind) ? Math.ceil(save.tick / 2265) + 4 : 0;
+  const industryCap = (usesFuel, workshopOpen, spare, kind) => mastCap(kind) + comfortCap(kind) + housing(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
     : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
   // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
   // change mid-task, so work in progress is checked against the longest target it could have and a

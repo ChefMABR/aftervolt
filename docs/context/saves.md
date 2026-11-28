@@ -19,4 +19,4 @@
 - **Open gap:** `logistics.wood` has no validation (see STATUS and forestry.md).
 - **Every PR:** save then load at intervals (the suites save every ~2,000 ticks) and compare. "Play unchanged" means saves identical to `main` apart from the new block.
 - **Line endings:** many source files are CRLF. Rewriting with text-mode tools turns every line into a merge conflict.
-- **Research** (`research: true`, schema 14; `pick` from 16; `project` and `used` from 17): `save.research` `{ known, pick, project, used }`; the project in `saveProjects` (after the lab), its hauls in `saveProjectClaims`, the rest last in `saveResearch`; rules in [research.md](research.md).
+- **Research** (`research: true`, schema 14; `pick` from 16; `project` and `used` from 17): `save.research` `{ known, pick, project, used }`; the project in `saveProjects` (after the lab), its hauls in `saveProjectClaims`, the rest last in `saveResearch`; `industry.mast` from 18; rules and ticket 8 keys in [research.md](research.md).

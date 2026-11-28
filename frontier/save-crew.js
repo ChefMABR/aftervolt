@@ -35,19 +35,29 @@ function saveNodes(ctx) {
         recovery: 0, recoveryTick: null, gathered: saved.gathered, district: run.district.edge });
       continue;
     }
-    // Planted stands (frontier/forestry.js): nothing to cut while growing, GROVE_WOOD once grown,
-    // and every planting on the tile adds GROVE_WOOD to what it can ever give.
+    // Planted stands (frontier/forestry.js): nothing to cut while growing, their capacity once grown, and every
+    // growth on the tile adds GROVE_WOOD to what it can ever give, or COPPICE_WOOD for the `coppiced` plantings and the
+    // `sprouts` from the stump (M6 Research ticket 8: only once Coppicing is known, and every growth after is coppiced).
     if (record(saved) && saved.planted !== undefined) {
+      const coppiced = saved.coppiced ?? 0;
+      const sprouts = saved.sprouts ?? 0;
+      const wood = coppiced || sprouts ? COPPICE_WOOD : GROVE_WOOD;
+      const total = whole(saved.plantings) && whole(coppiced) && whole(sprouts)
+        ? (saved.plantings - coppiced) * GROVE_WOOD + (coppiced + sprouts) * COPPICE_WOOD : NaN;
+      const coppicing = run.researchOn() && Boolean(save.research?.known?.includes?.("coppicing"));
       valid(pair(saved.tile) && saved.id === `grove-${saved.tile[0]}-${saved.tile[1]}` && saved.item === "Wood"
         && !run.nodes.some(node => node.id === saved.id || frontierSameTile(node.tile, saved.tile)) && run.plantGround(saved.tile)
-        && saved.capacity === GROVE_WOOD && saved.recovery === 0 && saved.recoveryTick === null
+        && (saved.coppiced === undefined || whole(coppiced) && coppiced > 0 && coppiced <= saved.plantings && coppicing)
+        && (saved.sprouts === undefined || whole(sprouts) && sprouts > 0 && coppicing)
+        && saved.capacity === wood && saved.recovery === 0 && saved.recoveryTick === null
         && whole(saved.planted) && saved.planted <= tick && whole(saved.plantings) && saved.plantings > 0
-        && whole(saved.remaining) && saved.remaining <= GROVE_WOOD && whole(saved.gathered)
-        && (saved.readyTick === null ? saved.gathered + saved.remaining === saved.plantings * GROVE_WOOD
+        && whole(saved.remaining) && saved.remaining <= wood && whole(saved.gathered)
+        && (saved.readyTick === null ? saved.gathered + saved.remaining === total
           : whole(saved.readyTick) && saved.readyTick > tick && saved.readyTick > saved.planted && saved.remaining === 0
-            && saved.gathered === (saved.plantings - 1) * GROVE_WOOD), "planted stand");
-      run.nodes.push({ id: saved.id, item: "Wood", tile: [...saved.tile], capacity: GROVE_WOOD, remaining: saved.remaining,
-        recovery: 0, recoveryTick: null, gathered: saved.gathered, planted: saved.planted, readyTick: saved.readyTick, plantings: saved.plantings });
+            && saved.gathered === total - wood), "planted stand");
+      run.nodes.push({ id: saved.id, item: "Wood", tile: [...saved.tile], capacity: wood, remaining: saved.remaining,
+        recovery: 0, recoveryTick: null, gathered: saved.gathered, planted: saved.planted, readyTick: saved.readyTick, plantings: saved.plantings,
+        ...(saved.coppiced === undefined ? {} : { coppiced }), ...(saved.sprouts === undefined ? {} : { sprouts }) });
       continue;
     }
     const biome = record(saved) && pair(saved.tile) && !run.nodes.some(node => frontierSameTile(node.tile, saved.tile))

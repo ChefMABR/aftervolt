@@ -18,14 +18,18 @@ fires(forged("drainage", { needs: ["coppicing"] }).map(row => row.id === "coppic
 fires(forged("drainage", { samples: { Moonrock: 2 } }), /unknown sample item Moonrock/, "an unknown sample item");
 fires(forged("field-survey", { unlocks: { buildings: ["sky-tower"] } }), /unknown building sky-tower/, "an unknown building");
 fires(forged("radio-repair", { unlocks: { buildings: [] } }), /radio-repair: unlocks nothing/, "a tech that unlocks nothing");
-fires(forged("radio-repair", { unlocks: { buildings: [] } }), /radio-mast: locked with no tech/, "a lock with no tech");
+fires(forged("field-survey", { unlocks: { buildings: [] } }), /scout-post: locked with no tech/, "a lock with no tech");
+// Ticket 8: the radio mast is built content a tier 3 tech teaches; it must be locked behind that tech.
+fires(forged("radio-repair", { unlocks: { buildings: [] } }), /building radio-mast: no tech sums it up/, "a learned building nobody teaches");
+fires(forged("radio-repair", { unlocks: { buildings: [] } }).map(row => row.id === "salvage" ? { ...row, unlocks: { ...row.unlocks, buildings: [...row.unlocks.buildings, "radio-mast"] } } : row),
+  /building radio-mast: should be learned with radio-repair/, "a learned building that is not locked");
 fires(forged("drainage", { needs: ["unknown-tech"] }), /needs unknown tech/, "an unknown need");
 fires(forged("drainage", { unlocks: { buildings: ["kiln"] } }), /building kiln: unlocked by both/, "locking a building that exists today");
 fires(RESEARCH_TECHS.filter(row => row.id !== "belts"), /building splitter: no tech sums it up/, "a building no tech covers");
 fires(forged("coppicing", { samples: {}, work: 0 }), /coppicing: a project needs samples/, "a free project");
 fires(forged("farming", { work: 1 }), /farming: a known tech takes no samples/, "lab work on a known tech");
-fires(RESEARCH_TECHS, /radio-mast: planned but already built/, "a planned row that already exists",
-  { buildings: [...require("../frontier").CONTENT_BUILDINGS, { id: "radio-mast" }] });
+fires(RESEARCH_TECHS, /scout-post: planned but already built/, "a planned row that already exists",
+  { buildings: [...require("../frontier").CONTENT_BUILDINGS, { id: "scout-post", learned: "field-survey" }] });
 
 assert.equal(contentCounts().technologies, RESEARCH_TECHS.length);
 console.log("frontier-research ok", RESEARCH_TECHS.length, "techs,", RESEARCH_TECHS.filter(researchKnownTech).length, "known");
