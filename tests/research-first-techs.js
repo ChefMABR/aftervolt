@@ -96,4 +96,23 @@ const learned = (save, tech) => { save.research.known = save.research.known.filt
   roundTrip(colony, "the second offer round-trips");
   console.log(`radio repair: mast calls ${colony.industry.mast.batches}, caravan visit ${colony.market.caravan.visits}`);
 }
+// A schema 17 save with Coppicing under way (old samples Wood 6, Seed 4) loads: what the lab holds is kept.
+{
+  const colony = new Colony(frontierConfig({ flags: { ...flags, crewPicks: false } }));
+  assert.equal(colony.pickResearch("coppicing").ok, true);
+  assert.ok(runUntil(colony, run => run.research.project?.held.Wood > 0, 400000), "the coppicing project takes wood");
+  const legacy = JSON.parse(colony.exportSave());
+  const { held } = legacy.research.project;
+  legacy.schemaVersion = 17;
+  delete legacy.industry.mast;
+  legacy.research.project.held = { Wood: held.Wood, Seed: 0, Paper: held.Paper };
+  // Boards were no sample then: count any the lab took as used, so the accounting still holds.
+  if (held.Boards) legacy.research.used.Boards = (legacy.research.used.Boards ?? 0) + held.Boards;
+  for (const worker of legacy.workers) if (worker.job?.purpose === "industry-sample" && worker.job.item === "Boards") worker.job = null;
+  const loaded = Colony.fromSave(JSON.stringify(legacy));
+  assert.deepEqual(Object.keys(loaded.research.project.held), ["Wood", "Boards", "Paper"]);
+  assert.equal(loaded.research.project.held.Wood, held.Wood, "the wood stays held");
+  roundTrip(loaded, "a migrated coppicing project round-trips");
+  console.log(`legacy coppicing project loads holding ${held.Wood} wood`);
+}
 console.log("research-first-techs ok");

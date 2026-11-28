@@ -282,6 +282,8 @@ function saveLegacy(ctx) {
     delete save.industry.mast;
     save.industry.mast = null;
   }
+  // Schema 18 changed Coppicing's and Radio repair's samples: a project under way keeps what the lab was given.
+  if (save.schemaVersion < 18 && run.researchOn() && record(save.research)) migrateFirstTechSamples(save, run.researchTechs());
   ctx.bench = bench;
   ctx.cropMeals = cropMeals;
   ctx.farm = farm;

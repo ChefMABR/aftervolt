@@ -49,3 +49,36 @@ frontierMixin(FrontierColony, class {
     }
   }
 });
+
+// Schema 18 changed two projects' samples (Coppicing: Wood 6, Seed 4 to Wood 6, Boards 2; Radio repair: 4 radio parts to
+// 2). A schema 17 save with one of them under way keeps what the lab was given: held samples the new list still takes stay
+// held (up to the new need), the rest count as used. A project past Samples whose new list is then complete keeps its
+// progress; otherwise (Coppicing, which now needs boards) it goes back to Samples. Sample hauls on the way are dropped
+// (what they carry stays in the cart), and lab shifts too when the project goes back.
+function migrateFirstTechSamples(save, techs) {
+  const project = save.research?.project;
+  const row = ["coppicing", "radio-repair"].includes(project?.tech) ? techs.find(entry => entry.id === project.tech) : null;
+  if (!row || !project.held || typeof project.held !== "object") return;
+  const used = save.research.used && typeof save.research.used === "object" ? save.research.used : {};
+  const held = {};
+  for (const item of [...Object.keys(row.samples), "Paper"]) {
+    const need = item === "Paper" ? LAB_PAPER : row.samples[item];
+    held[item] = Math.min(Number.isSafeInteger(project.held[item]) ? project.held[item] : 0, need);
+  }
+  for (const [item, count] of Object.entries(project.held)) {
+    const extra = (Number.isSafeInteger(count) ? count : 0) - (held[item] ?? 0);
+    if (extra > 0) used[item] = (used[item] ?? 0) + extra;
+  }
+  project.held = held;
+  save.research.used = used;
+  const full = Object.entries(row.samples).every(([item, count]) => held[item] === count);
+  const reset = project.stage !== "samples" && !full;
+  if (project.paused && !Object.hasOwn(row.samples, project.paused)) project.paused = null;
+  // Complete under the new list while still at Samples: the bench test is next.
+  if (project.stage === "samples" && full) Object.assign(project, { stage: "bench", paused: null });
+  if (reset) Object.assign(project, { stage: "samples", bench: 0, write: 0, testers: [], writers: [], paused: null, reviewAt: null });
+  for (const worker of Array.isArray(save.workers) ? save.workers : []) {
+    const job = worker?.job;
+    if (job && (reset && job.stage === "lab" || job.purpose === "industry-sample" && job.item !== "Paper")) worker.job = null;
+  }
+}
