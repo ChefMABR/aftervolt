@@ -34,5 +34,5 @@ Nothing starts without chef.
 
 - M6 Research ticket 8 `first-techs`: Drainage, Coppicing and Radio repair do their work, each measured before and after ([research.md](research.md)).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
-- Native iOS game plan waits on chef: Swift, SpriteKit and Metal, in-app purchases, its own milestones N0 to N8 in a new repo ([ios-plan.md](../aftervolt/ios-plan.md)).
+- Native iOS game (approved 2026-11-28): next is N0 setup in the `kinkyrascal/aftervolt-ios` repo; design in the D0 doc ([ios-plan.md](../aftervolt/ios-plan.md)) ([ios-plan.md](../aftervolt/ios-plan.md)).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).

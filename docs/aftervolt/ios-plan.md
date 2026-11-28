@@ -1,6 +1,6 @@
-# Aftervolt for iOS: native game plan (proposed 2026-11-28, waiting on chef)
+# Aftervolt for iOS: native game plan (approved by chef 2026-11-28)
 
-chef's direction (2026-11-28): a **separate, native iOS game**, not a wrap of the web game. It is the same game at heart (an AI crew builds a colony, a long and grindy climb through tech, then off-world), but made for iPhone players, with its own plan, in-app purchases and better visuals. The web game keeps its own roadmap and rules. Nothing here is built until chef approves this plan. State lives in [STATUS.md](../context/STATUS.md).
+chef's direction (2026-11-28): a **separate, native iOS game**, not a wrap of the web game. It is the same game at heart (an AI crew builds a colony, a long and grindy climb through tech, then off-world), but made for iPhone players, with its own plan, in-app purchases and better visuals. The web game keeps its own roadmap and rules. chef approved this plan on 2026-11-28. State lives in [STATUS.md](../context/STATUS.md).
 
 ## What carries over from the web game, and what does not
 
