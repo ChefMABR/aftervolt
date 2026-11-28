@@ -636,7 +636,8 @@ function frontierStructureOrder(a, b) {
 // play and saves are unchanged. A worker with no job who stands still for CAMPFIRE_DELAY ticks
 // is drawn walking to a ring slot round a fire near the camp, where it chats or naps. The moment
 // it takes a job it is drawn walking back to where its real tile is. Selection, picking and the
-// idle labels still read the real worker.
+// idle labels still read the real worker. The drawn walk follows the crew's own route (tile
+// centres from `colony.route`) and seats only on land, so a figure never crosses water or a cliff.
 const CAMPFIRE_DELAY = 240;
 const CAMPFIRE_SPEED = 0.032;
 const campfireState = { colony: null, tile: null, views: new Map(), lastTick: 0 };
@@ -644,7 +645,7 @@ const campfireState = { colony: null, tile: null, views: new Map(), lastTick: 0 
 function campfireTile() {
   const state = campfireState;
   if (state.colony !== colony) Object.assign(state, { colony, tile: null, views: new Map(), lastTick: colony.tick });
-  const usable = tile => colony.walkable(tile) && !colony.nodes.some(node => !node.district && node.tile[0] === tile[0] && node.tile[1] === tile[1]);
+  const usable = campfireUsable;
   if (state.tile && usable(state.tile)) return state.tile;
   const [cx, cy] = colony.map.camp;
   let best = null;
@@ -663,10 +664,43 @@ function campfireTile() {
   return state.tile;
 }
 
+function campfireUsable(tile) {
+  return colony.walkable(tile) && !colony.nodes.some(node => !node.district && node.tile[0] === tile[0] && node.tile[1] === tile[1]);
+}
+
+// The eight seats round the fire, less any whose tile is water, cliff or taken; with all eight free
+// a worker sits where it always did.
 function campfireSlot(index) {
   const [fx, fy] = campfireTile();
-  const angle = index * Math.PI / 4 + 0.4;
-  return [fx + 0.5 + Math.cos(angle) * 0.95, fy + 0.5 + Math.sin(angle) * 0.95];
+  const seats = [];
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4 + 0.4;
+    const seat = [fx + 0.5 + Math.cos(angle) * 0.95, fy + 0.5 + Math.sin(angle) * 0.95];
+    if (campfireUsable(seat.map(Math.floor))) seats.push(seat);
+  }
+  return seats.length ? seats[index % seats.length] : [fx + 0.5, fy + 0.5];
+}
+
+// Points from the view's spot to `end` along the crew's route: its own tile's centre, each tile
+// centre on the way, then `end`. Null when the crew could not walk there.
+function campfirePath(view, end) {
+  const from = [Math.floor(view.x), Math.floor(view.y)];
+  const route = colony.route(from, end.map(Math.floor));
+  return route && [[from[0] + 0.5, from[1] + 0.5], ...route.map(([x, y]) => [x + 0.5, y + 0.5]), end];
+}
+
+// Moves the view up to `step` along its path; the last segment walked sets the facing.
+function campfireWalk(view, step) {
+  while (view.path.length && step > 0) {
+    const [px, py] = view.path[0];
+    const gap = Math.hypot(px - view.x, py - view.y);
+    if (gap > 0.001) [view.dx, view.dy] = [px - view.x, py - view.y];
+    const run = gap > 0.001 ? Math.min(1, step / gap) : 1;
+    view.x += (px - view.x) * run;
+    view.y += (py - view.y) * run;
+    step -= gap;
+    if (run >= 1) view.path.shift();
+  }
 }
 
 // Drawn copy of a worker: same fields, but standing where the campfire puts it. A worker the
@@ -682,19 +716,26 @@ function campfireView(worker) {
   if (!view) { state.views.delete(worker); return worker; }
   if (idle && view.idleSince === null) view.idleSince = colony.tick;
   if (!idle) view.idleSince = null;
-  const settling = idle && colony.tick - view.idleSince >= CAMPFIRE_DELAY;
-  const [tx, ty] = settling ? campfireSlot(index) : [worker.x, worker.y];
+  let settling = idle && colony.tick - view.idleSince >= CAMPFIRE_DELAY;
+  let target = settling ? campfireSlot(index) : [worker.x, worker.y];
+  // A straight line used to carry the figure over water and cliffs; it walks the route instead,
+  // and a worker the fire cannot be walked to stays where it is.
+  const goal = (settling ? "fire" : "home") + target.join();
+  if (view.goal !== goal) {
+    view.goal = goal;
+    view.path = campfirePath(view, target);
+    if (!view.path && settling) {
+      settling = false;
+      target = [worker.x, worker.y];
+      view.goal = "home" + target.join();
+      view.path = campfirePath(view, target);
+    }
+    view.path ??= [target];
+  }
   const dt = Math.min(colony.tick - view.tick, 600);
   view.tick = colony.tick;
-  const gap = Math.hypot(tx - view.x, ty - view.y);
-  const step = dt * CAMPFIRE_SPEED * (settling ? 1 : 2.2);
-  if (gap > 0.001 && dt > 0) {
-    const run = Math.min(1, step / gap);
-    view.dx = tx - view.x;
-    view.dy = ty - view.y;
-    view.x += view.dx * run;
-    view.y += view.dy * run;
-  }
+  if (dt > 0) campfireWalk(view, dt * CAMPFIRE_SPEED * (settling ? 1 : 2.2));
+  const [tx, ty] = target;
   view.moving = Math.hypot(tx - view.x, ty - view.y) > 0.02;
   view.settled = settling && !view.moving;
   state.views.set(worker, view);

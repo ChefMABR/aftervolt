@@ -85,4 +85,56 @@ for (let t = 1; t <= 2400; t += 20) {
 }
 const back = run(`campfireView(colony.workers[${index}])`);
 assert.equal(back, idle, "a busy worker is drawn as itself");
+
+// Regression (chef saw the crew walk on water): the drawn walk to the fire went in a straight line,
+// over water and cliffs. On v8 seed 4242 a worker idles on land the fire can be walked to only round
+// the water; every drawn step must stand on land, there and back.
+const { frontierConfig, NEW_COLONY } = require("./helpers");
+const wet = new Colony(frontierConfig({ version: 8, seed: 4242, preset: "standard", flags: { ...NEW_COLONY, households: true } }));
+context.colony = wet;
+const wetFire = run("campfireTile()");
+// The straight line to the fire crosses at least two water or cliff tiles, and the route is longer than it.
+const crosses = tile => {
+  const [ax, ay, bx, by] = [tile[0] + 0.5, tile[1] + 0.5, wetFire[0] + 0.5, wetFire[1] + 0.5];
+  const wetTiles = new Set();
+  for (let i = 1; i < 40; i++) {
+    const [x, y] = [Math.floor(ax + (bx - ax) * i / 40), Math.floor(ay + (by - ay) * i / 40)];
+    if (wet.surface(x, y) !== "land") wetTiles.add(x + "," + y);
+  }
+  return wetTiles.size >= 2 && wet.route(tile, wetFire).length > Math.abs(tile[0] - wetFire[0]) + Math.abs(tile[1] - wetFire[1]) + 2;
+};
+let shore = null;
+for (let r = 2; r < 14 && !shore; r++) {
+  for (let dy = -r; dy <= r && !shore; dy++) for (let dx = -r; dx <= r && !shore; dx++) {
+    const tile = [wetFire[0] + dx, wetFire[1] + dy];
+    if (Math.max(Math.abs(dx), Math.abs(dy)) === r && wet.walkable(tile) && wet.route(tile, wetFire) && crosses(tile)) shore = tile;
+  }
+}
+assert.ok(shore, "seed 4242 has land whose straight line to the fire crosses water or cliff");
+const walker = wet.workers[0];
+Object.assign(walker, { tile: shore, x: shore[0] + 0.5, y: shore[1] + 0.5, job: null, nextTile: null });
+const onLand = (view, what) => assert.equal(wet.surface(Math.floor(view.x), Math.floor(view.y)), "land", what + " at " + view.x.toFixed(2) + "," + view.y.toFixed(2));
+const wetTick = wet.tick;
+let wetView = null;
+for (let t = 0; t <= 6000; t += 5) {
+  wet.tick = wetTick + t;
+  wetView = run("campfireView(colony.workers[0])");
+  onLand(wetView, "the walk to the fire stays on land");
+}
+assert.equal(wetView.gathered, true, "the worker still reaches the fire by the long way round");
+walker.job = { purpose: "forage", stage: "walk" };
+for (let t = 5; t <= 6000; t += 5) {
+  wet.tick = wetTick + 6000 + t;
+  onLand(run("campfireView(colony.workers[0])"), "the walk back stays on land");
+}
+assert.equal(run("campfireView(colony.workers[0])"), walker, "back at its tile the worker is drawn as itself");
+
+// A seat whose tile is not walkable (here a closed tile) is skipped, so nobody sits in the water.
+const seats = Array.from({ length: 8 }, (_, i) => run(`campfireSlot(${i})`).map(Math.floor));
+const closed = seats.find(tile => !(tile[0] === shore[0] && tile[1] === shore[1]));
+wet.setTileClosed(closed[0], closed[1], true);
+for (let i = 0; i < 8; i++) {
+  const seat = run(`campfireSlot(${i})`).map(Math.floor);
+  assert.ok(wet.walkable(seat), "every seat stands on a walkable tile");
+}
 console.log("frontier-campfire ok");
