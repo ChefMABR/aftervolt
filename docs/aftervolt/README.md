@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-28 (paper-instruments)
+
+M6 Research ticket 3 done, schema 15. New `frontier/lab-supplies.js`: Paper (the loom's second weave, from reeds) and Instruments (1 glass and 1 fitting at the workshop), made only when `labAsks()` asks, which it does not until the field lab (ticket 4), so no run changes. Research looms save a `weave` and `woven` counts; the glassworks, bench fittings, furnace and pit add batches when instruments are short. Item art for both. `tests/lab-supplies.js` forges asks. Next: `field-lab`.
+
 ## Pickup — 2026-11-27 (research-locks)
 
 M6 Research ticket 2 done, opt-in `research: true`, schema 14. `frontier/research.js` gains `knows(tech)`, `available(id, kind)` and `researchNeed`; the Build menu greys a locked kind with "Needs <tech>.", blueprints refuse it, crew proposals skip it (`buildVetoed`) and `proposeIndustry` never makes it. Every tier 0 to 2 tech starts known, so nothing buildable today is locked. `save.research { known }` loads last; older saves start with every known tech and a standing building's tech counts as known. `tests/research-locks.js` forges a lock on the farm and kiln. Next: `paper-instruments`.

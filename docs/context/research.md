@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 `tech-registry` and 2 `research-locks` done 2026-11-27; ticket 3 `paper-instruments` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 `tech-registry` and 2 `research-locks` done 2026-11-27, 3 `paper-instruments` 2026-11-28; ticket 4 `field-lab` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
@@ -54,6 +54,12 @@ Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart)
 - API in `frontier/research.js`: `knows(tech)`, `available(id, kind)` (kind `building`, `recipe` or `ability`), `researchLock`, `researchNeed` ("Needs Drainage."), `researchTechs()` (the one registry read; tests patch it).
 - Gates: `blueprintGate` (Build menu greys the entry with the reason), `blueprintFit` (order refused), `blueprintWhy` ("Waiting for research: ..."), `buildVetoed` (every crew proposal skips a locked kind as if vetoed) and `proposeIndustry` (no station, ordered or not). A new recipe or ability calls `available(id, "recipe")` where the crew would pick it (ticket 3 on).
 - Save (schema 14): `save.research` `{ known }`, only with research on, checked last in `saveResearch`: registry ids once each in order, every known tier, every need met. Schema 13 or older starts with every known tech; on any load a tech counts as known when one of its buildings stands (`researchStands`). A research-off save must have none.
+
+## Supplies (ticket 3, done)
+
+- `frontier/lab-supplies.js`: Paper (loom, 3 reeds to 2) and Instruments (workshop, 1 glass and 1 fitting), in known techs (goods, workshop) because the lab needs them first. Made only for `labAsks()` (zeros until ticket 4 fills it; tickets 4 and 5 add their use to `saveLabSupplies`).
+- A research loom saves `weave` and `woven { Clothing, Paper }` (sum = batches); it switches only while empty, paper first while owed (`loomReady`). Use `industryOutput(kind)`, not `INDUSTRY[kind].output`.
+- Short instruments add glassworks, bench fittings, furnace and pit batches (`labBatches`, `fittingsBatchTarget`); the save allows fittings batches up to the drive's line + instruments + 2. Schema 15. `tests/lab-supplies.js` forges asks.
 
 ## Scope notes
 

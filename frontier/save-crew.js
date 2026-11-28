@@ -152,8 +152,9 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     const recipe = FABRICATION[job.recipe];
     valid(job.purpose === "fabricate" && (recipe?.station === job.station || job.recipe === "replacement" && job.station === "workshop")
       && run[job.station]?.status === "commissioned"
-      && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? FITTINGS_BATCH_TARGET
-        : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + kits : 1)
+      && run.fabrication.batches[job.recipe] < (job.recipe === "fittings" ? run.fittingsCap(run.fabrication.batches)
+        : job.recipe === "replacement" ? Number(run.fabrication.spareRequested) + kits
+        : job.recipe === "instruments" ? (run.researchOn() ? Infinity : 0) : 1)
       && (job.recipe !== "replacement" || run.fabrication.spareRequested || kits > 0)
       && typeof job.started === "boolean" && between(job.work, 0, paced(run.fabricationWork(job))) && job.work < paced(run.fabricationWork(job))
       // Power is settled before jobs start, so a workshop batch can take its inputs on a tick with
@@ -199,7 +200,7 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
       "industry-input": site.status === "commissioned" && job.item === run.industryInput(site.kind) && site.kind !== "jetty",
       "industry-fuel": ["furnace", "kitchen"].includes(site.kind) && site.status === "commissioned" && job.item === industryFuelItem(site.kind),
       "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
-        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === INDUSTRY[site.kind].output
+        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === run.industryOutput(site.kind)
         || site.kind === "kitchen" && job.item === "Stew"),
     };
     const nodeJob = Boolean(job.node);

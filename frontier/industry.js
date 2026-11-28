@@ -27,7 +27,7 @@ frontierMixin(FrontierColony, class {
         : "The future workshop needs alloy for its metal fittings.",
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
       work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}),
-      ...(kind === "kitchen" ? { pot: "Crops", cooked: { Crops: 0, Fish: 0 } } : {}) };
+      ...(kind === "kitchen" ? { pot: "Crops", cooked: { Crops: 0, Fish: 0 } } : {}), ...(kind === "loom" ? this.loomRecord() : {}) };
     this.cache.clear();
     this.navigationRevision++;
     this.note("industry-proposed", worker, { machine: kind });
@@ -127,7 +127,7 @@ frontierMixin(FrontierColony, class {
 
   industryBatchTarget(kind, goods = true) {
     const base = this.plannedBatchTarget(kind);
-    const extra = this.extraBatches(kind, goods) + this.housingBatches(kind) + (kind === "charcoal" ? this.generatorRefillBatches() + this.coldNightBatches() : 0);
+    const extra = this.extraBatches(kind, goods) + this.housingBatches(kind) + this.labBatches(kind) + (kind === "charcoal" ? this.generatorRefillBatches() + this.coldNightBatches() : 0);
     if (!extra) return base;
     const site = this.industry[kind];
     const running = Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));
@@ -138,6 +138,7 @@ frontierMixin(FrontierColony, class {
     if (kind === "kiln") return this.kilnBatchTarget();
     if (kind === "glassworks") return this.glassBatchTarget();
     if (kind === "salvage") return this.salvageBatchTarget();
+    if (kind === "loom") return this.loomBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
     if (kind === "kitchen") return this.kitchenBatchTarget();
     if (kind === "jetty") return 0;
@@ -168,8 +169,8 @@ frontierMixin(FrontierColony, class {
         works.output - this.industryClaims("glassworks", "industry-store", "Glass", "pickup"), works))
       || Boolean(bench?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Radio parts",
         bench.output - this.industryClaims("salvage", "industry-store", "Radio parts", "pickup"), bench))
-      || COMFORT_KINDS.some(kind => this.industry[kind]?.status === "commissioned" && this.assignHaul(worker, "industry-store", INDUSTRY[kind].output,
-        this.industry[kind].output - this.industryClaims(kind, "industry-store", INDUSTRY[kind].output, "pickup"), this.industry[kind]))
+      || COMFORT_KINDS.some(kind => this.industry[kind]?.status === "commissioned" && this.assignHaul(worker, "industry-store", this.industryOutput(kind),
+        this.industry[kind].output - this.industryClaims(kind, "industry-store", this.industryOutput(kind), "pickup"), this.industry[kind]))
       || Boolean(this.industry.kitchen?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Stew",
         this.industry.kitchen.output - this.industryClaims("kitchen", "industry-store", "Stew", "pickup"), this.industry.kitchen));
   }
@@ -206,6 +207,8 @@ frontierMixin(FrontierColony, class {
       if (site.status !== "commissioned" || site.batches >= batches || this.stationDown(kind)) continue;
       if (kind === "charcoal" && this.pitOnFire()) continue;
       if (kind === "kitchen") this.kitchenChoosePot();
+      // M6 Research ticket 3: the loom weaves clothing or paper, one at a time (frontier/lab-supplies.js).
+      if (kind === "loom" && !this.loomReady()) continue;
       const operator = this.industryOperator(kind);
       const pitPaused = kind === "charcoal" && (site.autoFed || this.pitUnattendedReady());
       const per = industryBatchIn(kind);

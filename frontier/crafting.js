@@ -283,7 +283,7 @@ frontierMixin(FrontierColony, class {
       this.workshop = { tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name, status: "supplying",
         reason: "A workshop can build a drive assembly for future mechanical equipment.",
         proposedTick: this.tick, staged: { Boards: 0, Stone: 0, Fittings: 0 }, work: 0, trips: 0,
-        input: { Alloy: 0, Fittings: 0, Boards: 0 }, output: { "Drive assemblies": 0, "Tool kits": 0 } };
+        input: { Alloy: 0, Fittings: 0, Boards: 0, Glass: 0 }, output: { "Drive assemblies": 0, "Tool kits": 0, Instruments: 0 } };
       this.cache.clear();
       this.navigationRevision++;
       this.note("workshop-proposed", worker);
@@ -302,7 +302,7 @@ frontierMixin(FrontierColony, class {
         return true;
       }
     }
-    if (this.fabrication.batches.fittings < FITTINGS_BATCH_TARGET && this.chooseFabrication(worker, "fittings")) return true;
+    if (this.fabrication.batches.fittings < this.fittingsBatchTarget() && this.chooseFabrication(worker, "fittings")) return true;
     // The one drive batch is the workshop's electrical load, so it waits until the camp stakes cover the shop.
     if (this.blocksDriveForPower()) return false;
     if (!this.fabrication.batches.drive && this.chooseFabrication(worker, "drive")) return true;
@@ -310,7 +310,9 @@ frontierMixin(FrontierColony, class {
     if (this.workers.some(({ job }) => job?.stage === "fabricate" && job.recipe === "replacement")) return false;
     const kitStation = this.kitStation();
     if (this.spareProductionNeeded() && !this.fabrication.batches.replacement && this.chooseFabrication(worker, "replacement", kitStation)) return true;
-    return this.kitDemand() > 0 && this.chooseFabrication(worker, "replacement", kitStation);
+    if (this.kitDemand() > 0 && this.chooseFabrication(worker, "replacement", kitStation)) return true;
+    // M6 Research ticket 3: lab instruments, only while the field lab asks (frontier/lab-supplies.js).
+    return this.chooseInstruments(worker);
   }
 
   workshopView() {

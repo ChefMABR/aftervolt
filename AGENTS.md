@@ -81,7 +81,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 | `frontier/blueprints.js`, `blueprint-queue.js` | Operator blueprints: fit, place, cancel, move; the camp goal and industry loop build them; the build queue, cancel with refund and the one-day hold on a vetoed crew proposal |
 | `frontier/market.js`, `contracts.js` | Order book, trade post, caravan, goods; caravan contracts (opt-in) |
 | `frontier/morale.js`, `stakes.js`, `questions.js` | Morale and leaving, seeded events, operator questions and pins |
-| `frontier/research.js` | M6 tech registry: tech rows (tier, needs, samples, lab work, unlocks, why) and `researchProblems`; with `research: true`, `knows(tech)` and `available(id, kind)` lock new content (save section `research`) |
+| `frontier/research.js`, `lab-supplies.js` | M6 tech registry: tech rows (tier, needs, samples, lab work, unlocks, why) and `researchProblems`; with `research: true`, `knows(tech)` and `available(id, kind)` lock new content (save section `research`); research supplies Paper and Instruments, made only when the lab asks |
 | `frontier/content.js`, `bricks.js`, `glass.js`, `salvage.js`, `comforts.js`, `upkeep.js` | Content registry and the M5.6 opt-in content (bricks, glass, salvage, crew goods, station upkeep) |
 | `tests/*.js`, `tests/run-all.js` | Plain Node suites (exit 0 = pass); runner prints `N/<total> pass`. New suites use `tests/helpers.js` (config builder, tick runners, save checks) |
 | `scenarios/` | Idle report and performance benchmark |

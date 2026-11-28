@@ -17,7 +17,7 @@ const loads = (text, label) => assert.throws(() => Colony.fromSave(text), /Inval
 // Research off: nothing changes and nothing is saved.
 const off = new Colony(frontierConfig({ flags: NEW_COLONY }));
 assert.ok(off.knows("drainage") && off.available("radio-mast") && off.available("drain", "ability"));
-assert.equal(JSON.parse(off.exportSave()).schemaVersion, 14);
+assert.equal(JSON.parse(off.exportSave()).schemaVersion, 15);
 assert.ok(!("research" in JSON.parse(off.exportSave())), "a research-off save has no research block");
 
 // Research on with the real registry: today's content is all available, tier 3 is locked.

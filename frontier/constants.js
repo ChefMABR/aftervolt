@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -177,6 +177,8 @@ const FABRICATION = Object.freeze({
   fittings: { station: "bench", inputs: { Alloy: 2 }, output: "Fittings", count: 4, work: 240 },
   replacement: { station: "bench", inputs: { Alloy: 1, Boards: 1 }, output: "Tool kits", count: 1, work: 240 },
   drive: { station: "workshop", inputs: { Alloy: 2, Fittings: 2 }, output: "Drive assemblies", count: 1, work: 360 },
+  // M6 Research ticket 3: made only when the field lab asks (frontier/lab-supplies.js).
+  instruments: { station: "workshop", inputs: { Glass: 1, Fittings: 1 }, output: "Instruments", count: 1, work: 360 },
 });
 const FITTINGS_BATCH_TARGET = Math.ceil((WORKSHOP_COST.Fittings + FABRICATION.drive.inputs.Fittings) / FABRICATION.fittings.count);
 const WORKSHOP_ALLOY_TARGET = FITTINGS_BATCH_TARGET * FABRICATION.fittings.inputs.Alloy + FABRICATION.drive.inputs.Alloy;

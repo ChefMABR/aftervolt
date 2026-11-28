@@ -16,7 +16,7 @@ class FrontierColony {
   continuity = { startedTick: null, lastCheck: null, dirty: null, threshold: "", blockedSince: null,
     foodCooldown: 0, storageCooldown: 0, nextId: 1, active: null, decision: null, history: [] };
   fabrication = { input: { Alloy: 0, Boards: 0 }, output: { Fittings: 0, "Tool kits": 0 },
-    batches: { fittings: 0, replacement: 0, drive: 0 }, spareRequested: false };
+    batches: { fittings: 0, replacement: 0, drive: 0, instruments: 0 }, spareRequested: false };
   closedTiles = new Set();
   power = { generator: null, poles: [], burnWt: 0, burned: 0, skipped: false, reading: null };
   logistics = { skipped: false, leg: null, wood: null, splitter: null };
