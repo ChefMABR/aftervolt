@@ -106,6 +106,8 @@ const document = {
 const sandbox = vm.createContext({
   document,
   Blob,
+  btoa,
+  atob,
   crypto: { getRandomValues(values) { values[0] = 9001; return values; } },
   navigator: { clipboard: { async writeText(value) { sandbox.copiedSetup = value; } } },
   URL: {

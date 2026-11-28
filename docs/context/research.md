@@ -1,6 +1,6 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142); seasons moved after I1. Tickets 1 to 10 done (2026-11-27 and 28); ticket 11 `research-gate` is next. One PR per ticket, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** approved by chef 2026-11-27 (PR #142); seasons after I1. All 11 tickets done. Since the gate New Colony plays with `research: true` and `fog: true` (`world.js` `MORE_TO_BUILD`); saves keep their own flags.
 - **Why:** late in a run the crew has spare hands, credits and goods; research turns them into a long climb that fixes measured gaps.
 - **Gate:** several workers do different stages of one project that uses up supplies and unlocks a capability, and the crew uses it to fix a measured bottleneck.
 - **Original design only.**
@@ -11,9 +11,10 @@
 - Research is physical: samples are hauled to the field lab and used up. Four stages, each a different job: Samples, Bench test, Write-up (Paper), Review on the radio.
 - The operator picks in the Research pane; unpicked for half a day, the crew picks its worst bottleneck.
 
-## Tickets left
+## Gate (ticket 11, `tests/research-gate.js`, about 4 min)
 
-11. `research-gate`: v8 197, v8 4242, v7 197, 30 days, research and fog on: 3 workers on stages of one project; removing a sample source pauses with a reason and restoring resumes; Drainage or Coppicing fixes its gap; radio parts and credits get spent; v8 197 idle days 21-30 at most 24%; a mid-project save loads to the same outcome. Then on for New Colony.
+- v8 197, v8 4242, v7 197, 30 days, New Colony flags, households, research, fog, crew picks: 5 to 9 workers per project; a mid-project save replays the same; closed sample deposits pause, reopened resume; radio parts and credits spent; Coppicing regrows v7 197's stands.
+- **Measured:** people match research off on all three (12, 8, 12); v8 197 idle days 21-30 23.8% off to 17.7%; v8 maps learn Radio repair by day 23 to 28, v7 197 all four by day 25.5 but its idle rises 53.9 to 72.4% (STATUS). Detail in `roadmap-archive.md` (grep "ticket 11 notes").
 
 ## Built (tickets 1 to 7)
 
@@ -43,11 +44,11 @@
 - **Ruins:** once the lab stands, a free worker searches one in sight (stage `scout`, purpose `ruin`, outside `SCOUT_CAP`; one find trip at a time). Its field notes do half a write-up once the paper is in, one set per project (`useFieldNotes`).
 - **Survey charts:** one per camped caravan visit, `CHART_PRICE` (6) credits within half of those held, when an item has no known source or (lab up) a find is hidden; reveals `CHART_SIGHT` (7).
 - **Saves:** `save.finds` `{ placed, searched, notes, charts }` (schema 19 fog saves: `placed: false`, no finds). Events `ruin-searched`, `chart-bought`.
-- **Measured** (30 days, households, research, fog; main / finds): people v8 197 8 / 11, v8 4242 10 / 8, v7 197 12 / 12; credits on charts 12 to 18 a run (main spent 0 to 6); all ruins searched, notes in 1 to 3 write-ups. Trips before the lab cost v8 197 six lab days, hence the lab rule.
+- Find trips wait for the lab (early ones cost v8 197 six lab days).
 
 ## Scope notes
 
-- Seasons after I1 (chef, 2026-11-27). No second biome; M6 meets v8's six through Drainage and scouts.
+- No second biome; M6 meets v8's six through Drainage and scouts.
 - I1's first ticket adds tier 4 rows (Water works needing Drainage, Storage cells needing Radio repair); pumps, tanks, kilns, batteries and pole tiers are born locked. The lab, stages and pane take new rows as they are.
 
 ## Gotchas for the builder

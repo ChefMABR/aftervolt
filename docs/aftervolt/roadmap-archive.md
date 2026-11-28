@@ -1259,6 +1259,11 @@ The M4 gate says a line "exposes a blocked output, and recovers when the blockag
 
 Rules for this ticket: read-only diagnostics, no change to ticks or saves, no new belts or machines. Add a Node test that blocks the line and checks the reported state and the recovery. Specs to read first: [17 Automation](systems/17-automation.md) and [20 Observer](systems/20-observer.md). chef may replace this with a different first ticket; if so, edit this section in the same pull request.
 
+## M6 Research ticket 11 notes (research-gate, 2026-11-28)
+
+- **Measured** (30 days, households, crew picks) (people / idle days 21-30 / learned; off, research, research and fog): v8 197 12 / 23.8%, 12 / 18.1% Radio repair day 26.8, 12 / 17.7% Radio repair day 23.4; v8 4242 8 / 17.9%, 8 / 13.9%, 8 / 15.0% Radio repair day 27.5; v7 197 12 / 53.9%, 12 / 57.6% all four by day 26.6, 12 / 72.4% all four by day 25.5. 4242 is 8 with research off too (bunkhouse bill), so research and finds do not cost it people.
+- The "v8 4242 people 10 to 8 with finds" seen after PR #155 compared against a fog-only run; with households on and research off 4242 also stops at 8, so it is the bunkhouse bill, not research. Runs are deterministic (repeat gives the same numbers).
+
 ## M6 Research ticket 8 notes (moved from docs/context/research.md, 2026-11-28)
 
 - **Drainage** (`drain`): a field's door may be up to `DRAIN_REACH` (2) tiles from water (`fieldWaterAccess`; a drained field loads only with Drainage known).

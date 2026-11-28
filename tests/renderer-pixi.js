@@ -62,10 +62,11 @@ async function smoke() {
       // Only the ground is compared here (the objects have their own check below).
       const { state } = renderer;
       state.objects.visible = state.belts.visible = false;
-      state.shadows.renderable = state.night.sprite.renderable = state.night.glowLayer.renderable = false; // the start is at dawn
+      // The start is at dawn; the underlay holds the fog haze (New Colony plays with fog since M6 ticket 11).
+      state.shadows.renderable = state.night.sprite.renderable = state.night.glowLayer.renderable = state.underlay.renderable = false;
       for (let i = 0; i < 300; i++) { render(); if (!state.ground.pending) break; }
       state.objects.visible = state.belts.visible = true;
-      state.shadows.renderable = state.night.sprite.renderable = state.night.glowLayer.renderable = true;
+      state.shadows.renderable = state.night.sprite.renderable = state.night.glowLayer.renderable = state.underlay.renderable = true;
       const copy = document.createElement("canvas");
       copy.width = el.width;
       copy.height = el.height;
