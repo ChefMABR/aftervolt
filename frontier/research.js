@@ -19,7 +19,6 @@ const RESEARCH_ABILITIES = Object.freeze([
 // Content a tier 3 tech unlocks that no ticket has built yet. The ticket that adds the content row
 // removes its line here; the test refuses an id that is in both.
 const RESEARCH_PLANNED = Object.freeze([
-  { id: "radio-mast", kind: "building", ticket: "first-techs", why: "Spends radio parts: caravans are heard a day earlier and offer one more contract." },
   { id: "scout-post", kind: "building", ticket: "fog-scouts", why: "Idle hands walk out from it and reveal unknown ground." },
 ]);
 
@@ -46,9 +45,9 @@ const RESEARCH_TECHS = Object.freeze([
   tech("drainage", "Drainage", 3, ["farming", "fired-clay"], { abilities: ["drain"] },
     "Marsh and sand beside camp become field ground.", { Clay: 4, Sand: 4, Reeds: 4 }, 1.5),
   tech("coppicing", "Coppicing", 3, ["carpentry", "farming"], { abilities: ["coppice"] },
-    "Planted stands regrow faster and give more wood for goods.", { Wood: 6, Seed: 4 }, 1),
+    "Planted stands regrow faster and give more wood for goods.", { Wood: 6, Boards: 2 }, 1),
   tech("radio-repair", "Radio repair", 3, ["salvage", "power"], { buildings: ["radio-mast"] },
-    "A radio mast spends radio parts: caravans are heard a day earlier.", { "Radio parts": 4, Fittings: 2 }, 2),
+    "A radio mast spends radio parts: caravans are heard a day earlier.", { "Radio parts": 2, Fittings: 2 }, 2),
   tech("field-survey", "Field survey", 3, ["camp"], { buildings: ["scout-post"] },
     "A scout post sends idle hands out to reveal the map.", { Boards: 4, Glass: 2 }, 1.5),
 ]);
@@ -60,7 +59,10 @@ const researchKnownTech = row => row.tier <= RESEARCH_KNOWN_TIER;
 function researchProblems(techs = RESEARCH_TECHS, content = {}) {
   const items = new Set((content.items ?? CONTENT_ITEMS).map(row => row.id));
   const recipes = new Set((content.recipes ?? CONTENT_RECIPES).map(row => row.id));
-  const buildings = new Set((content.buildings ?? CONTENT_BUILDINGS).map(row => row.id));
+  const buildingRows = content.buildings ?? CONTENT_BUILDINGS;
+  const buildings = new Set(buildingRows.map(row => row.id));
+  // Content a tier 3 tech teaches (ticket 8 on): it must be locked behind that very tech.
+  const learned = new Map(buildingRows.filter(row => row.learned).map(row => ["building " + row.id, row.learned]));
   const abilities = new Set((content.abilities ?? RESEARCH_ABILITIES).map(row => row.id));
   const planned = content.planned ?? RESEARCH_PLANNED;
   const plannedIds = new Set(planned.filter(entry => entry.kind === "building").map(entry => entry.id));
@@ -108,6 +110,7 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
   // Nothing built today is locked: every content building and recipe belongs to a known tech.
   for (const id of [...[...buildings].map(id => "building " + id), ...[...recipes].map(id => "recipe " + id)]) {
     if (!unlockedBy.has(id)) problems.push(`${id}: no tech sums it up`);
+    else if (learned.has(id)) { if (lockedBy.get(id) !== learned.get(id)) problems.push(`${id}: should be learned with ${learned.get(id)}`); }
     else if (lockedBy.has(id)) problems.push(`${id}: exists today but is locked behind ${lockedBy.get(id)}`);
   }
   // A lock with no tech: every planned content row and ability waits on a tech that teaches it.
@@ -195,7 +198,7 @@ frontierMixin(FrontierColony, class {
   researchStands(id) {
     const lists = { field: this.fields, shelter: this.shelters, cabin: this.cabins, bunkhouse: this.bunkhouses, pole: this.power.poles };
     const single = { stockpile: this.project, farm: this.farm, bench: this.bench, workshop: this.workshop, generator: this.power.generator,
-      waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null };
+      waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null, "radio-mast": this.industry.mast };
     const sites = lists[id] ?? [Object.hasOwn(single, id) ? single[id] : this.industry[id]];
     return sites.some(site => site?.status === "commissioned");
   }

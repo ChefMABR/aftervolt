@@ -77,7 +77,7 @@ button(needs, "Locate").onclick();
 assert.equal(card("drainage").focused, true, "Locate on a needed tech focuses it in the tree");
 // A sample the camp cannot reach names itself with Locate on the map.
 const short = colony.researchTree().columns[3].nodes.find(entry => entry.id === "radio-repair");
-assert.ok(short.blocks.some(entry => /Only 0 of 4 radio parts in storage; a salvage bench makes them\./.test(entry.text)), "a sample the camp has too few of is a block");
+assert.ok(short.blocks.some(entry => /Only 0 of 2 radio parts in storage; a salvage bench makes them\./.test(entry.text)), "a sample the camp has too few of is a block");
 assert.equal(JSON.stringify(colony.researchTree()), JSON.stringify(colony.researchTree()), "the tree is a stable read");
 assert.equal(colony.exportSave(), before, "watching the pane changes nothing in the save");
 

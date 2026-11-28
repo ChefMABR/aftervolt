@@ -94,6 +94,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "cabin", label: "Cabin", tier: 2, cost: CABIN_COST, why: "Upgrades a shelter in place: warmer, dry, and lifts its settler's morale." },
   { id: "lab", label: INDUSTRY.lab.label, tier: 2, cost: INDUSTRY.lab.cost, why: "Where the crew studies samples for a research project, once one is picked (research runs only)." },
   { id: "bunkhouse", label: "Bunkhouse", tier: 2, cost: BUNKHOUSE_COST, why: "Four beds once every shelter stands and every bed is taken, so the crew can grow past 8." },
+  // `learned`: new content a tier 3 tech unlocks (research runs only); researchProblems checks it is locked behind it.
+  { id: "radio-mast", label: INDUSTRY.mast.label, tier: 3, cost: INDUSTRY.mast.cost, learned: "radio-repair", why: "Spends radio parts to call the caravan a day sooner (Radio repair, research runs only)." },
 ]);
 
 // technologies come from frontier/research.js (loaded later; read when the counts are asked for).

@@ -116,12 +116,15 @@ frontierMixin(FrontierColony, class {
     return candidates.length ? this.chooseFootprint("shelter", [this.map.camp], candidates) : null;
   }
 
-  // Waterside 2 x 2 beds near the farm that keep every route open, nearest the farm first.
+  // Waterside 2 x 2 beds near the farm that keep every route open, nearest the farm first. With Drainage known
+  // (frontier/first-techs.js) the water may be DRAIN_REACH tiles off: the crew ditches the ground between.
   campFieldSite() {
     const [fx, fy] = this.farm.tile;
+    const drained = this.drainOn();
+    const reach = drained ? DRAIN_REACH : 1;
     const nearWater = ([x, y]) => {
-      for (let dy = -1; dy <= FARM_SIZE; dy++) {
-        for (let dx = -1; dx <= FARM_SIZE; dx++) if (this.surface(x + dx, y + dy) === "water") return true;
+      for (let dy = -reach; dy < FARM_SIZE + reach; dy++) {
+        for (let dx = -reach; dx < FARM_SIZE + reach; dx++) if (this.surface(x + dx, y + dy) === "water") return true;
       }
       return false;
     };
@@ -133,7 +136,7 @@ frontierMixin(FrontierColony, class {
         if (footprint.every(point => this.walkable(point, undefined, blocked)) && nearWater([x, y])) candidates.push([x, y]);
       }
     }
-    return candidates.length ? this.chooseFootprint("farm", [this.farm.entrance], candidates) : null;
+    return candidates.length ? this.chooseFootprint("farm", [this.farm.entrance], candidates, { drained }) : null;
   }
 
   // Place the planned building. Returns its id, or null when no site fits.
@@ -167,7 +170,9 @@ frontierMixin(FrontierColony, class {
     this.navigationRevision++;
     this.note(`${plan.kind}-proposed`, worker, { site: id, tile: [...site.tile] });
     if (plan.blueprint) this.takeBlueprint(plan.blueprint);
-    this.say(worker.name, plan.blueprint ? `On it. ${plan.why}` : field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}`
+    // Drainage: a field whose door is not beside the bank stands on ditched ground.
+    const ditch = field && !this.farmWaterAccess(site.entrance) ? ` We will ditch the ground to the bank to drain it.` : "";
+    this.say(worker.name, plan.blueprint ? `On it. ${plan.why}${ditch}` : field ? `We have spare hands. I marked a field beside the farm at ${site.tile.join(",")}: ${plan.why}${ditch}`
       : plan.kind === "cabin" ? `We have bricks. I marked shelter ${list.length} for a cabin: ${plan.why}`
       : plan.kind === "bunkhouse" ? `We are out of beds. I marked a bunkhouse near camp at ${site.tile.join(",")}: ${plan.why}`
       : `We have food to spare. I marked a shelter near camp at ${site.tile.join(",")}: ${plan.why}`);

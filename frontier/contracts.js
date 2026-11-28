@@ -67,13 +67,14 @@ frontierMixin(FrontierColony, class {
     return market.contracts;
   }
 
-  // The caravan has just camped: post this visit's contract, unless one is still open.
-  offerContract() {
+  // The caravan has just camped: post this visit's contract, unless one is still open. `extra` is 1 for the second offer
+  // the radio mast hears on the same visit (frontier/radio-mast.js), so it is not the same deal again.
+  offerContract(extra = 0) {
     if (this.configuration.contracts !== true) return null;
     const state = this.contractState();
     if (state.current) return null;
     const visit = this.market.caravan.visits;
-    const random = frontierRandom((this.configuration.seed ^ Math.imul(visit, 0x9e3779b1) ^ 0x51ed270b) >>> 0);
+    const random = frontierRandom((this.configuration.seed ^ Math.imul(visit, 0x9e3779b1) ^ 0x51ed270b ^ Math.imul(extra, 0x2545f491)) >>> 0);
     const item = CONTRACT_ITEMS[random(CONTRACT_ITEMS.length)];
     const size = CONTRACT_SIZE[item];
     const quantity = size.base + random(size.spread);
@@ -135,6 +136,7 @@ frontierMixin(FrontierColony, class {
       this.closeContract("filled", `Handed over, ${contract.reward} credits paid.`);
       this.say("Camp", `Contract filled: ${this.tradeUnits(contract.quantity, contract.item)} delivered, ${contract.reward} credits paid.`);
       if (this.continuity.startedTick !== null) this.continuity.dirty = "contract filled";
+      this.mastContract();
     } else if (fill?.status === "failed") {
       this.closeContract("failed", "A load failed on the way to the caravan.");
       this.say("Camp", "The contract failed: a load failed on the way to the caravan.");

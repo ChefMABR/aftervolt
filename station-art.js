@@ -39,7 +39,7 @@ function drawKitchenStation(frame, site, mouth) {
 // a bench of glassware under the window and a lamp that is lit after dark. On the roof a wind gauge (the lab's
 // instrument) turns on the animation clock (machine-art.js).
 function drawLabStation(frame, site) {
-  if (site.kind !== "lab") return false;
+  if (site.kind !== "lab") return drawMastStation(frame, site);
   frameBlock(frame, 0.18, 0.2, 1.6, 1.5, 1, 4, [LOOK.stone, "#6e695f", "#54504a"]);
   frameBlock(frame, 0.24, 0.26, 1.48, 1.38, 5, 16, LOOK.plank);
   const entranceFar = frame.pad().v > 1;
@@ -61,6 +61,27 @@ function drawLabStation(frame, site) {
   return true;
 }
 
+// M6 Research ticket 8: Radio repair's mast. A small plank radio hut on a stone pad (its stone and clay staged on the plot
+// as for any station), and beside it a tall timber
+// lattice mast held by guy lines, with cross arms of salvaged wire and a lamp at the top that glows while a call goes
+// out (someone works the mast) and after dark.
+function drawMastStation(frame, site) {
+  if (site.kind !== "mast") return false;
+  frameBlock(frame, 0.2, 0.9, 0.9, 0.8, 1, 3, [LOOK.stone, "#6e695f", "#54504a"]);
+  frameBlock(frame, 0.26, 0.96, 0.78, 0.68, 4, 12, LOOK.plank);
+  frameBlock(frame, 0.22, 0.92, 0.86, 0.76, 16, 2, LOOK.roof);
+  frameBlock(frame, 0.5, frame.pad().v > 1 ? 1.64 : 0.92, 0.26, 0.04, 4, 9, [LOOK.ink, LOOK.ink, LOOK.ink]);
+  // Guy line anchors and the mast's two legs and braces, then the cross arms and the lamp.
+  for (const [u, v] of [[0.9, 0.2], [1.7, 0.6], [1.5, 1.6]]) frameBlock(frame, u, v, 0.08, 0.08, 1, 2, LOOK.metal);
+  frameBlock(frame, 1.22, 0.62, 0.07, 0.07, 1, 46, LOOK.plank);
+  frameBlock(frame, 1.38, 0.78, 0.07, 0.07, 1, 46, LOOK.plank);
+  for (const z of [10, 22, 34]) frameBlock(frame, 1.2, 0.6, 0.27, 0.27, z, 1, LOOK.plank);
+  for (const z of [40, 45]) frameBlock(frame, 1.04, 0.7, 0.58, 0.06, z, 1, frontierItemColor["Radio parts"]);
+  const calling = colony.industryOperator?.("mast")?.job.started === true;
+  frameBlock(frame, 1.27, 0.67, 0.12, 0.12, 47, 3, calling || nightDepth() > 0.5 ? ["#ff7a5c", "#d9503a", "#a63a28"] : LOOK.metal);
+  return true;
+}
+
 // A machine's goods staged on its plot while it is built: stone, clay and wood where they always stood, and a
 // field lab's boards, bricks, glass and instruments in the other corners.
 function drawStagedBill(frame, site) {
@@ -68,7 +89,7 @@ function drawStagedBill(frame, site) {
   if (staged.Stone) frameBlock(frame, 0.24, 0.25, 0.58, 0.64, 1, 8, frontierItemColor.Stone);
   if (staged.Clay) frameBlock(frame, 1.05, 0.42, 0.55, 0.52, 1, 10, frontierItemColor.Clay);
   if (staged.Wood) frameBlock(frame, 0.3, 1.05, 0.9, 0.4, 1, 3 + 2 * Math.min(staged.Wood, 4), frontierItemColor.Wood);
-  const piles = [["Boards", 0.3, 0.3], ["Bricks", 1.1, 0.3], ["Glass", 0.3, 1.1], ["Instruments", 1.1, 1.1]];
+  const piles = [["Boards", 0.3, 0.3], ["Bricks", 1.1, 0.3], ["Glass", 0.3, 1.1], ["Instruments", 1.1, 1.1], ["Radio parts", 1.1, 1.1]];
   for (const [item, u, v] of piles) if (staged[item]) frameBlock(frame, u, v, 0.5, 0.42, 1, 2 + 2 * staged[item], frontierItemColor[item] ?? LOOK.metal);
 }
 
@@ -82,6 +103,7 @@ function stillMachineState(key) {
     const pick = colony.researchPick?.();
     return ["idle", pick ? `Ready for project work on ${pick.label}` : "Ready for the next research project"];
   }
+  if (key === "mast" && !colony.industryOperator?.("mast")) return ["idle", colony.mastStatus()];
   return null;
 }
 

@@ -40,7 +40,9 @@ function saveFields(ctx) {
     const footprint = frontierFootprint(field.tile, FARM_SIZE, FARM_SIZE, field.orientation);
     const ports = [project, bench, farm, ...run.extraPiles, ...Object.values(run.industry), run.workshop,
       run.power.generator, ...run.power.poles, run.district?.site, ...run.fields].filter(Boolean).map(site => site.entrance);
-    valid(field.id === `field-${index + 1}` && field.kind === "field" && run.farmWaterAccess(field.entrance)
+    // M6 Research ticket 8: a field on drained ground only once Drainage is known (saveResearch loads it last).
+    valid(field.id === `field-${index + 1}` && field.kind === "field"
+      && run.fieldWaterAccess(field.entrance, run.researchOn() && Boolean(save.research?.known?.includes?.("drainage")))
       && field.proposedTick >= save.continuity.startedTick
       && (index === 0 || fields[index - 1].status === "commissioned" && field.proposedTick >= fields[index - 1].commissionedTick)
       && whole(field.harvests) && (field.status === "commissioned" || field.harvests === 0)

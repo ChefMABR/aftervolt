@@ -427,6 +427,8 @@ frontierMixin(FrontierColony, class {
       if (job.work < this.workTicks(recipe.work)) return;
       site.output += industryBatchOut(job.machine);
       site.batches++;
+      // M6 Research ticket 8: the mast's batch is a call to the caravan (frontier/radio-mast.js).
+      if (job.machine === "mast") this.mastCalled(worker);
       // M6 Research ticket 3: the loom counts its batches by weave (frontier/lab-supplies.js).
       if (site.woven) site.woven[site.weave]++;
       this.note("industry-processed", worker, { machine: job.machine, item: this.industryOutput(job.machine), count: industryBatchOut(job.machine) });

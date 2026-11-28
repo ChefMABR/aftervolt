@@ -147,13 +147,13 @@ frontierMixin(FrontierColony, class {
     if (STATION_KINDS.includes(kind) && !reach(this.map.camp, KILN_RADIUS)) return no("It is too far from camp.");
     if (kind === "field") {
       if (!reach(this.farm.tile, FIELD_RADIUS)) return no("It is too far from the farm.");
-      if (!this.farmWaterAccess(entrance)) return no("A field needs a doorway beside water.");
+      if (!this.fieldWaterAccess(entrance)) return no(this.drainOn() ? `A field needs water within ${DRAIN_REACH} tiles of its doorway.` : "A field needs a doorway beside water.");
     }
     const cacheKey = `${id ?? "?"}|${kind}|${tile}|${orientation}|${this.navigationRevision}|${this.closedTiles.size}|${this.nodes.length}|${this.workers.length}|${reserved.size}`;
     this.blueprintFits ??= new Map();
     if (!this.blueprintFits.has(cacheKey)) {
       if (this.blueprintFits.size > 64) this.blueprintFits.clear();
-      const found = this.chooseFootprint(kind === "field" ? "farm" : "expansion", [], [tile], { orientations: [orientation], except: id });
+      const found = this.chooseFootprint(kind === "field" ? "farm" : "expansion", [], [tile], { orientations: [orientation], except: id, drained: kind === "field" });
       this.blueprintFits.set(cacheKey, found ? { ok: true, site: { tile: [...found.tile], entrance: [...found.entrance], orientation: found.orientation } }
         : no("It would cut off a route the crew uses."));
     }

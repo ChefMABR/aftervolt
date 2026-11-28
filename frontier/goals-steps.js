@@ -175,7 +175,7 @@ frontierMixin(FrontierColony, class {
         const planted = this.groves().filter(node => node.planted >= state.active.startedTick).length;
         const going = planting ? `, ${planting} going in` : "";
         this.finishFollowOn(preempt ? `Paused for ${dry ? "new land" : kitsPress ? "tool kits" : campPlan ? "the camp's next building" : "trade with the caravan"}: ${planted} planted${going}, ${this.forestry.seeds} kept for later.`
-          : planted ? `Planted ${planted} tree seed${planted === 1 ? "" : "s"}. Each grows into a stand of ${GROVE_WOOD} wood in about ${GROVE_GROW_DAYS} days.`
+          : planted ? `Planted ${planted} tree seed${planted === 1 ? "" : "s"}. Each grows into a stand of ${this.groveWood()} wood in about ${this.coppiceOn() ? COPPICE_GROW_DAYS : GROVE_GROW_DAYS} day${this.coppiceOn() ? "" : "s"}.`
             : "No open ground was found for the seeds. They are kept for later.");
       } else {
         setDecision("replant", state.active.why ?? replantPlan.why);
