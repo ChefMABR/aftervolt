@@ -233,6 +233,11 @@ frontierMixin(FrontierColony, class {
       if (this.continuity.dirty || this.continuity.startedTick === null && this.stored("Drive assemblies")) this.reassessColony();
       if (this.idleTrace && !worker.job) this.observeIdle(worker, null, false);
     }
+    // A clearing, scout trip or ruin search whose tile was built on this step is given up (a save may not hold one).
+    for (const worker of this.workers) {
+      const job = worker.job;
+      if (job?.stage === "scout" ? !this.walkable(job.tile) : job?.stage === "clear" && this.blockedTiles().has(frontierKey(job.tile))) worker.job = null;
+    }
     // M6 Research ticket 9: everyone sees the ground round where they stand (frontier/scouting.js).
     this.advanceFog();
   }
@@ -352,7 +357,7 @@ frontierMixin(FrontierColony, class {
       this.note("gathered", worker, { item: job.item, count: job.count, node: node.id });
       if (!node.remaining) {
         this.note("depleted", worker, { node: node.id, item: node.item });
-        this.say(worker.name, node.item + " source depleted. " + (node.recovery ? "The patch can recover." : "Looking for another source."));
+        this.say(worker.name, node.cache ? "The cache is empty." : node.item + " source depleted. " + (node.recovery ? "The patch can recover." : "Looking for another source."));
         this.keepTreeSeeds(worker, node);
       }
       if (["Wood", "Ore"].includes(job.item)) this.wearTools(worker);

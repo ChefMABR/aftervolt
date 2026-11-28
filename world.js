@@ -1031,7 +1031,7 @@ function refreshFrontier() {
       : node.remaining ? `${node.remaining}/${node.capacity} remaining`
       : node.recoveryTick === null ? "Depleted · finite" : `Depleted · recovers in ${Math.ceil((node.recoveryTick - colony.tick) / 60)} sim s`;
     const reserved = colony.nodeClaims(node);
-    const label = `${node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}${node.planted !== undefined ? " · planted from seed" : ""}${node.district ? ` · past the ${node.district} edge` : ""}`;
+    const label = `${node.cache ? `Cache of ${node.item.toLowerCase()}` : node.item === "Seed" ? "Wild seed" : node.item} (${node.tile.join(", ")}) · ${status}${reserved ? ` · ${reserved} claimed` : ""}${node.remaining && node.recovery ? " · renewable" : ""}${Object.hasOwn(colony.surveys, node.id) ? " · surveyed for workshop" : ""}${node.cleared !== undefined ? " · cleared land" : ""}${node.planted !== undefined ? " · planted from seed" : ""}${node.district ? ` · past the ${node.district} edge` : ""}`;
     if (frontierNodeButtons[index].textContent !== label) frontierNodeButtons[index].textContent = label;
     frontierNodeButtons[index].hidden = !node.district && !fogSeen(node.tile); // M6 Research ticket 9: none in the fog
   });

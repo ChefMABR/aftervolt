@@ -1258,3 +1258,12 @@ The module split and the earlier M4 pieces (fuel belt, automated charcoal pit, w
 The M4 gate says a line "exposes a blocked output, and recovers when the blockage clears." The line already blocks and recovers (the pit holds its paid wood when the output is full; the generator pauses the pit under 30 W). What is missing is the observer showing it. Scope: in the observer HUD, name each automated stage on the fuel line (pit, fuel belt, splitter, generator buffer, furnace buffer) with its state (running, waiting for input, output full, unpowered) and a per-day count of charcoal moved, so a player can see where the line is stuck without reading the radio log.
 
 Rules for this ticket: read-only diagnostics, no change to ticks or saves, no new belts or machines. Add a Node test that blocks the line and checks the reported state and the recovery. Specs to read first: [17 Automation](systems/17-automation.md) and [20 Observer](systems/20-observer.md). chef may replace this with a different first ticket; if so, edit this section in the same pull request.
+
+## M6 Research ticket 8 notes (moved from docs/context/research.md, 2026-11-28)
+
+- **Drainage** (`drain`): a field's door may be up to `DRAIN_REACH` (2) tiles from water (`fieldWaterAccess`; a drained field loads only with Drainage known).
+- **Coppicing** (`coppice`, samples Wood 6, Boards 2; schema 17 projects migrate in `migrateFirstTechSamples`): a felled planted stand regrows from its stump in `COPPICE_GROW_DAYS` (1) to `COPPICE_WOOD` (6); grove keys `sprouts` and `coppiced` need it known.
+- **Radio repair** (samples Radio parts 2, Fittings 2): `industry.mast` (`MAST_COST`) once the trade post and salvage bench stand; a call spends a radio part while the caravan is away (`mastCallWanted`) and brings it a day sooner; after a filled contract it hears a second offer (`mastContract`).
+- **Measured** (30 days, households, research): Drainage taught day 6, v8 5150 people 4 to 6, idle 27.7 to 18.5%. Coppicing on v7 197: planted-stand wood 224 to 305. Radio repair at tick 0: v8 197 caravan visits 7 to 9.
+- Ticket 9 **Art:** a three-step haze in the underlay hides deposits; a timber lookout; a scout with a pack and staff.
+- Ticket 9 **Measured** (30 days; off / fog / fog with Field survey day 10): people v8 197 11 / 8 / 11, v8 4242 8 / 10 / 11, v7 197 12 / 12 / 12; idle days 21-30 18.1 / 25.1 / 19.4%, 13.9 / 18.0 / 15.8%, 57.6 / 61.3 / 40.9%.

@@ -701,8 +701,8 @@ function frontierObjectList() {
   const [left, top] = mapPoint([0, 0]);
   const [right, bottom] = mapPoint([canvasW(), canvasH()]);
   for (const node of colony.nodes) {
-    // A district's deposits lie past the map edge; the waystation stands for them. Fog hides unknown ones (fog-art.js).
-    if (node.district || !fogSeen(node.tile)) continue;
+    // A district's deposits lie past the map edge; fog hides unknown ones (fog-art.js); caches are finds (finds-art.js).
+    if (node.district || node.cache || !fogSeen(node.tile)) continue;
     const [nx, ny] = node.tile;
     const [sx, sy] = iso(nx, ny);
     if (sx < left - 32 || sx > right + 32 || sy < top - 32 || sy > bottom + 48) continue;
@@ -813,6 +813,7 @@ function frontierObjectList() {
       object.paint = () => drawFarBlock(object.bounds, height, colors);
     }
   }
+  objects.push(...findObjects());
   objects.sort(frontierStructureOrder);
   return objects;
 }

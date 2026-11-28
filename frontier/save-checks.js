@@ -196,7 +196,9 @@ function saveMaterials(ctx) {
   valid(!harvested.Alloy && (furnace?.batches ?? 0) * 2 === (furnace?.output ?? 0) + run.stored("Alloy") + inCargo("Alloy")
     + run.fabrication.input.Alloy + (run.workshop?.input.Alloy ?? 0) + fabricatedInputs("Alloy") + run.powerStaged("Alloy")
     + run.marketHeld("Alloy"), "alloy accounting");
-  valid(!harvested.Fittings && run.fabrication.batches.fittings * FABRICATION.fittings.count === run.stored("Fittings")
+  // M6 Research ticket 10: fittings carried in from a cache (frontier/finds.js) count as made.
+  valid(harvested.Fittings === run.nodes.reduce((sum, node) => sum + (node.item === "Fittings" ? node.gathered : 0), 0)
+    && run.fabrication.batches.fittings * FABRICATION.fittings.count + harvested.Fittings === run.stored("Fittings")
     + inCargo("Fittings") + run.fabrication.output.Fittings + (run.workshop?.staged.Fittings ?? 0)
     + (run.workshop?.input.Fittings ?? 0) + fabricatedInputs("Fittings")
     + (run.logistics.leg?.staged.Fittings ?? 0) + run.labSamples("Fittings"), "fittings accounting");
@@ -238,8 +240,8 @@ function saveEvents(ctx) {
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
         "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "roof-mended", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
-        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted"].includes(event.type)
+        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
-        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
+        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
         || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
 }

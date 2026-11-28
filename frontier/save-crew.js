@@ -412,6 +412,8 @@ function saveJobGather(ctx, saved) {
       && countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY : job.work === 0 && saved.cargo[job.item] === job.count)
     && (job.purpose === "project" ? project?.status === "supplying" && materials.includes(job.item)
       : job.purpose === "storage" ? project?.status === "commissioned" && ["Wood", "Stone", "Clay", "Ore"].includes(job.item)
+      // M6 Research ticket 10: a cache carried to storage (frontier/finds.js).
+      : job.purpose === "cache" ? node.cache === true
       : job.purpose === "farm-seed" ? Boolean(farm) && job.item === "Seed" && job.count === 1
         : (job.purpose === "forage" && job.stage === "gather" && job.item === "Berries")
           || job.purpose === "wood-yield"), "gather or delivery claim");
