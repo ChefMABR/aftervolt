@@ -161,6 +161,7 @@ frontierMixin(FrontierColony, class {
       if (owed > 0 && (this.assignHaul(worker, "industry-sample", item, owed, lab)
         || item !== "Paper" && this.chooseGather(worker, item, owed, "industry-sample", null, lab))) return true;
     }
+    if (project.stage !== "samples" && this.labLeftToTinkerer(worker, project.stage)) return false;
     if (project.stage === "bench") return this.mayBenchTest(worker) && this.skilledChoice(worker, "craft", () => this.takeLabShift(worker, "bench-test"));
     return project.stage === "write-up" && project.held.Paper >= LAB_PAPER && this.mayWriteUp(worker) && this.takeLabShift(worker, "write-up");
   }

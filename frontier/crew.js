@@ -183,6 +183,7 @@ frontierMixin(FrontierColony, class {
     this.advanceUpkeep();
     this.advanceRehousing();
     this.advanceProjects();
+    this.advanceResearchPicks();
     this.advanceMorale();
     // Households ticket 5: births and households before a settler may take a free bed.
     this.advanceHouseholds();

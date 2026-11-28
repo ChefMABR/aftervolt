@@ -1,21 +1,13 @@
 # M6 Research and the wider world (plan)
 
-- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 and 2 done 2026-11-27, 3 to 6 2026-11-28; ticket 7 `crew-picks` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
+- **Status:** plan **approved by chef 2026-11-27 as written** (PR #142), seasons moved after I1. Tickets 1 and 2 done 2026-11-27, 3 to 7 2026-11-28; ticket 8 `first-techs` is next. One PR per ticket, in order, opt-in with `research: true` (and `fog: true` from ticket 9) until the gate turns them on for New Colony.
 - **Why:** late in a run the crew has spare hands, spare credits and spare goods, and nothing to spend them on. Research turns that into a long, visible climb: the crew studies real samples at a lab, unlocks what fixes its own measured bottleneck, and the tree shows what comes next. Specs 11, 16 and 19; roadmap M6.
 - **Roadmap gate:** several workers each do a different stage of one project that uses up research supplies and unlocks an industrial capability, and the crew then uses it to fix a bottleneck we measured.
 - **Original design only.** Our own tree, names, numbers and art. No code, data, art or text from any other game.
 
-## What we measured (2026-11-27, New Colony flags with households, 30 days)
+## What we measured (2026-11-27, New Colony with households, 30 days)
 
-| Map | Idle days 1-10 / 11-20 / 21-30 | Credits on day 30 | Left unused on day 30 |
-| --- | --- | --- | --- |
-| v8 197 Standard | 20% / 13% / 24% | 98 | Radio parts 6 (since day 10), Lamp oil 14, Boards 12 |
-| v8 4242 Standard | 19% / 14% / 18% | 58 | Crops 30, Glass 12, Bricks 12, Lamp oil 12 |
-| v7 197 | 19% / 36% / 54% | 13 | Radio parts 6, Bricks 4 |
-
-- **Radio parts are never spent:** salvage makes 6 by day 10 and they wait for the relay (M6.5).
-- **Credits pile up:** the treasury only grows after contracts, because there is little to buy.
-- **Idle climbs once the camp is built** (v7 197 to 54%). Known gaps research can answer: v8 5150 stops at 4 people (no field ground: marsh and sand cannot be used), and goods are wood-limited on v7 197.
+- Idle days 21-30: v8 197 24%, v8 4242 18%, v7 197 54%. Credits on day 30: 98, 58, 13 (little to buy). Salvage's 6 radio parts sit unused from day 10 (they wait for the M6.5 relay). Gaps research can answer: v8 5150 stops at 4 people (no field ground), goods are wood-limited on v7 197.
 
 ## How research works
 
@@ -33,7 +25,7 @@
 4. `field-lab`: the lab (boards, bricks, glass, 2 instruments), built when research is on and a project is picked. Art: a timber lab with glassware on the bench, a lamp at night, an instrument that turns on the animation clock, machine badges.
 5. `projects`: the four stages above with different workers. Taking away a sample's source pauses Samples with a named reason and Locate; it resumes when the source returns. Event `tech-learned` on the radio.
 6. `research-pane`: the tree, tiers as columns: known, can start, locked. Each node shows cost (have and need), contributors, what blocks it with Locate, and the benefit in one sentence. A Pick button. Works at phone width. CSS only (GSAP still needs chef's yes).
-7. `crew-picks`: a crew question card ("Research next: Drainage or Radio repair?") with each option's reason from the pressure ledger; the crew picks after half a day. Tinkerers prefer lab work.
+7. `crew-picks` (done): a crew question card with each option's reason; the crew picks after half a day. Tinkerers prefer lab work.
 8. `first-techs` (tier 3, each measured before and after): **Drainage** (the crew drains marsh and levels sand beside camp into field ground; aims at v8 5150's stall at 4), **Coppicing** (planted stands regrow faster and give more wood for goods, not for the pit, because of the known wood-feed save bug), **Radio repair** (a radio mast that spends radio parts: caravans are heard a day earlier and offer one more contract).
 9. `fog-scouts` (flag `fog`): the map beyond the starting area starts unknown (saved as known tiles), so the early game is unchanged. **Field survey** unlocks a scout post; idle hands walk out and reveal tiles. The crew plans gathering, patches, clearing and districts only on known ground. Art: a soft fog edge in the ground layer, a scout with a pack.
 10. `finds`: scouts find ruins (field notes, worth half a write-up) and caches (a one-off stash: scrap, fittings, seed). The caravan sells survey charts that reveal an area, so credits have a use. Art: a discovery pin and a short glint.
@@ -41,7 +33,7 @@
 
 Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart), about 29 building types (field lab, scout post, radio mast) and about 16 technologies. Content stays need-led, so the 40-item target is not chased.
 
-## Built (tickets 1 to 6)
+## Built (tickets 1 to 7)
 
 - **Registry** (`frontier/research.js`): `RESEARCH_TECHS` rows `{ id, label, tier, needs, samples, work (lab days), unlocks: { buildings, recipes, abilities }, why }`. Tiers 0 to 2 (`RESEARCH_KNOWN_TIER`) are known and cover every content building and recipe once; tier 3 is Drainage, Coppicing, Radio repair, Field survey. Unbuilt buildings sit in `RESEARCH_PLANNED`. `researchProblems()` lists every fault; `tests/frontier-research.js` forges each. A tech never needs a higher tier.
 - **Locks** (flag `research: true`): `knows`, `available(id, kind)`, `researchNeed`, `researchTechs()` (tests patch it). Gates: `blueprintGate`, `blueprintFit`, `blueprintWhy`, `buildVetoed`, `proposeIndustry`; a new recipe or ability checks `available`. `tests/research-locks.js`.
@@ -51,12 +43,13 @@ Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart)
 - **Pause:** every half minute, a sample still owed with no free stock and no open, reachable deposit pauses Samples (`project.paused`, radio line, `projectCard` alert with Locate on the nearest deposit or maker); it resumes when the source returns. A pause keeps its item while that item stays blocked.
 - **Saves:** schema 17. `save.research` `{ known, pick, project, used }`; `saveProjects` checks the project against its stage, `saveProjectClaims` the hauls and the bench, `saveResearch` (last) the rest. Held and used samples count in the item accounting (`labSamples`). Older saves gain `project: null, used: {}`. `tests/research-projects.js`.
 - **Measured** (v7 197, picked at tick 0; lab at 128,024): Drainage learned 155,554, Field survey 162,856, Radio repair 200,667. Coppicing never gets its 4 Seed (one 1-seed node) and stays paused: ticket 8 should change its samples.
-- **Pane** (`frontier/research-tree.js` `researchTree()`, read only; `research-pane.js` draws it): Research dock tab, research runs only, dot while nothing is picked. Columns per tier; cards show state, cost (free stock or held, and need), lab days, contributors, blocks with Locate (map tile, or the needed tech in the tree) and Pick. Stacks below 520px. `tests/hud-research-pane.js`.
+- **Crew picks** (`frontier/research-picks.js`, ticket 7; `crewPicks: false` turns it off, `field-lab` and `lab-supplies` pin it): once the lab can be built (or stands) with nothing picked, the crew asks (question kind `research`): "Research next: X or Y?", the top 2 of `researchNeeds()` plus "Not yet" (`holds.research`, half a day). Scores: no field ground beside the farm (Drainage 3, 4 when food is short), wood or ore runs dry (Coppicing or Field survey 3, needs gathering 1), spare radio parts (Radio repair 2); ties in registry order. Unanswered for half a day, the crew picks the first and says why. A pane pick closes the card. No schema bump. A non-Tinkerer leaves a lab shift to a free Tinkerer later in the order (`labLeftToTinkerer`). `tests/research-crew-picks.js`.
+- **Pane** (`frontier/research-tree.js`, read only; `research-pane.js` draws it): Research dock tab, dot while nothing is picked; tier columns, cards with state, cost, lab days, contributors, blocks with Locate, and Pick. Stacks below 520px. `tests/hud-research-pane.js`.
 
 ## Scope notes
 
 - **Seasons:** moved after I1 (chef, 2026-11-27), so winter can ask for stored fuel, water and batteries, not only food. Not in M6.
-- **Second biome:** v8 already has six. M6 meets it through Drainage (marsh and sand become useful) and scouts reaching far biomes. No new biome is planned.
+- **Second biome:** none planned; M6 meets v8's six through Drainage and scouts.
 
 ## Fits I1 Process next
 
@@ -66,8 +59,6 @@ Content after M6: about 30 items (Paper, Instruments, Field notes, Survey chart)
 
 ## Gotchas for the builder
 
-- New saved state (known techs, project stages, known tiles, scout jobs) needs save checks ([saves.md](saves.md)), or loads are refused.
-- Every new item, recipe and building gets a row in `frontier/content.js` with its reason; `tests/frontier-content.js` insists on a source and a use.
-- `goals.js` is over budget: rules go in `frontier/research.js` and a new `frontier/scouting.js`; goal steps go in `goals-steps.js`.
-- Fog draws in the Pixi underlay layer (redrawn only when known tiles change) and in Canvas; art stays renderer-free.
-- Many `frontier/*.js` files are CRLF; keep their line endings.
+- New saved state needs save checks ([saves.md](saves.md)); new items, recipes and buildings need a `frontier/content.js` row (`tests/frontier-content.js`).
+- `goals.js` is over budget: rules go in research modules and a new `frontier/scouting.js`, goal steps in `goals-steps.js`.
+- Fog draws in the Pixi underlay layer (redrawn only when known tiles change) and in Canvas; art stays renderer-free. Keep CRLF files CRLF.
