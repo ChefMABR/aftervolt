@@ -197,7 +197,7 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     const recipe = INDUSTRY[job.machine];
     const allowed = {
       "industry-supply": site.status === "supplying" && Object.hasOwn(recipe.cost, job.item),
-      "industry-input": site.status === "commissioned" && job.item === run.industryInput(site.kind) && site.kind !== "jetty",
+      "industry-input": site.status === "commissioned" && job.item === run.industryInput(site.kind) && !["jetty", "lab"].includes(site.kind),
       "industry-fuel": ["furnace", "kitchen"].includes(site.kind) && site.status === "commissioned" && job.item === industryFuelItem(site.kind),
       "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
         || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === run.industryOutput(site.kind)

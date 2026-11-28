@@ -8,6 +8,10 @@ The long-term experience is watching the crew discover a problem, propose differ
 
 Newest six entries are kept here. Older Pickups were moved to [roadmap-archive.md](roadmap-archive.md#pickup-log-archive-moved-2026-11-27) on 2026-11-27 (grep it; never read whole).
 
+## Pickup — 2026-11-28 (field-lab)
+
+M6 Research ticket 4 done, schema 16. New `frontier/field-lab.js`: with research on and a project picked (`pickResearch`, saved as `research.pick`), the crew builds a field lab near camp from boards, bricks, glass and two instruments, which the workshop now makes for it. The lab takes no batch yet (ticket 5 gives it stages). Art: timber lab, glassware, night lamp, turning wind gauge, badge. `tests/field-lab.js`. Next: `projects`.
+
 ## Pickup — 2026-11-28 (paper-instruments)
 
 M6 Research ticket 3 done, schema 15. New `frontier/lab-supplies.js`: Paper (the loom's second weave, from reeds) and Instruments (1 glass and 1 fitting at the workshop), made only when `labAsks()` asks, which it does not until the field lab (ticket 4), so no run changes. Research looms save a `weave` and `woven` counts; the glassworks, bench fittings, furnace and pit add batches when instruments are short. Item art for both. `tests/lab-supplies.js` forges asks. Next: `field-lab`.

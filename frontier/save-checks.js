@@ -164,17 +164,17 @@ function saveMaterials(ctx) {
     && (charcoal?.batches ?? 0) * 2 === (charcoal?.output ?? 0) + (furnace?.fuel ?? 0) + inCargo("Charcoal") + batchesUsed("furnace")
       + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal() + (run.stakesOn() ? save.stakes?.burned ?? 0 : 0),
     "charcoal accounting");
-  // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin.
+  // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin or the field lab.
   valid(!harvested.Bricks && (kiln?.batches ?? 0) * 2 === (kiln?.output ?? 0) + run.stored("Bricks") + inCargo("Bricks")
-    + run.campSites().reduce((sum, site) => sum + (site.staged.Bricks ?? 0), 0), "brick accounting");
+    + run.campSites().reduce((sum, site) => sum + (site.staged.Bricks ?? 0), 0) + (run.industry.lab?.staged.Bricks ?? 0), "brick accounting");
   const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
     const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
     return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
   }, 0);
-  // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows.
+  // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows or the field lab.
   valid(!harvested.Glass && (glassworks?.batches ?? 0) * 2 === (glassworks?.output ?? 0) + run.stored("Glass") + inCargo("Glass")
     + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0) + run.comforts.lamps * LAMP_GLASS
-    + (run.workshop?.input.Glass ?? 0) + fabricatedInputs("Glass"), "glass accounting");
+    + (run.workshop?.input.Glass ?? 0) + fabricatedInputs("Glass") + (run.industry.lab?.staged.Glass ?? 0), "glass accounting");
   // Radio parts: every part made is in the bench's output, a stockpile or a cart (nothing spends them yet).
   valid(!harvested["Radio parts"] && (salvage?.batches ?? 0) * 2 === (salvage?.output ?? 0) + run.stored("Radio parts") + inCargo("Radio parts"),
     "radio parts accounting");
@@ -205,7 +205,7 @@ function saveMaterials(ctx) {
   const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
   valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
     + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") + run.upkeep.boards
-    + run.campSites().reduce((sum, site) => sum + (site.staged.Boards ?? 0), 0) === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
+    + run.campSites().reduce((sum, site) => sum + (site.staged.Boards ?? 0), 0) + (run.industry.lab?.staged.Boards ?? 0) === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
   // Stew: every pot cooked is in the kitchen's output, a stockpile, a cart, or eaten.
   valid(!harvested.Stew && (kitchen?.batches ?? 0) * industryBatchOut("kitchen") === (kitchen?.output ?? 0) + run.stored("Stew") + inCargo("Stew")
     + (save.stewMeals ?? 0) && pots - (kitchen?.batches ?? 0) === Number(run.industryOperator("kitchen")?.job.started === true), "stew accounting");

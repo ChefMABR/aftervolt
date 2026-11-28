@@ -29,6 +29,8 @@ const isMoving = motion => motion === "running" || motion === "slow";
 
 function industryMotion(site) {
   if (site?.status !== "commissioned") return "idle";
+  // M6 Research ticket 4: the field lab's wind gauge always turns once it stands.
+  if (site.kind === "lab") return "running";
   if (colony.industryOperator(site.kind)?.job.started) return "running";
   // An auto-fed pit cooks on pole power; advanceCharcoalPit (frontier/belts.js) holds it for the same reasons.
   if (site.kind === "charcoal" && site.autoFed) {
@@ -178,6 +180,16 @@ function drawMachineWork(frame, kind, motion, beat) {
   } else if (kind === "jetty") {
     // No working parts: fish are caught at the grounds, not on the deck (and nobody operates it).
     return;
+  } else if (kind === "lab") {
+    // The wind gauge on the roof: three arms with cups turn about the mast, one arm a frame further each beat.
+    const hub = [1.31, 0.45];
+    const top = 39;
+    for (let arm = 0; arm < 3; arm++) {
+      const angle = (beat / MACHINE_FRAMES + arm / 3) * Math.PI * 2;
+      const end = [hub[0] + 0.24 * Math.cos(angle), hub[1] + 0.24 * Math.sin(angle)];
+      line([machinePoint(frame, hub[0], hub[1], top), machinePoint(frame, end[0], end[1], top)], LOOK.metal[2], 1.4);
+      frameBlock(frame, end[0] - 0.04, end[1] - 0.04, 0.08, 0.08, top - 1, 3, arm === 0 ? LOOK.brick : LOOK.metal);
+    }
   } else if (kind === "salvage") {
     // A grinder arm swings over the scrap heap; sparks spray where it bites.
     const swing = moving ? [0, 0.35, 0.7, 0.9, 0.7, 0.35, 0, -0.2][beat] : -0.2;
@@ -239,7 +251,9 @@ function drawBenchWork(frame, motion, beat) {
 
 function industryLook(site) {
   const motion = industryMotion(site);
-  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}`, site.kind, motion);
+  // The field lab's window and lamp light up after dark (station-art.js).
+  const lit = site.kind === "lab" && nightDepth() > 0.5 ? "|lit" : "";
+  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}`, site.kind, motion);
 }
 
 // Its paint also draws the camp's cables, so their ends and liveness are part of the look. The cable

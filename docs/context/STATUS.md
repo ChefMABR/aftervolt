@@ -18,7 +18,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 | P1 Player tools | **Done 2026-11-27** (resource bar, alerts, Build menu and blueprints, build queue, gate). Always on: no flag, a run with no orders saves as before. Gate `tests/frontier-player-tools-gate.js`: v7 197 with New Colony flags, a stockpile, field and kiln ordered on day 2 stand on their tiles by day 4 (limit day 6), runway never dry, the bar shows every held item; tour step for the Build menu. The Build menu stays pinned to the screen bottom on wide screens (it used to slide off when the resource bar grew). [player-tools.md](player-tools.md) |
 | M5.8 Households | **Done 2026-11-27** (12 tickets). **New Colony plays with `households: true`**; saves keep their own flags. Gate `tests/households-gate.js`: v7 197 and v8 197, 30 days, both reach 12 people with a child grown, nobody leaves, v8 idle 22.0% vs 24.7% without. [households.md](households.md) |
 | Renderer (PixiJS) | **Done 2026-11-27** (R1 to R6). The WebGL map is the default (chef's RTX 3070: 83+ fps everywhere, Canvas 15 to 55); the View switch "WebGL map" or `?renderer=canvas` gives Canvas, also the no-WebGL fallback. Night badges and bubbles now dim on WebGL too. [renderer.md](renderer.md) |
-| M6 Research | **Plan approved by chef 2026-11-27** (PR #142); seasons move after I1: 11 tickets, opt-in `research: true` and `fog: true`, gate on v8 197, v8 4242 and v7 197. Tickets 1 to 3 done: with `research: true` new content waits for its tech (greyed "Needs Drainage."), nothing buildable today is locked; Paper (loom) and Instruments (workshop) are made only when the lab asks, so never yet; saves are schema 15. [research.md](research.md) |
+| M6 Research | **Plan approved 2026-11-27** (PR #142), seasons after I1: 11 tickets, opt-in `research: true` and `fog: true`, gate on v8 197, v8 4242 and v7 197. Tickets 1 to 4 done: with `research: true` new content waits for its tech, nothing buildable today is locked; once a project is picked (`pickResearch`, no pane yet) the crew builds a field lab (boards, bricks, glass, 2 instruments, the only use of Paper or Instruments so far); no lab work until ticket 5; schema 16. [research.md](research.md) |
 | I1 to M7, O1 Off-world | Planned; order approved 2026-11-26: M5.8 Households, M6 Research, I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, M7 Polish. O1 Off-world after I4. [expansion.md](expansion.md), [offworld.md](offworld.md) |
 
 ## In flight
@@ -45,7 +45,7 @@ Current state, open work and known bugs. Read this, then only the system note yo
 
 Nothing is scheduled without chef; ask before starting any of these.
 
-- M6 Research ([research.md](research.md)): ticket 4 `field-lab` is next.
+- M6 Research ([research.md](research.md)): ticket 5 `projects` is next.
 - Look 2 ([art-plan.md](art-plan.md)): only the D2 sprite pilot is left; it waits on chef.
 - Clear land for goods wood (approved, small M5 ticket).
 - Order and content targets: [expansion.md](expansion.md). Triage of every backlog idea: `docs/aftervolt/roadmap.md`.
@@ -61,4 +61,4 @@ Chef's choices are in [DECISIONS.md](DECISIONS.md).
 - Default page map is generator v8, seed 197, Standard preset (since 2026-11-27). Older suites pin v5 seed 197 and `tradeGoods: false`.
 - v8 New Colony saves: `tests/frontier-v8-saves.js` (~60 s: 9001 Standard, 197 Rich and 4242 Standard households).
 - Households suites of tickets 2 to 7 (and skills), `frontier-v8-saves` pin `requests: false`; most also `traits: false, skills: false`, later ones `candidates: false`. Day-30 people with households, no orders: 8 of 12 v8 and v7 maps reach 12 (197 Standard 12, Rich 12), nobody leaves; table in households.md.
-- Full suite: `node tests/run-all.js`, 108 suites, about 15 minutes, run detached.
+- Full suite: `node tests/run-all.js`, 109 suites, about 15 minutes, run detached.

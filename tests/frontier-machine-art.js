@@ -137,6 +137,19 @@ for (const kind of KINDS) {
   delete operators[kind];
   assert.equal(distinct(`drawFrontierMachine(site(${JSON.stringify(kind)}, { output: 4 }))`), 1, `a stalled ${kind} holds still`);
 }
+// M6 Research ticket 4: the field lab's wind gauge turns with nobody on it, and its bill shows on the plot while it is built.
+sandbox.INDUSTRY.lab = { output: "Paper" };
+Object.assign(sandbox.colony, { tick: 0, dayTicks: () => 2400 });
+const labCode = `drawFrontierMachine(site("lab"))`;
+const labFrames = distinct(labCode);
+assert.ok(labFrames >= 3 && labFrames <= 8, `the field lab's gauge turns (${labFrames} distinct)`);
+assert.equal(paintAt(0.01, labCode), paintAt(1.01, labCode), "the gauge loops once a second");
+const plot = staged => paintAt(0.01, `drawFrontierMachine(site("lab", { status: "supplying", staged: ${JSON.stringify(staged)} }))`);
+assert.notEqual(plot({ Boards: 2, Bricks: 0, Glass: 0, Instruments: 1 }), plot({ Boards: 0, Bricks: 0, Glass: 0, Instruments: 0 }), "staged boards and instruments stand on the plot");
+const day = paintAt(0.01, labCode);
+sandbox.colony.tick = 2400 * 60 * 0.75;
+assert.notEqual(paintAt(0.01, labCode), day, "the lab's window and lamp are lit at night");
+sandbox.colony.tick = 0;
 // Fires: lit while running, banked embers when stalled, dark when cold.
 const fills = code => paintAt(0.01, code).split("\n").filter(call => call.startsWith("f")).map(call => call.slice(1, 8));
 for (const kind of ["charcoal", "furnace", "kiln", "glassworks"]) {

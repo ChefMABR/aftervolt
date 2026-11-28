@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 15, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 16, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -87,7 +87,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -250,6 +250,19 @@ function saveLegacy(ctx) {
       save.industry.loom = { ...rebuilt, ...weave };
     }
   }
+  // Schema 16 (M6 Research ticket 4) adds the field lab's slot and a research run's pick (none yet).
+  if (save.schemaVersion < 16) {
+    if (record(save.industry)) {
+      valid(!Object.hasOwn(save.industry, "lab") || save.industry.lab === null, "legacy field lab");
+      delete save.industry.lab;
+      save.industry.lab = null;
+    }
+    if (record(save.research)) {
+      valid([undefined, null].includes(save.research.pick), "legacy research pick");
+      delete save.research.pick;
+      save.research.pick = null;
+    }
+  }
   ctx.bench = bench;
   ctx.cropMeals = cropMeals;
   ctx.farm = farm;
@@ -272,8 +285,11 @@ function saveLimits(ctx) {
   };
   // Households ticket 4: each bunkhouse built or going up, and the next one, adds its boards, bricks and glass.
   const bunkBills = save.configuration?.households === true ? Math.min(BUNKHOUSE_CAP, (Array.isArray(save.bunkhouses) ? save.bunkhouses.length : 0) + 1) : 0;
+  // M6 Research ticket 4: a research run adds one field lab's boards, bricks and glass (its own and its instruments').
+  const labBill = save.configuration?.research === true ? 1 : 0;
   const housing = kind => bunkBills * Math.ceil((kind === "bench" ? BUNKHOUSE_COST.Boards / BOARDS_PER_BATCH : kind === "kiln" ? BUNKHOUSE_COST.Bricks / 2
-    : kind === "glassworks" ? BUNKHOUSE_COST.Glass / 2 : 0));
+    : kind === "glassworks" ? BUNKHOUSE_COST.Glass / 2 : 0)) + labBill * Math.ceil(kind === "bench" ? LAB_COST.Boards / BOARDS_PER_BATCH
+    : kind === "kiln" ? LAB_COST.Bricks / 2 : kind === "glassworks" ? (LAB_COST.Glass + LAB_COST.Instruments * FABRICATION.instruments.inputs.Glass) / 2 : 0);
   const boardCap = spare => kits + goodsMade("bench") + housing("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
   // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
   const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
