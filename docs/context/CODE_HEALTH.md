@@ -26,7 +26,7 @@ Healthy; the two live save bugs found here are fixed (ticket A). Full suite 97/9
 | D | `timing-budgets` | Timing asserts take the best of 3 runs, or honour `AFTERVOLT_SLOW=1` to widen budgets, so parallel runs do not flake | small, tests |
 | E | `runner-order` | Update `SLOW_FIRST` in `tests/run-all.js` to today's slowest five (or order by the last run's times) | trivial, tests |
 | 7 | `world-split` | Carve `world.js` into `ui-*.js` files (hud, panes, save/load UI, setup dialog), loaded from `index.html` and checked by `m01` | quiet window |
-| 8 | `art-split` | `frontier-art.js` by building family (camp, industry, power, belts, workers); belt items, coasts, stations, life already moved out | quiet window |
+| 8 | `art-split` | `frontier-art.js` by building family (camp, industry, power, belts, workers); belt items, coasts, stations, life, campfire already moved out | quiet window |
 | F | `docs-trim` | Bring the 10 notes above to under 6 KB: move ticket history to `roadmap-archive.md`, keep rules and gotchas | haiku |
 | G | `pixi-split` | `pixi-renderer.js` (889 lines): move `updateObjects` and the night light map into their own files | when renderer work resumes |
 | 9 | `line-endings` | `.gitattributes` and one normalising commit while no PR is open | quiet window |
