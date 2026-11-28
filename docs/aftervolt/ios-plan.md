@@ -1,70 +1,82 @@
-# iOS app plan (proposed 2026-11-28, waiting on chef)
+# Aftervolt for iOS: native game plan (proposed 2026-11-28, waiting on chef)
 
-chef asked (2026-11-28) to start the iOS app now, "more refined, optimised and more immersive" than the web version. Before this the roadmap had iOS "eventually", as a wrap near M7. Nothing here is built until chef approves this plan. State lives in [STATUS.md](../context/STATUS.md).
+chef's direction (2026-11-28): a **separate, native iOS game**, not a wrap of the web game. It is the same game at heart (an AI crew builds a colony, a long and grindy climb through tech, then off-world), but made for iPhone players, with its own plan, in-app purchases and better visuals. The web game keeps its own roadmap and rules. Nothing here is built until chef approves this plan. State lives in [STATUS.md](../context/STATUS.md).
 
-## What we start from (checked in the code, 2026-11-28)
+## What carries over from the web game, and what does not
 
-- The game is plain JS with a PixiJS (WebGL) map and Canvas fallback, opened from `index.html` with no build step. The rules (`frontier/*.js`) never touch the screen, so they can run unchanged inside an app.
-- **Touch:** one-finger drag pans and a tap selects (`world.js` pointer handlers). There is no pinch zoom (zoom is the mouse wheel, keys or the + and - buttons), no inertia, and no touch stand-in for hover, which is where names and power ranges live (the hover rule in [visuals.md](../context/visuals.md)). The build menu already takes tap-to-ghost, tap-to-place.
-- **Saves:** the run autosaves every 5 s to `localStorage` (`aftervolt:autosave`), plus on page hide. Export is a file download; import is a file picker. On iOS, web storage inside an app can be cleared by the system when the phone is short of space, and a download link does nothing, so both need a native path.
-- **Sound:** all synthesised with Web Audio (`sound.js`), started on the first tap. Fine on iOS once the audio session is set up (silent switch, other apps' music, interruptions such as a phone call).
-- **Performance:** the sim pauses while the page is hidden. The big-map ground cache keeps up to 24 million pixels (about 96 MB), and the map draws at the screen's pixel ratio (iPhones are 3x), so both need iOS budgets. Pixi ran 83+ fps on a desktop RTX 3070; there is no phone number yet.
-- **A plus for the app:** an app serves its files from its own local origin, not `file://`, so the `file://` limit on PNG textures in WebGL ([renderer.md](../context/renderer.md)) goes away inside the app.
+- **Carries over, as design only:** the idea and the feel; the systems and why they work (`docs/context/*.md`: crew goals, hauling, power, research, households, stakes); balance numbers as a starting point; the lessons in the "gotcha" lines. The web game is the reference, not the source code.
+- **Does not carry over:** the JavaScript rules, the Canvas and Pixi art code, the test suites. The iOS game gets its own code in Swift with its own tests.
+- **Built differently on purpose:** sessions fit a phone (a few minutes at a time, with a clear "while you were away" summary), touch first, a progression paced for in-app purchases without pay-to-win, and art made as real sprite sheets instead of code-drawn shapes.
 
-## Options
+## Technology
 
-| | Option | What it is | Verdict |
+| Part | Recommended | Why |
+| --- | --- | --- |
+| Language | Swift 6 | Apple's own, fast, safe, and Claude writes it well. |
+| Map and animation | SpriteKit, with Metal shaders for ground, water, lighting and weather | SpriteKit handles thousands of animated sprites at 120 Hz on ProMotion phones and is built into iOS; Metal shaders give the Factorio-quality ground, night lights and smoke where SpriteKit alone is plain. A full custom Metal renderer is the fallback if a measured scene misses its budget. |
+| Menus and HUD | SwiftUI on top of the map | Native sheets, lists, Dynamic Type, VoiceOver, dark mode, and the iOS look players expect. |
+| Rules (the sim) | A Swift package `AftervoltCore` with no UI code: fixed ticks, seeded randomness, deterministic, saves as data | Same discipline as the web game (rules never touch the screen), so it can be tested without a phone and replayed exactly. |
+| Saves | Files in the app's container, written on every pause and when the app leaves the screen; iCloud sync later | Survives the app being closed; no account needed. |
+| Purchases | StoreKit 2, checked on the phone, no server of ours | Apple handles payment, refunds, Family Sharing and restoring. |
+| Sound | AVAudioEngine with positional sound by camera | Machines get louder as you zoom in; respects the silent switch and other apps' music. |
+| Haptics | Core Haptics patterns | Custom feel for placing, finishing, learning a tech, alarms. |
+
+Options weighed and not recommended:
+
+- **Share the web rules through JavaScriptCore** (native screen, JS rules underneath): faster to a first playable, but the iOS game then plays exactly like the web one and every rule change has to suit both, which is the opposite of what chef asked for.
+- **Unity or Godot:** gives Android later from the same code, but they are engines rather than native iOS, they add licences and a second toolchain, and engines were ruled out on 2026-11-25. Kept only if chef wants Android at the same time.
+- **Capacitor wrap:** rejected by chef on 2026-11-28.
+
+## What "better visuals" and "more immersive" mean here (targets)
+
+1. **Art as sprite sheets:** every building, machine, worker and item drawn as an animated sprite sheet (idle, working, damaged), at phone resolution with @2x and @3x versions. A style guide and an asset list come first. Who makes the art is chef's choice: AI generation, a hired artist, or Claude-made pixel art as placeholders. chef declined paid sprite tools before, so placeholders come first and nothing is bought without chef's yes.
+2. **Lighting and weather:** a real day and night with light from every lamp and furnace, smoke and sparks as particles, rain and dust storms as shader passes, seasons tinting the map.
+3. **Touch:** pinch to zoom, pan that coasts, double-tap zoom, long-press to inspect, drag to place a row of belts, a radial build menu under the thumb. Every target at least 44 points. Optional camera follow on a worker.
+4. **Haptics and sound** as above, with settings to turn each off.
+5. **Performance:** 120 fps on ProMotion phones and 60 fps elsewhere on a full mid-game base; 30 fps in Low Power Mode; cold start under 2 s; memory under 400 MB; no warm phone after 30 minutes. Measured in Instruments on chef's iPhone at each milestone gate.
+6. **Phone sessions:** the colony keeps going while you are away (worked out on return from the saved state, capped at a set number of hours) with a "while you were away" card; notifications, only if the player turns them on, for a finished project or a crew question.
+7. **Native feel:** safe areas, full-screen landscape and portrait, Dynamic Type, VoiceOver for menus, reduced motion respected, iCloud saves (later), Game Center achievements (later).
+
+## In-app purchases (chef decides the model)
+
+Recommended: **free to download, one purchase unlocks the full game** after the first world's early tech (about the first hour), plus **optional cosmetic packs** (building skins, crew outfits, colony banners). No energy timers, no paid speed-ups, no loot boxes: they fight a long, grindy builder and players review them badly. Later worlds (off-world) can come with the full unlock or as expansions; that choice waits for the off-world milestone.
+
+Alternatives for chef: a paid app with no purchases; free with expansions per world; a subscription (not recommended for this genre).
+
+Needs from chef before any purchase can go live: the paid Apple Developer Program (US$99 a year), the Paid Apps agreement, tax and banking forms in App Store Connect, prices per product, and a privacy policy page. Purchases can be built and tested in Xcode with a local StoreKit file before any of that.
+
+## iOS milestones (its own roadmap; one PR per ticket)
+
+| ID | Milestone | Scope | Gate |
 | --- | --- | --- | --- |
-| A | **Capacitor app (recommended)** | The same game files inside a native iOS app (WKWebView, Apple's Safari engine) with small native plugins for haptics, storage, share sheet, status bar, splash, app lifecycle. One codebase: the web game and the app get every fix together, and the 110 test suites keep covering both. | Fastest to a good app, keeps the deterministic sim and tests, native feel where it counts. |
-| B | Hand-built Swift shell | The same as A, but we write the Swift wrapper ourselves instead of using Capacitor. | No npm tooling, but more native code we own and cannot build or test in the cloud. Little gain over A. |
-| C | Native rewrite (Swift with SpriteKit or Metal) | Rewrite 58 rule files and all the art in Swift. | Months of work, two games that drift apart, and it breaks the "no second runtime" rule. The best possible performance, but the sim is not the bottleneck (a tick is 0.02 to 0.08 ms). No. |
-| D | Home-screen web app (PWA) | "Add to Home Screen" from Safari. | No App Store, no haptics (Safari has no vibration), storage cleared after weeks unused. Good only as a quick preview. |
+| N0 | Setup | New repo, Xcode project, `AftervoltCore` package, test target, style guide and asset list, how threads build and test (below) | An empty map scene runs on chef's iPhone at 120 or 60 fps, and core tests pass on the Mac. |
+| N1 | Core sim | Ticks, seeded map generator made for phones, crew with goals, gathering, hauling, stockpiles, building, food | Four workers on a new map feed themselves for 3 days and build a workshop with no player input; a save and reload matches unbroken play. |
+| N2 | The look | SpriteKit map, Metal ground and water, camera and gestures, day and night, placeholder sprite sheets with animation | A colony of 50 animated sprites holds the frame budget for 10 minutes on chef's iPhone. |
+| N3 | Touch UI | SwiftUI HUD, resource bar, inspect sheets, radial build menu, blueprints the crew builds, alerts with Locate, haptics, sound | chef places three buildings one-handed and the crew builds them; every alert jumps the camera. |
+| N4 | Industry | Power, furnace, belts, machines, splitters, throughput view | A belt line runs, shows a blocked output, and recovers. |
+| N5 | Saves and away time | File saves, resume on launch, "while you were away", notifications opt-in | A colony survives being swiped away; 3 hours away gives the same result as 3 hours played. |
+| N6 | Purchases | StoreKit 2, the unlock and one cosmetic pack, restore, the paywall screen | Buy, restore and refund all work in the StoreKit test file and in TestFlight's sandbox. |
+| N7 | Depth | Research, households, stakes and trade, rebuilt for iOS pacing, in the order the web game proved | The crew uses a learned tech to fix a measured bottleneck. |
+| N8 | Launch | Real art pass, App Store page, privacy answers, age rating, TestFlight beta | App Review passes. |
+| Later | Growth | Off-world, iCloud saves, Game Center, iPad layout, widgets | Planned when N8 is done. |
 
-Engines (Godot, Unity) were ruled out on 2026-11-25 and are not reopened here.
+## How the work runs
 
-**Why A gives "better than the web version" anyway:** the refinement comes from the work listed below (touch, layout, haptics, audio, performance budgets, saves), and most of it improves the web game on phones and tablets too. The wrapper is the small part.
+- **Repo:** a new private repo (suggested `kinkyrascal/aftervolt-ios`) keeps the two games' rules apart; this repo's AGENTS.md (plain JS, no second runtime) stays true for the web game. chef creates the empty repo on GitHub and adds it to the project's repositories; threads cannot create repos.
+- **Cloud threads:** write Swift, tests and docs, and open PRs. Today's cloud container has no Swift and the Swift download site is blocked, so cloud threads cannot compile yet. Two fixes: chef allows `download.swift.org` in the environment's network settings so threads can build and test `AftervoltCore` on Linux, or every build goes through the Mac. Recommended: allow it, so most tests run without the Mac.
+- **chef's MacBook Air through Remote Control** (Claude Code on the Mac, after chef approves each session): Xcode builds, the iOS Simulator, running on the iPhone over a cable, Instruments for fps, memory and battery, UI tests. The Mac must be awake and plugged in while it runs. Swift and Xcode builds are heavy on a MacBook Air; expect a few minutes per full build.
+- **CI:** GitHub Actions is down for the web repo; when it runs, a macOS runner can build and test the iOS repo (macOS minutes cost more). Until then, the Mac is the check.
+- **chef only:** sign in to Xcode with an Apple ID and pick the signing team; choose the bundle id (for example `com.<name>.aftervolt`) and the store name; turn on Developer Mode on the iPhone once; decide the purchase model and prices; join the paid Apple Developer Program before TestFlight and purchases; App Store Connect agreements, tax and banking; approve any art spending.
 
-## What "immersive" means here (the targets)
+## Honest cost
 
-1. **Touch that feels native:** one-finger pan with inertia, pinch to zoom about the fingers, two-finger pan, double-tap to zoom in, long-press for what hover shows on desktop (names, power range, what a building needs), tap to select. Every target at least 44 points. No page bounce, text selection, copy bubble or browser zoom.
-2. **Full screen:** the map fills the screen edge to edge in landscape and portrait, the HUD sits inside the safe areas (notch, Dynamic Island, home bar), the status bar is hidden in play, the home bar fades. Panels become bottom sheets you reach with a thumb.
-3. **Haptics** (light, rate-limited, off in settings): a tick on select and on placing a blueprint, a soft bump when a building finishes, a success pattern when a tech is learned, a warning on a forecast storm, pit fire or a crew question. Never on every frame or every haul.
-4. **Audio:** sound respects the silent switch by default (option: play anyway), mixes with the player's music, pauses on a call or when the app goes to the background, and resumes cleanly.
-5. **Performance:** 60 fps at zoom 1 on the default map (v8 seed 197) on chef's iPhone, measured for 10 minutes; 30 fps cap in Low Power Mode; pixel ratio capped at 2; cold start to the map under 3 s; memory under about 500 MB (iOS closes apps that use too much); no warm phone after 20 minutes. A 120 Hz option for ProMotion phones only if the numbers allow it.
-6. **Saves you can trust:** autosave to the app's own files (not web storage), always saved when the app goes to the background or is closed, opens straight back into the last colony, export and import through the share sheet and Files. Named slots follow M7's save-slot plan.
-7. **Offline:** everything ships inside the app; no network, no account, no tracking.
-8. **First impression:** an app icon and launch screen in the game's art style, and a first-run tour that teaches touch (pinch, long-press) instead of mouse.
+The web game took many threads to reach M6. The iOS game rebuilds the core from scratch, so N0 to N4 is a long stretch before it matches the web game's depth, and the two games will drift apart by design. Each milestone gate is a playable build on chef's phone, so progress shows early.
 
-## Ticket list (one PR each, a lane beside the main roadmap)
+## Open questions for chef
 
-| # | Ticket | Where the work runs | What it does |
-| --- | --- | --- | --- |
-| 1 | `touch-camera` | Cloud | Pinch zoom, two-finger pan, inertia, double-tap zoom, long-press info card; `touch-action: none` on the map. Playwright touch tests. Helps phone browsers today. |
-| 2 | `phone-layout` | Cloud | Safe areas (`viewport-fit=cover`), landscape and portrait HUD, panels and build menu as bottom sheets, 44-point targets, no selection or callouts. Screenshots allowed (layout is the point). |
-| 3 | `native-seam` | Cloud | One small `native.js`: `haptic(kind)`, `saveStore`, `share`, `onBackground`; on the web it falls back to today's behaviour (no haptics, `localStorage`, download). The game calls only this file, so the web build stays plain JS. Node tests. |
-| 4 | `app-shell` | Cloud, then chef's Mac | One new top-level folder `app/` with `package.json`, Capacitor config and a script that copies the game files into `app/www` (not committed). On the Mac: create the Xcode project in `app/ios`, run in the iPhone Simulator. Nothing else in the repo changes and the web game still opens by double-clicking. |
-| 5 | `device-baseline` | chef's Mac and iPhone | First run on chef's iPhone (free Apple ID is enough), Safari Web Inspector numbers: fps, memory, start time, battery over 20 minutes. Written into a new `docs/context/ios.md`. |
-| 6 | `ios-performance` | Cloud, checked on the Mac | Budgets from ticket 5: pixel ratio cap, smaller ground cache on phones, 60 and 30 fps caps, stop drawing in the background, Pixi texture limits. |
-| 7 | `ios-saves` | Cloud, checked on the Mac | Native file autosave, save on background, resume on launch, share-sheet export and Files import, old web saves still load. |
-| 8 | `haptics-audio` | Cloud, checked on the phone | The haptic events above with a setting, audio session rules, interruptions. |
-| 9 | `app-polish` | Cloud, checked on the phone | Icon, launch screen, status and home bar, orientation, touch tour. |
-| 10 | `testflight` | chef's Mac, chef's Apple account | Build to TestFlight. Needs the paid Apple Developer Program (US$99 a year). App Store release is a later choice. |
-
-**Gate (the app is "done" for this lane):** on chef's iPhone, the default map holds 60 fps at zoom 1 for 10 minutes, a colony survives the app being swiped away and reopened, pinch, pan, long-press and tap all work one-handed, haptics fire on the five events, and cold start is under 3 s.
-
-## Where it slots
-
-Roadmap order is chef's. Choices put to chef: a lane beside M6 Research now (one iOS ticket at a time, like the Look 2 lane; tickets 1 to 3 help the web game on phones at once), after M6 finishes (4 Research tickets left), at M7 as first planned, or a native rewrite instead. Recommended: the lane beside M6. Tickets 1, 2 and 6 touch `world.js`, which the Research tickets also touch, so each merges `main` in first.
-
-## What needs chef or chef's MacBook Air
-
-- **chef's yes, by approving this plan:** a new top-level folder `app/` (AGENTS.md needs a yes for that); npm and Capacitor as app-only tooling (the web game keeps no build step; DECISIONS needs a line); Capacitor plugins as the libraries allowed inside `app/` only.
-- **chef's Mac, through Remote Control on it** (Claude Code drives it after chef approves the session): install Node if missing, create the Xcode project, run the Simulator, run on the iPhone over a cable, take Web Inspector numbers. The Mac must stay awake while it runs.
-- **chef only:** sign in to Xcode with an Apple ID and pick it as the signing team; choose the app id (for example `com.<you>.aftervolt`) and the app's display name; plug in the iPhone and turn on Developer Mode once; later, decide on the paid Apple Developer Program for TestFlight; App Store listing, age rating and privacy answers if it ever ships.
-- **Not on the Mac:** all game code, tests and docs, which stay in cloud threads as now.
-
-## Open questions for chef (none block ticket 1)
-
-- Which iPhone (model and iOS version)? The targets above assume iPhone 12 or newer on iOS 17 or later.
-- iPad too? The same app runs there with little extra work; proposed as a later ticket, not in this lane.
-- Landscape only, or portrait too? The plan does both; landscape first if one has to wait.
+1. The rules: a Swift sim written fresh (recommended) or the web rules shared through JavaScriptCore (asked on a card).
+2. The purchase model (recommendation above).
+3. Which iPhone and iOS version? The targets assume iPhone 13 or newer on iOS 18 or later.
+4. Who makes the final art (placeholders first either way)?
+5. Android ever? It changes the technology choice only if it is wanted soon.
+6. How the web game's roadmap continues alongside (recommended: unchanged, M6 carries on).
