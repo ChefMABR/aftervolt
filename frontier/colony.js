@@ -133,6 +133,8 @@ class FrontierColony {
     this.nodes.push(...this.reedNodes());
     // Fishing grounds (M5.8 Households ticket 3) come after the reed beds.
     this.nodes.push(...this.fishNodes());
+    // M6 Research ticket 10: a fog run's caches come last (frontier/finds.js).
+    this.nodes.push(...this.cacheNodes());
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }

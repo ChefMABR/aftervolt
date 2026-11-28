@@ -118,6 +118,8 @@ frontierMixin(FrontierColony, class {
       return;
     }
     const project = state.project;
+    // M6 Research ticket 10: a ruin's field notes do half a write-up (frontier/finds.js).
+    if (this.fogOn()) this.useFieldNotes(project);
     if (project.stage === "review") {
       if (this.tick >= project.reviewAt) this.learnProject();
       return;

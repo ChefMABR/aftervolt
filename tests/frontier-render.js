@@ -83,7 +83,7 @@ function loadScene(colony) {
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) {
+  for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "finds-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return { context, ctx, sandbox };
@@ -150,7 +150,7 @@ const labelSandbox = {
 };
 labelSandbox.globalThis = labelSandbox;
 const labelContext = vm.createContext(labelSandbox);
-for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) {
+for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "finds-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
 // Names are a view layer, off by default; turn it on to check where each name hangs.
@@ -702,5 +702,23 @@ assert.deepEqual(slide('"C", null, null, null', 30, false, true), [[0, 0, 0]], "
 assert.ok(campFills(legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFuelLegBelt(colony.logistics.leg, 0, 7, false, false);")).length
   < campFills(legState(true, "1, 1, 1, 1, 1, 1, 1").replace("%CODE%", "drawFuelLegBelt(colony.logistics.leg, 0, 7, false, true);")).length,
   "the belt can be drawn without its cargo (Pixi slides the items as sprites)");
+
+// --- M6 Research ticket 10: finds in sight are drawn (a pinned crate and a ruin), none in the fog ---
+{
+  const { frontierConfig, NEW_COLONY } = require("./helpers");
+  const fogRun = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags: { ...NEW_COLONY, research: true, fog: true } }));
+  const scene = loadScene(fogRun).context;
+  const keys = () => JSON.parse(vm.runInContext("JSON.stringify(findObjects().map(entry => entry.key))", scene));
+  assert.deepEqual(keys(), [], "finds in the fog are not drawn");
+  const [cache] = fogRun.nodes.filter(node => node.cache);
+  const [ruin] = fogRun.findSites().ruins;
+  fogRun.reveal(cache.tile, 1);
+  fogRun.reveal(ruin.tile, 1);
+  assert.deepEqual(keys(), [`cache:${cache.id}`, `ruin:${ruin.id}`]);
+  const fills = vm.runInContext("ctx.calls.length = 0; for (const entry of findObjects()) entry.paint(); ctx.calls.filter(call => call.name === 'fill').length", scene);
+  assert.ok(fills > 10, `finds paint (${fills} fills)`);
+  assert.ok(vm.runInContext("frontierObjectList().some(entry => entry.key.startsWith('cache:')) && !frontierObjectList().some(entry => entry.key.startsWith('node:') && entry.key === 'node:' + colony.nodes.find(node => node.cache).tile.join())", scene),
+    "a cache is drawn as a find, not a deposit");
+}
 
 console.log("frontier render: ok");

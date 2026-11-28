@@ -95,25 +95,25 @@ frontierMixin(FrontierColony, class {
   // Changes only with fog on and a reveal; caches of planning scans add it to their keys.
   fogKey() { return this.fogOn() ? (this.fogKnown(), this.fog.revision) : 0; }
 
-  // Mark the disc round a tile known. Returns the deposits it brought into sight.
-  reveal(tile, radius) {
+  // Mark the disc round a tile known. Returns the deposits it brought into sight; a find in sight is called in by `who`.
+  reveal(tile, radius, who = "Camp") {
     const known = this.fogKnown();
     const { width, height } = this.map;
     const fresh = new Set();
     for (const index of fogDisc(tile, radius, width, height)) if (!known[index]) { known[index] = 1; fresh.add(index); }
     if (!fresh.size) return [];
     this.fog.revision++;
-    return this.nodes.filter(node => !node.district && fresh.has(node.tile[1] * width + node.tile[0]));
+    this.spotFinds(fresh, who);
+    return this.nodes.filter(node => !node.district && !node.cache && fresh.has(node.tile[1] * width + node.tile[0]));
   }
 
-  // End of every step: each worker on the map sees the ground round them.
-  // A scout whose look-out tile was closed or built on gives up the trip (a save may hold one until then).
+  // End of every step: each worker on the map sees the ground round them. A scout whose look-out tile was closed or
+  // built on has given up the trip just before (crew.js; a save may hold one bound for a closed tile until then).
   advanceFog() {
     if (!this.fogOn()) return;
-    for (const worker of this.workers) {
-      if (!this.workerAway(worker)) this.reveal(worker.tile, FOG_WALK);
-      if (worker.job?.stage === "scout" && !this.walkable(worker.job.tile)) worker.job = null;
-    }
+    for (const worker of this.workers) if (!this.workerAway(worker)) this.reveal(worker.tile, FOG_WALK, worker.name);
+    // M6 Research ticket 10: survey charts from the camped caravan (frontier/finds.js).
+    this.advanceFinds();
   }
 
   scoutLive() { return this.industry.scout?.status === "commissioned"; }
@@ -124,7 +124,8 @@ frontierMixin(FrontierColony, class {
     const items = new Map();
     for (const node of this.nodes) {
       // Fish count once the kitchen cooks (the jetty that opens them comes next).
-      if (node.district || node.item === "Fish" && this.industry.kitchen?.status !== "commissioned") continue;
+      // A cache (frontier/finds.js) is a one-off find, not a source to look for.
+      if (node.district || node.cache || node.item === "Fish" && this.industry.kitchen?.status !== "commissioned") continue;
       const known = this.tileKnown(node.tile);
       const source = node.remaining > 0 || node.recoveryTick !== null;
       if (!items.has(node.item)) items.set(node.item, { known: false, hidden: false });
@@ -169,11 +170,14 @@ frontierMixin(FrontierColony, class {
     return tiles;
   }
 
-  scouts() { return this.workers.filter(worker => worker.job?.stage === "scout"); }
+  // Scouts out looking; a ruin search (frontier/finds.js) shares the job stage but not the cap.
+  scouts() { return this.workers.filter(worker => worker.job?.stage === "scout" && worker.job.purpose !== "ruin"); }
 
   // A free worker with nothing else to do walks out and looks round: from the scout post while it stands (SCOUT_CAP at
   // once), else only while an item has no known source (one at a time). Returns true when a trip starts.
+  // A cache or ruin in sight comes first (frontier/finds.js).
   chooseScouting(worker) {
+    if (this.chooseFind(worker)) return true;
     if (!this.fogOn() || worker.energy < SCOUT_ENERGY) return false;
     const post = this.scoutLive();
     const out = this.scouts();
@@ -190,7 +194,8 @@ frontierMixin(FrontierColony, class {
   // At the edge: a look round reveals the ground, further from the post. A find is called in on the radio.
   finishScouting(worker) {
     const { job } = worker;
-    const found = this.reveal(job.tile, job.purpose === "scout-post" ? SCOUT_POST_SIGHT : SCOUT_SIGHT);
+    if (job.purpose === "ruin") return this.searchRuin(worker);
+    const found = this.reveal(job.tile, job.purpose === "scout-post" ? SCOUT_POST_SIGHT : SCOUT_SIGHT, worker.name);
     const items = [...new Set(found.map(node => node.item))];
     this.note("scouted", worker, { tile: [...job.tile], found: items });
     if (items.length) this.say(worker.name, `Scouted the ground near ${job.tile.join(",")}: ${items.join(", ").toLowerCase()} in sight.`);
@@ -199,6 +204,7 @@ frontierMixin(FrontierColony, class {
 
   // What the Crew pane says a scout is doing.
   scoutLabel(job) {
+    if (job.purpose === "ruin") return `Searching the ruin at (${job.tile.join(", ")}) for field notes`;
     return job.purpose === "scout-post" ? `Scouting from the post toward (${job.tile.join(", ")})` : `Walking out to look for new ground near (${job.tile.join(", ")})`;
   }
 
