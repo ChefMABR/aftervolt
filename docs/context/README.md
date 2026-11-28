@@ -17,10 +17,11 @@ Always read [../../CLAUDE.md](../../CLAUDE.md) and [STATUS.md](STATUS.md). Read 
 | [renderer.md](renderer.md) | PixiJS renderer (WebGL default since R6): spike, real-GPU numbers, file:// limits, R1 to R6 tickets, GSAP and Howler slots |
 | [art-plan.md](art-plan.md) | Look 2: visual audit, item art, animation and effects tickets, AI sprite generator choice |
 | [stakes.md](stakes.md) | M5.5 Stakes: morale (built), settlers leaving, seeded events |
-| [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 tickets (approved 2026-11-26) |
+| [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets (approved 2026-11-26; M5.6 ticket notes in the archive) |
 | [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (done 2026-11-27) |
 | [households.md](households.md) | M5.8 Households and people: food gap measured, beds, households, children, traits, ticket order (approved 2026-11-27) |
 | [research.md](research.md) | M6 Research and the wider world: what the crew has spare, tech tree, lab, fog and scouts, ticket order (approved 2026-11-27) |
+| [process.md](process.md) | I1 Process industry and power storage: measured research pace, fluids, tier 4 techs, ticket order (2026-11-28) |
 | [contracts.md](contracts.md) | M5.7 Contracts: caravan contract offers, the operator's answer, ticket order |
 | [../aftervolt/ios-plan.md](../aftervolt/ios-plan.md) | Native iOS game plan: Swift stack, visuals, in-app purchases, milestones N0 to N8, Mac and Apple account work (approved 2026-11-28) |
 | [CODE_HEALTH.md](CODE_HEALTH.md) | Code audit and the behaviour-neutral refactor ticket list |

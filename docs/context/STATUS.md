@@ -24,7 +24,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Goods are wood-limited on v7 197: about 17 ore unused because charcoal needs wood.
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
-- Research: v8 5150 never builds a field lab unattended (no glassworks at 4 people), so it cannot learn the Drainage that fixes it (taught by hand: 4 to 6 people). v8 maps learn only Radio repair in 30 days (day 23 to 28). v7 197 learns all four by day 25.5, then its idle days 21-30 rise 53.9% (off) to 72.4%: nothing left to research.
+- Research: v8 5150 never builds a field lab unattended (no glassworks at 4 people), so it cannot learn the Drainage that fixes it (taught by hand: 4 to 6 people). v8 maps learn only Radio repair in 30 days (day 23 to 28). v7 197 learns all four by day 25.5, then its idle days 21-30 rise 53.9% (off) to 72.4%: nothing left to research (I1's tier 4 and gate answer it).
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.
@@ -33,7 +33,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I1 Process: needs a ticket plan (like research.md) once chef names it; scope in [expansion.md](expansion.md).
+- I1 Process: plan written 2026-11-28 ([process.md](process.md)), 11 tickets; ticket 1 `research-pace` is next (fixes the v8 research pace and v8 5150's missing lab below).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).
