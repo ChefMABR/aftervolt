@@ -17,7 +17,7 @@ Always read [../../CLAUDE.md](../../CLAUDE.md) and [STATUS.md](STATUS.md). Read 
 | [renderer.md](renderer.md) | PixiJS renderer (WebGL default since R6): spike, real-GPU numbers, file:// limits, R1 to R6 tickets, GSAP and Howler slots |
 | [art-plan.md](art-plan.md) | Look 2: visual audit, item art, animation and effects tickets, AI sprite generator choice |
 | [stakes.md](stakes.md) | M5.5 Stakes: morale (built), settlers leaving, seeded events |
-| [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets, M5.6 tickets (approved 2026-11-26) |
+| [expansion.md](expansion.md) | Every dropped plan back as milestones M5.6 to M7 and I1 to I4, content targets (approved 2026-11-26; M5.6 ticket notes in the archive) |
 | [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (done 2026-11-27) |
 | [households.md](households.md) | M5.8 Households and people: food gap measured, beds, households, children, traits, ticket order (approved 2026-11-27) |
 | [research.md](research.md) | M6 Research and the wider world: what the crew has spare, tech tree, lab, fog and scouts, ticket order (approved 2026-11-27) |
