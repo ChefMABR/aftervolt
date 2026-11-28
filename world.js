@@ -35,7 +35,7 @@ let paused = false;
 let dockView = "crew";
 let frontierSite = "farm";
 let frontierSiteSignature = "";
-const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", build: "Build queue", radio: "District radio" };
+const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", build: "Build queue", research: "Research", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
   furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
@@ -741,7 +741,7 @@ function refresh() {
   byId("map-condition").textContent = `Seed ${colony.configuration.seed ?? "fixed"} · ${hour >= 6 && hour < 18 ? "Daylight" : "Night shift"}`;
   refreshHud(); refreshResourceBar(colony); if (typeof refreshAlerts === "function") refreshAlerts(colony);
   if (typeof refreshBuildMenu === "function") refreshBuildMenu(colony);
-  if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected, (name, family) => colony.frontier && colony.setFocus(name, family) && refresh());
+  if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshResearchPane === "function") refreshResearchPane(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected, (name, family) => colony.frontier && colony.setFocus(name, family) && refresh());
   refreshFrontier();
   refreshInspectorHeading();
   refreshRadio();
@@ -2194,7 +2194,7 @@ const alertOpen = {
 };
 if (typeof startAlerts === "function") alerts = startAlerts({ document, clock: tick => dayClock(tick), locate: locateAlert, open: alertOpen });
 if (typeof startBuildMenu === "function") startBuildMenu({ document, redraw: render, changed: refresh, canvas });
-if (typeof startBuildQueue === "function") startBuildQueue({ document, locate: locateAlert, changed: refresh });
+if (typeof startBuildQueue === "function") startBuildQueue({ document, locate: locateAlert, changed: refresh }); if (typeof startResearchPane === "function") startResearchPane({ document, locate: locateAlert, changed: refresh, leave: () => dockView === "research" && showInspector("crew", false) });
 if (typeof startSound === "function") {
   sound = startSound({
     document, storage, AudioContextClass: globalThis.AudioContext ?? globalThis.webkitAudioContext,
