@@ -24,9 +24,9 @@ const legacy = fixture("frontier-m3a3-full.json");
 const colony = Colony.fromSave(legacy);
 assert.equal(colony.piles().length, 1);
 const previous = JSON.parse(legacy);
-assert.deepEqual(colony.storage, { ...previous.storage, Charcoal: 0, Alloy: 0, Fittings: 0, "Tool kits": 0, "Drive assemblies": 0, Bricks: 0, Sand: 0, Glass: 0, Scrap: 0, "Radio parts": 0, Reeds: 0, Furniture: 0, Clothing: 0, "Lamp oil": 0, Fish: 0, Stew: 0 });
+assert.deepEqual(colony.storage, { ...previous.storage, Charcoal: 0, Alloy: 0, Fittings: 0, "Tool kits": 0, "Drive assemblies": 0, Bricks: 0, Sand: 0, Glass: 0, Scrap: 0, "Radio parts": 0, Reeds: 0, Furniture: 0, Clothing: 0, "Lamp oil": 0, Fish: 0, Stew: 0, Paper: 0, Instruments: 0 });
 assert.deepEqual(colony.workers, previous.workers.map(worker => ({
-  ...worker, cargo: { ...worker.cargo, Charcoal: 0, Alloy: 0, Fittings: 0, "Tool kits": 0, "Drive assemblies": 0, Bricks: 0, Sand: 0, Glass: 0, Scrap: 0, "Radio parts": 0, Reeds: 0, Furniture: 0, Clothing: 0, "Lamp oil": 0, Fish: 0, Stew: 0 },
+  ...worker, cargo: { ...worker.cargo, Charcoal: 0, Alloy: 0, Fittings: 0, "Tool kits": 0, "Drive assemblies": 0, Bricks: 0, Sand: 0, Glass: 0, Scrap: 0, "Radio parts": 0, Reeds: 0, Furniture: 0, Clothing: 0, "Lamp oil": 0, Fish: 0, Stew: 0, Paper: 0, Instruments: 0 },
 })));
 assert.equal(slots(colony.storage), 24);
 assert.equal(colony.farm.harvests, 2);
