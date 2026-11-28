@@ -49,17 +49,18 @@ Needs from chef before any purchase can go live: the paid Apple Developer Progra
 
 | ID | Milestone | Scope | Gate |
 | --- | --- | --- | --- |
-| D0 | Game design (before any code; draft for chef: https://claude.ai/artifact/358M1iaAwpjbG3vG16mP6p) | The iOS game's own design doc for chef to shape: core loop and a 5-minute session loop, the crew and what the player controls, world 1's resources, items, buildings and tech tree, progression pace and where the full-game unlock sits, events and stakes, what differs from the web game, off-world later | chef approves the design doc; N1 to N7 are then written from it. |
+| D0 | Game design (before any code; draft for chef: https://claude.ai/artifact/358M1iaAwpjbG3vG16mP6p) | The iOS game's own design doc for chef to shape: core loop and a 5-minute session loop, the crew and what the player controls, world 1's resources, items, buildings and tech tree, progression pace and where the full-game unlock sits, events and stakes, what differs from the web game, off-world later | chef approves the design doc; N1 to N8 are then written from it. Reordered 2026-11-28 for colony life (People before saves and purchases). |
 | N0 | Setup | Repo rules and STATUS, Xcode project, `AftervoltCore` package, test target, style guide and asset list, how threads build and test (below) | An empty map scene runs on chef's iPhone at 120 or 60 fps, and core tests pass on the Mac. |
 | N1 | Core sim | Ticks, seeded map generator made for phones, crew with goals, gathering, hauling, stockpiles, building, food | Four workers on a new map feed themselves for 3 days and build a workshop with no player input; a save and reload matches unbroken play. |
-| N2 | The look | SpriteKit map, Metal ground and water, camera and gestures, day and night, placeholder sprite sheets with animation | A colony of 50 animated sprites holds the frame budget for 10 minutes on chef's iPhone. |
-| N3 | Touch UI | SwiftUI HUD, resource bar, inspect sheets, radial build menu, blueprints the crew builds, alerts with Locate, haptics, sound | chef places three buildings one-handed and the crew builds them; every alert jumps the camera. |
-| N4 | Industry | Power, furnace, belts, machines, splitters, throughput view | A belt line runs, shows a blocked output, and recovers. |
-| N5 | Saves and away time | File saves, resume on launch, "while you were away", notifications opt-in | A colony survives being swiped away; 3 hours away gives the same result as 3 hours played. |
-| N6 | Purchases | StoreKit 2, the unlock and one cosmetic pack, restore, the paywall screen | Buy, restore and refund all work in the StoreKit test file and in TestFlight's sandbox. |
-| N7 | Depth | Research, households, stakes and trade, rebuilt for iOS pacing, in the order the web game proved | The crew uses a learned tech to fix a measured bottleneck. |
-| N8 | Launch | Real art pass, App Store page, privacy answers, age rating, TestFlight beta | App Review passes. |
-| Later | Growth | Off-world, iCloud saves, Game Center, iPad layout, widgets | Planned when N8 is done. |
+| N2 | The look | SpriteKit map, Metal ground and water, camera and gestures, day and night, placeholder sprite sheets with animation, layered colonist sprites so people look distinct | A colony of 50 animated sprites holds the frame budget for 10 minutes on chef's iPhone. |
+| N3 | Touch UI | SwiftUI HUD, resource bar, inspect and person sheets, map configurator with live preview, radial build menu, blueprints the crew builds, alerts with Locate, haptics, sound | chef places three buildings one-handed and the crew builds them; every alert jumps the camera. |
+| N4 | Industry | Power, furnace, belts, machines, splitters, throughput view, machine-only recipes, the lab and research kits for tiers 1 to 4 | A belt line runs, shows a blocked output, and recovers; the colony makes a tier 4 kit with no player input. |
+| N5 | People | Needs beyond hunger, personalities, life goals, free time, relationships, talk, shared meals and gatherings (D0 "Colonists are people") | Over 3 days every colonist has free time, talks with others, and one gathering happens unprompted. |
+| N6 | Saves and away time | File saves, resume on launch, "while you were away", notifications opt-in | A colony survives being swiped away; 3 hours away gives the same result as 3 hours played. |
+| N7 | Purchases | StoreKit 2, the unlock and one cosmetic pack, restore, the paywall screen | Buy, restore and refund all work in the StoreKit test file and in TestFlight's sandbox. |
+| N8 | Depth | Research kits for tiers 5 to 8, households, wages, market and shops, colonists' own homes, meetings, stakes and caravan trade | The crew uses a learned tech to fix a measured bottleneck. |
+| N9 | Launch | Real art pass, onboarding, App Store page, privacy answers, age rating, TestFlight beta | App Review passes. |
+| Later | Growth | Home interiors and pets (free update), off-world, iCloud saves, Game Center, iPad layout, widgets | Planned when N9 is done. |
 
 ## How the work runs
 
