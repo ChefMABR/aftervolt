@@ -49,7 +49,7 @@ Needs from chef before any purchase can go live: the paid Apple Developer Progra
 
 | ID | Milestone | Scope | Gate |
 | --- | --- | --- | --- |
-| N0 | Setup | New repo, Xcode project, `AftervoltCore` package, test target, style guide and asset list, how threads build and test (below) | An empty map scene runs on chef's iPhone at 120 or 60 fps, and core tests pass on the Mac. |
+| N0 | Setup | Repo rules and STATUS, Xcode project, `AftervoltCore` package, test target, style guide and asset list, how threads build and test (below) | An empty map scene runs on chef's iPhone at 120 or 60 fps, and core tests pass on the Mac. |
 | N1 | Core sim | Ticks, seeded map generator made for phones, crew with goals, gathering, hauling, stockpiles, building, food | Four workers on a new map feed themselves for 3 days and build a workshop with no player input; a save and reload matches unbroken play. |
 | N2 | The look | SpriteKit map, Metal ground and water, camera and gestures, day and night, placeholder sprite sheets with animation | A colony of 50 animated sprites holds the frame budget for 10 minutes on chef's iPhone. |
 | N3 | Touch UI | SwiftUI HUD, resource bar, inspect sheets, radial build menu, blueprints the crew builds, alerts with Locate, haptics, sound | chef places three buildings one-handed and the crew builds them; every alert jumps the camera. |
@@ -62,7 +62,7 @@ Needs from chef before any purchase can go live: the paid Apple Developer Progra
 
 ## How the work runs
 
-- **Repo:** a new private repo (suggested `kinkyrascal/aftervolt-ios`) keeps the two games' rules apart; this repo's AGENTS.md (plain JS, no second runtime) stays true for the web game. chef creates the empty repo on GitHub and adds it to the project's repositories; threads cannot create repos.
+- **Repo:** `kinkyrascal/aftervolt-ios` (private; chef created it and added it to the project on 2026-11-28) keeps the two games' rules apart; this repo's AGENTS.md (plain JS, no second runtime) stays true for the web game. The iOS repo gets its own CLAUDE.md, AGENTS.md and STATUS in N0.
 - **Cloud threads:** write Swift, tests and docs, and open PRs. Today's cloud container has no Swift and the Swift download site is blocked, so cloud threads cannot compile yet. Two fixes: chef allows `download.swift.org` in the environment's network settings so threads can build and test `AftervoltCore` on Linux, or every build goes through the Mac. Recommended: allow it, so most tests run without the Mac.
 - **chef's MacBook Air through Remote Control** (Claude Code on the Mac, after chef approves each session): Xcode builds, the iOS Simulator, running on the iPhone over a cable, Instruments for fps, memory and battery, UI tests. The Mac must be awake and plugged in while it runs. Swift and Xcode builds are heavy on a MacBook Air; expect a few minutes per full build.
 - **CI:** GitHub Actions is down for the web repo; when it runs, a macOS runner can build and test the iOS repo (macOS minutes cost more). Until then, the Mac is the check.
