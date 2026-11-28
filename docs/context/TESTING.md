@@ -1,0 +1,28 @@
+# Testing: commands, timings, baselines
+
+Grep this file; read only the part you need. The rules on when to run what are in `AGENTS.md` ("Tests").
+
+## Commands
+
+- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 108 suites, about 15 minutes (2026-11-28). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+- One suite: `node tests/<name>.js` (exit 0 = pass).
+- Do not run every suite in parallel: they time out from CPU contention, not failure.
+- New suites use `tests/helpers.js` (config builder, tick runners, save checks).
+- Idle report: `node scenarios/frontier-idle.js --summary`. Performance benchmark: `node scenarios/frontier-perf.js --browser`.
+
+## Slow suites (two at a time, 2026-11-27)
+
+`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; `households-gate` about 5 min; most others under 30 s. `frontier-sprite-sheets` can fail under `run-all` load and pass alone (see STATUS).
+
+## Sets by area
+
+- Fast smoke (under 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain`, `frontier-render`.
+- UI (touches `world.js`): `m01`, `frontier-render`.
+- Production and power (pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line`, `frontier-brownout`.
+- Saves: `frontier-v8-saves` (9001 Standard, 197 Rich and 4242 Standard households) and the suite for the system you touched.
+
+## Baselines
+
+- Default page map: generator v8, seed 197, Standard preset. Older suites pin v5 seed 197 and `tradeGoods: false`.
+- Households suites of tickets 2 to 7 (and skills) and `frontier-v8-saves` pin `requests: false`; most also `traits: false, skills: false`, later ones `candidates: false`.
+- Day-30 people with households, no orders: 8 of 12 v8 and v7 maps reach 12 (197 Standard 12, Rich 12), nobody leaves; table in `households.md`.

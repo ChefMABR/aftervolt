@@ -20,7 +20,7 @@ jobs:
           changed=$(git diff --name-only "$base"...HEAD)
           if echo "$changed" | grep -E '^(frontier/|tests/|scenarios/|[^/]+\.(js|html|css))' >/dev/null \
              && ! echo "$changed" | grep -qx 'docs/context/STATUS.md'; then
-            echo "Code changed but docs/context/STATUS.md was not updated (see AGENTS.md rule 1)."; exit 1
+            echo "Code changed but docs/context/STATUS.md was not updated (see AGENTS.md, Docs)."; exit 1
           fi
           if git diff "$base"...HEAD -U0 | grep -E '^\+' | grep -E -i '(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{30,}|xox[bp]-[A-Za-z0-9-]{20,})'; then
             echo "Possible secret in diff."; exit 1
