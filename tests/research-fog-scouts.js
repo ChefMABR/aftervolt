@@ -108,6 +108,13 @@ const knownCount = colony => colony.fogKnown().reduce((sum, bit) => sum + bit, 0
     const index = colony.workers.indexOf(scout);
     save.workers[index].job.tile = [0, 0];
   }), /scout job|unreachable job/, "a scout bound for unknown ground is refused");
+  // A closed look-out tile: the save still loads, and the scout gives up the trip.
+  const lookout = scout.job.tile;
+  colony.setTileClosed(...lookout, true);
+  roundTrip(colony, "a scout bound for a closed tile round-trips");
+  colony.step();
+  assert.ok(!colony.scouts().some(worker => worker.job.tile.join() === lookout.join()), "the scout gives up a closed tile");
+  colony.setTileClosed(...lookout, false);
   assert.throws(forge(colony, save => { save.research.known = save.research.known.filter(id => id !== "field-survey"); }), /industry site/,
     "no scout post without Field survey");
   assert.ok(runUntil(colony, () => knownCount(colony) > before + 2 * SCOUT_POST_SIGHT ** 2, colony.tick + 4 * day), "the known ground grows");

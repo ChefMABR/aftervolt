@@ -107,9 +107,13 @@ frontierMixin(FrontierColony, class {
   }
 
   // End of every step: each worker on the map sees the ground round them.
+  // A scout whose look-out tile was closed or built on gives up the trip (a save may hold one until then).
   advanceFog() {
     if (!this.fogOn()) return;
-    for (const worker of this.workers) if (!this.workerAway(worker)) this.reveal(worker.tile, FOG_WALK);
+    for (const worker of this.workers) {
+      if (!this.workerAway(worker)) this.reveal(worker.tile, FOG_WALK);
+      if (worker.job?.stage === "scout" && !this.walkable(worker.job.tile)) worker.job = null;
+    }
   }
 
   scoutLive() { return this.industry.scout?.status === "commissioned"; }
@@ -244,7 +248,7 @@ function saveFogChecks(ctx) {
   if (!run.fogOn()) return;
   valid(run.workers.every(worker => run.workerAway(worker) || run.tileKnown(worker.tile)), "fog round the crew");
   valid(scouts.length <= SCOUT_CAP && scouts.every(({ job }) => ["scout", "scout-post"].includes(job.purpose) && pair(job.tile) && run.tileKnown(job.tile)
-    && run.walkable(job.tile) && between(job.work, 0, paced(SCOUT_WORK)) && job.work < paced(SCOUT_WORK) && Object.keys(job).length === 4
+    && run.surface(...job.tile) === "land" && between(job.work, 0, paced(SCOUT_WORK)) && job.work < paced(SCOUT_WORK) && Object.keys(job).length === 4
     && (job.purpose === "scout" || run.scoutLive())), "scout job");
 }
 
