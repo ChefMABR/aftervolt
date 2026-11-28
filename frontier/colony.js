@@ -101,6 +101,8 @@ class FrontierColony {
       ...(configuration.requests === false ? { requests: false } : {}),
       // M6 Research ticket 2: research true locks new content behind techs (frontier/research.js). Off unless asked for.
       ...(configuration.research === true ? { research: true } : {}),
+      // M6 Research ticket 7: crewPicks false keeps the crew from picking research itself (older research suites pin it).
+      ...(configuration.crewPicks === false ? { crewPicks: false } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

@@ -1,0 +1,116 @@
+"use strict";
+
+// M6 Research ticket 7 `crew-picks`. With research on, once the field lab can be built (or stands) and nothing is picked,
+// the crew asks on a question card: "Research next: Drainage or Radio repair?", each option with its reason read from
+// the pressure ledger and the camp's measured gaps. Unanswered for RESEARCH_PICK_DAYS, the crew picks the one that
+// answers its worst bottleneck and says why on the radio. "Not yet" holds the question off for RESEARCH_HOLD_DAYS.
+// A pick in the Research pane while the card is open closes it. The card lives in continuity.questions (saved there,
+// with the hold at `holds.research`), so no schema bump. `crewPicks: false` turns the card off (older suites pin it).
+// Tinkerers prefer lab work: anyone else leaves a bench test or write-up shift to a free Tinkerer later in the order.
+const RESEARCH_PICK_DAYS = 0.5;
+const RESEARCH_HOLD_DAYS = 0.5;
+const RESEARCH_OPTIONS = 2;
+
+frontierMixin(FrontierColony, class {
+  crewPicksOn() { return this.researchOn() && this.configuration.crewPicks !== false; }
+
+  // The lab can be built or stands: the stations behind its bill are up (the pick is the only thing missing).
+  researchPickReady() {
+    if (this.industry.lab) return true;
+    return this.available("lab") && this.workshop?.status === "commissioned"
+      && ["kiln", "glassworks"].every(kind => this.industry[kind]?.status === "commissioned");
+  }
+
+  // How hard each pickable tech answers a bottleneck now: { row, score, why }, worst bottleneck first, then registry order.
+  researchNeeds() {
+    const rows = this.researchTechs().filter(row => this.researchPickable(row));
+    const ledger = Object.fromEntries(this.pressureLedger().map(row => [row.id, row]));
+    // Runs dry is a bottleneck; needs gathering is only a mild one (deposits in reach still cover it).
+    const stock = (state, high) => state === "dry" ? high : state === "gathering" ? 1 : 0;
+    const need = row => {
+      if (row.unlocks.abilities?.includes("drain") && this.farm?.status === "commissioned" && this.fields.length < FIELD_CAP && !this.campFieldSite()) {
+        const short = this.householdsOn() ? this.householdFood().short : 0;
+        return { score: short > 0 ? 4 : 3, why: `No field ground is left beside the farm${short > 0 ? `, and the crew is ${short} crops a day short` : ""}. Drained marsh and sand would take more fields.` };
+      }
+      if (row.unlocks.abilities?.includes("coppice") && stock(ledger.wood.state, 3)) {
+        return { score: stock(ledger.wood.state, 3), why: `Wood ${ledger.wood.stateLabel}: ${ledger.wood.detail} Coppiced stands give more wood.` };
+      }
+      if (row.unlocks.buildings?.includes("radio-mast") && this.freeStock("Radio parts") > 0) {
+        return { score: 2, why: `${this.freeStock("Radio parts")} radio parts sit unused in storage. A radio mast would spend them on earlier caravans.` };
+      }
+      if (row.unlocks.buildings?.includes("scout-post") && stock(ledger.ore.state, 3)) {
+        return { score: stock(ledger.ore.state, 3), why: `Ore ${ledger.ore.stateLabel}: ${ledger.ore.detail} Scouts would find new ground.` };
+      }
+      return { score: 0, why: `Nothing presses on it yet. ${row.why}` };
+    };
+    return rows.map((row, index) => ({ row, index, ...need(row) }))
+      .sort((a, b) => b.score - a.score || a.index - b.index).map(({ row, score, why }) => ({ row, score, why }));
+  }
+
+  // Once a sim minute (from step): ask what to research next while nothing is picked and the radio is free.
+  advanceResearchPicks() {
+    if (!this.crewPicksOn() || this.tick % 60 !== 0) return;
+    const state = this.researchState();
+    const questions = this.questionState();
+    if (state.pick || state.project || questions.open || questions.pending || (questions.holds.research ?? 0) > this.tick
+      || !this.researchPickReady()) return;
+    const needs = this.researchNeeds().slice(0, RESEARCH_OPTIONS);
+    if (!needs.length) return;
+    const [best] = needs;
+    const from = this.workers.find(worker => this.hasTrait(worker, "tinkerer"))?.name
+      ?? this.workers.find(worker => !worker.job)?.name ?? this.workers[0].name;
+    const names = needs.map(entry => entry.row.label);
+    this.poseQuestion({ goal: null, kind: "research", from, recommended: 0,
+      text: `Research next: ${names.join(" or ")}? ${needs.map(entry => `${entry.row.label}: ${entry.why}`).join(" ")}`,
+      options: [...needs.map(entry => ({ action: "research", tech: entry.row.id, label: `Research ${entry.row.label}`, why: entry.why })),
+        { action: "later", label: "Not yet" }] },
+    `We will start on ${best.row.label} unless you say otherwise.`);
+    questions.open.deadline = this.tick + Math.round(this.dayTicks() * 60 * RESEARCH_PICK_DAYS);
+  }
+
+  // The deadline passed: the crew takes its own pick and says why.
+  crewResearchPick(open) {
+    const option = open.options[open.recommended];
+    this.say(open.from, `No answer, so we start on ${option.label.replace(/^Research /, "")}. ${option.why}`);
+    if (!this.pickResearch(option.tech, "crew").ok) this.closeQuestion(open, open.recommended, "crew");
+  }
+
+  // The operator answered the card: a project, or not yet (held off half a day).
+  answerResearch(open, choice) {
+    const option = open.options[choice];
+    this.say("Operator", `${option.label}.`);
+    if (option.action === "research" && this.pickResearch(option.tech).ok) return true;
+    if (option.action === "later") this.questionState().holds.research = this.tick + Math.round(this.dayTicks() * 60 * RESEARCH_HOLD_DAYS);
+    this.closeQuestion(open, choice, "operator");
+    return true;
+  }
+
+  // A pick (from the pane, the card or the crew) closes an open research card, with the tech it took.
+  closeResearchQuestion(row, by) {
+    const open = this.continuity.questions?.open;
+    if (open?.kind !== "research") return;
+    this.closeQuestion(open, open.options.findIndex(option => option.tech === row.id), by, `Research ${row.label}`);
+  }
+
+  // Tinkerers prefer lab work: a free Tinkerer later in this tick's order who may take the shift takes it instead.
+  labLeftToTinkerer(worker, stage) {
+    if (this.hasTrait(worker, "tinkerer")) return false;
+    const lab = this.industry.lab;
+    const fits = other => this.hasTrait(other, "tinkerer") && this.freeHand(other) && this.route(other.tile, lab.entrance) !== null
+      && (stage === "bench" ? this.mayBenchTest(other) : this.mayWriteUp(other));
+    if (!this.workers.slice(this.workers.indexOf(worker) + 1).some(fits)) return false;
+    this.traitChoice(worker, "they left a lab shift to a Tinkerer.");
+    return true;
+  }
+
+  // Save check for a research card (with the other question checks, frontier/questions.js): only with crew picks on,
+  // registry techs, once each, and "Not yet" last.
+  validResearchQuestion(open) {
+    const techs = open?.options?.filter(option => option.action === "research") ?? [];
+    if (open?.kind !== "research") return !techs.length && !open?.options?.some(option => option.action === "later");
+    const ids = techs.map(option => option.tech);
+    return this.crewPicksOn() && open.goal === null && techs.length >= 1 && techs.length <= RESEARCH_OPTIONS
+      && open.options.length === techs.length + 1 && open.options.at(-1).action === "later" && new Set(ids).size === ids.length
+      && ids.every(id => this.researchTechs().some(row => row.id === id && !researchKnownTech(row)));
+  }
+});

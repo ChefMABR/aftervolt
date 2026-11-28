@@ -20,7 +20,8 @@ assert.match(colony.pickResearch("rocketry").reason, /no such project/);
 assert.equal(colony.researchPick(), null);
 
 // No pick: the stations the lab needs stand, and still no lab is marked and no instrument made.
-const quiet = new Colony(frontierConfig({ flags }));
+// Crew picks off (ticket 7): the crew would pick a project itself half a day after the stations stand.
+const quiet = new Colony(frontierConfig({ flags: { ...flags, crewPicks: false } }));
 while (quiet.tick < LIMIT && !quiet.labBilled() && !(quiet.workshop?.status === "commissioned"
   && ["kiln", "glassworks"].every(kind => quiet.industry[kind]?.status === "commissioned"))) quiet.step();
 assert.ok(quiet.tick < LIMIT, "the workshop, kiln and glassworks stand");

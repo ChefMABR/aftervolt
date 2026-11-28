@@ -142,16 +142,18 @@ frontierMixin(FrontierColony, class {
   }
 
   // M6 Research ticket 4: the project the operator picked (the Research pane, ticket 6, and the crew's own pick,
-  // ticket 7, call this). A pick is a tech not yet known whose needs are all known. The crew builds the field lab
+  // ticket 7, call this; `by` is who picked, for the crew's question card). A pick is a tech not yet known whose needs are all known. The crew builds the field lab
   // once a project is picked (frontier/field-lab.js). Returns { ok } or { ok: false, reason }.
-  pickResearch(techId) {
+  pickResearch(techId, by = "operator") {
     if (!this.researchOn()) return { ok: false, reason: "Research is off in this run." };
     const row = this.researchTechs().find(entry => entry.id === techId);
     if (!row) return { ok: false, reason: "There is no such project." };
     if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
     const state = this.researchState();
+    if (state.project && state.pick !== row.id) return { ok: false, reason: `The field lab is busy with ${this.projectRow(state.project).label}; it finishes first.` };
+    // Ticket 7: a pick closes the crew's open research card (frontier/research-picks.js).
+    this.closeResearchQuestion(row, by);
     if (state.pick === row.id) return { ok: true };
-    if (state.project) return { ok: false, reason: `The field lab is busy with ${this.projectRow(state.project).label}; it finishes first.` };
     state.pick = row.id;
     this.say("Camp", this.industry.lab ? `Next project: ${row.label}. ${row.why}` : `Next project: ${row.label}. We will need a field lab to study it.`);
     return { ok: true };

@@ -8,7 +8,8 @@ const assert = require("node:assert/strict");
 const { FrontierColony, LAB_SUPPLIES, FITTINGS_BATCH_TARGET } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, roundTrip, forge } = require("./helpers");
 
-const flags = { ...NEW_COLONY, research: true };
+// Crew picks off (ticket 7): no project is picked, so no lab ever asks on its own.
+const flags = { ...NEW_COLONY, research: true, crewPicks: false };
 
 // Research off: the loom has no weave, nothing is owed and the save has no weave.
 const off = new Colony(frontierConfig({ flags: NEW_COLONY }));
