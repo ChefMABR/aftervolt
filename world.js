@@ -38,7 +38,7 @@ let frontierSiteSignature = "";
 const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", build: "Build queue", research: "Research", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
-  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", mast: "frontier-mast-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
   generator: "frontier-power-panel",
 };
 
