@@ -49,7 +49,7 @@
 ## Scope notes
 
 - No second biome; M6 meets v8's six through Drainage and scouts.
-- I1's first ticket adds tier 4 rows (Water works needing Drainage, Storage cells needing Radio repair); pumps, tanks, kilns, batteries and pole tiers are born locked. The lab, stages and pane take new rows as they are.
+- I1's ticket 2 adds tier 4 rows (Water works needing Drainage, Storage cells needing Radio repair); pumps, tanks, kilns, batteries and pole tiers are born locked. The lab, stages and pane take new rows as they are.
 
 ## Gotchas for the builder
 

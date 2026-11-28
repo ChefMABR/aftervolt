@@ -21,6 +21,7 @@ Always read [../../CLAUDE.md](../../CLAUDE.md) and [STATUS.md](STATUS.md). Read 
 | [player-tools.md](player-tools.md) | P1 Player tools: resource HUD, alerts, blueprints and the build queue (done 2026-11-27) |
 | [households.md](households.md) | M5.8 Households and people: food gap measured, beds, households, children, traits, ticket order (approved 2026-11-27) |
 | [research.md](research.md) | M6 Research and the wider world: what the crew has spare, tech tree, lab, fog and scouts, ticket order (approved 2026-11-27) |
+| [process.md](process.md) | I1 Process industry and power storage: measured research pace, fluids, tier 4 techs, ticket order (2026-11-28) |
 | [contracts.md](contracts.md) | M5.7 Contracts: caravan contract offers, the operator's answer, ticket order |
 | [../aftervolt/ios-plan.md](../aftervolt/ios-plan.md) | Native iOS game plan: Swift stack, visuals, in-app purchases, milestones N0 to N8, Mac and Apple account work (approved 2026-11-28) |
 | [CODE_HEALTH.md](CODE_HEALTH.md) | Code audit and the behaviour-neutral refactor ticket list |
