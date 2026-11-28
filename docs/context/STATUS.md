@@ -5,7 +5,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## Milestones
 
 - Done: M0 to M4, growth pitch, camp growth, forestry, M5 trade, Operator voice, M5.5 Stakes, M5.6 More to build, M5.7 Contracts, map generator v8 (New Colony default), P1 Player tools, Renderer R1 to R6 (WebGL default), M5.8 Households (New Colony plays with `households: true`), Look 2 except the D2 sprite pilot.
-- In progress: M6 Research, tickets 1 to 4 of 11 done (opt-in `research: true`, `fog: true`; schema 16). New content waits for its tech; nothing buildable today is locked. Once a project is picked (`pickResearch`; no pane yet, so only tests pick) the crew builds a field lab from boards, bricks, glass and 2 instruments; that is the only time Instruments are made. The lab takes no work until ticket 5. [research.md](research.md)
+- In progress: M6 Research, tickets 1 to 5 of 11 done (opt-in `research: true`, `fog: true`; schema 17). New content waits for its tech; nothing buildable today is locked. Once a project is picked (`pickResearch`; no pane yet, so only tests pick) the crew builds a field lab, hauls the samples, runs the bench test, writes it up on paper (a different worker) and the radio review teaches the tech (`tech-learned`). A sample with no source pauses Samples with a named reason and Locate. [research.md](research.md)
 - Then, in order: I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons move after I1.
 
 ## In flight
@@ -24,12 +24,13 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Goods are wood-limited on v7 197: about 17 ore unused because charcoal needs wood.
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
+- Research: Coppicing never gets its 4 Seed on v7 197 (one 1-seed node) and stays paused; Boards, Glass and Radio parts samples come only from spare stock (fittings are made). For ticket 8 `first-techs`.
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.
 
 ## Next
 
 Nothing starts without chef.
 
-- M6 Research ticket 5 `projects` ([research.md](research.md)).
+- M6 Research ticket 6 `research-pane` ([research.md](research.md)).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).

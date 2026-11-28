@@ -272,7 +272,7 @@ frontierMixin(FrontierColony, class {
     else if (this.stationWorn(kind)) waiting = `Worn out after ${WEAR_BATCHES} batches. Waiting for ${this.repairCost().Boards} boards to repair it.`;
     else if (this.stationDown(kind)) waiting = "Being repaired.";
     else if (KITCHEN_KINDS.includes(kind) && (kind === "jetty" || !operator) && this.kitchenWaiting(kind, site)) waiting = this.kitchenWaiting(kind, site);
-    else if (kind === "lab") waiting = `Ready for project work${this.researchPick() ? ` on ${this.researchPick().label}` : ""}.`;
+    else if (kind === "lab") waiting = this.projectWaiting();
     else if (operator) waiting = `${operator.name} holds the operator slot.`;
     else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS
       ? "Running with nobody on it." : "Power is under the pit floor. The batch is paused.";

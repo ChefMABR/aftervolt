@@ -110,7 +110,7 @@ frontierMixin(FrontierColony, class {
     const incoming = INTO_PILE.includes(purpose);
     const station = ({ "board-store": this.bench, "bench-input": this.bench, "bench-supply": this.bench,
       "farm-supply": this.farm, "farm-stock": this.farm, "pile-supply": target, "camp-supply": target,
-      "industry-supply": target, "industry-input": target, "industry-store": target,
+      "industry-supply": target, "industry-input": target, "industry-sample": target, "industry-store": target,
       "fabrication-input": target, "fabrication-store": target, "workshop-supply": target })[purpose];
     const options = this.piles().flatMap(pile => {
       if (!pile.inventory) return [];

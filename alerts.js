@@ -11,7 +11,7 @@ const ALERT_FEED_MAX = 30;
 const ALERT_TOASTS_MAX = 3;
 const ALERT_TOAST_MS = 16000;
 const ALERT_EVERY = 10;
-const ALERT_KINDS = { question: "Crew question", contract: "Contract", forecast: "Forecast", blocked: "Machine", settler: "Camp", rehousing: "Rehousing" };
+const ALERT_KINDS = { question: "Crew question", contract: "Contract", forecast: "Forecast", blocked: "Machine", settler: "Camp", rehousing: "Rehousing", research: "Research" };
 // Machine stages that can be located on the map, by fuel line stage id.
 const ALERT_STAGE_SITES = { pit: "charcoal", belt: "charcoal", splitter: "generator", generator: "generator", furnace: "furnace" };
 
@@ -30,6 +30,8 @@ class AlertLog {
     this.seen = new Set();
     this.blocked = new Set();
     this.lastEvent = null;
+    this.researchSeen = null;
+    this.researchPaused = null;
     this.sequence = 0;
   }
 
@@ -53,6 +55,7 @@ class AlertLog {
     this.scanMachines(colony, raise);
     this.scanCamp(colony, raise);
     this.scanRehousing(colony, raise);
+    this.scanResearch(colony, raise);
     const cleared = [];
     for (const [key, isOpen] of this.live) {
       if (!isOpen(colony)) { this.live.delete(key); cleared.push(key); }
@@ -147,6 +150,27 @@ class AlertLog {
         isOpen: c => c.rehousingCard?.()?.site === site,
       });
     }
+  }
+
+  // M6 Research ticket 5: paused samples, kept until they resume, with Locate on the missing source; a learned tech from
+  // the event log (the first scan of a colony only notes where the log stands).
+  scanResearch(colony, raise) {
+    const card = colony.projectCard?.();
+    const tech = card ? colony.labProject().tech : null;
+    const pause = card ? `${tech}:${card.item}` : null;
+    if (pause && pause !== this.researchPaused) {
+      raise(`research:${pause}:${colony.tick}`, "research", card.text, {
+        sticky: true, link: "site", locate: { tile: [...card.tile] },
+        isOpen: c => c.projectCard?.()?.item === card.item && c.labProject()?.tech === tech,
+      });
+    }
+    this.researchPaused = pause;
+    for (const event of colony.events ?? []) {
+      if (event.type !== "tech-learned" || this.researchSeen === null || event.id <= this.researchSeen) continue;
+      const row = colony.researchTechs?.().find(entry => entry.id === event.tech);
+      raise(`event:${event.id}`, "research", `Research done: ${row?.label ?? event.tech}. ${row?.why ?? ""}`, { link: "radio", locate: { site: "lab" } });
+    }
+    this.researchSeen = (colony.events ?? []).reduce((top, event) => Math.max(top, event.id), -1);
   }
 }
 

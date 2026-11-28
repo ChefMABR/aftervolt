@@ -812,6 +812,7 @@ function frontierDeliveryDestination(job) {
   if (job.purpose === "fabrication-input") return job.station === "bench" ? "workbench input" : "workshop input";
   if (job.purpose === "industry-supply") return INDUSTRY[job.machine].label + " staging";
   if (job.purpose === "industry-input") return INDUSTRY[job.machine].label + " input";
+  if (job.purpose === "industry-sample") return "the field lab's project";
   if (job.purpose === "industry-fuel") return "furnace fuel buffer";
   if (job.purpose === "pile-supply") return `${pileLabel(job.targetPile)} staging`;
   if (job.purpose === "farm-supply") return "farm staging";
@@ -901,6 +902,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "replant") return `Planting a tree seed at (${job.tile.join(", ")})`;
   if (job.stage === "extinguish") return "Putting out the fire at the charcoal pit";
   if (job.stage === "arrive" || job.stage === "care" || job.stage === "roof") return job.stage === "care" ? colony.careLabel(job) : job.stage === "roof" ? colony.roofLabel(job) : "Walking in from the map edge to a free bed";
+  if (job.stage === "lab") return colony.labJobLabel(job);
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";

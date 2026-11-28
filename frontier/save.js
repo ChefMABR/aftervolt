@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 16, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 17, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -42,6 +42,9 @@ frontierMixin(FrontierColony, class {
     saveBasics(ctx);
     saveExtraPiles(ctx);
     saveIndustry(ctx);
+    // After the lab, before the workshop: the fittings cap, sample hauls, lab jobs and accounting read the project
+    // (frontier/projects.js).
+    saveProjects(ctx);
     saveWorkshop(ctx);
     saveRoutes(ctx);
     savePower(ctx);
@@ -64,6 +67,7 @@ frontierMixin(FrontierColony, class {
     saveSurveyMeals(ctx);
     saveMaterials(ctx);
     saveLabSupplies(ctx);
+    saveProjectClaims(ctx);
     saveEvents(ctx);
     saveContinuity(ctx);
     saveForestry(ctx);
@@ -87,7 +91,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -262,6 +266,15 @@ function saveLegacy(ctx) {
       delete save.research.pick;
       save.research.pick = null;
     }
+  }
+  // Schema 17 (M6 Research ticket 5) adds a research run's project under way and what learned projects used (none yet).
+  if (save.schemaVersion < 17 && record(save.research)) {
+    const { project, used } = save.research;
+    valid([undefined, null].includes(project) && (used === undefined || record(used) && !Object.keys(used).length), "legacy research project");
+    delete save.research.project;
+    delete save.research.used;
+    save.research.project = null;
+    save.research.used = {};
   }
   ctx.bench = bench;
   ctx.cropMeals = cropMeals;

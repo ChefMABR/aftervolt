@@ -28,7 +28,7 @@ const quietAt = quiet.tick;
 for (let index = 0; index < 20000; index++) quiet.step();
 assert.equal(quiet.industry.lab, null, "no lab without a pick");
 assert.equal(quiet.fabrication.batches.instruments, 0, "no instruments without a pick");
-assert.deepEqual(JSON.parse(quiet.exportSave()).research, { known: quiet.research.known, pick: null });
+assert.deepEqual(JSON.parse(quiet.exportSave()).research, { known: quiet.research.known, pick: null, project: null, used: {} });
 
 // A schema 15 research save (before this ticket) loads: no lab slot, no pick.
 const legacy = JSON.parse(quiet.exportSave());
