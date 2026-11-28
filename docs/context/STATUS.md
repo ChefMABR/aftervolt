@@ -5,7 +5,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## Milestones
 
 - Done: M0 to M4, growth pitch, camp growth, forestry, M5 trade, Operator voice, M5.5 Stakes, M5.6 More to build, M5.7 Contracts, map generator v8 (New Colony default), P1 Player tools, Renderer R1 to R6 (WebGL default), M5.8 Households (New Colony plays with `households: true`), Look 2 except the D2 sprite pilot.
-- In progress: M6 Research, tickets 1 to 8 of 11 done (opt-in `research: true`, `fog: true`; schema 18). New content waits for its tech; nothing buildable today is locked. The Research tab shows the tree; once a project is picked the crew builds a field lab and runs four stages (samples, bench test, write-up, radio review). Unpicked, the crew picks its worst bottleneck after half a day. Learned: Drainage lets a field stand up to 2 tiles from the bank; Coppicing regrows felled planted stands from the stump (1 day, 6 wood); Radio repair's mast spends radio parts to call the caravan a day sooner and hears a second contract offer. [research.md](research.md)
+- In progress: M6 Research, tickets 1 to 9 of 11 done (opt-in `research: true`, `fog: true`; schema 19). New content waits for its tech; nothing buildable today is locked. The Research tab shows the tree; once a project is picked the crew builds a field lab and runs four stages (samples, bench test, write-up, radio review). Unpicked, the crew picks its worst bottleneck after half a day. Learned: Drainage lets a field stand up to 2 tiles from the bank; Coppicing regrows felled planted stands from the stump (1 day, 6 wood); Radio repair's mast spends radio parts to call the caravan a day sooner and hears a second contract offer. With fog the map beyond the start is unknown: the crew plans only on ground it has seen, walks out to look when every source of an item is out of sight, and Field survey's scout post sends idle hands out to reveal the map. [research.md](research.md)
 - Then, in order: I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons move after I1.
 
 ## In flight
@@ -25,6 +25,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
 - Research: v8 5150 never builds a field lab unattended (no glassworks at 4 people), so it cannot learn the Drainage that fixes it (taught by hand: 4 to 6 people). On v8 197 a lab picked at tick 0 learns its first tech only around day 27 to 28, so late techs barely pay off. For ticket 11 `research-gate`.
+- Fog (`fog: true`) alone costs v8 197 three people by day 30 (11 to 8: 6.5 days looking for wood); a scout post from day 10 wins them back. The pressure ledger still counts deposits in the fog. For ticket 11.
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.
 
@@ -32,7 +33,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- M6 Research ticket 9 `fog-scouts`: unknown map beyond the start, Field survey's scout post ([research.md](research.md)).
+- M6 Research ticket 10 `finds`: ruins and caches in the fog, survey charts from the caravan ([research.md](research.md)).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).

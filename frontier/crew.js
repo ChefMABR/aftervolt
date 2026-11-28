@@ -58,6 +58,8 @@ frontierMixin(FrontierColony, class {
       if (this.chooseTradeWork(worker)) return;
       // M6 Research ticket 5: samples, bench test and write-up at the field lab (frontier/projects.js).
       if (this.chooseLabWork(worker)) return;
+      // M6 Research ticket 9: with nothing else to do, walk out and reveal unknown ground (frontier/scouting.js).
+      if (this.chooseScouting(worker)) return;
       // A built workshop used to end the search here, so a crew with the drive stored had no
       // work path at all. Let them keep the line fed and gather for known demand instead.
       if (this.workshop) {
@@ -101,7 +103,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -231,6 +233,8 @@ frontierMixin(FrontierColony, class {
       if (this.continuity.dirty || this.continuity.startedTick === null && this.stored("Drive assemblies")) this.reassessColony();
       if (this.idleTrace && !worker.job) this.observeIdle(worker, null, false);
     }
+    // M6 Research ticket 9: everyone sees the ground round where they stand (frontier/scouting.js).
+    this.advanceFog();
   }
 
   // Food a delivery or haul job is carrying for someone else is not the worker's to eat.
@@ -279,6 +283,8 @@ frontierMixin(FrontierColony, class {
     if (job.stage === "roof") { job.work += effort; if (job.work >= this.workTicks(ROOF_MEND_WORK)) this.finishRoof(worker); return; }
     // M6 Research ticket 5: a bench test or write-up shift at the field lab (frontier/projects.js).
     if (job.stage === "lab") return this.labShift(worker, effort);
+    // M6 Research ticket 9: a scout looks round at the edge of the known ground (frontier/scouting.js).
+    if (job.stage === "scout") { job.work += effort; if (job.work >= this.workTicks(SCOUT_WORK)) this.finishScouting(worker); return; }
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);

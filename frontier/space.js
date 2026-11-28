@@ -160,7 +160,7 @@ frontierMixin(FrontierColony, class {
   }
 
   spaceClearTiles() {
-    const key = `${this.navigationRevision}|${this.nodes.length}|${[...this.closedTiles].join(";")}|${this.structureFootprints().length}`;
+    const key = `${this.navigationRevision}|${this.nodes.length}|${[...this.closedTiles].join(";")}|${this.structureFootprints().length}|${this.fogKey()}`;
     if (this.spaceTileCache?.key === key) return this.spaceTileCache.tiles;
     const { width, height, camp } = this.map;
     const taken = new Set();
@@ -190,7 +190,7 @@ frontierMixin(FrontierColony, class {
     const tiles = [];
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       if (Math.abs(x - camp[0]) + Math.abs(y - camp[1]) > SPACE_CLEAR_RADIUS || taken.has(x + "," + y)
-        || this.map.water(x, y) || this.map.cliff?.(x, y) || this.closedTiles.has(x + "," + y) || reachable && !reachable.has(x + "," + y)) continue;
+        || this.map.water(x, y) || this.map.cliff?.(x, y) || this.closedTiles.has(x + "," + y) || reachable && !reachable.has(x + "," + y) || !this.tileKnown([x, y])) continue;
       const biome = this.map.biomeAt ? this.map.biomeAt(x, y) : "scrub";
       if (SPACE_CLEAR_YIELD[biome]) tiles.push({ tile: [x, y], biome });
     }

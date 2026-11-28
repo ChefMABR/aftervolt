@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null };
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
@@ -101,6 +101,8 @@ class FrontierColony {
       ...(configuration.requests === false ? { requests: false } : {}),
       // M6 Research ticket 2: research true locks new content behind techs (frontier/research.js). Off unless asked for.
       ...(configuration.research === true ? { research: true } : {}),
+      // M6 Research ticket 9: fog true hides the map beyond the start until the crew walks or scouts it (frontier/scouting.js).
+      ...(configuration.fog === true ? { fog: true } : {}),
       // M6 Research ticket 7: crewPicks false keeps the crew from picking research itself (older research suites pin it).
       ...(configuration.crewPicks === false ? { crewPicks: false } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
@@ -270,7 +272,8 @@ class FrontierColony {
       const entrance = frontierEntrance(tile, width, depth, orientation);
       const footprint = frontierFootprint(tile, width, depth, orientation);
       const draft = [tile, width, depth, orientation];
-      if (!footprint.every(point => this.walkable(point))
+      // M6 Research ticket 9: the crew marks sites only on known ground; the map edge's road-in sites are always open.
+      if (!footprint.every(point => this.walkable(point) && (kind === "waystation" || this.tileKnown(point)))
         || footprint.some(point => frontierSameTile(point, this.map.camp)
           || sites.some(site => frontierSameTile(point, site.entrance))
           || this.nodes.some(node => frontierSameTile(node.tile, point)) || reserved?.has(frontierKey(point)))) return null;

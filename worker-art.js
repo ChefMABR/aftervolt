@@ -163,7 +163,7 @@ function workerAction(worker) {
   const fps = WORKER_ACTION_FPS[action];
   const index = Math.max(0, colony.workers?.indexOf(worker.source ?? worker) ?? 0);
   const frame = fps && typeof animFrame === "function" ? animFrame(`worker-${action}`, fps, WORKER_FRAMES, index * 0.37 % 1) : 0;
-  return { action, frame, stride, cargo };
+  return { action, frame, stride, cargo, ...(worker.job?.stage === "scout" ? { scout: true } : {}) };
 }
 
 // Which frame of a sprite strip of `count` frames a pose shows: work poses use their own frame,
@@ -340,7 +340,8 @@ function drawWorker(worker, active, pose = workerAction(worker)) {
     drawArm(order[1]);
     if (!toolBehind && near(motion.head?.[1] ?? 0)) drawTool();
   };
-  const drawPack = () => block(bx - dx * 0.2 - 0.1, by - dy * 0.2 - 0.1, 0.2, 0.2, 8 + lift - drop, 9, LOOK.plank);
+  // M6 Research ticket 9: a scout carries a tall pack and a staff (fog-art.js).
+  const drawPack = () => pose.scout ? drawScoutPack(at, lift, drop, dx, dy, bx, by) : block(bx - dx * 0.2 - 0.1, by - dy * 0.2 - 0.1, 0.2, 0.2, 8 + lift - drop, 9, LOOK.plank);
   if (facesViewer) drawToolBehind();
   if (!facesViewer) drawHeld();
   if (facesViewer) drawPack();

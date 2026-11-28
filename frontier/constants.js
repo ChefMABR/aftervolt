@@ -91,7 +91,10 @@ const LAB_COST = Object.freeze({ Boards: 4, Bricks: 4, Glass: 2, Instruments: 2 
 // M6 Research ticket 8 `first-techs` (frontier/radio-mast.js): Radio repair's mast, built near camp. Its batch is a call
 // to the caravan that spends one radio part and makes nothing.
 const MAST_COST = Object.freeze({ Stone: 4, Clay: 2, "Radio parts": 2 });
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast"]);
+// M6 Research ticket 9 `fog-scouts` (frontier/scouting.js): Field survey's scout post, built near camp from wood and
+// stone. It makes no batch: idle hands walk out from it to reveal unknown ground, so its batch target is 0.
+const SCOUT_COST = Object.freeze({ Wood: 6, Stone: 2 });
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout"]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -147,6 +150,7 @@ const INDUSTRY = Object.freeze({
   // The field lab makes nothing itself either: its paper is used up by project work (ticket 5).
   lab: { label: "Field lab", cost: LAB_COST, input: "Paper", output: "Paper", fuel: 0, work: 240 },
   mast: { label: "Radio mast", cost: MAST_COST, input: "Radio parts", output: "Radio parts", fuel: 0, work: 120, batch: 1, yield: 0 },
+  scout: { label: "Scout post", cost: SCOUT_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

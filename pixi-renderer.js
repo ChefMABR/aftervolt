@@ -512,7 +512,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     const pose = workerAction(worker);
     const step = Math.round(pose.stride / 0.08 * 4);
     const cargo = pose.cargo ?? "";
-    const key = `${worker.child ? "child|" : ""}${worker.color}|${facing}|${pose.action}|${pose.frame}|${step}|${cargo}|${active ? 1 : 0}|${things.scale}`;
+    const key = `${worker.child ? "child|" : ""}${worker.color}|${facing}|${pose.action}|${pose.frame}|${step}|${cargo}|${pose.scout ? "scout" : ""}|${active ? 1 : 0}|${things.scale}`;
     let found = things.workerTex.get(key);
     if (!found) {
       const [ox, oy] = iso(0, 0);
@@ -649,7 +649,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     // Redraw and upload only when what it shows can have changed (a still far view stays free).
     const poles = colony.power?.poles ?? [];
     const sig = [camera.x, camera.y, camera.zoom, canvas.width, canvas.height, view.scale, JSON.stringify(mapView), mapHover?.key ?? "",
-      colony.closedTiles.size, poles.map(pole => pole.status + (poleFault(pole) ? "!" : "")).join(), mapView.routes ? `${colony.tick}/${worker?.name ?? ""}` : 0,
+      colony.closedTiles.size, fogArtKey(), poles.map(pole => pole.status + (poleFault(pole) ? "!" : "")).join(), mapView.routes ? `${colony.tick}/${worker?.name ?? ""}` : 0,
       colony === things.underlayColony].join("|");
     if (sig === things.underlaySig) return;
     things.underlaySig = sig;

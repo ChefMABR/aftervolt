@@ -79,7 +79,7 @@ frontierMixin(FrontierColony, class {
     const groves = this.groves();
     // With Coppicing known a felled stand regrows from its stump, so it needs no seed.
     const felled = this.coppiceOn() ? [] : groves.filter(node => node.readyTick === null && !node.remaining && !this.nodeClaims(node));
-    const key = `${this.navigationRevision}|${this.nodes.length}|${[...this.closedTiles].join(";")}|${this.structureFootprints().length}`;
+    const key = `${this.navigationRevision}|${this.nodes.length}|${[...this.closedTiles].join(";")}|${this.structureFootprints().length}|${this.fogKey()}`;
     let open = this.plantTileCache?.key === key ? this.plantTileCache.tiles : null;
     if (!open) {
       const { width, height, camp } = this.map;
@@ -96,7 +96,7 @@ frontierMixin(FrontierColony, class {
       open = [];
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         if (Math.abs(x - camp[0]) + Math.abs(y - camp[1]) > GROVE_RADIUS || taken.has(x + "," + y)
-          || !this.walkable([x, y], undefined, blocked)) continue;
+          || !this.walkable([x, y], undefined, blocked) || !this.tileKnown([x, y])) continue;
         if (this.map.biomeAt && !["timber", "scrub"].includes(this.map.biomeAt(x, y))) continue;
         if (stands.some(node => Math.max(Math.abs(node.tile[0] - x), Math.abs(node.tile[1] - y)) <= GROVE_SPREAD)) open.push([x, y]);
       }
