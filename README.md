@@ -2,7 +2,7 @@
 
 Aftervolt is a local, single-player colony observer. In Frontier, an autonomous crew builds up an industrial settlement from a campsite.
 
-**Agents: read [AGENTS.md](AGENTS.md) first, then [docs/context/STATUS.md](docs/context/STATUS.md) for current state.** The [systems handoff](docs/aftervolt/README.md) contains the implementation roadmap, tracker, and individual system specifications.
+**Agents: read [CLAUDE.md](CLAUDE.md) and [docs/context/STATUS.md](docs/context/STATUS.md) first; rules are in [AGENTS.md](AGENTS.md).** The [systems handoff](docs/aftervolt/README.md) indexes the system specifications.
 
 ## Run it on Windows
 
@@ -29,16 +29,6 @@ Workers slow down as their energy falls. Frontier gathering, hauling, and crafti
 
 ## Project files
 
-Run `node tests/frontier-continuity.js` for the matched post-workshop food, logistics and stable runs. Run `node scenarios/frontier-idle.js --summary` for idle totals by worker and reason. Omit `--summary` for interval timelines and wake-up evidence, or add `--blocked-route` to replay an interrupted harvest.
+The rules live in `frontier/*.js`, the drawing in `world.js` and the `*-art.js` files, and the Node test suites in `tests/`. Which file owns what: [docs/context/FILE_MAP.md](docs/context/FILE_MAP.md). Test commands: [docs/context/TESTING.md](docs/context/TESTING.md) (`node tests/run-all.js` runs every suite).
 
-Run `node tests/m3a1.js` to verify the Frontier stockpile, carry slots, depletion, and construction save/restore. Run `node tests/m3a4.js` to replay temporary and persistent storage pressure and verify stockpile migration, construction, hauling and recovery. Run `node tests/m3a42.js` to verify the map-first generator, slider yields, starter progression, and save and restart parity. Add `--capture` to regenerate the side-by-side seed previews. Run `node tests/frontier-patches.js --capture` to verify the patch controls and capture three presets at the same map size. Run `node tests/m3a5.js` to replay the charcoal and alloy chain, fuel starvation, full output, and mid-batch saves. Run `node tests/m3a6.js` to verify workshop construction, a drive assembly, food continuity and a requested replacement kit.
-Run `node tests/m3a2.js` to verify the workbench and board chain on a fresh start and a full-stockpile M3A.1 save.
-Run `node tests/m3a3.js` to verify foraging through the first grow cycle, two harvests, useful work and waiting, and farm save/restore and route recovery.
-
-- **simulation.js** holds the simulation rules, recipes, agent decisions, and radio messages.
-- **frontier.js** owns Frontier gathering, construction, crafting and farming.
-- **world.js** handles the Canvas scene and observer controls. **canvas-art.js** holds the shared isometric drawing helpers. **frontier-art.js** draws the Frontier map.
-- **world.css** styles the observer interface.
-
-Agents use rule-based planning and improve through practice. The offline build supports local save files, physical hauling, and Frontier construction through the workshop and the first continuous goals. Markets, formal research, and optional local language models are planned. The visuals use procedural Canvas artwork and animation. Relay Nine is not part of this build. Old Relay Nine saves do not load.
-
+Agents use rule-based planning and improve through practice. The map draws with WebGL (PixiJS) by default, with Canvas as the fallback. What is built and what comes next: [docs/context/STATUS.md](docs/context/STATUS.md). Relay Nine is not part of this build; old Relay Nine saves do not load.

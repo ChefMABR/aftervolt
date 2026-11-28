@@ -1,12 +1,11 @@
-# docs/context — read this before coding
+# docs/context: index
 
-Small files so a new thread can start without a long chat. Read **STATUS.md** and the one system note your task touches. Read DECISIONS.md when a choice looks open. Then read `AGENTS.md` (rules, file map, git rules).
+Always read [../../CLAUDE.md](../../CLAUDE.md) and [STATUS.md](STATUS.md). Read any other file here only when your task needs it: grep first, then read the range. Rules are in [../../AGENTS.md](../../AGENTS.md).
 
 | File | What it holds |
 | --- | --- |
-| [../../AGENTS.md](../../AGENTS.md) | Entry point and rules for every agent |
-| [STATUS.md](STATUS.md) | Milestones, work in flight, open PRs, known bugs, next steps |
-| [DECISIONS.md](DECISIONS.md) | What chef chose, with dates |
+| [STATUS.md](STATUS.md) | The one source of state: milestones, work in flight, known bugs, next step (always read) |
+| [DECISIONS.md](DECISIONS.md) | What chef chose, in date order (grep before changing direction) |
 | [map-generation.md](map-generation.md) | Terrain generators v1 to v8 (v8 the default), ground art |
 | [offworld.md](offworld.md) | O1 Off-world milestone plan (approved) |
 | [goals-ai.md](goals-ai.md) | Goal choice, pressure ledger, space survey, idle labels |
@@ -24,11 +23,15 @@ Small files so a new thread can start without a long chat. Read **STATUS.md** an
 | [research.md](research.md) | M6 Research and the wider world: what the crew has spare, tech tree, lab, fog and scouts, ticket order (approved 2026-11-27) |
 | [contracts.md](contracts.md) | M5.7 Contracts: caravan contract offers, the operator's answer, ticket order |
 | [CODE_HEALTH.md](CODE_HEALTH.md) | Code audit and the behaviour-neutral refactor ticket list |
-| [FILE_MAP.md](FILE_MAP.md) | Per-file function map (AGENTS.md has the short map) |
 | [saves.md](saves.md) | Save format rules and the traps that keep biting |
+| [FILE_MAP.md](FILE_MAP.md) | Per-file function map (grep only) |
+| [TESTING.md](TESTING.md) | Test commands, slow suites, suite sets, baselines (grep only) |
+| [LOG.md](LOG.md) | One line per merged PR (grep only) |
+| [BACKLOG.md](BACKLOG.md) | Ideas that are not tickets, the growth pitch and the triage table (grep only) |
 
-## Rules for every thread
+## Rules for these notes
 
-1. Update the files your change touches **in the same PR**. Replace stale lines; do not append history. Keep each file under about 80 lines.
+1. Update the notes your change touches in the same PR. Replace stale lines; do not append history. State (done, in flight, broken, next) goes only in STATUS.md; a note may point to it.
 2. Put the *why* and the *gotcha* here. The code and `git log` already hold the what.
-3. Detailed per-ticket write-ups go in `docs/aftervolt/roadmap-archive.md`, never back into AGENTS.md.
+3. Size budget: under 6 KB per note (grep-only files exempt). Detailed write-ups go in `docs/aftervolt/roadmap-archive.md`.
+4. Add a row here for every new file.
