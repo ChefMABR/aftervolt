@@ -34,4 +34,5 @@ Nothing starts without chef.
 
 - M6 Research ticket 8 `first-techs`: Drainage, Coppicing and Radio repair do their work, each measured before and after ([research.md](research.md)).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
+- iOS app plan waits on chef: Capacitor app, 10 tickets, where it slots ([ios-plan.md](../aftervolt/ios-plan.md)).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).

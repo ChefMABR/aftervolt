@@ -4,7 +4,7 @@ Grep this file; do not read it whole. Nothing here is built unless chef names it
 
 ## New ideas (one line each, newest first)
 
-- (none yet)
+- 2026-11-28 (from the iOS plan): iPad layout; iCloud save sync; Game Center milestones; a Live Activity or widget showing the colony's day and alerts; Android from the same Capacitor app.
 
 ## Pitch (moved from roadmap.md) — need-led growth when idle (brainstorming, not scheduled)
 
