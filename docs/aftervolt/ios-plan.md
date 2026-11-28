@@ -39,7 +39,7 @@ Options weighed and not recommended:
 
 ## In-app purchases (chef decides the model)
 
-Recommended: **free to download, one purchase unlocks the full game** after the first world's early tech (about the first hour), plus **optional cosmetic packs** (building skins, crew outfits, colony banners). No energy timers, no paid speed-ups, no loot boxes: they fight a long, grindy builder and players review them badly. Later worlds are sold as expansions (chef, 2026-11-28).
+Recommended: **free to download, one purchase unlocks the full game** when the first powered machine runs (chef agreed 2026-11-28), plus **optional cosmetic packs** (building skins, crew outfits, colony banners). No energy timers, no paid speed-ups, no loot boxes: they fight a long, grindy builder and players review them badly. Later worlds are sold as expansions (chef, 2026-11-28).
 
 Alternatives for chef: a paid app with no purchases; free with expansions per world; a subscription (not recommended for this genre).
 
