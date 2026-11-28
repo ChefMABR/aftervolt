@@ -5,7 +5,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## Milestones
 
 - Done: M0 to M4, growth pitch, camp growth, forestry, M5 trade, Operator voice, M5.5 Stakes, M5.6 More to build, M5.7 Contracts, map generator v8 (New Colony default), P1 Player tools, Renderer R1 to R6 (WebGL default), M5.8 Households (New Colony plays with `households: true`), Look 2 except the D2 sprite pilot.
-- In progress: M6 Research, tickets 1 to 5 of 11 done (opt-in `research: true`, `fog: true`; schema 17). New content waits for its tech; nothing buildable today is locked. Once a project is picked (`pickResearch`; no pane yet, so only tests pick) the crew builds a field lab, hauls the samples, runs the bench test, writes it up on paper (a different worker) and the radio review teaches the tech (`tech-learned`). A sample with no source pauses Samples with a named reason and Locate. [research.md](research.md)
+- In progress: M6 Research, tickets 1 to 6 of 11 done (opt-in `research: true`, `fog: true`; schema 17). New content waits for its tech; nothing buildable today is locked. The Research tab (research runs only) shows the tree by tier with cost, contributors, blocks with Locate and Pick. Once a project is picked the crew builds a field lab, hauls the samples, runs the bench test, writes it up on paper (a different worker) and the radio review teaches the tech (`tech-learned`). A sample with no source pauses Samples with a named reason and Locate. [research.md](research.md)
 - Then, in order: I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons move after I1.
 
 ## In flight
@@ -31,6 +31,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- M6 Research ticket 6 `research-pane` ([research.md](research.md)).
+- M6 Research ticket 7 `crew-picks`: the crew picks after half a day with no pick, and says why ([research.md](research.md)).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).
