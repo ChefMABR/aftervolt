@@ -75,7 +75,7 @@ The web game took many threads to reach M6. The iOS game rebuilds the core from 
 
 ## Open questions for chef
 
-1. The rules: a Swift sim written fresh (recommended) or the web rules shared through JavaScriptCore (asked on a card).
+1. ~~The rules~~: decided 2026-11-28, a fresh Swift sim.
 2. The purchase model (recommendation above).
 3. Which iPhone and iOS version? The targets assume iPhone 13 or newer on iOS 18 or later.
 4. Who makes the final art (placeholders first either way)?
