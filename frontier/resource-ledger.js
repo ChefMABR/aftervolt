@@ -12,7 +12,7 @@ const RESOURCE_GROUPS = Object.freeze([
   { id: "food", label: "Food", items: Object.freeze(["Crops", "Berries", "Rations", "Stew"]) },
   { id: "raw", label: "Raw", items: Object.freeze(["Wood", "Stone", "Clay", "Ore", "Sand", "Scrap", "Reeds", "Fish"]) },
   { id: "made", label: "Made", items: Object.freeze(["Boards", "Charcoal", "Alloy", "Bricks", "Glass", "Tool kits", "Radio parts",
-    "Fittings", "Drive assemblies", "Furniture", "Clothing", "Lamp oil"]) },
+    "Fittings", "Drive assemblies", "Furniture", "Clothing", "Lamp oil", "Paper", "Instruments"]) },
 ]);
 const RESOURCE_ITEMS = Object.freeze(RESOURCE_GROUPS.flatMap(group => group.items));
 const RESOURCE_STATES = Object.freeze({ ok: "fine", short: "running short", dry: "running out" });
@@ -36,7 +36,7 @@ frontierMixin(FrontierColony, class {
       const recipe = INDUSTRY[kind];
       if (!recipe || site?.status !== "commissioned") continue;
       add(this.industryInput(kind), site.input);
-      add(recipe.output, site.output);
+      add(this.industryOutput(kind), site.output);
       if (recipe.fuel > 0) add(industryFuelItem(kind), site.fuel);
     }
     if (this.power.generator?.status === "commissioned") add("Charcoal", this.power.generator.fuel);

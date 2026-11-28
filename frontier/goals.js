@@ -309,7 +309,7 @@ frontierMixin(FrontierColony, class {
     const { job } = operator;
     // kitDemand() already leaves out a started kit, so one owed then is a kit queued behind it.
     if (job.stage === "fabricate") return job.recipe === "replacement" ? this.kitDemand() > (job.started === true ? 0 : 1)
-      : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < FITTINGS_BATCH_TARGET;
+      : job.recipe === "fittings" && this.fabrication.batches.fittings + 1 < this.fittingsBatchTarget();
     if (job.stage === "craft") return this.bench.batches + 1 < this.boardBatchTarget();
     return this.industry[job.machine].batches + 1 < this.industryBatchTarget(job.machine);
   }

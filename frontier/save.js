@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 14, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 15, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -63,6 +63,7 @@ frontierMixin(FrontierColony, class {
     saveStationClaims(ctx);
     saveSurveyMeals(ctx);
     saveMaterials(ctx);
+    saveLabSupplies(ctx);
     saveEvents(ctx);
     saveContinuity(ctx);
     saveForestry(ctx);
@@ -86,7 +87,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -220,6 +221,33 @@ function saveLegacy(ctx) {
       }
       valid(save.stewMeals === undefined, "legacy stew meals");
       save.stewMeals = 0;
+    }
+  }
+  // Schema 15 (M6 Research ticket 3) adds Paper and Instruments to every inventory, the instruments batch count
+  // and a weave to a research run's loom (frontier/lab-supplies.js); saveWorkshop adds the workshop's glass and instrument slots.
+  if (save.schemaVersion < 15) {
+    const inventories = [harvested, storage, ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+      ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+    for (const entry of inventories.filter(value => value !== null)) {
+      valid(record(entry) && LAB_SUPPLIES.every(item => !Object.hasOwn(entry, item) || entry[item] === 0), "legacy lab supplies inventory");
+      // Re-added at the end, where a new inventory keeps them, even when a test's forged save left them in place.
+      for (const item of LAB_SUPPLIES) { delete entry[item]; entry[item] = 0; }
+    }
+    if (record(save.fabrication?.batches)) {
+      valid([undefined, 0].includes(save.fabrication.batches.instruments), "legacy instruments");
+      delete save.fabrication.batches.instruments;
+      save.fabrication.batches.instruments = 0;
+    }
+    const loom = save.industry?.loom;
+    if (run.researchOn() && record(loom) && loom.weave === undefined && loom.woven === undefined) {
+      // The weave sits after the batch count, where a new loom keeps it (before commissionedTick).
+      const weave = { weave: "Clothing", woven: { Clothing: loom.batches, Paper: 0 } };
+      const rebuilt = {};
+      for (const [key, value] of Object.entries(loom)) {
+        if (key === "commissionedTick") Object.assign(rebuilt, weave);
+        rebuilt[key] = value;
+      }
+      save.industry.loom = { ...rebuilt, ...weave };
     }
   }
   ctx.bench = bench;

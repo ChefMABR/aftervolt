@@ -622,7 +622,7 @@ function drawFrontierMachine(site) {
     frameBlock(frame, 0.68, 1.55, 0.54, 0.05, 2, 7, mouth);
   }
   drawMachineWork(frame, site.kind, motion, machineBeat(site.kind, motion));
-  if (site.output) frameItem(frame, 1.65, 1.65, INDUSTRY[site.kind].output, 18, 1);
+  if (site.output) frameItem(frame, 1.65, 1.65, site.weave ?? INDUSTRY[site.kind].output, 18, 1);
 }
 
 // Sort by the front edge each structure shares with the other's screen column, so a small
