@@ -22,10 +22,12 @@ frontierMixin(FrontierColony, class {
 
   mastLive() { return this.industry.mast?.status === "commissioned"; }
 
-  // Cumulative calls: always one ahead, so a hauler loads the next call's part while the caravan is still camped.
+  // Cumulative calls: one more while a call is wanted, or while the next call's part is not loaded yet (so a hauler loads
+  // it while the caravan is still camped). A loaded mast with no call to make owes no work, so growth goals can close.
   mastBatchTarget() {
     const site = this.industry.mast;
-    return site?.status === "commissioned" ? site.batches + 1 : 0;
+    if (site?.status !== "commissioned") return 0;
+    return site.batches + Number(this.mastCallWanted() || site.input < MAST_CALL_PARTS);
   }
 
   // A call is worth making (chooseIndustryWork starts one only then): the caravan is away, not yet called since it
