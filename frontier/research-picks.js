@@ -65,6 +65,10 @@ frontierMixin(FrontierColony, class {
       if (row.unlocks.abilities?.includes("irrigate") && this.householdsOn() && this.householdFood().short > 0) {
         return { score: 2, why: `The crew is ${this.householdFood().short} meals a day short. Pumped water would irrigate the fields and stretch the stew.` };
       }
+      // I1 Process ticket 4: a retort gets more charcoal from the same wood (frontier/retort.js).
+      if (row.unlocks.buildings?.includes("retort") && stock(ledger.wood.state, 2)) {
+        return { score: stock(ledger.wood.state, 2), why: `Wood ${ledger.wood.stateLabel}: ${ledger.wood.detail} A retort gets 3 charcoal from 4 wood, not 2 from 3.` };
+      }
       return { score: 0, why: `Nothing presses on it yet. ${row.why}` };
     };
     return rows.map((row, index) => ({ row, index, ...need(row) }))

@@ -21,8 +21,7 @@ const RESEARCH_ABILITIES = Object.freeze([
 // adds the content row removes its line here; the test refuses an id that is in both. I1 Process (docs/context/process.md):
 const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
 const RESEARCH_PLANNED = Object.freeze([
-  ...planned("building", ["retort", "Retort"],
-    ["tar-tank", "Tar tank"], ["line-pole", "Line pole"], ["pylon", "Pylon"], ["ash-pan", "Ash pan"], ["leach", "Leach"],
+  ...planned("building", ["line-pole", "Line pole"], ["pylon", "Pylon"], ["ash-pan", "Ash pan"], ["leach", "Leach"],
     ["wash-house", "Wash house"], ["cell-bench", "Cell bench"], ["battery-bank", "Battery bank"]),
   ...planned("recipe", ["felt", "Roofing felt"], ["insulated-wire", "Insulated wire"], ["soap", "Soap"], ["grit-bricks", "Grit bricks"]),
 ]);
@@ -235,7 +234,7 @@ frontierMixin(FrontierColony, class {
     const lists = { field: this.fields, shelter: this.shelters, cabin: this.cabins, bunkhouse: this.bunkhouses, pole: this.power.poles };
     const single = { stockpile: this.project, farm: this.farm, bench: this.bench, workshop: this.workshop, generator: this.power.generator,
       waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null, "radio-mast": this.industry.mast, "scout-post": this.industry.scout,
-      "shore-pump": this.industry.pump, "water-tank": this.industry.tank };
+      "shore-pump": this.industry.pump, "water-tank": this.industry.tank, "tar-tank": this.industry.tar };
     const sites = lists[id] ?? [Object.hasOwn(single, id) ? single[id] : this.industry[id]];
     return sites.some(site => site?.status === "commissioned");
   }

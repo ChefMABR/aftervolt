@@ -100,7 +100,20 @@ const SCOUT_COST = Object.freeze({ Wood: 6, Stone: 2 });
 const PUMP_COST = Object.freeze({ Stone: 4, Clay: 4, Wood: 2 });
 const PIPE_CLAY = 4;
 const TANK_COST = Object.freeze({ Wood: 4, Clay: 2 });
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", "pump", "tank"]);
+// I1 Process ticket 4 `retort` (frontier/retort.js): Wood distilling's clay-sealed stone retort stands beside the charcoal pit
+// (door within RETORT_REACH of the pit's) and pours its charcoal into the pit's bin; its tar drains into the tar tank
+// beside it, which holds TAR_CAPACITY. A batch takes RETORT_WOOD wood and RETORT_WATER water.
+const RETORT_COST = Object.freeze({ Stone: 6, Clay: 4 });
+const TAR_TANK_COST = Object.freeze({ Wood: 4, Clay: 2 });
+const RETORT_WOOD = 4;
+const RETORT_WATER = 1;
+const RETORT_CHARCOAL = 3;
+const RETORT_TAR = 1;
+const RETORT_REACH = 6;
+const TAR_CAPACITY = 12;
+// Process stations (I1): none has a fixed map site, and none keeps output of its own (fluids or the pit's bin hold it).
+const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar"]);
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -159,6 +172,8 @@ const INDUSTRY = Object.freeze({
   scout: { label: "Scout post", cost: SCOUT_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
   pump: { label: "Shore pump", cost: PUMP_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
   tank: { label: "Water tank", cost: Object.freeze({ Wood: TANK_COST.Wood, Clay: TANK_COST.Clay + PIPE_CLAY }), input: "Wood", output: "Wood", fuel: 0, work: 240 },
+  retort: { label: "Retort", cost: RETORT_COST, input: "Wood", output: "Charcoal", fuel: 0, work: 240, batch: RETORT_WOOD, yield: RETORT_CHARCOAL },
+  tar: { label: "Tar tank", cost: TAR_TANK_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

@@ -107,6 +107,8 @@ function stillMachineState(key) {
   if (key === "scout") return ["idle", colony.scoutStatus()];
   if (key === "pump") return [colony.pumpRunning?.() ? "running" : "idle", colony.pumpStatus()];
   if (key === "tank") return ["idle", colony.tankStatus()];
+  if (key === "retort" && !colony.industryOperator?.("retort")) return ["idle", colony.retortStatus()];
+  if (key === "tar") return ["idle", colony.tarTankStatus()];
   return null;
 }
 

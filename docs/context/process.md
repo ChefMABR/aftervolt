@@ -35,7 +35,7 @@
 1. Done. `research-pace`: lab shifts rank with station work; v8 5150 builds a lab and passes 4 people.
 2. Done. `process-registry`: the table above as tech rows, planned content, fluids in `content.js`.
 3. Done. `water-works` (`frontier/water-works.js`): once the workshop has power the crew builds a shore pump on the bank (a camp stake over it if needed), then a water tank near the kitchen and fields; the tank's bill carries the pipe clay. The pipe runs pump door to tank door with spurs to the kitchen and each field (`PIPE_TILES` in all). The pump draws 15 W while the tank has room. A piped field takes water at harvest for +2 crops; a piped pot takes 2 water for +1 stew.
-4. `retort`: Wood 4 and Water 1 make Charcoal 3 and Tar 1 (the pit makes 2 from 3 wood) for the wood-limited maps. A full tar tank stops the retort.
+4. Done. `retort` (`frontier/retort.js`): a retort beside the pit (piped) and a tar tank touching it. Wood 4 and Water 1 make Charcoal 3 into the pit's bin and Tar 1 (the pit: 2 from 3 wood). It carries the pit's work; a full tar tank (12) stops it and the pit burns again.
 5. `tar-goods`: roofing felt (Tar, Reeds) re-roofs cabins and the bunkhouse (fewer repairs; morale with stakes); insulated wire (Tar, Fittings). The full-tank question card: build a tank, make felt, or sell tar.
 6. `pole-tiers`: line pole (supply 2, wire reach 12) and pylon (links poles only, reach 24) with insulated wire, built when the pump or retort is out of reach of short poles.
 7. `leaching`: with process on the generator leaves ash in a pan a worker empties; the leach makes Lye and Grit from Ash and Water and stops when either backs up. Grit bricks (Clay 2, Grit 1) ease the clay gap.

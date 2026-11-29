@@ -145,6 +145,7 @@ function saveMaterials(ctx) {
       + (run.district?.site.staged[item] ?? 0) + run.marketHeld(item) + (run.market.post?.staged[item] ?? 0)
       + run.campSites().reduce((sum, site) => sum + (site.staged[item] || 0), 0)
       + (item === "Wood" ? (charcoal?.input ?? 0) + (batchesUsed("charcoal") + (save.stakes?.more?.fire?.lost ?? 0)) * 3 : 0)
+      + (item === "Wood" ? (run.industry.retort?.input ?? 0) + batchesUsed("retort") * RETORT_WOOD : 0)
       + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
       + (item === "Clay" ? (kiln?.input ?? 0) + batchesUsed("kiln") * 3 : 0)
       + (item === "Sand" ? (glassworks?.input ?? 0) + batchesUsed("glassworks") * 3 : 0)
@@ -161,7 +162,7 @@ function saveMaterials(ctx) {
   }
   const inCargo = item => run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
   valid(!harvested.Charcoal && !run.stored("Charcoal")
-    && (charcoal?.batches ?? 0) * 2 === (charcoal?.output ?? 0) + (furnace?.fuel ?? 0) + inCargo("Charcoal") + batchesUsed("furnace")
+    && (charcoal?.batches ?? 0) * 2 + (run.industry.retort?.batches ?? 0) * RETORT_CHARCOAL === (charcoal?.output ?? 0) + (furnace?.fuel ?? 0) + inCargo("Charcoal") + batchesUsed("furnace")
       + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal() + (run.stakesOn() ? save.stakes?.burned ?? 0 : 0),
     "charcoal accounting");
   // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin or the field lab.
@@ -241,8 +242,8 @@ function saveEvents(ctx) {
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
         "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "roof-mended", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
-        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated"].includes(event.type)
+        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated", "tar-full"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
-        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
+        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
         || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
 }

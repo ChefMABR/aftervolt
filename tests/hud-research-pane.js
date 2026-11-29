@@ -66,7 +66,8 @@ assert.equal(water.dataset.state, "locked");
 assert.equal(button(water, "Pick").disabled, true);
 assert.match(text(water), /Needs Drainage first\./);
 assert.match(text(water), /Unlocks: Shore pump, Clay pipe, Water tank, irrigate fields\./, "built content shows its label");
-assert.match(text(card("wood-distilling")), /Unlocks: Retort, Tar tank\./, "planned content shows its label");
+assert.match(text(card("wood-distilling")), /Unlocks: Retort, Tar tank\./);
+assert.match(text(card("tar-works")), /Unlocks: Roofing felt, Insulated wire\./, "planned content shows its label");
 // Locate on a missing tech brings its card into view.
 const needs = water.all().find(kid => kid.className === "research-block" && /Needs Drainage\./.test(text(kid)));
 button(needs, "Locate").onclick();
