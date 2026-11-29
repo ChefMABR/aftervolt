@@ -19,6 +19,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 - Fast smoke (under 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain`, `frontier-render`.
 - UI (touches `world.js`): `m01`, `frontier-render`.
 - Co-op (`coop-*.js`): `coop-sync` (Node, about 2 s), `coop-page` (two Playwright pages over WebRTC, about 15 s).
+- Phone touch: `hud-touch` (Playwright, iPhone size, CDP touch: pinch zoom, one-finger pan, phone layout; about 5 s).
 - Production and power (pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line`, `frontier-brownout`.
 - Saves: `frontier-v8-saves` (9001 Standard, 197 Rich and 4242 Standard households) and the suite for the system you touched.
 

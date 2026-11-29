@@ -15,7 +15,7 @@ function soundMix({ night = false, machines = 0, powered = false, paused = false
   if (paused) return { wind: 0, crickets: 0, hum: 0, birds: false };
   return {
     wind: night ? 0.035 : 0.07,
-    crickets: night ? 0.03 : 0,
+    crickets: night ? 0.02 : 0,
     hum: Math.min(0.12, (powered ? 0.03 : 0) + Math.min(3, machines) * 0.03),
     birds: !night,
   };
@@ -81,14 +81,17 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
     };
     const wind = layer(noiseSource(), "lowpass", 600);
     const hum = layer(noiseSource(), "lowpass", 160);
-    // Crickets: a high tone chopped by a slow oscillator.
-    const cricket = context.createOscillator();
+    // Crickets: soft band-passed noise chopped by a slow oscillator. Not a pure tone: a steady
+    // 4 kHz sine rings on phone speakers.
+    const cricket = noiseSource();
+    const cricketBand = context.createBiquadFilter();
+    cricketBand.type = "bandpass";
+    cricketBand.frequency.value = 2600;
+    cricketBand.Q.value = 0.8;
     const chop = context.createOscillator();
     const chopDepth = context.createGain();
     const crickets = context.createGain();
-    cricket.type = "sine";
-    cricket.frequency.value = 4300;
-    chop.frequency.value = 13;
+    chop.frequency.value = 9;
     chopDepth.gain.value = 0.5;
     // The chop modulates its own stage; `crickets` is the level that applyMix() sets, so a level
     // of 0 really silences the layer (a modulator wired into the level would add to it).
@@ -96,7 +99,7 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
     chopped.gain.value = 0.5;
     crickets.gain.value = 0;
     chop.connect(chopDepth).connect(chopped.gain);
-    cricket.connect(chopped).connect(crickets).connect(master);
+    cricket.connect(cricketBand).connect(chopped).connect(crickets).connect(master);
     cricket.start();
     chop.start();
     return { wind, hum, crickets };
@@ -112,9 +115,9 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
   }
 
   function chirp() {
-    const base = 2000 + random() * 1200;
-    note({ from: base, to: base * 1.4, length: 0.07, gain: 0.05 });
-    note({ from: base * 1.3, to: base * 0.9, length: 0.09, gain: 0.04, delay: 0.1 });
+    const base = 1300 + random() * 700;
+    note({ from: base, to: base * 1.4, length: 0.07, gain: 0.04 });
+    note({ from: base * 1.3, to: base * 0.9, length: 0.09, gain: 0.03, delay: 0.1 });
   }
 
   function scheduleBird() {
@@ -146,7 +149,11 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
           context = new AudioContextClass();
           master = context.createGain();
           master.gain.value = muted ? 0 : SOUND_MASTER;
-          master.connect(context.destination);
+          // Roll off the top end: small phone speakers make anything above about 3 kHz ring.
+          const tame = context.createBiquadFilter();
+          tame.type = "lowpass";
+          tame.frequency.value = 3000;
+          master.connect(tame).connect(context.destination);
           layers = buildLayers();
           applyMix();
         }
@@ -172,8 +179,8 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
       const at = now();
       if (at - lastBlip < BLIP_GAP_MS) return;
       lastBlip = at;
-      note({ type: "square", from: 1180, length: 0.05, gain: 0.04 });
-      note({ type: "square", from: 880, length: 0.06, gain: 0.04, delay: 0.07 });
+      note({ type: "triangle", from: 880, length: 0.05, gain: 0.05 });
+      note({ type: "triangle", from: 660, length: 0.06, gain: 0.05, delay: 0.07 });
     },
     update(state) {
       mix = soundMix(state);
