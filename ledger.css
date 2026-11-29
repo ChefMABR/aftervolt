@@ -302,6 +302,12 @@ header .coop-panel,header .coop-note{background:linear-gradient(180deg,#3a2a1e,#
 .seal:hover .seal-disc{transform:scale(1.06)}
 .seal-disc img,.seal-disc svg{position:relative;width:38px;height:38px;filter:drop-shadow(0 1px 0 rgba(255,255,255,.3))}
 .seal-name{font:700 13px/1.15 var(--serif);text-align:center;padding:0 4px;border-radius:3px;background:rgba(241,229,200,.82);box-shadow:0 0 6px 2px rgba(241,229,200,.82)}
+/* What the crew already knows: small seals in a grid at the left of the notebook. */
+.seal-small{width:84px;margin:-24px 0 0 -42px;gap:3px}
+.seal-small .seal-disc{width:42px;height:42px}
+.seal-small .seal-disc img,.seal-small .seal-disc svg{width:24px;height:24px}
+.seal-small .seal-name{font-size:11px;font-weight:600}
+.seal-small[data-state=known] .seal-disc{box-shadow:0 0 0 2px #eadcb6,0 0 0 3px #4d6a2e,0 2px 4px rgba(0,0,0,.3)}
 .seal[data-state=known] .seal-disc{background:radial-gradient(circle at 40% 35%,#a6c977,#4d7a2e);color:#20330f;box-shadow:0 0 0 3px #eadcb6,0 0 0 4px #4d6a2e,0 3px 6px rgba(0,0,0,.35)}
 .seal[data-state=open] .seal-disc{background:radial-gradient(circle at 40% 35%,#ffe2a1,#c88d2e);color:#4a2a08;box-shadow:0 0 0 3px #f6e9c8,0 0 0 4px #8a5a1a,0 0 20px 6px rgba(255,190,80,.6);animation:seal-glow 2.6s ease-in-out infinite}
 .seal[data-state=active] .seal-disc{background:radial-gradient(circle at 40% 35%,#ffeab8,#d99a32);color:#4a2a08;box-shadow:0 0 0 3px #fff4d6,0 0 0 5px #8a5a1a,0 0 32px 12px rgba(255,180,60,.75)}
