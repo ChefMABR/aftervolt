@@ -11,6 +11,10 @@ assert.ok(RESEARCH_TECHS.filter(researchKnownTech).length >= 13, "known techs su
 assert.ok(RESEARCH_TECHS.some(row => row.tier > RESEARCH_KNOWN_TIER), "at least one tech to learn");
 for (const row of RESEARCH_TECHS.filter(row => row.tier === 3)) assert.ok(row.work >= 1 && row.work <= 2, `${row.id}: tier 3 takes 1 to 2 lab days`);
 for (const row of RESEARCH_TECHS.filter(row => row.tier === 4)) assert.ok(row.work >= 3 && row.work <= 5 && row.flag === "process", `${row.id}: tier 4 is process, 3 to 5 lab days`);
+// Samples the lab can fetch (a deposit or a stockpiled craft) and the save's accounting counts with labSamples (save-checks.js).
+const { FRONTIER_NODES } = require("../frontier");
+const fetchable = new Set([...FRONTIER_NODES.map(node => node[1]), "Sand", "Reeds", "Scrap", "Boards", "Fittings", "Glass", "Radio parts"]);
+for (const row of RESEARCH_TECHS.filter(row => !researchKnownTech(row))) for (const item of Object.keys(row.samples)) assert.ok(fetchable.has(item), `${row.id}: sample ${item} the lab can fetch and saves count`);
 
 const forged = (id, patch) => RESEARCH_TECHS.map(row => row.id === id ? { ...row, ...patch } : row);
 const fires = (techs, pattern, label, content) => assert.ok(researchProblems(techs, content).some(text => pattern.test(text)), `${label} is not refused`);

@@ -32,7 +32,8 @@ const RESEARCH_KNOWN_TIER = 2;
 const tech = (id, label, tier, needs, unlocks, why, samples = {}, work = 0) =>
   Object.freeze({ id, label, tier, needs, samples, work, unlocks, why });
 // A tech behind the `process` run flag: researchTechs() leaves it out unless the flag is on, so runs without it keep
-// today's tree, saves and picks. Its samples are items that exist today until its chain's ticket swaps them.
+// today's tree, saves and picks. Its samples are items that exist today until its chain's ticket swaps them, and only
+// items the lab can fetch and the save checks count (raw deposits, Boards, Fittings, Glass, Radio parts).
 const processTech = (...args) => Object.freeze({ ...tech(...args), flag: "process" });
 
 const RESEARCH_TECHS = Object.freeze([
@@ -60,19 +61,19 @@ const RESEARCH_TECHS = Object.freeze([
     "A scout post sends idle hands out to reveal the map.", { Boards: 4, Glass: 2 }, 1.5),
   // I1 Process tier 4 (`process: true`): each about 3 to 5 lab days.
   processTech("water-works", "Water works", 4, ["drainage"], { buildings: ["shore-pump", "pipe", "water-tank"], abilities: ["irrigate"] },
-    "A shore pump, pipes and tanks bring water to the fields and the kitchen.", { Bricks: 6, Clay: 4 }, 3),
+    "A shore pump, pipes and tanks bring water to the fields and the kitchen.", { Clay: 6, Sand: 4 }, 3),
   processTech("wood-distilling", "Wood distilling", 4, ["coppicing", "water-works"], { buildings: ["retort", "tar-tank"] },
-    "A retort makes more charcoal from the same wood, with tar on the side.", { Wood: 8, Charcoal: 4 }, 3.5),
+    "A retort makes more charcoal from the same wood, with tar on the side.", { Wood: 10, Boards: 4 }, 3.5),
   processTech("tar-works", "Tar works", 4, ["wood-distilling"], { recipes: ["felt", "insulated-wire"] },
-    "Tar seals roofing felt for dry roofs and coats wire for long power lines.", { Charcoal: 4, Reeds: 6 }, 3),
+    "Tar seals roofing felt for dry roofs and coats wire for long power lines.", { Reeds: 6, Wood: 6 }, 3),
   processTech("line-work", "Line work", 4, ["power", "tar-works"], { buildings: ["line-pole", "pylon"] },
     "Taller poles and pylons carry power to a pump or retort far from camp.", { Fittings: 4, Boards: 4 }, 4),
   processTech("leaching", "Leaching", 4, ["water-works"], { buildings: ["ash-pan", "leach"], recipes: ["soap", "grit-bricks"] },
-    "Generator ash and water make lye and grit: soap, and bricks that need less clay.", { Charcoal: 4, Bricks: 2 }, 3),
+    "Generator ash and water make lye and grit: soap, and bricks that need less clay.", { Clay: 4, Glass: 2 }, 3),
   processTech("wash-house", "Wash house", 4, ["leaching"], { buildings: ["wash-house"] },
-    "Warm water and soap after a shift, and a place to meet in the evening.", { Boards: 6, "Lamp oil": 2 }, 3),
+    "Warm water and soap after a shift, and a place to meet in the evening.", { Boards: 6, Glass: 2 }, 3),
   processTech("storage-cells", "Storage cells", 4, ["radio-repair", "leaching"], { buildings: ["cell-bench", "battery-bank"] },
-    "Cells store spare watts so the workshop and pump ride out a brownout.", { Alloy: 4, Glass: 4, "Radio parts": 2 }, 5),
+    "Cells store spare watts so the workshop and pump ride out a brownout.", { Glass: 4, "Radio parts": 2, Fittings: 2 }, 5),
 ]);
 
 // The tree of runs with no run flag on (process is the only flag so far).
