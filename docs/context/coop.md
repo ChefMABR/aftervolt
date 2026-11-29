@@ -14,7 +14,7 @@ chef picked "host and join" on 2026-11-29 (DECISIONS). State lives in [STATUS.md
 ## The link
 
 - WebRTC data channel, one per guest, host in the middle (a star): more players is `COOP_MAX_PLAYERS` (2 for now).
-- Signalling: PeerJS's free public broker (`wss://0.peerjs.com/peerjs`), spoken to directly in `coop-link.js` (no library, so no vendored file). The broker only passes offers, answers and ICE candidates.
+- Signalling: PeerJS's free public broker (`wss://0.peerjs.com/peerjs`), spoken to directly in `coop-link.js` (no library, so no vendored file). The broker only passes offers, answers and ICE candidates, and closes the socket of a client whose payload lacks PeerJS's fields (`type: "data"`, `connectionId`, `browser`; `CoopPeer.payload`). Checked against the live broker on 2026-11-29 (two tabs on the Vercel preview: join, guest command, cursor, identical saves).
 - STUN: Google and Cloudflare (free). No TURN: two players both behind strict NATs (some mobile carriers) cannot connect. A free TURN would need an account; chef wants no spend.
 - Saves travel in 16,000-character pieces (`coopFrames`).
 - `?broker=ws://localhost:<port>/...` (localhost only) points the page at a stand-in broker; `tests/coop-page.js` runs one.
