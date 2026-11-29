@@ -399,9 +399,10 @@ const endTouch = event => {
 };
 canvas.addEventListener("pointerdown", event => {
   if (event.pointerType === "touch") {
+    // Every finger is captured, so its lift or cancel always reaches the canvas and leaves no stale point.
     touches.set(event.pointerId, pointerPosition(event));
+    canvas.setPointerCapture(event.pointerId);
     if (touches.size === 2) {
-      canvas.setPointerCapture(event.pointerId);
       pinch = pinchShape();
       if (drag) drag.moved = true;
       return;
@@ -435,7 +436,10 @@ canvas.addEventListener("pointermove", event => {
     camera.y + (drag.point[1] - point[1]) / camera.zoom);
   drag.point = point;
 });
-canvas.addEventListener("pointercancel", endTouch);
+canvas.addEventListener("pointercancel", event => {
+  endTouch(event);
+  if (drag?.id === event.pointerId) drag = undefined;
+});
 canvas.addEventListener("pointerup", event => {
   endTouch(event);
   if (drag?.id !== event.pointerId || drag.moved) return;
@@ -476,6 +480,7 @@ canvas.addEventListener("pointerup", event => {
   } else deselectCrew();
 });
 canvas.addEventListener("lostpointercapture", event => {
+  endTouch(event);
   if (drag?.id === event.pointerId) drag = undefined;
 });
 canvas.addEventListener("pointerleave", () => {
