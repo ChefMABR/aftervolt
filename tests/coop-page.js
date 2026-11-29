@@ -72,7 +72,7 @@ function startServer() {
   const browser = await chromium.launch({ args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await context.addInitScript(() => { try { localStorage.setItem("aftervolt:tour", "done"); } catch { /* none */ } });
+    await context.addInitScript(() => { try { localStorage.setItem("aftervolt:first-play", "done"); } catch { /* none */ } });
     const hostPage = await context.newPage();
     const errors = [];
     hostPage.on("pageerror", error => errors.push(`host: ${error.message}`));

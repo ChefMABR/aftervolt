@@ -170,27 +170,21 @@ function fakePage(present) {
 }
 
 // ---- the tour plan ----
-const fullPage = ["dock-goals", "frontier-question", "frontier-pin", "map-view", "build-menu", "dock-build", "map-tip", "map", "session-menu"];
+const fullPage = ["map", "crew-bar", "dock-goals", "dock-build", "speed", "pause", "dock-research"];
 const find = page => selector => page.querySelector(selector);
 {
   const page = fakePage(fullPage);
   const plan = tourPlan(find(page));
   assert.deepEqual(plan.map(step => step.title), TOUR_STEPS.map(step => step.title), "every step shows when its parts are on the page");
-  assert.equal(plan[1].target.id, "frontier-question", "a step prefers its own card when it is visible");
+  assert.equal(plan[4].target.id, "speed", "the Time step points at the speed control");
+  assert.deepEqual(plan[4].watched.map(element => element.id), ["speed", "pause"], "and either control counts");
+  assert(TOUR_STEPS.every(step => step.text.length <= 90), "every card is one short line");
 
-  page.elements.get("frontier-question").hidden = true;
-  page.elements.get("frontier-pin").hidden = true;
-  const quiet = tourPlan(find(page));
-  assert.equal(quiet[1].target.id, "dock-goals", "a hidden card falls back to the Goals tab");
-  assert.equal(quiet[2].target.id, "dock-goals");
-  assert.equal(plan[4].title, "Build menu");
-  assert.equal(plan[4].target.id, "build-menu", "the Build step points at the menu under the map");
-  page.elements.get("build-menu").hidden = true;
-  assert.equal(tourPlan(find(page))[4].target.id, "dock-build", "a hidden Build menu falls back to the Build tab");
-
-  const older = fakePage(["dock-goals", "map", "session-menu"]);
-  assert.deepEqual(tourPlan(find(older)).map(step => step.title), ["Goals", "Crew questions", "Pin a priority", "Replay and sound"],
-    "without the view panel and hover cards those two steps are skipped");
+  page.elements.get("dock-research").hidden = true;
+  assert.deepEqual(tourPlan(find(page)).map(step => step.title), ["Look around", "Your crew", "Goals", "Build", "Time"],
+    "before research is known its step is skipped");
+  page.elements.get("speed").hidden = true;
+  assert.equal(tourPlan(find(page))[4].target.id, "pause", "a hidden speed control falls back to Pause");
   assert.deepEqual(tourPlan(find(fakePage([]))), [], "an empty page has no tour");
 }
 
@@ -202,6 +196,7 @@ const find = page => selector => page.querySelector(selector);
   assert.equal(placeTour({ left: 100, top: 600, bottom: 630 }, card, view).top, 600 - 10 - 150, "above when there is no room below");
   assert.equal(placeTour({ left: 900, top: 100, bottom: 130 }, card, view).left, 1000 - 300 - 12, "kept inside the right edge");
   assert.equal(placeTour({ left: -50, top: 100, bottom: 130 }, card, view).left, 12, "kept inside the left edge");
+  assert.deepEqual(placeTour({ left: 0, top: 0, bottom: 700 }, card, view, 10, 12, true), { left: 350, top: 700 - 150 - 120 }, "the map step sits low in the middle");
 }
 
 // ---- the tour run ----
@@ -217,46 +212,62 @@ function runTour(storage, ids = fullPage) {
   const { page, tour, timers, card } = runTour(saved);
   assert.equal(card(), undefined, "nothing shows before the first paint delay");
   assert.equal(timers.length, 1);
-  timers[0].callback();
+  timers.shift().callback();
   assert(tour.active, "a new player sees the tour");
   const [count, title, text, actions] = card().children;
-  const [skip, back, next] = actions.children;
+  const [skip, next] = actions.children;
   assert.equal(count.textContent, `1 of ${TOUR_STEPS.length}`);
-  assert.equal(title.textContent, "Goals");
-  assert.equal(back.hidden, true, "no Back on the first card");
+  assert.equal(title.textContent, "Look around");
   assert.equal(next.textContent, "Next");
-  assert(page.elements.get("dock-goals").classList.contains("tour-focus"), "the target is marked");
+  assert(page.elements.get("map").classList.contains("tour-focus"), "the target is marked");
   assert(next.focused > 0, "focus goes to Next");
   assert.match(card().style.top, /px$/);
-  next.fire("click");
-  assert.equal(title.textContent, "Crew questions");
-  assert.equal(back.hidden, false);
-  back.fire("click");
+
+  // Doing the step moves the card on, after a beat; other clicks do not.
+  page.fire("click", { type: "click", target: page.elements.get("dock-goals") });
+  assert.equal(timers.length, 0, "a click elsewhere does not count");
+  page.fire("wheel", { type: "wheel", target: page.elements.get("map") });
+  assert.equal(timers.length, 1);
+  page.fire("pointerup", { type: "pointerup", target: page.elements.get("map") });
+  assert.equal(timers.length, 1, "a second touch does not skip a step");
+  assert.equal(title.textContent, "Look around", "the player sees their move land first");
+  timers.shift().callback();
+  assert.equal(title.textContent, "Your crew");
+  assert(!page.elements.get("map").classList.contains("tour-focus"), "the old mark is cleared");
+  page.fire("click", { type: "click", target: page.elements.get("crew-bar") });
+  timers.shift().callback();
   assert.equal(title.textContent, "Goals");
-  for (let i = 0; i < TOUR_STEPS.length - 1; i++) next.fire("click");
-  assert.equal(next.textContent, "Done", "the last card says Done");
-  assert.equal(tour.active, true);
   next.fire("click");
-  assert.equal(tour.active, false, "Done closes the tour");
+  assert.equal(title.textContent, "Build", "Next moves on without doing it");
+  next.fire("click");
+  page.fire("change", { type: "change", target: page.elements.get("speed") });
+  timers.shift().callback();
+  assert.equal(title.textContent, "Research");
+  assert.equal(next.textContent, "Done", "the last card says Done");
+  page.fire("click", { type: "click", target: page.elements.get("dock-research") });
+  timers.shift().callback();
+  assert.equal(tour.active, false, "doing the last step ends the tour");
   assert.equal(saved.data[TOUR_KEY], "done");
-  assert(!page.elements.get("session-menu").classList.contains("tour-focus"), "the mark is cleared");
-  assert.equal(skip.textContent, "Skip tour");
+  assert(!page.elements.get("dock-research").classList.contains("tour-focus"), "the mark is cleared");
+  assert.equal(skip.textContent, "Skip");
 
   // Seen once: the next visit does not show it, but the menu can replay it.
   const again = runTour(saved);
-  again.timers[0].callback();
+  again.timers.shift().callback();
   assert.equal(again.tour.active, false, "shown once");
   assert.equal(again.tour.replay(), true, "replay works from the menu");
   assert.equal(again.tour.active, true);
   again.card().fire("keydown", { key: "Escape" });
   assert.equal(again.tour.active, false, "Escape skips");
+  again.page.fire("wheel", { type: "wheel", target: again.page.elements.get("map") });
+  assert.equal(again.timers.length, 0, "a closed tour ignores the page");
 }
 {
   const saved = store();
   const { tour, timers, card } = runTour(saved);
   timers[0].callback();
   card().children[3].children[0].fire("click");
-  assert.equal(tour.active, false, "Skip tour closes it");
+  assert.equal(tour.active, false, "Skip closes it");
   assert.equal(saved.data[TOUR_KEY], "done", "and it does not come back");
   const blocked = runTour({ getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } });
   blocked.timers[0].callback();
@@ -279,4 +290,4 @@ function runTour(storage, ids = fullPage) {
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "sound.js"), "utf8"), /\.(mp3|ogg|wav)|new Audio\(/);
 }
 
-console.log("Operator voice 4 passed: sound mix, mute saved, tour plan, placement, skip, once, replay.");
+console.log("Operator voice 4 passed: sound mix, mute saved, first-play steps, done-to-advance, placement, skip, once, replay.");
