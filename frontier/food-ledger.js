@@ -16,7 +16,7 @@ frontierMixin(FrontierColony, class {
   // only the ones packed at the start, so none are ever made.
   foodCounts() {
     return {
-      made: { Crops: this.cropsGrown(), Berries: this.harvested.Berries, Rations: 0, Stew: (this.industry.kitchen?.batches ?? 0) * industryBatchOut("kitchen") },
+      made: { Crops: this.cropsGrown(), Berries: this.harvested.Berries, Rations: 0, Stew: (this.industry.kitchen?.batches ?? 0) * industryBatchOut("kitchen") + this.wateredStew() },
       eaten: { Crops: this.cropMeals, Berries: this.berryMeals, Rations: this.rationMeals, Stew: this.stewMeals },
     };
   }

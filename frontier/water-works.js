@@ -217,6 +217,9 @@ frontierMixin(FrontierColony, class {
   // Pots that took water and are cooked or cooking.
   wateredPots() { return Math.floor((this.fluids.used.stew ?? 0) / STEW_WATER); }
 
+  // The extra stew of watered pots already off the fire (one each; a wet pot still cooking is not made yet).
+  wateredStew() { return this.wateredPots() - Number(this.industry.kitchen?.wet === true); }
+
   // The extra stew of the pot now coming off the fire: 1 when the running pot took water (it is the last one counted).
   potWater(site) {
     if (site.kind !== "kitchen" || !this.processOn() || !site.wet) return 0;

@@ -8,7 +8,7 @@
 // - Pipes for two fluids never join; a pond runs dry and refills; process off saves no fluids.
 // Water works is taught directly (`teach`), so the test does not wait on a project.
 const assert = require("node:assert/strict");
-const { PUMP_WATTS, TANK_CAPACITY, IRRIGATED_YIELD, IRRIGATE_WATER, STEW_WATER, PIPE_TILES } = require("../frontier");
+const { PUMP_WATTS, TANK_CAPACITY, IRRIGATED_YIELD, IRRIGATE_WATER, STEW_WATER, PIPE_TILES, industryBatchOut } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, roundTrip, forge } = require("./helpers");
 
 const flags = { ...NEW_COLONY, households: true, research: true, process: true, crewPicks: false };
@@ -71,6 +71,7 @@ assert.equal(colony.fluids.made.Water, colony.fluidHeld("Water") + colony.fluids
 assert.ok(colony.fluidHeld("Water") <= TANK_CAPACITY);
 roundTrip(colony, "irrigation and stew round-trip");
 assert.ok(runUntil(colony, run => run.industry.kitchen.wet === true, colony.tick + 2 * day), "a watered pot is cooking");
+assert.equal(colony.foodCounts().made.Stew, colony.industry.kitchen.batches * industryBatchOut("kitchen") + colony.wateredPots() - 1, "the food ledger counts watered pots off the fire, not the one cooking");
 roundTrip(colony, "a watered pot on the fire round-trips");
 
 // A full tank stops the pump: no demand, no watts.

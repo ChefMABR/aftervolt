@@ -213,8 +213,7 @@ function saveMaterials(ctx) {
     + run.campSites().reduce((sum, site) => sum + (site.staged.Boards ?? 0), 0) + (run.industry.lab?.staged.Boards ?? 0) + run.labSamples("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
   // Stew: every pot cooked is in the kitchen's output, a stockpile, a cart, or eaten.
   // I1 Process ticket 3: each pot that took water and is cooked gave one more (frontier/water-works.js).
-  const wetCooked = run.wateredPots() - Number(kitchen?.wet === true);
-  valid(!harvested.Stew && (kitchen?.batches ?? 0) * industryBatchOut("kitchen") + wetCooked === (kitchen?.output ?? 0) + run.stored("Stew") + inCargo("Stew")
+  valid(!harvested.Stew && (kitchen?.batches ?? 0) * industryBatchOut("kitchen") + run.wateredStew() === (kitchen?.output ?? 0) + run.stored("Stew") + inCargo("Stew")
     + (save.stewMeals ?? 0) && pots - (kitchen?.batches ?? 0) === Number(run.industryOperator("kitchen")?.job.started === true), "stew accounting");
   const crops = run.stored("Crops") + (farm?.food || 0) + cropMeals + potted("Crops")
     + run.workers.reduce((sum, worker) => sum + worker.cargo.Crops, 0);
