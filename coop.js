@@ -1,8 +1,8 @@
 "use strict";
 
 // Live co-op, the page side (display only): the Co-op button and its panel, hosting and joining, and every
-// other player's cursor, hover and selection drawn over the map in their colour. Loaded after world.js and
-// pixi-renderer.js, it reaches world.js through its globals (colony, frameClock, replaceColony, camera...)
+// other player's cursor, hover and selection drawn over the map in their colour. Loaded after world.js (and
+// before pixi-renderer.js, which must load last), it reaches world.js through its globals (colony, frameClock, replaceColony, camera...)
 // and changes no HUD file. The sync rules are in coop-sync.js, the browser-to-browser link in coop-link.js.
 // A friend joins with the host's link (?join=<id>); their own saved colony stays untouched and comes back
 // when they leave.
