@@ -12,6 +12,7 @@ const RESEARCH_HOLD_DAYS = 0.5;
 const RESEARCH_OPTIONS = 2;
 // Days a camp with no field ground stays short of crops before its crew turns to research (campStalled).
 const FIELD_STALL_DAYS = 3;
+const FIELD_STALL_EVERY = 600;
 
 frontierMixin(FrontierColony, class {
   crewPicksOn() { return this.researchOn() && this.configuration.crewPicks !== false; }
@@ -26,9 +27,10 @@ frontierMixin(FrontierColony, class {
   }
 
   // No shelter, and short of crops with no field ground for FIELD_STALL_DAYS since the farm's last field (a site that
-  // is missing for a moment while workers stand on it is not a stall). Reads saved state only.
+  // is missing for a moment while workers stand on it is not a stall). Reads saved state only. Asked only every
+  // FIELD_STALL_EVERY ticks: the field ground check is a site search (tens of ms), and workers ask every tick.
   campStalled() {
-    if (this.shelters.length || this.farm?.status !== "commissioned" || this.fields.some(field => field.status !== "commissioned")) return false;
+    if (this.tick % FIELD_STALL_EVERY !== 0 || this.shelters.length || this.farm?.status !== "commissioned" || this.fields.some(field => field.status !== "commissioned")) return false;
     const since = Math.max(this.farm.commissionedTick ?? 0, ...this.fields.map(field => field.commissionedTick ?? 0));
     return this.tick - since >= FIELD_STALL_DAYS * this.dayTicks() * 60 && this.fieldGroundShort() > 0;
   }

@@ -24,7 +24,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Goods are wood-limited on v7 197: about 17 ore unused because charcoal needs wood.
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
-- Research (I1 ticket 1, 30 days): v8 197 learns all four tier 3 techs by day 27.6 (12 people, idle 21-30 22.1%), v8 4242 three by day 28.1 (12 people, was 8), v8 5150 builds its lab on day 10.3 and learns Drainage on day 12.9 (6 people, was 4). v7 197 has nothing left to research late (idle days 21-30 about 72%; I1's tier 4 and gate answer it).
+- Research (I1 ticket 1, 30 days): v8 197 learns all four tier 3 techs by day 27.6 (12 people, idle 21-30 22.1%), v8 4242 three by day 28.1 (12 people, was 8), v8 5150 builds its lab on day 10.4 and learns Drainage on day 13.1 (7 people, was 4). v7 197 has nothing left to research late (idle days 21-30 about 72%; I1's tier 4 and gate answer it).
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.

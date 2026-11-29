@@ -8,7 +8,7 @@
 const assert = require("node:assert/strict");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo } = require("./helpers");
 
-const DAYS = 24;
+const DAYS = 30;
 const flags = { ...NEW_COLONY, households: true, research: true, fog: true };
 const colony = new Colony(frontierConfig({ version: 8, seed: 5150, preset: "standard", flags }));
 const day = dayTicks(colony);
