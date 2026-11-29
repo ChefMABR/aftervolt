@@ -3,13 +3,13 @@
 - **Status:** written 2026-11-28 under chef's standing OK (threads plan, merge and build). One PR per ticket, in order; opt-in with `process: true` until the gate turns it on for New Colony. chef can cut or reorder any ticket.
 - **Why:** after M6 the crew runs out of things to learn and do (v7 197 idle 72% on days 21-30), and wood, clay and fuel stay the limits. Process industry gives the crew water, a denser fuel with a co-product to manage, and stored power: more jobs, tier 4 research, and parts for the relay (M6.5).
 - **Roadmap gate:** finite sources, fluid capacity and a co-product blockage the crew diagnoses and resolves; a battery carries a brownout.
-- **Original design only.** Our own chain, names, numbers and art, nothing from other games (the held pitch's pole sizes cite one, so they are not used).
+- **Original design only.** Our own chain, names, numbers and art, nothing from other games (the held pitch's pole sizes cite one, so are not used).
 
 ## What we measured (2026-11-28, New Colony flags, households, research, fog, 30 days)
 
-- **v8 research is slow:** v8 197 builds the field lab on day 13.9 and v8 4242 on day 20.1 (the kiln comes on day 9 to 13; the lab waits 2.5 to 4 days for its bill). Radio repair's bench test then takes 7.2 days of the clock for 2 days of work: lab shifts rank after station and build work, one worker at a time. Tier 4 needs tier 3 techs, so this is fixed first.
+- **v8 research is slow:** v8 197 builds the field lab on day 13.9 and v8 4242 on day 20.1 (the kiln comes on day 9 to 13; the lab waits 2.5 to 4 days for its bill). Radio repair's bench test then takes 7.2 days of the clock for 2 days of work: lab shifts rank after station and build work, one worker at a time. Tier 4 needs tier 3, so this goes first.
 - **v8 5150 stays at 4 people** and never builds a kiln or lab, so never learns the Drainage that fixes it (taught by hand: 6).
-- **v7 197** learns all four techs by day 25.5, then has nothing to study (idle 53.9% research off, 72.4% on).
+- **v7 197** learns all four by day 25.5, then has nothing to study (idle 53.9% off, 72.4% on).
 
 ## How process works
 
@@ -32,7 +32,7 @@
 
 ## Tickets (one PR each; each building and item gets its art in its own ticket)
 
-1. `research-pace`: lab shifts rank with station work and the bench takes its two testers at once; find why v8 5150 never fires a kiln at 4 people and make the smallest fix (for example the caravan sells the lab's glass). Target: v8 197 and 4242 learn 3 of the 4 tier 3 techs by day 30; v8 5150 builds a lab, learns Drainage unattended and passes 4 people.
+1. Done. `research-pace`: lab shifts rank with station work and the bench takes its two testers at once; find why v8 5150 never fires a kiln at 4 people and make the smallest fix (for example the caravan sells the lab's glass). Target: v8 197 and 4242 learn 3 of the 4 tier 3 techs by day 30; v8 5150 builds a lab, learns Drainage unattended and passes 4 people.
 2. `process-registry` (read only): the table above as tech rows, every I1 building in `RESEARCH_PLANNED`, fluid items flagged in `content.js`. No behaviour change.
 3. `water-works`: fluids core, shore pump (15 W), pipes, water tank; save section and save checks (schema bump). A field beside a pipe end yields more; the kitchen's stew takes water.
 4. `retort`: Wood 4 and Water 1 make Charcoal 3 and Tar 1 (the pit makes 2 from 3 wood) for the wood-limited maps. A full tar tank stops the retort.
@@ -44,7 +44,7 @@
 10. `fuel-manifold` (held pitch): one fuel belt feeds the furnace, generator and retort in a row, nearest first; a 60-tick inserter.
 11. `process-gate`: v8 197, v8 4242, v7 197, 40 days: a pond or intake limits two water users; a tar or lye blockage is named and resolved by the crew; a battery carries a brownout; a mid-chain save replays the same; people no fewer than with process off; v7 197 idle days 21-30 at most 54%. Then `process` on for New Colony.
 
-Content after I1: about 40 items, 40 building types, 25 techs; need-led, so the 60-item target is not chased.
+Content after I1: about 40 items, 40 building types, 25 techs; need-led, the 60-item target is not chased.
 
 ## Scope notes
 
