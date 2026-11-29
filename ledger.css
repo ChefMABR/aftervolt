@@ -222,7 +222,12 @@ body.tray-open .build-menu:not([hidden]){display:flex;animation:ledger-up .18s e
   .context-dock{top:42dvh;left:0;right:0;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));width:auto;border-radius:12px 12px 0 0;border-width:2px 0 0}
   body.dock-open .context-dock{animation:ledger-up .2s ease-out}
   body.dock-open .alert-stack{display:none}
-  body.tray-open .context-dock{display:none}
+  /* Build on a phone: the queue is the lower sheet and the tray of cards sits right above it. */
+  body.tray-open .context-dock{top:64dvh}
+  body.tray-open .build-menu:not([hidden]){bottom:36dvh;max-height:calc(64dvh - 230px);border-radius:12px 12px 0 0}
+  /* Once a card is picked the map needs the room for the ghost: the queue steps aside and the tray shrinks. */
+  body.tray-open:has(.build-pick[aria-pressed=true]) .context-dock{display:none}
+  body.tray-open .build-menu:has(.build-pick[aria-pressed=true]){bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));max-height:132px}
   .build-menu{left:0;right:0;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));max-height:46dvh;border-radius:12px 12px 0 0;border-width:2px 0 0;padding:8px}
   .build-pick{min-width:0;flex:1 1 calc(33% - 8px);padding:7px 4px 6px;font-size:12px}
   .map-tools{left:auto;right:6px;bottom:calc(var(--bar-h) + 8px + env(safe-area-inset-bottom))}
