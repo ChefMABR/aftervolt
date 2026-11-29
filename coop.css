@@ -1,0 +1,13 @@
+/* Live co-op (coop.js): the header button, player chips, panel, and the cursor layer over the map. */
+.coop{position:relative;display:inline-flex;align-items:center;gap:6px}
+.coop [hidden]{display:none}
+.coop-players{display:inline-flex;flex-wrap:wrap;gap:4px}
+.coop-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid var(--chip);border-radius:10px;font-size:12px;line-height:18px;white-space:nowrap}
+.coop-chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--chip)}
+#coop-toggle.coop-on{border-color:#f2b134}
+.coop-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:grid;gap:8px;width:min(300px,calc(100vw - 24px));padding:10px;border:1px solid var(--edge,#3c5260);border-radius:6px;background:#16222b;box-shadow:0 6px 18px #0008}
+.coop-status{margin:0;font-size:13px}
+.coop-row{display:flex;gap:6px}
+.coop-row input{flex:1;min-width:0;font-size:12px}
+.coop-note{position:absolute;right:0;top:calc(100% + 6px);z-index:39;margin:0;padding:6px 10px;border-radius:6px;background:#2a1d14;border:1px solid #9b7a35;font-size:12px;white-space:nowrap}
+.coop-layer{position:absolute;z-index:2;pointer-events:none;margin:0}
