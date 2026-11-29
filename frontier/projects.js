@@ -153,7 +153,7 @@ frontierMixin(FrontierColony, class {
     }
   }
 
-  // Lab work, after station and build work: haul what the project owes, then a bench test or write-up shift.
+  // Lab work, ranked with station work (I1 ticket 1): haul what the project owes, then a bench test or write-up shift.
   chooseLabWork(worker) {
     const project = this.labProject();
     const lab = this.industry.lab;
@@ -168,17 +168,20 @@ frontierMixin(FrontierColony, class {
     return project.stage === "write-up" && project.held.Paper >= LAB_PAPER && this.mayWriteUp(worker) && this.takeLabShift(worker, "write-up");
   }
 
-  // One worker at the lab bench at a time.
+  // The bench test takes its testers at once (LAB_TESTERS, checked by mayBenchTest); the write-up is one worker's.
   takeLabShift(worker, purpose) {
-    if (this.workers.some(other => other.job?.stage === "lab")) return false;
+    const at = this.workers.filter(other => other.job?.stage === "lab");
+    if (at.length >= LAB_TESTERS || at.some(other => other.job.purpose !== purpose) || purpose === "write-up" && at.length) return false;
     worker.job = { stage: "lab", purpose, tile: [...this.industry.lab.entrance], work: 0 };
     return true;
   }
 
-  // A tester already on the project, or a new one while fewer than LAB_TESTERS (and fewer than the whole crew) are.
+  // A tester already on the project, or a new one while fewer than LAB_TESTERS (and fewer than the whole crew) are or
+  // are on their way.
   mayBenchTest(worker) {
     const { testers } = this.labProject();
-    const present = this.workers.filter(other => testers.includes(other.name)).length;
+    // A worker on the way to a first bench shift already holds a place, so two newcomers cannot both take one.
+    const present = this.workers.filter(other => testers.includes(other.name) || other.job?.purpose === "bench-test").length;
     return testers.includes(worker.name) || present < Math.min(LAB_TESTERS, this.workers.length - 1);
   }
 
@@ -206,6 +209,8 @@ frontierMixin(FrontierColony, class {
     job.work += effort;
     if (project[key] >= need) {
       worker.job = null;
+      // The other tester's shift ends with the stage, or a save would hold a bench job with the project at write-up.
+      for (const other of this.workers) if (other.job?.stage === "lab") other.job = null;
       if (stage === "bench") {
         project.stage = "write-up";
         this.say(worker.name, `The bench test on ${row.label} is done. Someone else writes it up on paper.`);
@@ -322,12 +327,14 @@ function saveProjects(ctx) {
     project: block.project && JSON.parse(JSON.stringify(block.project)), used: { ...block.used } };
 }
 
-// After the crew: what is on the way to the lab fits what the project still takes, and one worker is at the bench.
+// After the crew: what is on the way to the lab fits what the project still takes, and at most LAB_TESTERS bench
+// testers (or one writer) are at the lab.
 function saveProjectClaims(ctx) {
   const { run, valid } = ctx;
   const project = run.labProject();
   const row = run.projectRow(project);
-  valid(run.workers.filter(({ job }) => job?.stage === "lab").length <= 1
+  const at = run.workers.filter(({ job }) => job?.stage === "lab");
+  valid(at.length <= (at.every(({ job }) => job.purpose === "bench-test") ? LAB_TESTERS : 1)
     && (!row || run.projectItems(row).every(item => project.held[item] + run.industryClaims("lab", "industry-sample", item) <= run.projectNeed(row, item))),
   "research project claims");
 }

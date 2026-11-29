@@ -61,6 +61,10 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
   const learned = Object.keys(facts.crew).filter(tech => research.known.includes(tech));
   assert.ok(learned.length > 0 && facts.events["tech-learned"] === learned.length, `${label}: a tech is learned`);
 
+  // I1 ticket 1 `research-pace`: v8 maps learn 3 of the 4 tier 3 techs in 30 days (they learned only Radio repair).
+  const tier3 = research.known.filter(id => colony.researchTechs().find(row => row.id === id)?.tier === 3);
+  if (version === 8) assert.ok(tier3.length >= 3, `${label}: ${tier3.length} tier 3 techs learned (${tier3.join(", ")})`);
+
   // Supplies get spent: radio parts as samples or on mast calls, credits on survey charts.
   const parts = (research.used["Radio parts"] ?? 0) + (colony.industry.mast?.batches ?? 0);
   assert.ok(parts > 0, `${label}: radio parts are spent`);

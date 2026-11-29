@@ -272,6 +272,9 @@ class FrontierColony {
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
       ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites()].filter(Boolean);
     const reserved = this.blueprints.length ? this.blueprintTiles(options.except) : null;
+    // I1 ticket 1: sand bars the camp still reaches stay in reach (v8 5150's stations boxed its shore in, so it never
+    // fired glass for the field lab or gathered Drainage's sand).
+    const sand = this.glassOn() ? this.nodes.filter(node => node.item === "Sand" && this.route(this.map.camp, node.tile) !== null).map(node => node.tile) : [];
     const score = (tile, orientation) => {
       const entrance = frontierEntrance(tile, width, depth, orientation);
       const footprint = frontierFootprint(tile, width, depth, orientation);
@@ -289,7 +292,7 @@ class FrontierColony {
         || delivery === null || (this.configuration.generatorVersion < 5 || this.closedTiles.size)
           && !this.nodes.every(node => this.route(entrance, node.tile, draft, false) !== null)) return null;
       // A candidate that cuts the entrance off from a demanded tile (sand, clay) is no site at all.
-      if (demand.some(stop => this.route(entrance, stop, draft, false) === null)) return null;
+      if ([...demand, ...sand].some(stop => this.route(entrance, stop, draft, false) === null)) return null;
       const haul = demand.reduce((sum, stop) => sum + this.route(entrance, stop, draft, false).length, 0);
       return { tile, entrance, orientation, haul, distance: approach.reduce((sum, path) => sum + path.length, 0) + delivery.length * 2 + haul * 4 };
     };

@@ -43,9 +43,11 @@ frontierMixin(FrontierColony, class {
       capacity: SAND_CAPACITY, remaining: SAND_CAPACITY, recovery: SAND_RECOVERY, recoveryTick: null, gathered: 0 }));
   }
 
-  // The glassworks is wanted once the kiln fires and a shelter can be glazed, and only if the shore has sand.
+  // The glassworks is wanted once the kiln fires and a shelter can be glazed (or a field lab calls it), and only if
+  // the shore has sand.
   glassworksWanted() {
-    return this.glassOn() && !this.industry.glassworks && this.industry.kiln?.status === "commissioned" && this.commissionedShelters() > 0
+    return this.glassOn() && !this.industry.glassworks && this.industry.kiln?.status === "commissioned"
+      && (this.commissionedShelters() > 0 || this.labCallsStations())
       && this.nodes.some(node => node.item === "Sand" && this.route(this.map.camp, node.tile) !== null);
   }
 
