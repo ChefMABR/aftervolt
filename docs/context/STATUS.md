@@ -11,7 +11,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## In flight
 
 - Web UI rehaul (Frontier Ledger, DECISIONS): done: HUD, menus, notebook research tree, hands-on first play, and a phone pass (pinch zoom, slim top bar, thumb Build button). Next: chef's look on a real iPhone.
-- Web UI rehaul (Frontier Ledger, DECISIONS): HUD, menus and the notebook research tree done; next a hands-on first-play onboarding.
 - Camp reach (2026-11-29): the build radius grows with the camp (measured from the campfire or any finished building), fixing "too far from camp" blocking player and crew builds. Crew station sites (kiln, water works) still use the campfire box.
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
 - Live co-op (2026-11-29): Co-op, Host gives an invite link; a friend who opens it plays the host's colony live, with each player's cursor and selection in their colour. Two players for now; free (PeerJS public broker, STUN, no TURN). [coop.md](coop.md)
