@@ -305,7 +305,7 @@ frontierMixin(FrontierColony, class {
   requestTradePost(reason = "A trade post at the map edge lets the caravan camp and trade with us.") {
     const market = this.market;
     if (market.post) return market.post;
-    if (!this.project || this.project.status !== "commissioned") return null;
+    if (!this.project || this.project.status !== "commissioned" || !this.available("trade-post")) return null;
     const sponsor = this.workers.find(worker => !worker.job) ?? this.workers[0];
     const choice = this.chooseFootprint("waystation", [], this.spaceEdgeSites());
     if (!choice) return null;

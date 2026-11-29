@@ -285,6 +285,7 @@ frontierMixin(FrontierColony, class {
 
   // A new proposal: the best waystation site the crew can reach. Returns false when none fits.
   proposeDistrict(item, reason) {
+    if (!this.available("waystation")) return false;
     const sponsor = this.workers.find(worker => !worker.job && !worker.nextTile) ?? this.workers[0];
     const choice = this.chooseFootprint("waystation", [], this.spaceEdgeSites());
     if (!choice) return false;

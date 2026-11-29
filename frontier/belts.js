@@ -114,6 +114,7 @@ frontierMixin(FrontierColony, class {
       return this.chooseSplitterWork(worker);
     }
     if (!leg) {
+      if (!this.available("fuel-belt")) return false;
       if (this.freeStock("Fittings") - this.driveFittingsReserve() - this.logisticsClaims() < LEG_COST.Fittings) return false;
       const plan = this.chooseFuelLeg();
       if (!plan) {

@@ -109,6 +109,8 @@ class FrontierColony {
       ...(configuration.research === true ? { research: true } : {}),
       // M6 Research ticket 9: fog true hides the map beyond the start until the crew walks or scouts it (frontier/scouting.js).
       ...(configuration.fog === true ? { fog: true } : {}),
+      // 2026-11-29: earlyResearch true starts with only hand work and farming; tiers 1 and 2 are camp trials (frontier/projects.js).
+      ...(configuration.earlyResearch === true ? { earlyResearch: true } : {}),
       // M6 Research ticket 7: crewPicks false keeps the crew from picking research itself (older research suites pin it).
       ...(configuration.crewPicks === false ? { crewPicks: false } : {}),
       // I1 Process ticket 2: process true adds the tier 4 techs (frontier/research.js); later tickets add their content. Off unless asked for.

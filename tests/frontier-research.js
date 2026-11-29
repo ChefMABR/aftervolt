@@ -2,7 +2,7 @@
 
 // M6 Research ticket 1: the tech registry is read only. Its rows pass every check, each check
 // fires on a forged list (cycle, unknown item or building, a lock with no tech, a tech that
-// unlocks nothing), and nothing the crew can build today sits behind a tier 3 tech.
+// unlocks nothing), and nothing the crew can build today sits behind a tier 3 tech. Tiers 1 and 2 are camp trials.
 const assert = require("node:assert/strict");
 const { RESEARCH_TECHS, RESEARCH_KNOWN_TIER, researchKnownTech, researchProblems, contentCounts } = require("../frontier");
 
@@ -14,7 +14,7 @@ for (const row of RESEARCH_TECHS.filter(row => row.tier === 4)) assert.ok(row.wo
 // Samples the lab can fetch (a deposit or a stockpiled craft) and the save's accounting counts with labSamples (save-checks.js).
 const { FRONTIER_NODES } = require("../frontier");
 const fetchable = new Set([...FRONTIER_NODES.map(node => node[1]), "Sand", "Reeds", "Scrap", "Boards", "Fittings", "Glass", "Radio parts"]);
-for (const row of RESEARCH_TECHS.filter(row => !researchKnownTech(row))) for (const item of Object.keys(row.samples)) assert.ok(fetchable.has(item), `${row.id}: sample ${item} the lab can fetch and saves count`);
+for (const row of RESEARCH_TECHS.filter(row => row.tier > 0)) for (const item of Object.keys(row.samples)) assert.ok(fetchable.has(item), `${row.id}: sample ${item} the lab can fetch and saves count`);
 
 const forged = (id, patch) => RESEARCH_TECHS.map(row => row.id === id ? { ...row, ...patch } : row);
 const fires = (techs, pattern, label, content) => assert.ok(researchProblems(techs, content).some(text => pattern.test(text)), `${label} is not refused`);
@@ -31,8 +31,20 @@ fires(forged("radio-repair", { unlocks: { buildings: [] } }).map(row => row.id =
 fires(forged("drainage", { needs: ["unknown-tech"] }), /needs unknown tech/, "an unknown need");
 fires(forged("drainage", { unlocks: { buildings: ["kiln"] } }), /building kiln: unlocked by both/, "locking a building that exists today");
 fires(RESEARCH_TECHS.filter(row => row.id !== "belts"), /building splitter: no tech sums it up/, "a building no tech covers");
-fires(forged("coppicing", { samples: {}, work: 0 }), /coppicing: a project needs samples/, "a free project");
-fires(forged("farming", { work: 1 }), /farming: a known tech takes no samples/, "lab work on a known tech");
+fires(forged("coppicing", { samples: {}, work: 0 }), /coppicing: a project needs lab work/, "a free project");
+fires(forged("farming", { work: 1 }), /farming: a tier 0 tech takes no samples/, "lab work on a tier 0 tech");
+// 2026-11-29 camp trials: tiers 1 and 2 take crew days and no samples, and the crew's trial order lists each once,
+// after its needs.
+fires(forged("carpentry", { work: 0 }), /carpentry: a project needs lab work/, "a free camp trial");
+fires(forged("carpentry", { samples: { Wood: 2 } }), /carpentry: a camp trial takes no samples/, "a camp trial with samples");
+fires(forged("coppicing", { samples: {} }), /coppicing: a lab project needs samples/, "a lab project without samples");
+const { researchTrialTech, RESEARCH_TRIAL_ORDER } = require("../frontier");
+const trials = RESEARCH_TECHS.filter(researchTrialTech);
+assert.deepEqual([...RESEARCH_TRIAL_ORDER].sort(), trials.map(row => row.id).sort(), "the crew's trial order lists every tier 1 and 2 tech once");
+for (const row of trials) {
+  assert.ok(row.work >= 0.25 && row.work <= 0.6, `${row.id}: a short trial`);
+  for (const need of row.needs.filter(id => RESEARCH_TRIAL_ORDER.includes(id))) assert.ok(RESEARCH_TRIAL_ORDER.indexOf(need) < RESEARCH_TRIAL_ORDER.indexOf(row.id), `${row.id} after ${need}`);
+}
 // Ticket 9 built the scout post, so a planned line for it is refused.
 fires(RESEARCH_TECHS, /scout-post: planned but already built/, "a planned row that already exists", { planned: [{ id: "scout-post", kind: "building" }] });
 // I1 Process ticket 2: planned recipes, the process flag, and the tree a run sees.

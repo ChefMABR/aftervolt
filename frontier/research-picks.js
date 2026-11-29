@@ -13,6 +13,11 @@ const RESEARCH_OPTIONS = 2;
 // Days a camp with no field ground stays short of crops before its crew turns to research (campStalled).
 const FIELD_STALL_DAYS = 3;
 const FIELD_STALL_EVERY = 600;
+// 2026-11-29, `earlyResearch: true`: the order the crew tries the camp trials in, the order today's camp builds them
+// (v8 4242: bench, pit, furnace, salvage bench, workshop and generator, then a shelter; kilns and goods later). No
+// card: it just says so.
+const RESEARCH_TRIAL_ORDER = Object.freeze(["carpentry", "charcoal", "smelting", "salvage", "power", "workshop", "housing", "fired-clay",
+  "goods", "glass", "camp", "belts"]);
 
 frontierMixin(FrontierColony, class {
   crewPicksOn() { return this.researchOn() && this.configuration.crewPicks !== false; }
@@ -84,8 +89,9 @@ frontierMixin(FrontierColony, class {
     if (!this.crewPicksOn() || this.tick % 60 !== 0) return;
     const state = this.researchState();
     const questions = this.questionState();
-    if (state.pick || state.project || questions.open || questions.pending || (questions.holds.research ?? 0) > this.tick
-      || !this.researchPickReady()) return;
+    if (state.pick || state.project) return;
+    if (this.crewTrialPick()) return;
+    if (questions.open || questions.pending || (questions.holds.research ?? 0) > this.tick || !this.researchPickReady()) return;
     const needs = this.researchNeeds().slice(0, RESEARCH_OPTIONS);
     if (!needs.length) return;
     const [best] = needs;
@@ -98,6 +104,17 @@ frontierMixin(FrontierColony, class {
         { action: "later", label: "Not yet" }] },
     `We will start on ${best.row.label} unless you say otherwise.`);
     questions.open.deadline = this.tick + Math.round(this.dayTicks() * 60 * RESEARCH_PICK_DAYS);
+  }
+
+  // A camp trial the crew can start is picked at once, in RESEARCH_TRIAL_ORDER, with a line on the radio (no card:
+  // there is nothing to weigh yet). Every trial comes before any lab project. Returns whether it picked.
+  crewTrialPick() {
+    const id = RESEARCH_TRIAL_ORDER.find(tech => {
+      const row = this.researchTechs().find(entry => entry.id === tech);
+      return this.researchTrial(row) && this.researchPickable(row);
+    });
+    if (!id) return false;
+    return this.pickResearch(id, "crew").ok;
   }
 
   // The deadline passed: the crew takes its own pick and says why.
@@ -127,7 +144,7 @@ frontierMixin(FrontierColony, class {
   // Tinkerers prefer lab work: a free Tinkerer later in this tick's order who may take the shift takes it instead.
   labLeftToTinkerer(worker, stage) {
     if (this.hasTrait(worker, "tinkerer")) return false;
-    const lab = this.industry.lab;
+    const lab = this.projectSite(this.projectRow());
     // A Tinkerer the operator keeps to other work (a focus) would leave the shift too, so it is not left to them.
     const fits = other => this.hasTrait(other, "tinkerer") && this.freeHand(other) && [null, "craft"].includes(this.focusOf(other))
       && this.route(other.tile, lab.entrance) !== null

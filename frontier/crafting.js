@@ -15,7 +15,7 @@ frontierMixin(FrontierColony, class {
   }
 
   proposeBench(worker, food) {
-    if (this.bench || !food.ready || !Object.entries(BENCH_COST).every(([item, count]) => this.freeStock(item) >= count)) return;
+    if (this.bench || !food.ready || !this.available("bench") || !Object.entries(BENCH_COST).every(([item, count]) => this.freeStock(item) >= count)) return;
     const site = this.chooseFootprint("bench");
     if (!site) return;
     this.bench = {
@@ -277,7 +277,7 @@ frontierMixin(FrontierColony, class {
 
   chooseWorkshopWork(worker) {
     if (!this.workshop) {
-      if (!this.map.sites.workshop || this.stored("Boards") < BOARD_GOAL || this.stored("Alloy") < ALLOY_GOAL) return false;
+      if (!this.map.sites.workshop || !this.available("workshop") || this.stored("Boards") < BOARD_GOAL || this.stored("Alloy") < ALLOY_GOAL) return false;
       const site = this.chooseFootprint("workshop");
       if (!site) return false;
       this.workshop = { tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name, status: "supplying",
