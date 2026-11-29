@@ -8,7 +8,7 @@
 // - A schema 22 save loads (empty felt and wire, a dip record on the tank); every roll, coil and unit of tar is counted.
 // The techs are taught directly (`teach`), so the test does not wait on projects.
 const assert = require("node:assert/strict");
-const { TAR_CAPACITY, TAR_DIPS, TAR_DIP_OUT, FELT_WEAR_DAYS, FELT_SPARE, ROOF_WEAR_DAYS } = require("../frontier");
+const { TAR_CAPACITY, TAR_DIPS, FELT_WEAR_DAYS, FELT_SPARE, ROOF_WEAR_DAYS, MORALE_PULL } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, roundTrip, forge } = require("./helpers");
 
 const flags = { ...NEW_COLONY, households: true, research: true, process: true, crewPicks: false };
@@ -65,7 +65,11 @@ assert.ok(colony.feltRoof(felted), "the roof's last mend is felt");
 assert.equal(colony.roofWearTicks(felted), Math.round(FELT_WEAR_DAYS * day), "a felt roof wears more slowly");
 assert.ok(FELT_WEAR_DAYS > ROOF_WEAR_DAYS);
 const sleeper = colony.workers.find(worker => colony.bedOf(worker) >= 0 && colony.bedSite(colony.bedOf(worker)) === felted);
-if (sleeper) assert.match(colony.moraleShelter(sleeper).text, /under a felt roof/, "its people sleep under felt");
+if (sleeper) {
+  const shelter = colony.moraleShelter(sleeper);
+  assert.match(shelter.text, /under a felt roof/, "its people sleep under felt");
+  assert.ok(shelter.pull >= MORALE_PULL.felt, "and felt lifts live (stakes) morale, not only the preview");
+}
 assert.equal(colony.fluids.used.felt, colony.industry.tar.woven[FELT] * TAR_DIPS[FELT].tar + colony.dipping(FELT) * TAR_DIPS[FELT].tar);
 roundTrip(colony, "felt roofs round-trip (felt, reeds and tar accounting)");
 console.log(`tar goods: ${homes.length} homes, ${colony.industry.tar.woven[FELT]} felt dips, laid ${colony.tarGoods.laid}, tar ${colony.fluidHeld("Tar")}, day ${(colony.tick / day).toFixed(1)}`);
