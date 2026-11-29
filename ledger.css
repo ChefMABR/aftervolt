@@ -182,6 +182,9 @@ body.tray-open .build-menu:not([hidden]){display:flex;animation:ledger-up .18s e
   :root{--top-h:176px}
   .crew-bar{top:78px;left:248px;right:10px;max-width:none;width:auto;justify-content:flex-start}
   .alert-stack{top:150px}
+  /* The menu bar reaches the left corner here, so the map tools and the View panel sit on top of it. */
+  .map-tools{bottom:calc(var(--bar-h) + 18px)}
+  .map-view{bottom:calc(var(--bar-h) + 72px)}
 }
 
 /* Phones, portrait first: edge-to-edge bars, icons over words, the dock as a bottom sheet. */
