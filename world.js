@@ -50,9 +50,12 @@ function showInspector(view, focus = true) {
     byId(`dock-${name}`).setAttribute("aria-pressed", String(name === view));
   }
   refreshInspectorHeading();
+  globalThis.ledgerDock?.show(view, focus);
   if (focus) byId("inspector-heading").focus();
 }
 for (const view of Object.keys(dockViews)) byId(`dock-${view}`).onclick = () => {
+  // The Ledger menu bar: pressing the open tab again closes the dock.
+  if (dockView === view && globalThis.ledgerDock?.isOpen()) { globalThis.ledgerDock.close(); return; }
   showInspector(view);
   if (view === "site" && colony.frontier) refreshFrontierBuffers();
   if (view === "radio") fitRadioFeed();
@@ -751,6 +754,7 @@ function refresh() {
   if (typeof refreshBuildQueue === "function") refreshBuildQueue(colony); if (typeof refreshResearchPane === "function") refreshResearchPane(colony); if (typeof refreshCrewCard === "function") refreshCrewCard(document, colony, selected, crewSelected, (name, family) => colony.frontier && colony.setFocus(name, family) && refresh());
   refreshFrontier();
   refreshInspectorHeading();
+  if (typeof refreshLedgerHud === "function") refreshLedgerHud(colony, { selected, crewSelected, hour, select: selectCrew });
   refreshRadio();
   refreshSound(hour);
 }

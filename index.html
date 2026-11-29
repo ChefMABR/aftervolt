@@ -4,9 +4,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aftervolt · Colony simulator</title>
 <link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="ledger.css">
 <link rel="stylesheet" href="coop.css">
 <body>
-<header><div class="brand"><span class="mark">◈</span> AFTERVOLT <span class="build-version" aria-label="M four build">M4 build</span> <small>Colony simulator</small></div><div class="controls"><output id="clock"></output><span id="simulation-lag" role="status" hidden>Simulation slowed</span><button id="pause" type="button">Pause</button><button id="sound-toggle" type="button" aria-pressed="true">Sound on</button><select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><details id="session-menu" class="session-menu"><summary>Colony session</summary><section class="save-controls">
+<header><div class="brand"><span class="mark">◈</span> AFTERVOLT <span class="build-version" aria-label="M four build">M4 build</span> <small>Colony simulator</small></div><div class="controls"><span id="ledger-dial" class="ledger-dial" aria-hidden="true"></span><output id="clock"></output><span id="simulation-lag" role="status" hidden>Simulation slowed</span><button id="pause" type="button">Pause</button><button id="sound-toggle" type="button" aria-pressed="true">Sound on</button><select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><details id="session-menu" class="session-menu"><summary>Colony session</summary><section class="save-controls">
 <div class="pace-controls" aria-label="Pace"><select id="pace-day" aria-label="Day length"><option value="1">Normal day</option><option value="2">Longer day</option><option value="3">Much longer day</option></select><select id="pace-batch" aria-label="Batch duration"><option value="1">Normal crafting</option><option value="2">Slower crafting</option><option value="3">Much slower crafting</option></select><select id="pace-urgency" aria-label="Urgency"><option value="1">Normal urgency</option><option value="2">Less urgent</option><option value="3">Much less urgent</option></select></div>
 
 <p id="session-map">Frontier · Generated terrain</p>
@@ -21,12 +22,13 @@
 <p id="save-status" role="status"></p>
 </section>
 </details></div></header>
+<nav id="crew-bar" class="crew-bar" aria-label="Crew"></nav>
 <nav class="colony-hud" aria-label="Colony overview">
-<button id="hud-food" type="button"><span>Food runway</span><strong id="hud-food-value"></strong></button>
-<button id="hud-goal" type="button"><span>Colony goal</span><strong id="hud-goal-value"></strong></button>
-<button id="hud-work" type="button"><span>Active work</span><strong id="hud-work-value"></strong></button>
+<button id="hud-food" type="button"><span>Food</span><strong id="hud-food-value"></strong></button>
+<button id="hud-goal" type="button"><span>Goal</span><strong id="hud-goal-value"></strong></button>
+<button id="hud-work" type="button"><span>Work</span><strong id="hud-work-value"></strong></button>
 <button id="hud-blocker" type="button"><span>Blockers</span><strong id="hud-blocker-value"></strong></button>
-<button id="hud-power" type="button"><span>Fuel and power</span><strong id="hud-power-value"></strong></button>
+<button id="hud-power" type="button"><span>Power</span><strong id="hud-power-value"></strong></button>
 </nav>
 <nav id="resource-bar" class="resource-bar" aria-label="Colony resources"></nav>
 <div id="resource-card" class="resource-card" role="tooltip" hidden></div>
@@ -46,7 +48,7 @@
 <div class="caption"><strong id="district-title">Frontier</strong><span id="map-condition"></span></div>
 <div id="alert-stack" class="alert-stack" aria-label="Alerts" aria-live="polite"></div>
 <canvas id="map" tabindex="0" aria-describedby="map-help" width="1120" height="740" aria-label="Animated isometric Frontier colony"></canvas>
-<details id="map-view" class="map-view" open><summary>View</summary>
+<details id="map-view" class="map-view"><summary>View</summary>
 <label><input type="checkbox" role="switch" data-layer="names"><span>Names</span><kbd>N</kbd></label>
 <label><input type="checkbox" role="switch" data-layer="power"><span>Power</span><kbd>P</kbd></label>
 <label><input type="checkbox" role="switch" data-layer="machines"><span>Machine states</span><kbd>M</kbd></label>
@@ -60,11 +62,7 @@
 <div class="map-tools"><p id="map-help">Drag to pan, scroll to zoom. Hover a building or pole to see what it does; click to inspect it.</p><div><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="home" type="button">Home</button><button id="map-inventory" type="button">Inventory</button><button id="map-plan" type="button">Plan</button></div></div><nav id="build-menu" class="build-menu" aria-label="Build menu" hidden></nav><div id="stock" class="stock" aria-label="Depot inventory"></div>
 </section>
 <aside class="context-dock" aria-label="Colony inspector" id="context-dock">
-<div class="dock-heading"><h2 id="inspector-heading" tabindex="-1">Crew</h2><span id="inspector-context"></span></div>
-<nav class="dock-tabs" aria-label="Inspector view">
-<button type="button" id="dock-crew" aria-pressed="true">Crew</button><button type="button" id="dock-site" aria-pressed="false">Sites</button>
-<button type="button" id="dock-goals" aria-pressed="false">Goals</button><button type="button" id="dock-build" aria-pressed="false">Build</button><button type="button" id="dock-research" aria-pressed="false" hidden>Research</button><button type="button" id="dock-radio" aria-pressed="false">Radio</button>
-</nav>
+<div class="dock-heading"><h2 id="inspector-heading" tabindex="-1">Crew</h2><span id="inspector-context"></span><button type="button" id="dock-close" class="dock-close" aria-label="Close panel">×</button></div>
 <div id="dock-crew-panel" class="dock-panel">
 <section id="worker-inspector"><p id="crew-rehousing" class="crew-rehousing" role="status" hidden><span id="crew-rehousing-text"></span> <button type="button" id="crew-rehousing-locate">Locate</button></p><div id="crew"></div><p id="detail"></p><div id="crew-card" class="crew-card" hidden><canvas id="crew-portrait" width="96" height="96" aria-hidden="true"></canvas><div><p><b id="crew-trait"></b>: <span id="crew-trait-line"></span></p><p id="crew-trait-why"></p><p id="crew-skills"></p></div></div><div id="crew-focus" class="crew-focus" hidden><p id="crew-focus-text"></p><div id="crew-focus-options" role="group" aria-label="Keep to one kind of work"></div></div><p id="worker-morale"></p><p id="last-cargo-event"></p><p id="access-status" role="status"></p>
 <button id="inspect-destination" type="button" hidden>Inspect destination</button>
@@ -201,6 +199,9 @@
 </div><div id="dock-radio-panel" class="dock-panel" hidden><section class="radio"><h3 class="alert-heading">Alerts</h3><p id="alert-feed-empty" class="alert-empty">Nothing needs you yet. Questions, offers, forecasts, blocked machines and settlers show here.</p><ul id="alert-feed" class="alert-feed" aria-label="Recent alerts"></ul><h3 class="alert-heading">Radio</h3><ul id="feed" aria-label="Recent radio messages"></ul>
 </section>
 </div></aside>
+<nav class="dock-tabs menu-bar" aria-label="Colony menu">
+<button type="button" id="dock-build" aria-pressed="false">Build</button><button type="button" id="dock-crew" aria-pressed="true">Crew</button><button type="button" id="dock-goals" aria-pressed="false">Goals</button><button type="button" id="dock-research" aria-pressed="false" hidden>Research</button><button type="button" id="dock-site" aria-pressed="false">Sites</button><button type="button" id="dock-radio" aria-pressed="false">Radio</button>
+</nav>
 </main>
 <dialog id="colony-setup" aria-labelledby="setup-title">
 <h2 id="setup-title"></h2>
@@ -332,6 +333,7 @@
 <script src="build-queue.js"></script>
 <script src="research-pane.js"></script>
 <script src="crew-card.js"></script>
+<script src="ledger-hud.js"></script>
 <script src="world.js"></script>
 <script src="coop-sync.js"></script>
 <script src="coop-link.js"></script>

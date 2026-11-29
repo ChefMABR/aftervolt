@@ -423,7 +423,8 @@ async function smoke() {
     assert.equal(trees.swayBakes, 0, "swaying bakes nothing");
     assert.deepEqual(trees.still, { skew: 0, x: trees.still.left, left: trees.still.left, anchor: 0 }, "reduced motion stands the tree straight, also mid-game");
 
-    // The View switch goes back to Canvas and is remembered.
+    // The View switch goes back to Canvas and is remembered. The View panel starts closed in the Ledger HUD.
+    await page.click("#map-view summary");
     await page.click("label:has(#renderer-pixi)");
     const back = await page.evaluate(() => ({ kind: globalThis.aftervoltRenderer.kind, hidden: document.getElementById("pixi-map").hidden,
       stored: localStorage.getItem("aftervolt-renderer"), canvasBase: mapBase === canvasMapBase }));
