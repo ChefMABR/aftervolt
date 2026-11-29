@@ -432,7 +432,8 @@ frontierMixin(FrontierColony, class {
 
   powerReady() {
     return Boolean(this.workshop?.status === "commissioned" && !this.fabrication.batches.drive && !this.stored("Drive assemblies")
-      && !this.workers.some(({ job }) => job?.recipe === "drive") && this.industry.charcoal?.status === "commissioned" && !this.power.skipped);
+      && !this.workers.some(({ job }) => job?.recipe === "drive") && this.industry.charcoal?.status === "commissioned" && !this.power.skipped
+      && this.available("generator"));
   }
 
   blocksDriveForPower() {

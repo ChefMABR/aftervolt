@@ -26,7 +26,7 @@ frontierMixin(FrontierColony, class {
   repairCost() { return this.upkeep.shop ? SHOP_REPAIR_COST : REPAIR_COST; }
 
   shopWanted() {
-    return this.upkeepOn() && this.bench?.status === "commissioned" && !this.upkeep.shop
+    return this.upkeepOn() && this.bench?.status === "commissioned" && !this.upkeep.shop && this.available("carpentry-shop")
       && (this.upkeep.repairs > 0 || ROAMING_INDUSTRY.some(kind => this.stationWorn(kind)) || this.blueprints.some(entry => entry.kind === "carpentry-shop"));
   }
 

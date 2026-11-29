@@ -1,6 +1,8 @@
 "use strict";
 
 // Industry: charcoal pit and stone furnace jobs, batch targets and fuel hauls.
+// Days a crew proposal with no site waits before it looks again (early research runs only, proposeIndustry).
+const SITE_RETRY_DAYS = 0.25;
 frontierMixin(FrontierColony, class {
   industryClaims(kind, purpose, item, stage) {
     return this.workers.reduce((sum, { job }) => sum + (job?.machine === kind && job.purpose === purpose
@@ -15,7 +17,13 @@ frontierMixin(FrontierColony, class {
   proposeIndustry(worker, kind, plan = null) {
     if (!this.available(kind) || !plan && this.buildVetoed(kind)) return;
     const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : kind === "retort" ? this.retortSite() : kind === "tar" ? this.tarTankSite() : this.chooseFootprint(kind));
-    if (!site) return;
+    // 2026-11-29: with early research a station can unlock after the camp has filled its ground (v8 9001's salvage on
+    // day 4), and a search that finds nothing cost 5 s a tick when every worker asked. Such runs hold the kind off for
+    // SITE_RETRY_DAYS, as a saved veto, so a loaded save asks again on the same tick.
+    if (!site) {
+      if (!plan && this.earlyResearchOn() && VETO_KINDS.includes(kind)) this.buildVetoes[kind] = this.tick + Math.round(SITE_RETRY_DAYS * this.dayTicks() * 60);
+      return;
+    }
     const recipe = INDUSTRY[kind];
     this.industry[kind] = { kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name,
       reason: plan ? plan.reason : kind === "charcoal" ? "The future workshop needs alloy. Charcoal will fuel the furnace."

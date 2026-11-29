@@ -6,6 +6,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 - Done: M0 to M4, growth pitch, camp growth, forestry, M5 trade, Operator voice, M5.5 Stakes, M5.6 More to build, M5.7 Contracts, map generator v8 (New Colony default), P1 Player tools, Renderer R1 to R6 (WebGL default), M5.8 Households (New Colony plays with `households: true`), Look 2 except the D2 sprite pilot.
 - M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20). The crew builds a field lab, picks its worst bottleneck and runs four stages (samples, bench test, write-up, radio review) to learn Drainage, Coppicing, Radio repair and Field survey; the fog hides the map, caches and ruins; scouts and survey charts reveal it. [research.md](research.md)
+- Early research (2026-11-29): New Colony starts with Hand work and Farming only; the crew tries the 12 tier 1 and 2 techs out at the stockpile and knows them by day 4 to 7. Old saves keep theirs. [research.md](research.md)
 - Then, in order: I1 Process, M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons move after I1.
 
 ## In flight
@@ -27,7 +28,8 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Goods are wood-limited on v7 197: about 17 ore unused because charcoal needs wood.
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
-- Research (I1 ticket 1, 30 days): v8 197 learns all four tier 3 techs by day 27.6 (12 people, idle 21-30 22.1%), v8 4242 three by day 28.1 (12 people, was 8), v8 5150 builds its lab on day 10.4 and learns Drainage on day 13.1 (7 people, was 4). v7 197 has nothing left to research late (idle days 21-30 about 72%; I1's tier 4 and gate answer it).
+- Early research (30 days, before #170): people match research off on 5 of 8 maps; v8 4242 8 (12), 5150 4 (7), 9001 4 (12: its layout boxes in the field ground). Gate maps keep 12 people and 3 or 4 lab techs; only v8 197 buys survey charts. Runs are chaotic (4242 swings 5 to 12).
+- v7 197 has nothing left to research late (idle days 21-30 about 40 to 70%); I1's tier 4 and gate answer it.
 - Water works, the retort, tar goods and line poles are tested with techs taught: no 30-day run learns them (Drainage comes about day 20 on v8 197). Fields or a retort past the pipe's 40 tiles get no spur. Felt waits for a cabin or bunkhouse (v8 197: day 22). Line poles and pylons are built only when no camp stake can power the pump, which no measured run hits (the pump's stake comes first).
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).

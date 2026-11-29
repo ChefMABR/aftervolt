@@ -12,7 +12,7 @@
 frontierMixin(FrontierColony, class {
   // Everything the lab's bill takes is made in camp: a picked project, and the stations behind each item.
   labBilled() {
-    return Boolean(this.researchPick()) && this.available("lab") && this.workshop?.status === "commissioned"
+    return this.labPicked() && this.available("lab") && this.workshop?.status === "commissioned"
       && ["kiln", "glassworks"].every(kind => this.industry[kind]?.status === "commissioned");
   }
 
@@ -21,14 +21,17 @@ frontierMixin(FrontierColony, class {
   // I1 ticket 1: in a camp that cannot grow (campStalled: no shelter, no field ground, short of crops), a picked
   // project with no lab yet calls the kiln and glassworks for the lab's bricks and glass (v8 5150 at 4 people).
   labCallsStations() {
-    return Boolean(this.researchPick()) && !this.industry.lab && this.workshop?.status === "commissioned"
+    return this.labPicked() && !this.industry.lab && this.workshop?.status === "commissioned"
       && this.available("lab") && this.campStalled();
   }
+
+  // A picked lab project: a camp trial is worked at the stockpile and needs no lab.
+  labPicked() { const pick = this.researchPick(); return Boolean(pick) && !this.researchTrial(pick); }
 
   labSite() { return this.landSite("lab", null); }
 
   labReason() {
-    const pick = this.researchPick();
+    const pick = this.labPicked() ? this.researchPick() : null;
     return pick ? `${pick.label} is picked. A field lab is where the crew studies its samples.` : "A field lab is where the crew studies samples.";
   }
 

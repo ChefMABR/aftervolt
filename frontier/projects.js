@@ -13,6 +13,10 @@
 // 4. Review: the write-up goes out on the radio; after LAB_REVIEW_DAYS the tech is learned once, the event
 //    `tech-learned` is logged and the radio says what it unlocks. The pick clears and the lab waits for the next.
 // Progress is saved per stage (`research.project`, schema 17), so a pause, a load or a new worker carries on.
+// Camp trials (2026-11-29, `earlyResearch: true`): a tier 1 or 2 tech is tried out at the main stockpile, since the
+// field lab needs the workshop. A trial is crew time only: it starts at its bench test (shifts at the stockpile, the
+// same LAB_TESTERS rule) and the tech is known when that ends. No samples, paper or review: on tight maps every early
+// wood, stone, ore and clay is spoken for, and samples stalled whole camps for days.
 // A stage's work is the tech's lab days: two thirds bench test, the rest write-up. Everything reads saved state.
 const LAB_PAPER = 2;
 const LAB_SHIFT = 600;
@@ -37,16 +41,26 @@ frontierMixin(FrontierColony, class {
     return project ? this.researchTechs().find(row => row.id === project.tech) ?? null : null;
   }
 
-  // What the project holds of each item: its samples, then paper.
-  projectItems(row) { return [...Object.keys(row.samples), "Paper"]; }
+  // Where a tech's project is worked: the main stockpile for a camp trial, else the field lab (either may be missing).
+  projectSite(row) { return this.researchTrial(row) ? this.project : this.industry.lab; }
 
-  projectNeed(row, item) { return item === "Paper" ? LAB_PAPER : row.samples[item] ?? 0; }
+  // "the stockpile" or "the field lab" (capitalised for the start of a sentence).
+  projectPlace(row, capital = false) {
+    const place = this.researchTrial(row) ? "the stockpile" : "the field lab";
+    return capital ? place[0].toUpperCase() + place.slice(1) : place;
+  }
+
+  // What the project holds of each item: its samples, then paper (a camp trial has neither).
+  projectItems(row) { return this.researchTrial(row) ? [] : [...Object.keys(row.samples), "Paper"]; }
+
+  projectNeed(row, item) { return item === "Paper" ? (this.researchTrial(row) ? 0 : LAB_PAPER) : row.samples[item] ?? 0; }
 
   // Work a stage takes: two thirds of the tech's lab days for the bench test, the rest for the write-up. Not paced:
   // the pace is not saved, and saved progress is checked against these.
   projectWork(row, stage) {
     const total = Math.round(row.work * LAB_DAY_WORK);
-    const bench = Math.round(total * LAB_BENCH_SHARE);
+    // A camp trial is all bench test.
+    const bench = this.researchTrial(row) ? total : Math.round(total * LAB_BENCH_SHARE);
     return stage === "bench" ? bench : total - bench;
   }
 
@@ -67,9 +81,9 @@ frontierMixin(FrontierColony, class {
   // until the review.
   projectOwed(item) {
     const project = this.labProject();
-    if (!project || this.industry.lab?.status !== "commissioned") return 0;
-    if (item === "Paper" ? project.stage === "review" : project.stage !== "samples") return 0;
     const row = this.projectRow(project);
+    if (!project || this.researchTrial(row) || this.industry.lab?.status !== "commissioned") return 0;
+    if (item === "Paper" ? project.stage === "review" : project.stage !== "samples") return 0;
     return Math.max(0, this.projectNeed(row, item) - project.held[item] - this.industryClaims("lab", "industry-sample", item));
   }
 
@@ -89,7 +103,7 @@ frontierMixin(FrontierColony, class {
   sampleBlocks(only = null) {
     const project = this.labProject();
     const lab = this.industry.lab;
-    if (project?.stage !== "samples" || lab?.status !== "commissioned") return [];
+    if (project?.stage !== "samples" || this.researchTrial(this.projectRow(project)) || lab?.status !== "commissioned") return [];
     const blocks = [];
     for (const item of Object.keys(this.projectRow(project).samples)) {
       if (only && item !== only || this.projectOwed(item) <= 0 || this.sampleSource(item, lab)) continue;
@@ -107,17 +121,19 @@ frontierMixin(FrontierColony, class {
   // resume Samples as their sources go and come back. A pause keeps its item while that item stays blocked, so two
   // flickering sources do not take turns on the radio.
   advanceProjects() {
-    if (!this.researchOn() || this.industry.lab?.status !== "commissioned") return;
+    if (!this.researchOn()) return;
     const state = this.researchState();
     if (!state.project) {
       const row = this.researchPick();
-      if (!row) return;
-      state.project = { tech: row.id, stage: "samples", held: Object.fromEntries(this.projectItems(row).map(item => [item, 0])),
+      if (!row || this.projectSite(row)?.status !== "commissioned") return;
+      state.project = { tech: row.id, stage: this.researchTrial(row) ? "bench" : "samples", held: Object.fromEntries(this.projectItems(row).map(item => [item, 0])),
         bench: 0, write: 0, testers: [], writers: [], paused: null, reviewAt: null };
-      this.say("Camp", `The field lab starts on ${row.label}. Haulers bring ${this.sampleList(row)}.`);
+      this.say("Camp", this.researchTrial(row) ? `We try out ${row.label} at the stockpile.`
+        : `The field lab starts on ${row.label}. Haulers bring ${this.sampleList(row)}.`);
       return;
     }
     const project = state.project;
+    if (this.researchTrial(this.projectRow(project)) || this.industry.lab?.status !== "commissioned") return;
     // M6 Research ticket 10: a ruin's field notes do half a write-up (frontier/finds.js).
     if (this.fogOn()) this.useFieldNotes(project);
     if (project.stage === "review") {
@@ -156,6 +172,7 @@ frontierMixin(FrontierColony, class {
   // Lab work, ranked with station work (I1 ticket 1): haul what the project owes, then a bench test or write-up shift.
   chooseLabWork(worker) {
     const project = this.labProject();
+    if (this.researchTrial(this.projectRow(project))) return this.chooseTrialWork(worker);
     const lab = this.industry.lab;
     if (!project || lab?.status !== "commissioned" || this.route(worker.tile, lab.entrance) === null) return false;
     for (const item of this.projectItems(this.projectRow(project))) {
@@ -168,11 +185,19 @@ frontierMixin(FrontierColony, class {
     return project.stage === "write-up" && project.held.Paper >= LAB_PAPER && this.mayWriteUp(worker) && this.takeLabShift(worker, "write-up");
   }
 
+  // A camp trial: a bench test shift at the main stockpile (ranked with station work, like lab work).
+  chooseTrialWork(worker) {
+    const project = this.labProject();
+    if (!this.researchTrial(this.projectRow(project)) || this.project?.status !== "commissioned" || this.route(worker.tile, this.project.entrance) === null) return false;
+    if (this.labLeftToTinkerer(worker, project.stage)) return false;
+    return this.mayBenchTest(worker) && this.skilledChoice(worker, "craft", () => this.takeLabShift(worker, "bench-test"));
+  }
+
   // The bench test takes its testers at once (LAB_TESTERS, checked by mayBenchTest); the write-up is one worker's.
   takeLabShift(worker, purpose) {
     const at = this.workers.filter(other => other.job?.stage === "lab");
     if (at.length >= LAB_TESTERS || at.some(other => other.job.purpose !== purpose) || purpose === "write-up" && at.length) return false;
-    worker.job = { stage: "lab", purpose, tile: [...this.industry.lab.entrance], work: 0 };
+    worker.job = { stage: "lab", purpose, tile: [...this.projectSite(this.projectRow()).entrance], work: 0 };
     return true;
   }
 
@@ -211,7 +236,10 @@ frontierMixin(FrontierColony, class {
       worker.job = null;
       // The other tester's shift ends with the stage, or a save would hold a bench job with the project at write-up.
       for (const other of this.workers) if (other.job?.stage === "lab") other.job = null;
-      if (stage === "bench") {
+      if (this.researchTrial(row)) {
+        this.say(worker.name, `The trial of ${row.label} worked.`);
+        this.learnProject();
+      } else if (stage === "bench") {
         project.stage = "write-up";
         this.say(worker.name, `The bench test on ${row.label} is done. Someone else writes it up on paper.`);
       } else {
@@ -238,6 +266,7 @@ frontierMixin(FrontierColony, class {
 
   labJobLabel(job) {
     const row = this.projectRow();
+    if (this.researchTrial(row)) return `Trying out ${row.label} at the stockpile`;
     return `${job.purpose === "bench-test" ? "Bench testing" : "Writing up"} ${row ? row.label : "a project"} at the field lab`;
   }
 
@@ -249,6 +278,9 @@ frontierMixin(FrontierColony, class {
     const row = this.projectRow(project);
     const at = this.workers.find(worker => worker.job?.stage === "lab");
     const share = (key, stage) => `${Math.floor(100 * project[key] / this.projectWork(row, stage))}%`;
+    if (this.researchTrial(row)) {
+      return `${row.label}: trial ${share("bench", "bench")} at the stockpile${at ? `, ${at.name} on it` : ""}.`;
+    }
     if (project.stage === "samples") {
       if (project.paused) return `${row.label}: samples paused. ${this.sampleBlocks(project.paused)[0]?.text ?? `Waiting for ${project.paused.toLowerCase()}.`}`;
       const held = Object.keys(row.samples).reduce((sum, item) => sum + project.held[item], 0);
@@ -284,6 +316,8 @@ frontierMixin(FrontierColony, class {
     const progress = (value, stage, index) => Number.isFinite(value) && (at === index ? value >= 0 && value < this.projectWork(row, stage)
       : at > index ? value === this.projectWork(row, stage) : value === 0);
     const full = Object.entries(row.samples).every(([item, count]) => held?.[item] === count);
+    // A camp trial is its bench test only.
+    if (this.researchTrial(row) && at !== 1) return false;
     return at >= 0 && projectRecord(held) && Object.keys(held).join() === items.join()
       && items.every(item => Number.isSafeInteger(held[item]) && held[item] >= 0 && held[item] <= this.projectNeed(row, item))
       && (at === 0 ? !full : full) && progress(project.bench, "bench", 1) && progress(project.write, "write-up", 2)
@@ -303,13 +337,13 @@ frontierMixin(FrontierColony, class {
   sampleJobFits(item) {
     const project = this.labProject();
     const row = this.projectRow(project);
-    return Boolean(row) && (item === "Paper" ? project.stage !== "review" : project.stage === "samples" && Object.hasOwn(row.samples, item));
+    return Boolean(row) && !this.researchTrial(row) && (item === "Paper" ? project.stage !== "review" : project.stage === "samples" && Object.hasOwn(row.samples, item));
   }
 
   validLabJob(job) {
-    const lab = this.industry.lab;
     const project = this.labProject();
-    return lab?.status === "commissioned" && Array.isArray(job.tile) && frontierSameTile(job.tile, lab.entrance)
+    const site = this.projectSite(this.projectRow(project));
+    return site?.status === "commissioned" && Array.isArray(job.tile) && frontierSameTile(job.tile, site.entrance)
       && Object.hasOwn(LAB_JOBS, job.purpose) && project?.stage === LAB_JOBS[job.purpose]
       && (job.purpose !== "write-up" || project.held.Paper === LAB_PAPER);
   }

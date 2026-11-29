@@ -22,7 +22,8 @@ frontierMixin(FrontierColony, class {
   labAsks() {
     const lab = this.industry.lab;
     const project = this.labProject();
-    return { Paper: project && project.stage !== "review" ? LAB_PAPER - project.held.Paper : 0,
+    const paper = project ? this.projectNeed(this.projectRow(project), "Paper") : 0;
+    return { Paper: paper && project.stage !== "review" ? paper - project.held.Paper : 0,
       Instruments: lab?.status === "supplying" ? LAB_COST.Instruments - lab.staged.Instruments : 0 };
   }
 

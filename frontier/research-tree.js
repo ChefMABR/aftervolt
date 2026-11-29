@@ -15,10 +15,11 @@ frontierMixin(FrontierColony, class {
     const tiers = [...new Set(this.researchTechs().map(row => row.tier))].sort((a, b) => a - b);
     const columns = tiers.map(tier => ({
       tier,
-      label: tier <= RESEARCH_KNOWN_TIER ? `Tier ${tier}: known` : `Tier ${tier}: learn at the lab`,
+      label: tier === 0 || tier <= RESEARCH_KNOWN_TIER && !this.earlyResearchOn() ? `Tier ${tier}: known`
+        : tier <= RESEARCH_KNOWN_TIER ? `Tier ${tier}: try out at camp` : `Tier ${tier}: learn at the lab`,
       nodes: this.researchTechs().filter(row => row.tier === tier).map(row => this.researchNode(row)),
     }));
-    const note = this.industry.lab?.status === "commissioned" || this.labProject() ? this.projectWaiting() : this.labWaiting();
+    const note = this.industry.lab?.status === "commissioned" || this.labProject() || this.researchTrial(this.researchPick()) ? this.projectWaiting() : this.labWaiting();
     return { on: true, note, columns };
   }
 
@@ -33,14 +34,14 @@ frontierMixin(FrontierColony, class {
       cost: [], days: row.work, contributors: [], blocks: [], pickable: false, pickWhy: null };
     if (known) return node;
     const have = item => active ? project.held[item] : Math.max(0, this.freeStock(item));
-    node.cost = [...Object.entries(row.samples), ["Paper", LAB_PAPER]].map(([item, need]) => ({ item, have: Math.min(need, have(item)), need }));
+    node.cost = [...Object.entries(row.samples), ...(this.researchTrial(row) ? [] : [["Paper", LAB_PAPER]])].map(([item, need]) => ({ item, have: Math.min(need, have(item)), need }));
     node.contributors = active ? this.researchContributors(project) : [];
     node.blocks = this.researchBlocks(row, state, active, picked);
     const busy = project && !active ? this.projectRow(project) : null;
     node.pickable = state === "open" && !picked && !busy;
-    node.pickWhy = picked ? (active ? "The field lab is working on it." : "Picked. The crew works on it next.")
+    node.pickWhy = picked ? (active ? `${this.projectPlace(row, true)} is working on it.` : "Picked. The crew works on it next.")
       : state === "locked" ? `Needs ${this.researchMissing(row).map(entry => entry.label).join(" and ")} first.`
-      : busy ? `The field lab is busy with ${busy.label}; it finishes first.` : null;
+      : busy ? `${this.projectPlace(busy, true)} is busy with ${busy.label}; it finishes first.` : null;
     return node;
   }
 
@@ -76,7 +77,7 @@ frontierMixin(FrontierColony, class {
       return card ? [{ text: card.text, tile: card.tile, tech: null }] : [];
     }
     const blocks = [];
-    if (picked && lab?.status !== "commissioned") {
+    if (picked && !this.researchTrial(row) && lab?.status !== "commissioned") {
       blocks.push(lab ? { text: "The field lab is going up.", tile: [...lab.entrance], tech: null }
         : { text: this.labWaiting(), tile: null, tech: null });
     }

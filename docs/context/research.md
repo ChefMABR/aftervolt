@@ -1,20 +1,21 @@
 # M6 Research and the wider world (plan)
 
 - **Status:** approved by chef 2026-11-27 (PR #142); seasons after I1. All 11 tickets done. Since the gate New Colony plays with `research: true` and `fog: true` (`world.js` `MORE_TO_BUILD`); saves keep their own flags.
-- **Why:** late in a run the crew has spare hands, credits and goods; research turns them into a long climb that fixes measured gaps.
+- **Why:** research turns spare hands, credits and goods into a long climb that fixes measured gaps.
 - **Gate:** several workers do different stages of one project that uses up supplies and unlocks a capability, and the crew uses it to fix a measured bottleneck.
 - **Original design only.**
 
 ## How research works
 
-- Everything buildable today stays known (tiers 0 to 2 sum it up); only new content is locked.
-- Research is physical: samples are hauled to the field lab and used up. Four stages, each a different job: Samples, Bench test, Write-up (Paper), Review on the radio.
-- The operator picks in the Research pane; unpicked for half a day, the crew picks its worst bottleneck.
+- Tiers 0 to 2 sum up what the crew could build before research. With `earlyResearch: true` (New Colony since 2026-11-29, DECISIONS) a colony knows only Hand work and Farming and tries tiers 1 and 2 out at the stockpile; older saves and suites without it know tiers 0 to 2.
+- **Camp trials** (`projects.js`, `tests/research-early-techs.js`): bench test shifts at the stockpile, crew time only (0.3 to 0.6 days; samples stalled camps). The crew picks each at once, no card, in `RESEARCH_TRIAL_ORDER` (`research-picks.js`, today's build order). Housing needs only Farming. New gates: bench, workshop, generator, belts, shop, trade post, waystation.
+- Lab research is physical: samples are hauled to the field lab and used up. Four stages, each a different job: Samples, Bench test, Write-up (Paper), Review on the radio.
+- The operator picks in the Research pane; unpicked for half a day, the crew picks its worst one.
 
 ## Gate (ticket 11, `tests/research-gate.js`, about 4 min)
 
 - v8 197, v8 4242, v7 197, 30 days, New Colony flags, households, research, fog, crew picks: 5 to 9 workers per project; a mid-project save replays the same; closed sample deposits pause, reopened resume; radio parts and credits spent; Coppicing regrows v7 197's stands.
-- **Measured:** people match research off on all three (12, 8, 12); v8 197 idle days 21-30 23.8% off to 17.7%; since I1 ticket 1 v8 maps learn 3 or 4 techs, 5150 too (STATUS). Detail: `roadmap-archive.md` ("ticket 11 notes").
+- **Measured:** since 2026-11-29 with `earlyResearch`; people and techs in STATUS. Detail: `roadmap-archive.md` ("ticket 11 notes").
 
 ## Built (tickets 1 to 7)
 
@@ -24,7 +25,7 @@
 - **Field lab** (`field-lab.js`): built from `LAB_COST` once a pick exists and the workshop, kiln and glassworks stand; a pick calls the kiln and glassworks.
 - **Projects** (`projects.js`; two bench testers at once): `research.project` `{ tech, stage, held, bench, write, testers, writers, paused, reviewAt }`; a sample with no source pauses with a radio line and Locate. `tests/research-projects.js`.
 - **Pane** (`research-tree.js`, `research-pane.js`), **crew picks** (`research-picks.js`; `crewPicks: false`).
-- **Saves:** schema 17 `save.research` `{ known, pick, project, used }`; 18 adds `industry.mast`, 19 `industry.scout` and, with fog, `save.fog` `{ known }`, 20 `save.finds`. Held and used samples count in item accounting (`labSamples`).
+- **Saves:** `save.research` `{ known, pick, project, used }` (schema 17; mast 18, scout and fog 19, finds 20). Held and used samples count in item accounting (`labSamples`).
 
 ## Ticket 8: the first techs (`first-techs.js`, `radio-mast.js`, `tests/research-first-techs.js`)
 
@@ -44,12 +45,6 @@
 - **Ruins:** once the lab stands, a free worker searches one in sight (stage `scout`, purpose `ruin`, outside `SCOUT_CAP`; one find trip at a time). Its field notes do half a write-up once the paper is in, one set per project (`useFieldNotes`).
 - **Survey charts:** one per camped caravan visit, `CHART_PRICE` (6) credits within half of those held, when an item has no known source or (lab up) a find is hidden; reveals `CHART_SIGHT` (7).
 - **Saves:** `save.finds` `{ placed, searched, notes, charts }` (schema 19 fog saves: `placed: false`, no finds). Events `ruin-searched`, `chart-bought`.
-- Find trips wait for the lab (early ones cost v8 197 6 lab days).
-
-## Scope notes
-
-- No second biome: Drainage and scouts meet v8's six.
-- I1's ticket 2 adds tier 4 rows (Water works needing Drainage, Storage cells needing Radio repair); pumps, tanks, kilns, batteries and pole tiers are born locked. The lab, stages and pane take new rows as they are.
 
 ## Gotchas for the builder
 

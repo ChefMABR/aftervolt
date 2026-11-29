@@ -4,8 +4,9 @@
 // the samples a project uses up at the field lab, the lab work in days, what it unlocks and why the
 // crew would want it. Ticket 2 (`research-locks`, below the registry): with `research: true`,
 // `knows(tech)` and `available(id, kind)` gate the build menu, blueprints, crew proposals and recipes.
-// Tiers 0 to 2 are "known": they sum up everything the crew can build today, so nothing that exists
-// is ever locked. Tier 3 and up are learned at the lab and unlock only new content.
+// Tiers 0 to 2 sum up everything the crew could build before research. Runs without `earlyResearch` know them all, so
+// nothing there is locked; with it (New Colony since 2026-11-29) a colony knows only tier 0 and tries tiers 1 and 2 out
+// at camp. Tier 3 and up are learned at the field lab and unlock only new content.
 // Plan: docs/context/research.md. tests/frontier-research.js runs researchProblems on this list.
 
 // unlocks: { buildings, recipes, abilities }. Buildings and recipes are CONTENT_BUILDINGS and
@@ -38,18 +39,21 @@ const processTech = (...args) => Object.freeze({ ...tech(...args), flag: "proces
 const RESEARCH_TECHS = Object.freeze([
   tech("hand-work", "Hand work", 0, [], { buildings: ["stockpile"] }, "Gather by hand and keep it in a stockpile."),
   tech("farming", "Farming", 0, [], { buildings: ["farm", "field"] }, "Plant seed so the crew stops living on berries."),
-  tech("carpentry", "Carpentry", 1, ["hand-work"], { buildings: ["bench"], recipes: ["boards"] }, "Cut wood into boards at a bench."),
-  tech("charcoal", "Charcoal", 1, ["hand-work"], { buildings: ["charcoal"], recipes: ["charcoal"] }, "Burn wood slowly into fuel."),
-  tech("smelting", "Smelting", 1, ["charcoal", "carpentry"], { buildings: ["furnace"], recipes: ["alloy", "fittings", "replacement"] }, "Smelt ore into alloy for fittings and tool kits."),
-  tech("fired-clay", "Fired clay", 1, ["hand-work"], { buildings: ["kiln"], recipes: ["bricks"] }, "Fire clay into bricks."),
-  tech("glass", "Glass", 1, ["fired-clay"], { buildings: ["glassworks"], recipes: ["glass"] }, "Melt shore sand into panes."),
-  tech("salvage", "Salvage", 1, ["smelting"], { buildings: ["salvage"], recipes: ["radio-parts"] }, "Strip ruin scrap into radio parts."),
-  tech("power", "Power", 2, ["smelting"], { buildings: ["generator", "pole"] }, "Burn charcoal for power and carry it on poles."),
-  tech("belts", "Belts", 2, ["power"], { buildings: ["fuel-belt", "splitter", "wood-feed"] }, "Move fuel by belt instead of by hand."),
-  tech("workshop", "Workshop", 2, ["power"], { buildings: ["workshop", "carpentry-shop", "lab"], recipes: ["shop-kit", "drive", "instruments"] }, "Powered work: the drive, kits, lab instruments, the field lab and the upgraded bench."),
-  tech("goods", "Crew goods", 1, ["carpentry", "farming"], { buildings: ["joinery", "loom", "press", "kitchen", "jetty"], recipes: ["furniture", "clothing", "paper", "lamp-oil", "stew", "fish-stew"] }, "Furniture, clothes, paper, lamp oil and stew keep the crew well."),
-  tech("housing", "Housing", 2, ["fired-clay", "glass", "farming"], { buildings: ["shelter", "cabin", "bunkhouse"] }, "Shelters, cabins and the bunkhouse let the crew grow."),
-  tech("camp", "Frontier camp", 2, ["hand-work", "smelting"], { buildings: ["waystation", "trade-post"] }, "New districts and a post for the caravan."),
+  // Tiers 1 and 2 carry a camp trial's days: with `earlyResearch: true` (New Colony since 2026-11-29) the crew tries
+  // each out at the stockpile (frontier/projects.js); without it they are known, as before. Crew time only, no samples.
+  tech("carpentry", "Carpentry", 1, ["hand-work"], { buildings: ["bench"], recipes: ["boards"] }, "Cut wood into boards at a bench.", {}, 0.3),
+  tech("charcoal", "Charcoal", 1, ["hand-work"], { buildings: ["charcoal"], recipes: ["charcoal"] }, "Burn wood slowly into fuel.", {}, 0.3),
+  tech("smelting", "Smelting", 1, ["charcoal", "carpentry"], { buildings: ["furnace"], recipes: ["alloy", "fittings", "replacement"] }, "Smelt ore into alloy for fittings and tool kits.", {}, 0.4),
+  tech("fired-clay", "Fired clay", 1, ["hand-work"], { buildings: ["kiln"], recipes: ["bricks"] }, "Fire clay into bricks.", {}, 0.3),
+  tech("glass", "Glass", 1, ["fired-clay"], { buildings: ["glassworks"], recipes: ["glass"] }, "Melt shore sand into panes.", {}, 0.4),
+  tech("salvage", "Salvage", 1, ["smelting"], { buildings: ["salvage"], recipes: ["radio-parts"] }, "Strip ruin scrap into radio parts.", {}, 0.3),
+  tech("power", "Power", 2, ["smelting"], { buildings: ["generator", "pole"] }, "Burn charcoal for power and carry it on poles.", {}, 0.5),
+  tech("belts", "Belts", 2, ["power"], { buildings: ["fuel-belt", "splitter", "wood-feed"] }, "Move fuel by belt instead of by hand.", {}, 0.5),
+  tech("workshop", "Workshop", 2, ["power"], { buildings: ["workshop", "carpentry-shop", "lab"], recipes: ["shop-kit", "drive", "instruments"] }, "Powered work: the drive, kits, lab instruments, the field lab and the upgraded bench.", {}, 0.6),
+  tech("goods", "Crew goods", 1, ["carpentry", "farming"], { buildings: ["joinery", "loom", "press", "kitchen", "jetty"], recipes: ["furniture", "clothing", "paper", "lamp-oil", "stew", "fish-stew"] }, "Furniture, clothes, paper, lamp oil and stew keep the crew well.", {}, 0.4),
+  // Shelters are stone and clay, so Housing needs only Farming: cabins and the bunkhouse wait on bricks and glass anyway.
+  tech("housing", "Housing", 2, ["hand-work", "farming"], { buildings: ["shelter", "cabin", "bunkhouse"] }, "Shelters, cabins and the bunkhouse let the crew grow.", {}, 0.4),
+  tech("camp", "Frontier camp", 2, ["hand-work", "smelting"], { buildings: ["waystation", "trade-post"] }, "New districts and a post for the caravan.", {}, 0.4),
   tech("drainage", "Drainage", 3, ["farming", "fired-clay"], { abilities: ["drain"] },
     "Marsh and sand beside camp become field ground.", { Clay: 4, Sand: 4, Reeds: 4 }, 1.5),
   tech("coppicing", "Coppicing", 3, ["carpentry", "farming"], { abilities: ["coppice"] },
@@ -79,6 +83,8 @@ const RESEARCH_TECHS = Object.freeze([
 const RESEARCH_TECHS_UNFLAGGED = Object.freeze(RESEARCH_TECHS.filter(row => !row.flag));
 
 const researchKnownTech = row => row.tier <= RESEARCH_KNOWN_TIER;
+// A tier 1 or 2 tech: known in runs without `earlyResearch`, tried out at camp in runs with it.
+const researchTrialTech = row => row.tier > 0 && row.tier <= RESEARCH_KNOWN_TIER;
 
 // Every problem with a tech list, as plain sentences (empty when the registry is sound). Read only:
 // the defaults check the live registry; the test passes forged rows to prove each check fires.
@@ -113,8 +119,10 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
     }
     for (const item of Object.keys(row.samples)) if (!items.has(item)) problems.push(`${row.id}: unknown sample item ${item}`);
     const known = researchKnownTech(row);
-    if (known && (Object.keys(row.samples).length || row.work)) problems.push(`${row.id}: a known tech takes no samples or lab work`);
-    if (!known && (!Object.keys(row.samples).length || !(row.work > 0))) problems.push(`${row.id}: a project needs samples and lab work`);
+    if (row.tier === 0 && (Object.keys(row.samples).length || row.work)) problems.push(`${row.id}: a tier 0 tech takes no samples or lab work`);
+    if (row.tier > 0 && !(row.work > 0)) problems.push(`${row.id}: a project needs lab work`);
+    if (researchTrialTech(row) && Object.keys(row.samples).length) problems.push(`${row.id}: a camp trial takes no samples`);
+    if (row.tier > RESEARCH_KNOWN_TIER && !Object.keys(row.samples).length) problems.push(`${row.id}: a lab project needs samples`);
     const { buildings: b = [], recipes: r = [], abilities: a = [] } = row.unlocks;
     if (!b.length && !r.length && !a.length) problems.push(`${row.id}: unlocks nothing`);
     for (const id of b) if (!buildings.has(id) && !plannedBuildings.has(id)) problems.push(`${row.id}: unknown building ${id}`);
@@ -155,8 +163,8 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
 }
 
 // M6 Research ticket 2 `research-locks`. With `research: true` the colony keeps the techs it knows
-// (`research.known`, saved). Known tiers are always known, so nothing the crew can build today is ever
-// locked; only content a tier 3+ tech unlocks waits. Every gate asks `available(id, kind)`: the build
+// (`research.known`, saved). Without `earlyResearch` the known tiers are always known, so only content a
+// tier 3+ tech unlocks waits; with it (New Colony) tier 1 and 2 content waits on its camp trial too. Every gate asks `available(id, kind)`: the build
 // menu greys a locked kind with "Needs Drainage.", blueprints refuse it, crew proposals skip it
 // (through `buildVetoed`), and a new recipe or ability checks it where the crew would pick it.
 const RESEARCH_KINDS = Object.freeze({ building: "buildings", recipe: "recipes", ability: "abilities" });
@@ -171,8 +179,18 @@ frontierMixin(FrontierColony, class {
   // runs with its flag on (only "process" so far, checked by researchProblems).
   researchTechs() { return this.processOn() ? RESEARCH_TECHS : RESEARCH_TECHS_UNFLAGGED; }
 
-  // The techs known at the start: every known tier.
-  researchStart() { return this.researchTechs().filter(researchKnownTech).map(row => row.id); }
+  // 2026-11-29: `earlyResearch: true` starts a colony with only tier 0 (hand work and farming); tiers 1 and 2 are camp
+  // trials (frontier/projects.js). Runs and saves without it know every tier up to 2, as before.
+  earlyResearchOn() { return this.researchOn() && this.configuration.earlyResearch === true; }
+
+  // Known from the start in this run.
+  researchStartKnown(row) { return this.earlyResearchOn() ? row.tier === 0 : researchKnownTech(row); }
+
+  // A tech this run tries out at camp rather than at the field lab.
+  researchTrial(row) { return Boolean(row) && this.earlyResearchOn() && researchTrialTech(row); }
+
+  // The techs known at the start.
+  researchStart() { return this.researchTechs().filter(row => this.researchStartKnown(row)).map(row => row.id); }
 
   // The saved research state, made on first use: the techs known, the project picked (ticket 4), the project under
   // way and what learned projects used up (ticket 5, frontier/projects.js).
@@ -188,20 +206,26 @@ frontierMixin(FrontierColony, class {
     if (!this.researchOn()) return { ok: false, reason: "Research is off in this run." };
     const row = this.researchTechs().find(entry => entry.id === techId);
     if (!row) return { ok: false, reason: "There is no such project." };
-    if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
+    if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.`
+      : this.researchTrialsLeft() ? `${row.label} waits until the camp trials are done.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
     const state = this.researchState();
-    if (state.project && state.pick !== row.id) return { ok: false, reason: `The field lab is busy with ${this.projectRow(state.project).label}; it finishes first.` };
+    if (state.project && state.pick !== row.id) return { ok: false, reason: `${this.projectPlace(this.projectRow(state.project), true)} is busy with ${this.projectRow(state.project).label}; it finishes first.` };
     // Ticket 7: a pick closes the crew's open research card (frontier/research-picks.js).
     this.closeResearchQuestion(row, by);
     if (state.pick === row.id) return { ok: true };
     state.pick = row.id;
-    this.say("Camp", this.industry.lab ? `Next project: ${row.label}. ${row.why}` : `Next project: ${row.label}. We will need a field lab to study it.`);
+    this.say("Camp", this.researchTrial(row) ? `Next project: ${row.label}. We will try it out at the stockpile.`
+      : this.industry.lab ? `Next project: ${row.label}. ${row.why}` : `Next project: ${row.label}. We will need a field lab to study it.`);
     return { ok: true };
   }
 
+  // Early research: a lab tech waits until every camp trial is learned, since the field lab needs them (a lab pick made
+  // sooner would hold the pick slot with no lab to work it, and the trials would stop).
   researchPickable(row) {
-    return Boolean(row) && !this.knows(row.id) && row.needs.every(need => this.knows(need));
+    return Boolean(row) && !this.knows(row.id) && row.needs.every(need => this.knows(need)) && (this.researchTrial(row) || !this.researchTrialsLeft());
   }
+
+  researchTrialsLeft() { return this.earlyResearchOn() && this.researchTechs().some(row => this.researchTrial(row) && !this.knows(row.id)); }
 
   // The picked tech row, or null.
   researchPick() {
@@ -253,7 +277,7 @@ frontierMixin(FrontierColony, class {
     const pick = techs.find(row => row.id === block.pick);
     return known.size === block.known.length && block.known.every(id => ids.includes(id))
       && block.known.every((id, index) => index === 0 || ids.indexOf(block.known[index - 1]) < ids.indexOf(id))
-      && techs.every(row => !researchKnownTech(row) || known.has(row.id))
+      && techs.every(row => !this.researchStartKnown(row) || known.has(row.id))
       && techs.every(row => !known.has(row.id) || row.needs.every(need => known.has(need)))
       && (block.pick === null || Boolean(pick) && !known.has(pick.id) && pick.needs.every(need => known.has(need)));
   }
