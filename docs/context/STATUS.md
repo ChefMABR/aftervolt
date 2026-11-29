@@ -11,6 +11,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## In flight
 
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
+- Live co-op (2026-11-29): Co-op, Host gives an invite link; a friend who opens it plays the host's colony live, with each player's cursor and selection in their colour. Two players for now; free (PeerJS public broker, STUN, no TURN). [coop.md](coop.md)
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
 - GitHub Actions has not run since 2026-11-27; use the local-check merge rule in `AGENTS.md`.
 - Many merged remote branches remain; chef deletes them.
@@ -29,6 +30,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Water works, the retort, tar goods and line poles are tested with techs taught: no 30-day run learns them (Drainage comes about day 20 on v8 197). Fields or a retort past the pipe's 40 tiles get no spur. Felt waits for a cabin or bunkhouse (v8 197: day 22). Line poles and pylons are built only when no camp stake can power the pump, which no measured run hits (the pump's stake comes first).
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
+- Co-op: players both behind strict networks (some mobile carriers) cannot connect (no TURN relay); the host's tab must stay visible or the game pauses for both.
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.
 
 ## Next

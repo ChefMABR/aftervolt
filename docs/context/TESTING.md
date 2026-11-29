@@ -4,7 +4,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Commands
 
-- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 120 suites, about 25 minutes (2026-11-29). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 122 suites, about 25 minutes (2026-11-29). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 - One suite: `node tests/<name>.js` (exit 0 = pass).
 - Do not run every suite in parallel: they time out from CPU contention, not failure.
 - New suites use `tests/helpers.js` (config builder, tick runners, save checks).
@@ -18,6 +18,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 - Fast smoke (under 15 s): `frontier-pace`, `frontier-rotation`, `frontier-rotation-art`, `frontier-biomes`, `frontier-terrain`, `frontier-render`.
 - UI (touches `world.js`): `m01`, `frontier-render`.
+- Co-op (`coop-*.js`): `coop-sync` (Node, about 2 s), `coop-page` (two Playwright pages over WebRTC, about 15 s).
 - Production and power (pit, furnace, belt maths): `frontier-leg`, `m3a5`, `m3a6`, `frontier-pit`, `frontier-power`, `frontier-splitter`, `frontier-fuel-line`, `frontier-brownout`.
 - Saves: `frontier-v8-saves` (9001 Standard, 197 Rich and 4242 Standard households) and the suite for the system you touched.
 

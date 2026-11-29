@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aftervolt · Colony simulator</title>
 <link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="coop.css">
 <body>
 <header><div class="brand"><span class="mark">◈</span> AFTERVOLT <span class="build-version" aria-label="M four build">M4 build</span> <small>Colony simulator</small></div><div class="controls"><output id="clock"></output><span id="simulation-lag" role="status" hidden>Simulation slowed</span><button id="pause" type="button">Pause</button><button id="sound-toggle" type="button" aria-pressed="true">Sound on</button><select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><details id="session-menu" class="session-menu"><summary>Colony session</summary><section class="save-controls">
 <div class="pace-controls" aria-label="Pace"><select id="pace-day" aria-label="Day length"><option value="1">Normal day</option><option value="2">Longer day</option><option value="3">Much longer day</option></select><select id="pace-batch" aria-label="Batch duration"><option value="1">Normal crafting</option><option value="2">Slower crafting</option><option value="3">Much slower crafting</option></select><select id="pace-urgency" aria-label="Urgency"><option value="1">Normal urgency</option><option value="2">Less urgent</option><option value="3">Much less urgent</option></select></div>
@@ -332,6 +333,9 @@
 <script src="research-pane.js"></script>
 <script src="crew-card.js"></script>
 <script src="world.js"></script>
+<script src="coop-sync.js"></script>
+<script src="coop-link.js"></script>
+<script src="coop.js"></script>
 <script src="pixi-renderer.js"></script>
 </body>
 </html>
