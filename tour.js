@@ -1,50 +1,51 @@
 "use strict";
 
-// First-run tour: a few small cards that point at the parts of the page an observer needs. It is
-// skippable, shows once (the choice is kept in this browser under TOUR_KEY) and can be replayed
-// from the Colony session menu. Display only: it never touches the colony or a save.
-const TOUR_KEY = "aftervolt:tour";
+// First play: a short hands-on walk through the Ledger. Each card points at one thing and moves on
+// by itself once the player does it (taps a face, drags the map, opens a tab, changes the speed),
+// so nobody has to read much. It is skippable, shows once (kept in this browser under TOUR_KEY) and
+// can be replayed from the Colony session menu. Display only: it never touches the colony or a save.
+const TOUR_KEY = "aftervolt:first-play";
 
-// Each step points at the first of its targets that is on the page and visible. A step whose
-// targets are all missing is skipped, so the tour never points at nothing.
+// Each step points at the first of its targets that is on the page and visible; a step whose targets
+// are all missing is skipped. `on` lists the events that count as doing it, inside the target or `watch`.
 const TOUR_STEPS = [
   {
+    targets: ["#map"],
+    on: ["wheel", "pointerup"],
+    wide: true,
+    title: "Look around",
+    text: "Drag the map to move. Scroll or pinch to zoom.",
+  },
+  {
+    targets: ["#crew-bar"],
+    on: ["click"],
+    title: "Your crew",
+    text: "They build the colony on their own. Tap a face to follow one.",
+  },
+  {
     targets: ["#dock-goals"],
+    on: ["click"],
     title: "Goals",
-    text: "Open Goals to see what the colony is working on and why. Its reason and the resources behind it are written out there.",
+    text: "Open Goals to see what the crew is working on, and why.",
   },
   {
-    targets: ["#frontier-question", "#dock-goals"],
-    title: "Crew questions",
-    text: "At big moments the crew asks you a question at the top of Goals. Answer it, or leave it: the crew carries on by itself when the time runs out.",
+    targets: ["#dock-build"],
+    on: ["click"],
+    title: "Build",
+    text: "Open Build, pick a card and tap the map to place it. The crew builds your orders.",
   },
   {
-    targets: ["#frontier-pin", "#dock-goals"],
-    title: "Pin a priority",
-    text: "Goals also lets you pin a priority such as food, power or timber. The crew puts it first for two days, but never ahead of a shortage.",
+    targets: ["#speed", "#pause"],
+    watch: ["#speed", "#pause"],
+    on: ["change", "click"],
+    title: "Time",
+    text: "Pause, or speed the days up.",
   },
   {
-    targets: ["#map-view"],
-    title: "View panel",
-    text: "These switches show or hide names, power, machine states, routes and the grid. Each has a key, shown beside it.",
-  },
-  {
-    // The Build menu under the map shows once the crew knows a building you can order; until
-    // then the step points at the Build tab, where the queue lives.
-    targets: ["#build-menu", "#dock-build"],
-    title: "Build menu",
-    text: "Pick a building under the map and place its ghost: green fits, red says why not. The crew builds your orders when it can. The Build tab lists them in line; move, cancel or veto there.",
-  },
-  {
-    targets: ["#map-tip", "#map"],
-    needs: "#map-tip",
-    title: "Hover cards",
-    text: "Point at a building or a power pole on the map for a small card on what it is and what it is doing. Click it to inspect it.",
-  },
-  {
-    targets: ["#session-menu"],
-    title: "Replay and sound",
-    text: "Replay this tour from Colony session, and turn the game sound on or off with the Sound button.",
+    targets: ["#dock-research"],
+    on: ["click"],
+    title: "Research",
+    text: "Open the notebook: pick what the crew learns next.",
   },
 ];
 
@@ -54,19 +55,22 @@ const onScreen = element => {
   return Boolean(box) && box.width > 0 && box.height > 0;
 };
 
-// Which steps can show on this page, each with the element it points at.
+// Which steps can show on this page, each with the element it points at and the ones it watches.
 function tourPlan(find) {
   const plan = [];
   for (const step of TOUR_STEPS) {
-    if (step.needs && !find(step.needs)) continue;
     const target = step.targets.map(find).find(onScreen);
-    if (target) plan.push({ ...step, target });
+    if (!target) continue;
+    const watched = step.watch ? step.watch.map(find).filter(Boolean) : [target];
+    plan.push({ ...step, target, watched });
   }
   return plan;
 }
 
 // Where the card goes: below its target when it fits, otherwise above, kept inside the window.
-function placeTour(box, card, view, gap = 10, margin = 12) {
+// A wide target (the map) gets the card low in the middle, clear of the menu bar.
+function placeTour(box, card, view, gap = 10, margin = 12, wide = false) {
+  if (wide) return { left: Math.max(margin, (view.width - card.width) / 2), top: Math.max(margin, view.height - card.height - 120) };
   let top = box.bottom + gap;
   if (top + card.height > view.height - margin) top = Math.max(margin, box.top - gap - card.height);
   const left = Math.min(Math.max(margin, box.left), Math.max(margin, view.width - card.width - margin));
@@ -79,6 +83,7 @@ function startTour({ document, storage, view = () => ({ width: 1280, height: 800
   let card = null;
   let marked = null;
   let returnFocus = null;
+  let waiting = false;
 
   const remember = () => {
     try { storage?.setItem(TOUR_KEY, "done"); } catch { /* not remembered: the tour may show again */ }
@@ -86,13 +91,18 @@ function startTour({ document, storage, view = () => ({ width: 1280, height: 800
   const seen = () => {
     try { return storage?.getItem(TOUR_KEY) === "done"; } catch { return false; }
   };
+  const active = () => Boolean(card) && !card.root.hidden;
+  const inside = (element, node) => {
+    for (let at = node; at; at = at.parentNode) if (at === element) return true;
+    return false;
+  };
 
   function build() {
     const root = document.createElement("div");
     root.id = "tour";
     root.className = "tour";
     root.setAttribute("role", "dialog");
-    root.setAttribute("aria-label", "Quick tour");
+    root.setAttribute("aria-label", "First play");
     const count = document.createElement("small");
     count.className = "tour-count";
     const title = document.createElement("h3");
@@ -101,25 +111,39 @@ function startTour({ document, storage, view = () => ({ width: 1280, height: 800
     actions.className = "tour-actions";
     const skip = document.createElement("button");
     skip.type = "button";
-    skip.textContent = "Skip tour";
-    const back = document.createElement("button");
-    back.type = "button";
-    back.textContent = "Back";
+    skip.textContent = "Skip";
     const next = document.createElement("button");
     next.type = "button";
-    actions.append(skip, back, next);
+    actions.append(skip, next);
     root.append(count, title, text, actions);
     skip.addEventListener("click", finish);
-    back.addEventListener("click", () => show(index - 1));
-    next.addEventListener("click", () => (index === plan.length - 1 ? finish() : show(index + 1)));
+    next.addEventListener("click", advance);
     root.addEventListener("keydown", event => { if (event.key === "Escape") finish(); });
     document.body.append(root);
-    return { root, count, title, text, back, next };
+    return { root, count, title, text, next };
   }
 
   function clearMark() {
     marked?.classList?.remove("tour-focus");
     marked = null;
+  }
+
+  function advance() {
+    waiting = false;
+    if (!active()) return;
+    if (index >= plan.length - 1) finish();
+    else show(index + 1);
+  }
+
+  // Doing the step moves on, a moment later so the player sees what their tap did first.
+  function done(event) {
+    if (!active() || waiting) return;
+    const step = plan[index];
+    if (!step.on.includes(event.type) || !step.watched.some(element => inside(element, event.target))) return;
+    waiting = true;
+    // Next, Skip or a replay in the meantime wins: the late timer only moves on from the step it was set for.
+    const at = index;
+    setTimer(() => { if (waiting && index === at) advance(); }, 600);
   }
 
   function show(at) {
@@ -129,22 +153,22 @@ function startTour({ document, storage, view = () => ({ width: 1280, height: 800
     marked = step.target;
     marked.classList.add("tour-focus");
     card.count.textContent = `${index + 1} of ${plan.length}`;
+    card.count.style.setProperty?.("--tour-done", String((index + 1) / plan.length));
     card.title.textContent = step.title;
     card.text.textContent = step.text;
-    card.back.hidden = index === 0;
     card.next.textContent = index === plan.length - 1 ? "Done" : "Next";
     card.root.hidden = false;
     const box = step.target.getBoundingClientRect();
     const own = card.root.getBoundingClientRect();
-    const place = placeTour(box, { width: own.width || 300, height: own.height || 150 }, view());
+    const place = placeTour(box, { width: own.width || 300, height: own.height || 150 }, view(), 10, 12, step.wide);
     card.root.style.left = `${place.left}px`;
     card.root.style.top = `${place.top}px`;
-    card.next.focus();
   }
 
   function finish() {
     remember();
     clearMark();
+    waiting = false;
     if (card) card.root.hidden = true;
     returnFocus?.focus?.();
     returnFocus = null;
@@ -158,12 +182,15 @@ function startTour({ document, storage, view = () => ({ width: 1280, height: 800
     returnFocus = document.activeElement ?? null;
     card ??= build();
     show(0);
+    card.next.focus();
     return true;
   }
 
+  for (const type of new Set(TOUR_STEPS.flatMap(step => step.on))) document.addEventListener?.(type, done, true);
+
   const api = {
     replay: () => open(true),
-    get active() { return Boolean(card) && !card.root.hidden; },
+    get active() { return active(); },
     seen,
   };
   // Give the first paint a moment before the first card appears.

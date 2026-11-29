@@ -175,7 +175,14 @@ header .coop-panel,header .coop-note{background:linear-gradient(180deg,#3a2a1e,#
 #colony-setup,.tour{background:linear-gradient(180deg,#3a2a1e,#261a12);border:2px solid #150e09;box-shadow:inset 0 0 0 1px var(--brass-dark),0 16px 40px rgba(0,0,0,.6);color:var(--ink)}
 .tour{border-color:var(--brass)}
 .tour h3{color:var(--brass-light)}
-.tour-focus{outline-color:var(--brass-light);box-shadow:0 0 0 7px rgba(236,201,127,.2)}
+/* First play (tour.js): a progress line, brass Next, and a slow pulse on the part to try. */
+.tour-count{display:flex;align-items:center;gap:8px;color:var(--brass-light);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.tour-count::after{content:"";flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--brass-light) calc(var(--tour-done,0) * 100%),rgba(236,201,127,.18) 0)}
+.tour p{color:var(--ink);font-size:15px}
+.tour-actions button:last-child{border-color:var(--brass);color:var(--brass-light)}
+.tour-focus{outline-color:var(--brass-light);animation:tour-pulse 1.6s ease-in-out infinite}
+@keyframes tour-pulse{0%,100%{box-shadow:0 0 0 4px rgba(236,201,127,.15)}50%{box-shadow:0 0 0 10px rgba(236,201,127,.35)}}
+@media (prefers-reduced-motion:reduce){.tour-focus{animation:none;box-shadow:0 0 0 7px rgba(236,201,127,.2)}}
 #setup-preview-map{background:#1d140d;border-color:var(--edge)}
 .setup-yields li,.stock span{background:#241910}
 .setup-presets button[aria-pressed=true]{background:linear-gradient(180deg,#e2b96a,#a8793a);color:#2a1a0c}
