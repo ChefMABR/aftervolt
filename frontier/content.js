@@ -111,6 +111,9 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "retort", label: INDUSTRY.retort.label, tier: 4, cost: RETORT_COST, learned: "wood-distilling", why: "Beside the pit: 4 wood and 1 water make 3 charcoal and 1 tar; it stops when the tar tank is full." },
   { id: "tar-tank", label: INDUSTRY.tar.label, tier: 4, cost: TAR_TANK_COST, learned: "wood-distilling", makes: TAR_WEAVES,
     why: "Beside the retort, holds 12 tar; with Tar works it dips roofing felt and insulated wire." },
+  // I1 Process ticket 6 (frontier/pole-tiers.js; process runs only).
+  { id: "line-pole", label: POLE_TIERS.line.label, tier: 4, cost: LINE_POLE_COST, learned: "line-work", why: "A taller pole on insulated wire: a 5 by 5 square and a 12-tile wire, beyond the camp stakes." },
+  { id: "pylon", label: POLE_TIERS.pylon.label, tier: 4, cost: PYLON_COST, learned: "line-work", why: "Links poles only, 24 tiles apart, so a line pole can power a pump far out." },
 ]);
 
 // I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or

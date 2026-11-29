@@ -265,6 +265,17 @@ const POLE_SUPPLY = 2;
 const MAX_POLES = 4;
 const GENERATOR_COST = Object.freeze({ Alloy: 2, Boards: 2, Stone: 2 });
 const POLE_COST = Object.freeze({ Wood: 2, Boards: 1 });
+// I1 Process ticket 6 `pole-tiers` (frontier/pole-tiers.js): a pole's tier sets its square (supply, -1 for none) and
+// its wire (reach). Two poles link when either one's wire reaches the other. Line poles and pylons need Line work
+// (process runs), carry insulated wire and are capped apart from the camp stakes (MAX_POLES).
+const LINE_POLE_COST = Object.freeze({ Wood: 3, "Insulated wire": 2 });
+const PYLON_COST = Object.freeze({ Stone: 4, Boards: 2, "Insulated wire": 4 });
+const POLE_TIERS = Object.freeze({
+  short: Object.freeze({ label: "Power pole", supply: POLE_SUPPLY, reach: POLE_REACH, cost: POLE_COST }),
+  line: Object.freeze({ label: "Line pole", supply: POLE_SUPPLY, reach: 12, cost: LINE_POLE_COST }),
+  pylon: Object.freeze({ label: "Pylon", supply: -1, reach: 24, cost: PYLON_COST }),
+});
+const MAX_LINE_POLES = 3;
 const LEG_WATTS = 20;
 const LEG_MIN_WATTS = 10;
 const LEG_BELT_TICKS = 60;

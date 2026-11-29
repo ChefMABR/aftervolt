@@ -196,7 +196,12 @@ function savePower(ctx) {
   const { BUILD_WORK_CAP, between, inventory, pair, powerEra, project, record, run, save, tick, valid, whole } = ctx;
   if (powerEra) {
     const power = save.power;
-    valid(record(power) && Array.isArray(power.poles) && power.poles.length <= MAX_POLES
+    // I1 Process ticket 6: line poles and pylons only in a process research run that knows Line work, capped apart.
+    const lineWork = run.processOn() && run.researchOn() && Boolean(save.research?.known?.includes?.("line-work"));
+    const tiers = Array.isArray(power?.poles) ? power.poles.map(pole => pole?.tier) : [];
+    valid(record(power) && Array.isArray(power.poles) && tiers.filter(tier => tier === "short").length <= MAX_POLES
+      && tiers.every(tier => tier === "short" || (tier === "line" || tier === "pylon") && lineWork)
+      && tiers.filter(tier => tier !== "short").length <= MAX_LINE_POLES
       && whole(power.burnWt) && power.burnWt <= CHARCOAL_WT && whole(power.burned) && typeof power.skipped === "boolean", "power record");
     const generator = power.generator;
     if (generator === null) valid(!power.poles.length && !power.burnWt && !power.burned, "empty power");
@@ -224,13 +229,14 @@ function savePower(ctx) {
       valid(run.walkable(generator.entrance) && !taken.has(frontierKey(generator.entrance)), "generator entrance");
       taken.add(frontierKey(generator.entrance));
       power.poles.forEach((pole, index) => {
-        const cost = Object.entries(POLE_COST);
-        valid(record(pole) && pole.id === `pole-${index + 1}` && pole.tier === "short" && pair(pole.tile) && pair(pole.entrance)
+        const bill = POLE_TIERS[pole.tier].cost;
+        const cost = Object.entries(bill);
+        valid(record(pole) && pole.id === `pole-${index + 1}` && pair(pole.tile) && pair(pole.entrance)
           && frontierSteps.some(([dx, dy]) => frontierSameTile(pole.entrance, [pole.tile[0] + dx, pole.tile[1] + dy]))
           && whole(pole.proposedTick) && pole.proposedTick >= generator.proposedTick && pole.proposedTick <= tick
           && FRONTIER_NAMES.some(([name]) => name === pole.sponsor) && typeof pole.reason === "string"
           && ["supplying", "building", "commissioned"].includes(pole.status)
-          && inventory(pole.staged, Object.keys(POLE_COST)) && cost.every(([item, count]) => pole.staged[item] <= count)
+          && inventory(pole.staged, Object.keys(bill)) && cost.every(([item, count]) => pole.staged[item] <= count)
           && whole(pole.trips) && pole.trips <= countSlots(pole.staged) && between(pole.work, 0, BUILD_WORK_CAP), "camp stake");
         valid(pole.status === "supplying" || cost.every(([item, count]) => pole.staged[item] === count), "camp stake bill");
         valid(pole.status === "commissioned" ? pole.work > 0 && whole(pole.commissionedTick)

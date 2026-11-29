@@ -21,7 +21,7 @@ const RESEARCH_ABILITIES = Object.freeze([
 // adds the content row removes its line here; the test refuses an id that is in both. I1 Process (docs/context/process.md):
 const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
 const RESEARCH_PLANNED = Object.freeze([
-  ...planned("building", ["line-pole", "Line pole"], ["pylon", "Pylon"], ["ash-pan", "Ash pan"], ["leach", "Leach"],
+  ...planned("building", ["ash-pan", "Ash pan"], ["leach", "Leach"],
     ["wash-house", "Wash house"], ["cell-bench", "Cell bench"], ["battery-bank", "Battery bank"]),
   ...planned("recipe", ["soap", "Soap"], ["grit-bricks", "Grit bricks"]),
 ]);
@@ -66,7 +66,7 @@ const RESEARCH_TECHS = Object.freeze([
   processTech("tar-works", "Tar works", 4, ["wood-distilling"], { recipes: ["felt", "insulated-wire"] },
     "Tar seals roofing felt for dry roofs and coats wire for long power lines.", { Reeds: 6, Wood: 6 }, 3),
   processTech("line-work", "Line work", 4, ["power", "tar-works"], { buildings: ["line-pole", "pylon"] },
-    "Taller poles and pylons carry power to a pump or retort far from camp.", { Fittings: 4, Boards: 4 }, 4),
+    "Line poles and pylons on insulated wire carry power to a pump the camp stakes cannot reach.", { Fittings: 4, Boards: 4 }, 4),
   processTech("leaching", "Leaching", 4, ["water-works"], { buildings: ["ash-pan", "leach"], recipes: ["soap", "grit-bricks"] },
     "Generator ash and water make lye and grit: soap, and bricks that need less clay.", { Clay: 4, Glass: 2 }, 3),
   processTech("wash-house", "Wash house", 4, ["leaching"], { buildings: ["wash-house"] },
@@ -233,7 +233,8 @@ frontierMixin(FrontierColony, class {
   // Does a building of this kind stand (commissioned) on the map? A save loaded with research on
   // counts a tech as known when one of its buildings already stands.
   researchStands(id) {
-    const lists = { field: this.fields, shelter: this.shelters, cabin: this.cabins, bunkhouse: this.bunkhouses, pole: this.power.poles };
+    const lists = { field: this.fields, shelter: this.shelters, cabin: this.cabins, bunkhouse: this.bunkhouses, pole: this.polesOf("short"),
+      "line-pole": this.polesOf("line"), pylon: this.polesOf("pylon") };
     const single = { stockpile: this.project, farm: this.farm, bench: this.bench, workshop: this.workshop, generator: this.power.generator,
       waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null, "radio-mast": this.industry.mast, "scout-post": this.industry.scout,
       "shore-pump": this.industry.pump, "water-tank": this.industry.tank, "tar-tank": this.industry.tar };

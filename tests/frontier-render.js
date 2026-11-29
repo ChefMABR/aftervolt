@@ -61,7 +61,7 @@ function loadScene(colony) {
     performance: { now: () => 0 },
     // Sizes and rates the art reads, matching frontier.js.
     STOCKPILE_SIZE: 2, BENCH_WIDTH: 2, FARM_SIZE: 2, FARM_GROW_TICKS: 10800,
-    WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, INDUSTRY_OUTPUT: 4,
+    WORKSHOP_WATTS: 60, WORKSHOP_MIN_WATTS: 30, POLE_REACH: 7, POLE_SUPPLY: 2, POLE_TIERS: require("../frontier").POLE_TIERS, INDUSTRY_OUTPUT: 4,
     GENERATOR_WATTS: 100, PIT_MIN_WATTS: 30, FABRICATION,
     // Batch sizes and fuel per station (M5.8 Households ticket 3), the real helpers from frontier.js.
     ...(({ industryBatchIn, industryBatchOut, industryOutputCap, industryFuelItem, KITCHEN_KINDS }) => ({ industryBatchIn, industryBatchOut, industryOutputCap, industryFuelItem, KITCHEN_KINDS }))(require("../frontier")),
@@ -83,7 +83,7 @@ function loadScene(colony) {
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "finds-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) {
+  for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "finds-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "pole-art.js", "frontier-art.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return { context, ctx, sandbox };
@@ -150,7 +150,7 @@ const labelSandbox = {
 };
 labelSandbox.globalThis = labelSandbox;
 const labelContext = vm.createContext(labelSandbox);
-for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "finds-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "frontier-art.js"]) {
+for (const file of ["anim-clock.js", "sprite-sheets.js", "item-art.js", "canvas-art.js", "worker-art.js", "child-art.js", "stockpile-art.js", "belt-art.js", "machine-art.js", "deposit-art.js", "station-art.js", "fog-art.js", "finds-art.js", "badge-art.js", "effect-art.js", "coast-art.js", "life-art.js", "campfire-art.js", "pole-art.js", "frontier-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), labelContext, { filename: file });
 }
 // Names are a view layer, off by default; turn it on to check where each name hangs.

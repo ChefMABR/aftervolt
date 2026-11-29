@@ -10,7 +10,7 @@
 //   them (job stage `roof`, purpose `felt`, ROOF_MEND_WORK). A felt roof wears FELT_WEAR_DAYS, not ROOF_WEAR_DAYS, and
 //   with stakes on its people are happier (FELT_MORALE). A felt roof that leaks takes felt before boards when the
 //   store has it; one mended with boards owes felt again.
-// - Insulated wire: made only when owed. Nothing owes it until ticket 6 (`pole-tiers`) builds line poles and pylons.
+// - Insulated wire: made only when owed: the bills of line poles and pylons (`wireOwed`, frontier/pole-tiers.js).
 // - The full tank (the plan's open question, decided in this ticket): while felt is owed the crew resolves it itself,
 //   since dipping drains the tank. Once every roof is under felt and the tank fills, the crew asks on a card: dip
 //   FELT_SPARE spare rolls (its own pick: spare rolls re-felt worn roofs later), or let the retort rest (the pit burns,
@@ -69,9 +69,6 @@ frontierMixin(FrontierColony, class {
     const rolls = this.feltOwedHomes().reduce((sum, site) => sum + this.feltRolls(site), 0) + this.tarGoods.spare;
     return Math.max(0, rolls - this.tarGoodsHeld("Roofing felt"));
   }
-
-  // Ticket 6 (`pole-tiers`) owes the wire its poles and pylons need. Tests patch this.
-  wireOwed() { return 0; }
 
   tarOwes(weave) {
     return Math.ceil((weave === "Roofing felt" ? this.feltOwed() : this.tarWorksOn() ? this.wireOwed() : 0) / TAR_DIP_OUT);
@@ -204,8 +201,8 @@ frontierMixin(FrontierColony, class {
   }
 
   // Save check, after the retort: felt roofs and paid felt name built cabins and bunkhouses, each felt job a home whose
-  // felt is paid; every roll and coil dipped is in the tank, a stockpile, a cart or on a roof; every unit of tar a dip
-  // took went on a batch; the tank's dips are counted by product.
+  // felt is paid; every roll and coil dipped is in the tank, a stockpile, a cart, on a roof or in a pole's bill; every
+  // unit of tar a dip took went on a batch; the tank's dips are counted by product.
   loadTarGoods(ctx) {
     const { harvested, record, save, tick, valid, whole } = ctx;
     if (!this.processOn()) {
@@ -228,7 +225,7 @@ frontierMixin(FrontierColony, class {
     const used = weave => (tar?.woven[weave] ?? 0) + this.dipping(weave);
     valid(TAR_WEAVES.every(weave => !harvested[weave]
       && (tar?.woven[weave] ?? 0) * TAR_DIP_OUT === (tar?.weave === weave ? tar.output : 0) + this.stored(weave) + this.carriedItem(weave)
-        + (weave === "Roofing felt" ? this.tarGoods.laid : 0)
+        + (weave === "Roofing felt" ? this.tarGoods.laid : this.powerStaged(weave))
       && (this.fluids.used[TAR_DIPS[weave].use] ?? 0) === used(weave) * TAR_DIPS[weave].tar), "tar goods accounting");
   }
 

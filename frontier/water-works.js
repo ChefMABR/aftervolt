@@ -46,12 +46,12 @@ frontierMixin(FrontierColony, class {
     return tiles.length > 0 && this.livePoles().some(pole => tiles.some(tile => this.poleCovers(pole, tile)));
   }
 
-  // A pole could reach a footprint: one already covers it, or a free pole slot could stand within POLE_SUPPLY of it and
-  // POLE_REACH of a live pole.
+  // A pole could reach a footprint: one already covers it, or a free camp stake could stand within POLE_SUPPLY of it and
+  // POLE_REACH of a live pole. Never a line pole: its wire needs tar, and tar needs this pump's water.
   pumpPoleReach(footprint) {
     const live = this.livePoles();
     if (live.some(pole => footprint.some(tile => this.poleCovers(pole, tile)))) return true;
-    return this.power.poles.length < MAX_POLES && live.some(pole => footprint.some(tile => this.kingDistance(pole.tile, tile) <= POLE_REACH + POLE_SUPPLY));
+    return this.stakesLeft() > 0 && live.some(pole => footprint.some(tile => this.kingDistance(pole.tile, tile) <= POLE_REACH + POLE_SUPPLY));
   }
 
   // 2 x 2 land near camp beside water that a pole can power, on a lake when one is in reach.
@@ -228,7 +228,7 @@ frontierMixin(FrontierColony, class {
   }
 
   pumpStatus() {
-    if (!this.pumpPowered()) return this.power.poles.length >= MAX_POLES ? "No pole covers it and the grid has no stake left." : "Waiting for a camp stake over it.";
+    if (!this.pumpPowered()) return this.poleWaiting();
     if (!this.industry.tank) return "Waiting for a water tank.";
     if (!this.pipeLaid()) return this.tankLive() ? "Waiting for a route for the pipe." : "Waiting for the water tank.";
     if (this.fluids.pond && !this.fluids.pond.level) return "The pond is dry. Waiting for it to fill.";
@@ -248,12 +248,19 @@ frontierMixin(FrontierColony, class {
     return kind === "pump" ? "Waiting for the workshop's power, then a site on the bank a pole can reach." : "Waiting for the shore pump, then a site the pipe reaches.";
   }
 
-  // A camp stake over the pump (choosePowerWork, after the workshop's own): the unfinished one first.
+  // A camp stake over the pump (choosePowerWork, after the workshop's own): the unfinished pole first. With no stake
+  // left or none in reach, a line pole or a pylon once Line work is known (frontier/pole-tiers.js).
   choosePumpPole(worker) {
     if (!this.processOn() || !this.industry.pump || this.pumpPowered()) return false;
     const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
     if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
-    if (this.power.poles.length >= MAX_POLES) return false;
+    const best = this.stakesLeft() > 0 ? this.pumpStakeSpot() : null;
+    if (!best) return this.chooseLinePole(worker, this.pumpFootprint());
+    const pole = this.makePole(worker, best.tile, best.entrance);
+    return this.advancePowerBuild(worker, pole, pole.id);
+  }
+
+  pumpStakeSpot() {
     const live = this.livePoles();
     let best = null;
     for (const [px, py] of this.pumpFootprint()) {
@@ -266,9 +273,7 @@ frontierMixin(FrontierColony, class {
         }
       }
     }
-    if (!best) return false;
-    const pole = this.makePole(worker, best.tile, best.entrance);
-    return this.advancePowerBuild(worker, pole, pole.id);
+    return best;
   }
 });
 

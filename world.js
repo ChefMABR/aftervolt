@@ -71,7 +71,7 @@ function frontierLocations() {
     ...Object.values(colony.industry).filter(Boolean).map(site => [site.kind, INDUSTRY[site.kind].label]),
     ...(colony.workshop ? [["workshop", "Workshop"]] : []),
     ...(colony.power?.generator ? [["generator", "Generator"]] : []),
-    ...(colony.power?.poles ?? []).map((pole, index) => [pole.id, `Power pole ${index + 1}`]),
+    ...(colony.power?.poles ?? []).map(pole => [pole.id, poleName(pole)]),
     ["resources", "Resource nodes"],
   ];
 }
@@ -277,16 +277,20 @@ function mapTipContent(target) {
     else if (fault) rows.push([MACHINE_STATE_COLORS.blocked, fault.replace(`${poleName(site)} not connected: `, "Not connected · ")]);
     else {
       const onGenerator = colony.generatorTiles().some(tile => colony.poleCovers(site, tile));
-      const neighbours = colony.livePoles().filter(other => other !== site && colony.kingDistance(other.tile, site.tile) <= POLE_REACH)
+      const neighbours = colony.livePoles().filter(other => other !== site && colony.polesLink(other, site))
         .map(other => ({ other, tiles: colony.kingDistance(other.tile, site.tile) })).sort((a, b) => a.tiles - b.tiles);
       rows.push([MACHINE_STATE_COLORS.running, onGenerator ? "Live · on the generator"
         : `Live · chained to ${poleName(neighbours[0].other).toLowerCase()} (${neighbours[0].tiles} tiles)`]);
     }
+    const { supply, reach } = POLE_TIERS[site.tier];
     const loads = built ? poleLoads(site) : [];
-    rows.push([null, loads.length ? `Powers ${loads.map(load => `${load.name} (${load.watts} W, ${load.starved ? "no power" : load.running ? "running" : "idle"})`).join(", ")}`
-      : "Powers nothing yet: no workshop, belt or pit in its square"]);
-    rows.push([null, `Supply area ${POLE_SUPPLY * 2 + 1} × ${POLE_SUPPLY * 2 + 1} tiles`]);
-    rows.push([null, `Wire reach ${POLE_REACH} tiles`]);
+    if (supply < 0) rows.push([null, "Links poles only: powers nothing below it"]);
+    else {
+      rows.push([null, loads.length ? `Powers ${loads.map(load => `${load.name} (${load.watts} W, ${load.starved ? "no power" : load.running ? "running" : "idle"})`).join(", ")}`
+        : "Powers nothing yet: no workshop, belt, pit or pump in its square"]);
+      rows.push([null, `Supply area ${supply * 2 + 1} × ${supply * 2 + 1} tiles`]);
+    }
+    rows.push([null, `Wire reach ${reach} tiles`]);
     return { title: poleName(site), rows };
   }
   const state = machineStates().find(entry => entry.key === key);
