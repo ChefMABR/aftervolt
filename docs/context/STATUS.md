@@ -11,6 +11,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## In flight
 
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
+- Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
 - GitHub Actions has not run since 2026-11-27; use the local-check merge rule in `AGENTS.md`.
 - Many merged remote branches remain; chef deletes them.
 
