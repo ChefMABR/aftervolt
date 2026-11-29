@@ -30,7 +30,10 @@ const ledgerDock = {
   sync() {
     const body = ledgerBody();
     if (!body) return;
-    body.classList.toggle("tray-open", this.isOpen() && this.view === "build");
+    const tray = this.isOpen() && this.view === "build";
+    body.classList.toggle("tray-open", tray);
+    // A hidden tray must not keep a picked building: it would go on eating map clicks with no Done button in sight.
+    if (!tray && typeof buildPutAway === "function") buildPutAway();
     for (const view of Object.keys(LEDGER_MENU_LABELS)) {
       document.getElementById(`dock-${view}`)?.setAttribute("data-open", String(this.isOpen() && this.view === view));
     }
