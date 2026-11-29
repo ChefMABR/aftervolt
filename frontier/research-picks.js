@@ -8,6 +8,8 @@
 // with the hold at `holds.research`), so no schema bump. `crewPicks: false` turns the card off (older suites pin it).
 // Tinkerers prefer lab work: anyone else leaves a bench test or write-up shift to a free Tinkerer later in the order.
 const RESEARCH_PICK_DAYS = 0.5;
+// 2026-11-29: with early research the crew waits only a quarter day (the trials cost v8 4242 its third tier 3 tech).
+const RESEARCH_PICK_DAYS_EARLY = 0.25;
 const RESEARCH_HOLD_DAYS = 0.5;
 const RESEARCH_OPTIONS = 2;
 // Days a camp with no field ground stays short of crops before its crew turns to research (campStalled).
@@ -103,7 +105,7 @@ frontierMixin(FrontierColony, class {
       options: [...needs.map(entry => ({ action: "research", tech: entry.row.id, label: `Research ${entry.row.label}`, why: entry.why })),
         { action: "later", label: "Not yet" }] },
     `We will start on ${best.row.label} unless you say otherwise.`);
-    questions.open.deadline = this.tick + Math.round(this.dayTicks() * 60 * RESEARCH_PICK_DAYS);
+    questions.open.deadline = this.tick + Math.round(this.dayTicks() * 60 * (this.earlyResearchOn() ? RESEARCH_PICK_DAYS_EARLY : RESEARCH_PICK_DAYS));
   }
 
   // A camp trial the crew can start is picked at once, in RESEARCH_TRIAL_ORDER, with a line on the radio (no card:
