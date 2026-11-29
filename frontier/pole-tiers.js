@@ -4,24 +4,16 @@
 // tiers (POLE_TIERS in constants): a line pole (5 x 5 square, wire reach 12) and a pylon (no square, reach 24) that
 // links poles only. Both carry insulated wire and have their own cap (MAX_LINE_POLES), apart from the camp stakes.
 // Two poles link when either one's wire reaches the other (`polesLink`, frontier/power.js).
-// The crew builds them only where a camp stake cannot power the shore pump (no stake left, or none in reach): one line
-// pole when it links to the live grid from beside the pump, else a pylon first and then a line pole off the pylon. The
-// retort draws no power, so it needs no pole. The tar tank dips wire only while a pole's bill owes it (`wireOwed`).
+// The crew builds them only where a camp stake cannot power a standing shore pump (no stake left, or none in reach;
+// a pump is never sited on a line pole, whose wire needs the tar its water makes): one line pole when it links to the
+// live grid from beside the pump, else a pylon first and then a line pole off the pylon. The retort draws no power, so
+// it needs no pole. The tar tank dips wire only while a pole's bill owes it (`wireOwed`).
 const POLE_WIRE = "Insulated wire";
 
 frontierMixin(FrontierColony, class {
   lineWorkOn() { return this.processOn() && this.researchOn() && this.available("line-pole"); }
 
   linePolesLeft() { return MAX_LINE_POLES - this.power.poles.filter(pole => pole.tier !== "short").length; }
-
-  // Could line poles (with a pylon when two are left) power this footprint from the live grid? A rough reach, like
-  // pumpPoleReach's: the spots themselves are found when the pole is placed.
-  lineReachable(footprint) {
-    const left = this.lineWorkOn() ? this.linePolesLeft() : 0;
-    if (left <= 0) return false;
-    const reach = pole => left >= 2 ? 2 * POLE_TIERS.pylon.reach : Math.max(POLE_TIERS.line.reach, POLE_TIERS[pole.tier].reach);
-    return this.livePoles().some(pole => footprint.some(tile => this.kingDistance(pole.tile, tile) <= reach(pole) + POLE_SUPPLY));
-  }
 
   // A line pole over the footprint, or a pylon toward it (choosePumpPole once no camp stake can).
   chooseLinePole(worker, footprint) {

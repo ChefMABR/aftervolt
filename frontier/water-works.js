@@ -46,13 +46,12 @@ frontierMixin(FrontierColony, class {
     return tiles.length > 0 && this.livePoles().some(pole => tiles.some(tile => this.poleCovers(pole, tile)));
   }
 
-  // A pole could reach a footprint: one already covers it, a free camp stake could stand within POLE_SUPPLY of it and
-  // POLE_REACH of a live pole, or with Line work a line pole (and a pylon) could (frontier/pole-tiers.js).
+  // A pole could reach a footprint: one already covers it, or a free camp stake could stand within POLE_SUPPLY of it and
+  // POLE_REACH of a live pole. Never a line pole: its wire needs tar, and tar needs this pump's water.
   pumpPoleReach(footprint) {
     const live = this.livePoles();
     if (live.some(pole => footprint.some(tile => this.poleCovers(pole, tile)))) return true;
-    return this.stakesLeft() > 0 && live.some(pole => footprint.some(tile => this.kingDistance(pole.tile, tile) <= POLE_REACH + POLE_SUPPLY))
-      || this.lineReachable(footprint);
+    return this.stakesLeft() > 0 && live.some(pole => footprint.some(tile => this.kingDistance(pole.tile, tile) <= POLE_REACH + POLE_SUPPLY));
   }
 
   // 2 x 2 land near camp beside water that a pole can power, on a lake when one is in reach.
