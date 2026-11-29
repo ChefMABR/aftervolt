@@ -39,7 +39,7 @@ function fakeAudio() {
     resume() { log.resumed++; this.state = "running"; }
     createGain() { const gain = node({ gain: new Param() }); log.gains.push(gain); return gain; }
     createOscillator() { log.oscillators++; return node({ frequency: new Param(), start() {}, stop() {} }); }
-    createBiquadFilter() { return node({ frequency: new Param() }); }
+    createBiquadFilter() { return node({ frequency: new Param(), Q: new Param() }); }
     createBuffer() { return { getChannelData: () => new Float32Array(200) }; }
     createBufferSource() { log.sources++; return node({ start() {}, loop: false }); }
   }
@@ -63,7 +63,7 @@ function fakeAudio() {
   assert.equal(log.resumed, 1, "a suspended context is resumed");
   sound.unlock();
   assert.equal(log.constructed, 1, "unlock twice builds one context");
-  assert.equal(log.sources, 2, "wind and machine hum loops");
+  assert.equal(log.sources, 3, "wind, machine hum and cricket noise loops");
   const before = log.oscillators;
   sound.click();
   assert.equal(log.oscillators, before + 1, "a click is one short tone");
