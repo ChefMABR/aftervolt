@@ -176,10 +176,12 @@ frontierMixin(FrontierColony, class {
     return true;
   }
 
-  // A tester already on the project, or a new one while fewer than LAB_TESTERS (and fewer than the whole crew) are.
+  // A tester already on the project, or a new one while fewer than LAB_TESTERS (and fewer than the whole crew) are or
+  // are on their way.
   mayBenchTest(worker) {
     const { testers } = this.labProject();
-    const present = this.workers.filter(other => testers.includes(other.name)).length;
+    // A worker on the way to a first bench shift already holds a place, so two newcomers cannot both take one.
+    const present = this.workers.filter(other => testers.includes(other.name) || other.job?.purpose === "bench-test").length;
     return testers.includes(worker.name) || present < Math.min(LAB_TESTERS, this.workers.length - 1);
   }
 

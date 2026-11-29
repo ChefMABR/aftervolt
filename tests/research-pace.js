@@ -28,6 +28,7 @@ runTo(colony, DAYS * day, run => {
   stage = now;
   if (!stalledPick && run.researchPick() && !run.shelters.length && !run.industry.kiln) stalledPick = true;
   const testers = run.workers.filter(worker => worker.job?.purpose === "bench-test");
+  assert.ok((run.labProject()?.testers.length ?? 0) <= 2, "no more than two testers on a project");
   assert.ok(testers.length <= 2 && run.workers.filter(worker => worker.job?.stage === "lab").length === testers.length
     || !testers.length, "at most two at the bench, and nobody writes while they test");
   if (!pair && testers.length === 2) pair = run.exportSave();
