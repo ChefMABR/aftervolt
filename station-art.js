@@ -105,7 +105,25 @@ function stillMachineState(key) {
   }
   if (key === "mast" && !colony.industryOperator?.("mast")) return ["idle", colony.mastStatus()];
   if (key === "scout") return ["idle", colony.scoutStatus()];
+  if (key === "pump") return [colony.pumpRunning?.() ? "running" : "idle", colony.pumpStatus()];
+  if (key === "tank") return ["idle", colony.tankStatus()];
   return null;
+}
+
+// I1 Process ticket 3: the buried clay pipe as a clay-brown trench line on the ground, a strip toward each piped
+// neighbour (the pump and tank are stations; their art comes in its own ticket).
+function drawWaterPipes() {
+  const pipes = colony.fluids?.pipes ?? [];
+  if (!pipes.length) return;
+  const piped = new Set(pipes.map(pipe => frontierKey(pipe.tile)));
+  for (const { tile: [x, y] } of pipes) {
+    floor(x + 0.38, y + 0.38, 0.24, 0.24, 1, "#9a6a4ac0", "#6e4a33");
+    for (const [dx, dy] of frontierSteps) {
+      if (!piped.has(frontierKey([x + dx, y + dy]))) continue;
+      floor(x + 0.38 + Math.min(dx, 0) * 0.38 + Math.max(dx, 0) * 0.24, y + 0.38 + Math.min(dy, 0) * 0.38 + Math.max(dy, 0) * 0.24,
+        dx ? 0.38 : 0.24, dy ? 0.38 : 0.24, 1, "#9a6a4ac0", null);
+    }
+  }
 }
 
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).

@@ -166,6 +166,8 @@ frontierMixin(FrontierColony, class {
     this.advanceSplitter();
     this.advanceWoodFeed();
     this.advanceCharcoalPit();
+    // I1 Process ticket 3: the shore pump and the pond (frontier/water-works.js).
+    this.advanceFluids();
     this.advanceMarket();
     this.advanceQuestions();
     if (this.farm?.crop === "growing" && this.tick >= this.farm.readyTick) {
@@ -330,7 +332,8 @@ frontierMixin(FrontierColony, class {
         const fields = this.fields.filter(field => field.status === "commissioned");
         for (const field of fields) field.harvests++;
         // Stakes ticket 5: a forecast blight takes half of this harvest.
-        const total = FARM_YIELD + fields.length * FIELD_YIELD;
+        // I1 Process ticket 3: fields in reach of the water pipe take water and give more (frontier/water-works.js).
+        const total = FARM_YIELD + fields.length * FIELD_YIELD + this.irrigateHarvest(fields);
         const blighted = this.blightHit(total);
         farm.food += total - blighted;
         farm.seed++;
@@ -436,7 +439,8 @@ frontierMixin(FrontierColony, class {
       }
       job.work += effort;
       if (job.work < this.workTicks(recipe.work)) return;
-      site.output += industryBatchOut(job.machine);
+      // I1 Process ticket 3: a pot that took water gives one more stew (frontier/water-works.js).
+      site.output += industryBatchOut(job.machine) + this.potWater(site);
       site.batches++;
       // M6 Research ticket 8: the mast's batch is a call to the caravan (frontier/radio-mast.js).
       if (job.machine === "mast") this.mastCalled(worker);
@@ -530,6 +534,8 @@ frontierMixin(FrontierColony, class {
         worker.job = null;
         return;
       }
+      // I1 Process ticket 3: a pond's level starts full; the tank's pipe is laid (frontier/water-works.js).
+      if (job.machine === "pump") this.pumpCommissioned();
       if (job.purpose === "project") this.storage = frontierCounts();
       if (job.purpose === "pile") {
         site.inventory = frontierCounts();
@@ -538,6 +544,7 @@ frontierMixin(FrontierColony, class {
       this.note(job.station === "workshop" ? "workshop-commissioned" : job.machine ? "industry-commissioned" : farm ? "farm-commissioned" : bench ? "bench-commissioned" : "commissioned", worker, { tile: [...site.tile], pileId: site.id, machine: job.machine });
       this.say(worker.name, job.station === "workshop" ? "The workshop is ready to make a drive assembly." : job.machine ? INDUSTRY[job.machine].label + " is ready for deliveries." : farm ? "The waterside farm plot is ready for planting."
         : bench ? "The workbench is ready. Haul wood to its intake." : "The 2 x 2 stockpile is ready for deliveries.");
+      if (job.machine === "tank") this.layTankPipe(worker);
     } else {
       worker.cargo[job.item] -= job.count;
       if (job.purpose === "fabrication-input") this.fabricationBuffers(job.station).input[job.item] += job.count;

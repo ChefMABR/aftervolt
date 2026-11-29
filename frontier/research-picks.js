@@ -61,6 +61,10 @@ frontierMixin(FrontierColony, class {
       if (row.unlocks.buildings?.includes("scout-post") && stock(ledger.ore.state, 3)) {
         return { score: stock(ledger.ore.state, 3), why: `Ore ${ledger.ore.stateLabel}: ${ledger.ore.detail} Scouts would find new ground.` };
       }
+      // I1 Process ticket 3: pumped water irrigates fields and stretches the stew (frontier/water-works.js).
+      if (row.unlocks.abilities?.includes("irrigate") && this.householdsOn() && this.householdFood().short > 0) {
+        return { score: 2, why: `The crew is ${this.householdFood().short} meals a day short. Pumped water would irrigate the fields and stretch the stew.` };
+      }
       return { score: 0, why: `Nothing presses on it yet. ${row.why}` };
     };
     return rows.map((row, index) => ({ row, index, ...need(row) }))

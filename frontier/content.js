@@ -97,6 +97,10 @@ const CONTENT_BUILDINGS = Object.freeze([
   // `learned`: new content a tier 3 tech unlocks (research runs only); researchProblems checks it is locked behind it.
   { id: "radio-mast", label: INDUSTRY.mast.label, tier: 3, cost: INDUSTRY.mast.cost, learned: "radio-repair", why: "Spends radio parts to call the caravan a day sooner (Radio repair, research runs only)." },
   { id: "scout-post", label: INDUSTRY.scout.label, tier: 3, cost: INDUSTRY.scout.cost, learned: "field-survey", why: "Idle hands walk out from it and reveal unknown ground (Field survey, fog runs only)." },
+  // I1 Process ticket 3 (frontier/water-works.js; process runs only).
+  { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
+  { id: "pipe", label: "Clay pipe", tier: 4, cost: Object.freeze({ Clay: PIPE_CLAY }), learned: "water-works", why: "Buried from the pump to the tank, with spurs to the kitchen and fields; laid with the tank (its clay is in the tank's bill)." },
+  { id: "water-tank", label: INDUSTRY.tank.label, tier: 4, cost: TANK_COST, learned: "water-works", why: "Holds the pumped water for fields and the kitchen pot within reach of the pipe." },
 ]);
 
 // I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or

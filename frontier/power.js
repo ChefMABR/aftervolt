@@ -93,7 +93,9 @@ frontierMixin(FrontierColony, class {
     const legDemand = this.legPowerDemand();
     const pitDemand = this.pitPowerDemand();
     const splitterDemand = this.splitterPowerDemand();
-    const demand = workshopDemand + legDemand + pitDemand + splitterDemand;
+    // I1 Process ticket 3: the shore pump (frontier/water-works.js) runs only on its full draw, after the belt and splitter.
+    const pumpDemand = this.pumpPowerDemand();
+    const demand = workshopDemand + legDemand + pitDemand + splitterDemand + pumpDemand;
     let burnWt = this.power.burnWt;
     let fuel = generator?.fuel ?? 0;
     let burned = this.power.burned;
@@ -105,17 +107,19 @@ frontierMixin(FrontierColony, class {
       burnWt += CHARCOAL_WT;
     }
     const supplyW = Math.min(GENERATOR_WATTS, burnWt);
-    const { legAllocatedW, splitterAllocatedW, allocatedW, pitAllocatedW } = this.allocatePower(supplyW,
+    const pumpAllocatedW = pumpDemand && pumpDemand <= supplyW - Math.min(supplyW, legDemand + splitterDemand) ? pumpDemand : 0;
+    const { legAllocatedW, splitterAllocatedW, allocatedW, pitAllocatedW } = this.allocatePower(supplyW - pumpAllocatedW,
       { leg: legDemand, splitter: splitterDemand, workshop: workshopDemand, pit: pitDemand });
-    if (apply && allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW > 0) burnWt -= allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW;
+    const drawnW = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW + pumpAllocatedW;
+    if (apply && drawnW > 0) burnWt -= drawnW;
     if (apply) {
       this.power.burnWt = burnWt;
       this.power.burned = burned;
       if (generator) generator.fuel = fuel;
     }
     const energyWt = burnWt + fuel * CHARCOAL_WT;
-    const linked = electrified || Boolean(legDemand) || Boolean(pitDemand) || Boolean(splitterDemand);
-    const delivered = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW;
+    const linked = electrified || Boolean(legDemand) || Boolean(pitDemand) || Boolean(splitterDemand) || Boolean(pumpDemand);
+    const delivered = drawnW;
     const connection = !linked ? "disconnected"
       : demand === 0 ? "idle"
         : delivered === 0 ? "fuel-starved"
@@ -127,8 +131,8 @@ frontierMixin(FrontierColony, class {
     const throttle = productionW > 0 ? Math.floor((allocatedW + pitAllocatedW) * 100 / productionW)
       : demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
     return {
-      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, throttle,
-      loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand },
+      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle,
+      loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand, pump: pumpDemand },
       spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
       fuel, fuelBuffer: GENERATOR_FUEL, burnWt, burned, joules: energyWt / 60,
       runwaySeconds: energyWt / WORKSHOP_WATTS / 60,
@@ -426,6 +430,8 @@ frontierMixin(FrontierColony, class {
     }
     if (this.choosePitFeed(worker)) return true;
     if (this.chooseLogisticsWork(worker)) return true;
+    // I1 Process ticket 3: a camp stake over the shore pump (frontier/water-works.js).
+    if (this.choosePumpPole(worker)) return true;
     const legLive = this.logistics.leg?.status === "commissioned" && this.legInsideSupply()
       && (this.power.generator.fuel > 0 || this.power.burnWt >= LEG_MIN_WATTS);
     if (legLive) return false;

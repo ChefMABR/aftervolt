@@ -7,14 +7,14 @@
 
 ## What we measured (2026-11-28, New Colony flags, households, research, fog, 30 days)
 
-- **v8 research is slow:** v8 197 builds the field lab on day 13.9 and v8 4242 on day 20.1 (the kiln comes on day 9 to 13; the lab waits 2.5 to 4 days for its bill). Radio repair's bench test then takes 7.2 days of the clock for 2 days of work: lab shifts rank after station and build work, one worker at a time. Tier 4 needs tier 3, so this goes first.
+- **v8 research was slow** (fixed by ticket 1): the lab came on day 13.9 (197) and 20.1 (4242), and bench tests waited behind station work.
 - **v8 5150 stays at 4 people** and never builds a kiln or lab, so never learns the Drainage that fixes it (taught by hand: 6).
 - **v7 197** learns all four by day 25.5, then has nothing to study (idle 53.9% off, 72.4% on).
 
 ## How process works
 
-- **Fluids** (`frontier/fluids.js`): Water, Tar and Lye in whole units, never carried by hand. Pipes are tiles; a connected run is one network that carries one fluid (joining two fluids is refused). Flow is capacity-based (units a tick per network), not pressure. Tanks hold one fluid each. Every unit is counted: made at a port, used at a port, or spilled (logged).
-- **Finite sources:** a shore pump draws from its water body at a capped rate; a small pond refills slowly and can run dry, a lake does not.
+- **Fluids** (`frontier/fluids.js`, `save.fluids`, schema 21): Water, Tar and Lye in whole units, never carried by hand. Pipes are buried land tiles (walked and built over); tiles side by side are one network carrying one fluid (joining two is refused). Flow is capacity-based, not pressure. Every unit is counted: `made` is `held` in tanks or `used` (by use).
+- **Finite sources:** a shore pump draws from its water body at a capped rate; a pond (under `POND_TILES` tiles) refills over `POND_REFILL_DAYS` and can run dry, a lake does not. The crew picks a lake when one is in reach.
 - **Co-products stop machines:** a machine with two outputs stops when either has nowhere to go, says why with Locate, and the crew picks a fix (another tank, a use, or sell it to the caravan).
 - **People first:** each chain ends in something the crew lives with: irrigated fields, a wash house, dry roofs, light in a brownout.
 
@@ -32,9 +32,9 @@
 
 ## Tickets (one PR each; each building and item gets its art in its own ticket)
 
-1. Done. `research-pace`: lab shifts rank with station work and the bench takes its two testers at once; find why v8 5150 never fires a kiln at 4 people and make the smallest fix (for example the caravan sells the lab's glass). Target: v8 197 and 4242 learn 3 of the 4 tier 3 techs by day 30; v8 5150 builds a lab, learns Drainage unattended and passes 4 people.
-2. `process-registry` (read only): the table above as tech rows, every I1 building in `RESEARCH_PLANNED`, fluid items flagged in `content.js`. No behaviour change.
-3. `water-works`: fluids core, shore pump (15 W), pipes, water tank; save section and save checks (schema bump). A field beside a pipe end yields more; the kitchen's stew takes water.
+1. Done. `research-pace`: lab shifts rank with station work; v8 5150 builds a lab and passes 4 people.
+2. Done. `process-registry`: the table above as tech rows, planned content, fluids in `content.js`.
+3. Done. `water-works` (`frontier/water-works.js`): once the workshop has power the crew builds a shore pump on the bank (a camp stake over it if needed), then a water tank near the kitchen and fields; the tank's bill carries the pipe clay. The pipe runs pump door to tank door with spurs to the kitchen and each field (`PIPE_TILES` in all). The pump draws 15 W while the tank has room. A piped field takes water at harvest for +2 crops; a piped pot takes 2 water for +1 stew.
 4. `retort`: Wood 4 and Water 1 make Charcoal 3 and Tar 1 (the pit makes 2 from 3 wood) for the wood-limited maps. A full tar tank stops the retort.
 5. `tar-goods`: roofing felt (Tar, Reeds) re-roofs cabins and the bunkhouse (fewer repairs; morale with stakes); insulated wire (Tar, Fittings). The full-tank question card: build a tank, make felt, or sell tar.
 6. `pole-tiers`: line pole (supply 2, wire reach 12) and pylon (links poles only, reach 24) with insulated wire, built when the pump or retort is out of reach of short poles.

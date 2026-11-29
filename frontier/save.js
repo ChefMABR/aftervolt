@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 20, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 21, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -27,6 +27,8 @@ frontierMixin(FrontierColony, class {
       ...(this.fogOn() ? { fog: { known: fogEncode(this.fogKnown()) } } : {}),
       // M6 Research ticket 10: finds searched, field notes used and charts bought, only with fog on (frontier/finds.js).
       ...(this.fogOn() ? { finds: this.findsState() } : {}),
+      // I1 Process ticket 3: pipes, tanks and the pond, only with process on (frontier/fluids.js).
+      ...(this.processOn() ? { fluids: this.fluids } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -72,6 +74,8 @@ frontierMixin(FrontierColony, class {
     saveWorkers(ctx);
     saveFogChecks(ctx);
     saveFindsChecks(ctx);
+    // After the crew (a running pot), before the accounting that counts water's crops and stew (frontier/water-works.js).
+    saveFluids(ctx);
     saveClaims(ctx);
     saveStationClaims(ctx);
     saveSurveyMeals(ctx);
@@ -101,7 +105,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -297,6 +301,14 @@ function saveLegacy(ctx) {
     valid(!Object.hasOwn(save.industry, "scout") || save.industry.scout === null, "legacy scout post");
     delete save.industry.scout;
     save.industry.scout = null;
+  }
+  // Schema 21 (I1 Process ticket 3) adds the shore pump's and the water tank's slots.
+  if (save.schemaVersion < 21 && record(save.industry)) {
+    for (const kind of ["pump", "tank"]) {
+      valid(!Object.hasOwn(save.industry, kind) || save.industry[kind] === null, "legacy water works");
+      delete save.industry[kind];
+      save.industry[kind] = null;
+    }
   }
   // Schema 18 changed Coppicing's and Radio repair's samples: a project under way keeps what the lab was given.
   if (save.schemaVersion < 18 && run.researchOn() && record(save.research)) migrateFirstTechSamples(save, run.researchTechs());
