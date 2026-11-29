@@ -92,11 +92,12 @@ frontierMixin(FrontierColony, class {
     return this.processOn() && (this.retortRunning() || this.retortCarries() && this.industry.charcoal.output + RETORT_CHARCOAL <= INDUSTRY_OUTPUT);
   }
 
-  // The retort may start: it carries, no pit batch runs and the pit's bin has room for its charcoal.
+  // The retort may start: it carries, no pit batch runs or has an operator on the way (that job starts without asking),
+  // and the pit's bin has room for its charcoal.
   retortReady() {
     const pit = this.industry.charcoal;
     return this.retortCarries() && !this.retortRunning() && pit?.status === "commissioned" && !pit.autoFed
-      && this.industryOperator("charcoal")?.job.started !== true && pit.output + RETORT_CHARCOAL <= INDUSTRY_OUTPUT;
+      && !this.industryOperator("charcoal") && pit.output + RETORT_CHARCOAL <= INDUSTRY_OUTPUT;
   }
 
   // The batch goes on (crew.js): the water is taken, or the job is dropped before any wood is spent.

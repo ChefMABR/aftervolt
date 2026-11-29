@@ -60,6 +60,15 @@ assert.ok(colony.retortCover() >= Math.floor(2 * RETORT_CHARCOAL / 2), "the reto
 assert.match(colony.tarTankStatus(), new RegExp(`Holds ${colony.fluidHeld("Tar")} of ${TAR_CAPACITY} tar`));
 roundTrip(colony, "retort batches round-trip (charcoal, wood and water accounting)");
 
+// A pit operator on the way holds the retort (its job starts without asking), so the two never run at once.
+{
+  const probe = Colony.fromSave(colony.exportSave());
+  probe.industry.charcoal.output = 0;
+  const worker = probe.workers.find(w => !probe.retortRunning() || w !== probe.industryOperator("retort"));
+  worker.job = { stage: "process", purpose: "industry", machine: "charcoal", started: false, work: 0 };
+  assert.equal(probe.retortReady(), false, "an assigned pit operator reserves the bin");
+}
+
 // Forged saves.
 assert.throws(forge(colony, save => { save.research.known = save.research.known.filter(id => id !== "wood-distilling"); }), /industry site/, "no retort without Wood distilling");
 assert.throws(forge(colony, save => { save.industry.retort.output = 1; }), /industry site/, "the retort keeps no charcoal of its own");
