@@ -1,0 +1,236 @@
+/* Frontier Ledger (chef's pick 2026-11-29): the map fills the screen and the HUD floats over it in walnut
+   panels with brass edges, cream ink and parchment cards. Loaded after world.css and overrides its layout and
+   colours. ledger-hud.js draws the crew bar, the day dial and the menu icons, and opens the dock. Phone
+   portrait first: at 600 px and under the bars run edge to edge and the dock is a bottom sheet. */
+:root{
+  --wood:#3a2a1e;--wood-dark:#241910;--brass:#c9a15a;--brass-dark:#7d5f2c;--brass-light:#ecc97f;
+  --paper:#f1e5c8;--paper-dark:#dfcca2;--paper-ink:#3a2a1a;--paper-muted:#6d5532;
+  --panel:#2e2117;--edge:#5a4530;--ink:#f3e7cc;--muted:#c4af8a;--teal:#e2bd6e;--amber:#f0a54a;--copper:#d6694f;
+  --good:#9cc46e;--bad:#e07a5f;--ledger-icon-hole:#2e2117;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Bitstream Charter",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  --bar-h:76px;--top-h:108px;--dock-w:380px;
+  font:14px var(--sans);
+}
+html,body{height:100%}
+body{background:#17110c;color:var(--ink);overflow:hidden;overscroll-behavior:none}
+
+/* One panel look for every floating surface: dark walnut, a brass hairline inside a dark rim, soft drop. */
+header,.crew-bar,.resource-bar,.context-dock,.menu-bar,.build-menu,.map-view,.fuel-line,.map-tools>div,.session-menu .save-controls{
+  background:repeating-linear-gradient(92deg,rgba(255,236,200,.018) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(64,46,32,.96),rgba(38,27,19,.97));
+  border:2px solid #150e09;border-radius:7px;
+  box-shadow:inset 0 0 0 1px var(--brass-dark),inset 0 0 0 3px #22170f,inset 0 0 0 4px rgba(201,161,90,.28),0 8px 22px rgba(0,0,0,.5);
+}
+
+/* Brass keys for every button and select. */
+button,select{font:inherit;color:var(--ink);background:linear-gradient(180deg,#5a4330,#3b2b1e);border:1px solid #140d08;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,220,160,.22),0 1px 0 rgba(0,0,0,.4);padding:6px 10px}
+button:hover,select:hover{border-color:var(--brass);color:var(--brass-light)}
+button[aria-pressed=true]{background:linear-gradient(180deg,#e2b96a,#a8793a);color:#2a1a0c;border-color:#140d08;box-shadow:inset 0 1px 0 #ffe9bb,0 1px 0 #000}
+:focus-visible{outline:2px solid var(--brass-light);outline-offset:2px}
+h2,h3,.dock-heading h2,.tour h3,.resource-card h3{font-family:var(--serif);letter-spacing:.01em}
+
+/* The map fills the window. The canvas keeps its 1120 x 740 view, scaled to cover; the edges are a pan away. */
+main{position:fixed;inset:0;display:block;max-width:none;margin:0;min-height:0}
+.world{position:absolute!important;inset:0;display:block;background:#1d1610;overflow:hidden}
+#map{position:absolute;margin:0;max-height:none;height:auto;
+  width:max(100vw,calc(100dvh * 1.5135));left:calc(50vw - max(100vw,calc(100dvh * 1.5135)) / 2);top:calc(50dvh - max(100vw / 1.5135,100dvh) / 2)}
+.caption,#stock,.map-tools p,.brand{display:none!important}
+
+/* Top right: the clock panel (the old header). */
+header{position:fixed;top:10px;right:10px;left:auto;z-index:6;min-height:0;padding:7px 9px;gap:8px;border-bottom:2px solid #150e09}
+.controls{gap:6px;flex-wrap:nowrap}
+.ledger-dial{display:inline-flex;width:40px;height:40px}
+output#clock{font:600 17px/1.1 var(--serif);color:var(--ink);margin:0 4px 0 0;white-space:nowrap}
+#pause,#sound-toggle,#speed,.session-menu summary{padding:6px 9px;font-size:13px}
+.session-menu summary{background:linear-gradient(180deg,#5a4330,#3b2b1e);border:1px solid #140d08;border-radius:5px;color:var(--ink)}
+.session-menu[open] summary{border-color:var(--brass)}
+.session-menu .save-controls{padding:14px;color:var(--ink)}
+.save-controls input,#setup-seed,#setup-code{background:#1d140d;border:1px solid var(--edge);color:var(--ink)}
+#simulation-lag{color:var(--amber);font-size:12px}
+#sound-toggle[aria-pressed]{background:linear-gradient(180deg,#5a4330,#3b2b1e);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,220,160,.22)}
+#sound-toggle[aria-pressed=false]{color:var(--muted)}
+
+/* Top centre: crew portraits. */
+.crew-bar{position:fixed;top:10px;left:248px;right:min(470px,40vw);z-index:5;display:flex;gap:4px;justify-content:safe center;overflow-x:auto;padding:6px 8px;scrollbar-width:none;width:max-content;max-width:calc(100vw - 248px - min(470px,40vw));margin-inline:auto}
+.crew-bar:empty{display:none}
+.crew-face{flex:none;width:62px;display:grid;justify-items:center;gap:2px;padding:4px 2px 5px;background:transparent;border:1px solid transparent;box-shadow:none;border-radius:5px}
+.crew-face canvas{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px var(--brass-dark),0 0 0 3px #000}
+.crew-face b{font-size:11px;font-weight:600;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.crew-meter{display:block;width:42px;height:4px;border-radius:2px;background:#140d08;overflow:hidden}
+.crew-meter span{display:block;height:100%;background:var(--good);transition:width .4s}
+.crew-face[data-tired=true] .crew-meter span{background:var(--amber)}
+.crew-face[aria-pressed=true]{background:rgba(201,161,90,.22);border-color:var(--brass);box-shadow:none;color:var(--ink)}
+.crew-face:hover{border-color:var(--brass-dark)}
+
+/* Under the crew: the goal letter (parchment) with food, work, blockers and power as small tabs. */
+.colony-hud{position:fixed;top:var(--top-h);left:50%;transform:translateX(-50%);z-index:4;width:min(460px,calc(100vw - 20px));max-width:none;margin:0;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;border:1px solid #6d5532;border-radius:4px;overflow:hidden;
+  background:linear-gradient(180deg,var(--paper),var(--paper-dark));box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.colony-hud button{display:grid;gap:1px;padding:5px 8px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--paper-ink);text-align:center;white-space:nowrap;min-width:0}
+.colony-hud button:hover,.colony-hud button:focus-visible{background:rgba(125,95,44,.14);color:var(--paper-ink)}
+.colony-hud button span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-muted)}
+.colony-hud button strong{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;color:var(--paper-ink)}
+.colony-hud #hud-goal{grid-column:1/-1;order:-1;padding:7px 12px 5px;border-bottom:1px solid #c7b184}
+.colony-hud #hud-goal span{display:none}
+.colony-hud #hud-goal strong{font:700 16px var(--serif)}
+.colony-hud button[data-urgent=true]{background:rgba(214,105,79,.18);box-shadow:none}
+.colony-hud button[data-urgent=true] strong{color:#8a2a14}
+.colony-hud button+button:not(#hud-goal){border-left:1px solid #d3bf93}
+
+/* The fuel line, when built, sits under the letter. */
+.fuel-line{position:fixed;top:calc(var(--top-h) + 86px);left:50%;transform:translateX(-50%);z-index:4;width:min(640px,calc(100vw - 20px));max-width:none;margin:0;padding:6px 10px}
+.fuel-line h2{font-size:11px;color:var(--muted)}
+.fuel-line button{background:#2a1d14;border-color:#140d08}
+
+/* Top left: the stores ledger. One row per item: icon, name, count, trend. */
+.resource-bar{position:fixed;top:10px;left:10px;z-index:5;width:228px;max-width:none;margin:0;max-height:calc(100dvh - var(--bar-h) - 120px);overflow:auto;
+  display:block;padding:8px 10px;scrollbar-width:thin;scrollbar-color:var(--brass-dark) transparent}
+.res-group{display:grid;gap:0;padding:2px 0 4px}
+.res-group+.res-group{border-top:1px solid;border-image:linear-gradient(90deg,transparent,var(--brass-dark),transparent) 1}
+.res-status{margin:0}
+.res-label{display:block;margin:4px 0 2px;font-size:10px;letter-spacing:.16em;color:var(--muted)}
+.res-chip{display:grid;grid-template-columns:22px 1fr auto 14px;align-items:center;gap:7px;width:100%;padding:2px 4px;background:transparent;border:1px solid transparent;box-shadow:none;border-radius:4px;font-size:13px;line-height:20px;text-align:left}
+.res-chip:hover,.res-chip:focus-visible{background:rgba(201,161,90,.14);border-color:transparent;color:var(--ink)}
+.res-icon:not(:empty)+.res-name,.res-name{display:block;color:var(--ink);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-icon:empty{width:22px}
+.res-count{font-weight:700}
+.res-trend{text-align:right}
+.res-trend[data-direction=up]{color:var(--good)}.res-trend[data-direction=down]{color:var(--bad)}
+.res-chip[data-state=short]{background:rgba(240,165,74,.12);border-color:transparent}
+.res-chip[data-state=dry]{background:rgba(214,105,79,.2);border-color:transparent}
+.res-chip[data-state=short] .res-count{color:var(--amber)}.res-chip[data-state=dry] .res-count{color:#ffb9a3}
+.resource-card{background:linear-gradient(180deg,var(--paper),var(--paper-dark));color:var(--paper-ink);border:1px solid #6d5532;border-radius:4px}
+.resource-card p{color:var(--paper-muted)}
+
+/* Right: alerts as small brass-edged notes. They step left of the dock when it is open. */
+.alert-stack{position:fixed;top:72px;right:10px;left:auto;z-index:4;width:min(320px,calc(100vw - 20px))}
+body.dock-open .alert-stack{right:calc(var(--dock-w) + 20px)}
+.alert-toast{background:rgba(40,28,20,.95);border:1px solid #150e09;border-left:4px solid var(--brass);box-shadow:inset 0 0 0 1px rgba(125,95,44,.6),0 6px 16px rgba(0,0,0,.45)}
+.alert-toast[data-kind=blocked],.alert-item[data-kind=blocked]{border-left-color:var(--bad)}
+.alert-toast[data-kind=question],.alert-toast[data-kind=contract],.alert-item[data-kind=question],.alert-item[data-kind=contract]{border-left-color:var(--amber)}
+.alert-item{border-left-color:var(--brass)}
+
+/* Bottom centre: the menu bar. Its buttons are the dock tabs. */
+.menu-bar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:4px;padding:6px;border-bottom:2px solid #150e09;grid-auto-flow:unset}
+.menu-bar button{display:grid;justify-items:center;align-content:center;gap:3px;width:88px;height:58px;padding:4px;border:0;border-radius:5px;background:linear-gradient(180deg,rgba(255,220,160,.06),transparent);box-shadow:none;font-size:12px;font-weight:600;color:var(--ink)}
+.menu-bar button span{white-space:nowrap}
+.menu-bar button:hover{color:var(--brass-light);background:rgba(255,220,160,.08)}
+.menu-bar button[aria-pressed=true]{background:rgba(201,161,90,.16);color:var(--brass-light);box-shadow:inset 0 -2px 0 var(--brass)}
+.menu-bar button[data-open=true]{background:linear-gradient(180deg,#e2b96a,#a8793a);color:#2a1a0c;box-shadow:inset 0 1px 0 #ffe9bb,0 0 0 1px #000}
+.menu-bar button[data-question=true]::after{content:"";position:absolute;top:6px;right:20px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px #241910}
+.menu-bar button{position:relative}
+.menu-bar button[data-open=true]{--ledger-icon-hole:#c4954e}
+
+/* Right: the dock, shown while a menu tab is open. */
+.context-dock{position:fixed;top:72px;right:10px;bottom:calc(var(--bar-h) + 14px);z-index:5;width:var(--dock-w);display:none;align-self:stretch;flex-direction:column;border-left:2px solid #150e09}
+body.dock-open .context-dock{display:flex;animation:ledger-in .18s ease-out}
+.dock-heading{align-items:center;padding:12px 12px 8px 16px;border-bottom:1px solid;border-image:linear-gradient(90deg,transparent,var(--brass-dark),transparent) 1}
+.dock-heading h2{font-size:20px;color:var(--brass-light)}
+#inspector-context{color:var(--muted);margin-left:auto}
+.dock-close{flex:none;width:30px;height:30px;padding:0;border-radius:50%;font-size:18px;line-height:1}
+.dock-panel{flex:1;max-height:none!important;min-height:0;overflow:auto;scrollbar-color:var(--brass-dark) transparent}
+.dock-panel h3{color:var(--brass-light)}
+#dock-build-panel .queue>h3{display:none}
+.dock-panel p,#frontier-inspector p,li{color:var(--muted)}
+li{border-bottom-color:rgba(125,95,44,.35)}li b{color:var(--brass-light)}
+.worker{background:rgba(0,0,0,.18);box-shadow:none;border-color:#140d08;color:var(--ink)}
+.worker[aria-pressed=true]{background:rgba(201,161,90,.2);color:var(--ink)}
+.energy{color:var(--brass-light)}
+.queue-row,.research-node,.plan-flow>li,.crew-question{background:rgba(0,0,0,.2);border-color:var(--edge)}
+.queue-bar,.progress{background:#1d140d}.queue-bar span{background:var(--brass)}
+.inventory-inspector th,.inventory-inspector td{border-bottom-color:var(--edge)}
+@keyframes ledger-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+
+/* Above the menu bar while Build is open: the build tray as parchment cards. */
+.build-menu{position:fixed;left:10px;right:calc(var(--dock-w) + 20px);bottom:calc(var(--bar-h) + 14px);z-index:5;display:none;max-height:42dvh;overflow:auto;padding:10px 12px;margin-inline:auto;width:auto;max-width:980px;border-top:2px solid #150e09}
+body.tray-open .build-menu:not([hidden]){display:flex;animation:ledger-up .18s ease-out}
+.build-heading{width:100%;color:var(--muted)}
+.build-pick{display:grid;justify-items:center;gap:4px;min-width:108px;padding:9px 10px 7px;background:linear-gradient(180deg,var(--paper),var(--paper-dark));color:var(--paper-ink);border:1px solid #6d5532;border-radius:4px;box-shadow:0 2px 0 #150e09;font:700 13px var(--serif)}
+.build-pick:hover{color:var(--paper-ink);border-color:var(--brass);transform:translateY(-1px)}
+.build-pick[aria-pressed=true]{background:linear-gradient(180deg,#fff2d2,#ecd9ac);color:var(--paper-ink);outline:3px solid #ffd780;outline-offset:0}
+.build-pick:disabled{filter:grayscale(1) brightness(.8);opacity:.65}
+.build-pick[data-stock=short]{border-color:#b8742c}
+.build-costs{color:var(--paper-muted);font:600 11px var(--sans)}
+.build-aux{font-size:12px}
+.build-status{color:var(--muted)}
+.build-status[data-fit=true]{color:var(--good)}
+.build-orders li{background:#241910;border-color:var(--edge);color:var(--ink)}
+@keyframes ledger-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Bottom left: zoom, home and the view switches. */
+.map-tools{position:fixed;left:10px;bottom:10px;z-index:4;display:block;padding:0;background:none;border:0}
+.map-tools>div{display:flex;gap:4px;padding:6px}
+.map-tools button{padding:6px 9px;font-size:12px}
+.map-view{position:fixed;top:auto;right:auto;left:10px;bottom:64px;z-index:4;min-width:0;padding:6px 12px;max-width:220px}
+.map-view summary{color:var(--brass-light)}
+.map-view input{background:#1d140d}
+.map-view input:checked{background:var(--brass)}
+.map-legend{border-top-color:var(--edge)}
+.map-tip{background:rgba(36,25,16,.96);border-color:#150e09;border-left-color:var(--brass);color:var(--muted)}
+
+/* Dialogs, tour and the old dark fills. */
+#colony-setup,.tour{background:linear-gradient(180deg,#3a2a1e,#261a12);border:2px solid #150e09;box-shadow:inset 0 0 0 1px var(--brass-dark),0 16px 40px rgba(0,0,0,.6);color:var(--ink)}
+.tour{border-color:var(--brass)}
+.tour h3{color:var(--brass-light)}
+.tour-focus{outline-color:var(--brass-light);box-shadow:0 0 0 7px rgba(236,201,127,.2)}
+#setup-preview-map{background:#1d140d;border-color:var(--edge)}
+.setup-yields li,.stock span{background:#241910}
+.setup-presets button[aria-pressed=true]{background:linear-gradient(180deg,#e2b96a,#a8793a);color:#2a1a0c}
+
+/* Tablets and small laptops: the crew bar takes the full width under the corner panels. */
+@media (max-width:1100px){
+  :root{--top-h:176px}
+  .crew-bar{top:78px;left:248px;right:10px;max-width:none;width:auto;justify-content:flex-start}
+  .alert-stack{top:150px}
+}
+
+/* Phones, portrait first: edge-to-edge bars, icons over words, the dock as a bottom sheet. */
+@media (max-width:600px){
+  :root{--bar-h:58px;--dock-w:100vw;font-size:13px}
+  header{top:0;left:0;right:0;border-radius:0;padding:5px 8px calc(5px);padding-top:max(5px,env(safe-area-inset-top));border-width:0 0 2px}
+  .controls{width:100%;justify-content:flex-start;gap:4px}
+  #simulation-lag{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50px;font-size:9px}
+  #sound-toggle,.session-menu summary{font-size:0!important;width:36px;text-align:center}
+  #sound-toggle::before{content:"\266A";font-size:16px}
+  #sound-toggle[aria-pressed=false]::before{content:"\266A";opacity:.4}
+  .session-menu summary::before{content:"\2630";font-size:16px}
+  .ledger-dial{width:30px;height:30px}.ledger-dial svg{width:30px;height:30px}
+  output#clock{font-size:14px;margin-right:auto}
+  #pause,#sound-toggle,#speed,.session-menu summary{padding:5px 7px;font-size:12px}
+  .crew-bar{top:calc(46px + env(safe-area-inset-top));left:0;right:0;width:auto;max-width:none;border-radius:0;border-width:0 0 2px;padding:4px 6px;justify-content:flex-start}
+  .crew-face{width:48px;padding:2px 1px 3px}
+  .crew-face canvas{width:32px;height:32px}
+  .crew-face b{font-size:10px;max-width:46px}
+  .crew-meter{width:30px;height:3px}
+  .resource-bar{flex-wrap:nowrap;top:calc(112px + env(safe-area-inset-top));left:0;right:0;width:auto;max-height:none;border-radius:0;border-width:0 0 2px;padding:3px 6px;display:flex;gap:2px 10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+  .res-group{display:flex;flex-wrap:nowrap;flex:none;gap:2px;padding:0;align-items:center}
+  .res-group+.res-group{border:0;border-left:1px solid var(--brass-dark);padding-left:8px}
+  .res-label{display:none}
+  .res-chip{display:inline-flex;width:auto;gap:3px;padding:1px 4px;font-size:12px}
+  .res-icon:not(:empty)+.res-name{display:none}
+  .res-trend{min-width:0}
+  .colony-hud{top:calc(148px + env(safe-area-inset-top));grid-template-columns:1fr;width:calc(100vw - 16px)}
+  .colony-hud button:not(#hud-goal):not([data-urgent=true]){display:none}
+  .colony-hud #hud-goal{border-bottom:0;padding:5px 10px}
+  .colony-hud #hud-goal strong{font-size:14px}
+  .colony-hud button[data-urgent=true]{border-left:0;border-top:1px solid #c7b184}
+  .fuel-line{top:calc(196px + env(safe-area-inset-top));padding:4px 6px}
+  .alert-stack,body.dock-open .alert-stack{top:calc(196px + env(safe-area-inset-top));left:8px;right:8px;width:auto}
+  .menu-bar{left:0;right:0;bottom:0;transform:none;border-radius:0;border-width:2px 0 0;padding:4px 4px max(4px,env(safe-area-inset-bottom));gap:2px;justify-content:space-around}
+  .menu-bar button{flex:1;width:auto;min-width:0;height:50px;font-size:10px;gap:2px}
+  .menu-bar button svg{width:22px;height:22px}
+  .context-dock{top:42dvh;left:0;right:0;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));width:auto;border-radius:12px 12px 0 0;border-width:2px 0 0}
+  body.dock-open .context-dock{animation:ledger-up .2s ease-out}
+  body.dock-open .alert-stack{display:none}
+  body.tray-open .context-dock{display:none}
+  .build-menu{left:0;right:0;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));max-height:46dvh;border-radius:12px 12px 0 0;border-width:2px 0 0;padding:8px}
+  .build-pick{min-width:0;flex:1 1 calc(33% - 8px);padding:7px 4px 6px;font-size:12px}
+  .map-tools{left:auto;right:6px;bottom:calc(var(--bar-h) + 8px + env(safe-area-inset-bottom))}
+  .map-tools>div{flex-direction:column;padding:4px}
+  .map-tools #map-inventory,.map-tools #map-plan{display:none}
+  .map-tools button{min-width:40px;min-height:40px;padding:4px}
+  .map-view{left:6px;bottom:calc(var(--bar-h) + 8px + env(safe-area-inset-bottom));max-width:calc(100vw - 80px)}
+  body.dock-open .map-tools,body.dock-open .map-view,body.tray-open .map-tools,body.tray-open .map-view{display:none}
+  .session-menu .save-controls{position:fixed;left:8px;right:8px;top:calc(46px + env(safe-area-inset-top));width:auto;max-height:70dvh;overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){body.dock-open .context-dock,body.tray-open .build-menu:not([hidden]){animation:none}.crew-meter span{transition:none}}

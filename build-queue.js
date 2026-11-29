@@ -91,7 +91,8 @@ function queueRender(force = false) {
   if (!queue.list || !colony) return;
   const rows = colony.buildQueue();
   const key = JSON.stringify(rows);
-  if (queue.count) queue.count.textContent = rows.length ? `Build (${rows.length})` : "Build";
+  // The Ledger menu bar keeps an icon in the tab, so the label goes in its span when there is one.
+  if (queue.count) (queue.count.querySelector?.("span") ?? queue.count).textContent = rows.length ? `Build (${rows.length})` : "Build";
   if (!force && key === queue.shown) return;
   queue.shown = key;
   queue.empty.hidden = rows.length > 0;

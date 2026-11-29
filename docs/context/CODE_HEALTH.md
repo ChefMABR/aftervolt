@@ -29,6 +29,7 @@ Healthy; the two live save bugs found here are fixed (ticket A). Full suite 97/9
 | 8 | `art-split` | `frontier-art.js` by building family (camp, industry, power, belts, workers); belt items, coasts, stations, life, campfire already moved out | quiet window |
 | F | `docs-trim` | Bring the 10 notes above to under 6 KB: move ticket history to `roadmap-archive.md`, keep rules and gotchas | haiku |
 | G | `pixi-split` | `pixi-renderer.js` (889 lines): move `updateObjects` and the night light map into their own files | when renderer work resumes |
+| H | `css-fold` | Fold `world.css`'s layered override blocks and `ledger.css` into one stylesheet per area (layout, panels, panes, setup); same rendering | small, after the Ledger PRs |
 | 9 | `line-endings` | `.gitattributes` and one normalising commit while no PR is open | quiet window |
 
 Done: A `save-v8-fixes` (v8 New Colony saves load), 1 `docs-slim` (#80), 2 `status-trim`, 3 `dead-code` (#99), 4 `save-split` (#105: `fromSave` is 28 `save<Section>(ctx)` calls), 5 `goals-split` (#109: `reassessColony` is facts plus 16 steps), 6 `test-helpers` (#128: new suites use `tests/helpers.js`), 10 `docs-history`.

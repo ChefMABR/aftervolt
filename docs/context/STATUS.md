@@ -10,10 +10,10 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 ## In flight
 
+- Web UI rehaul (Frontier Ledger, DECISIONS): HUD and menus done; next the notebook research tree, then onboarding.
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
 - GitHub Actions has not run since 2026-11-27; use the local-check merge rule in `AGENTS.md`.
-- Many merged remote branches remain; chef deletes them.
 
 ## Known bugs and gaps
 
@@ -38,4 +38,3 @@ Nothing starts without chef.
 - I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 6 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, schema 23); ticket 7 `leaching` is next.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
-- Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).
