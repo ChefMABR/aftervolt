@@ -143,9 +143,10 @@ frontierMixin(FrontierColony, class {
     if (STATION_KINDS.includes(kind) && this.industry.furnace?.status !== "commissioned") return no("Build the stone furnace first.");
     if (kind === "loom" && this.blueprintGate("loom") === "Needs a reed bed in reach.") return no("The loom needs a reed bed in reach.");
     const reach = (from, radius) => Math.max(Math.abs(tile[0] - from[0]), Math.abs(tile[1] - from[1])) <= radius;
-    if (kind === "stockpile" && !reach(this.map.camp, BLUEPRINT_PILE_RADIUS)) return no("It is too far from camp.");
-    if ((kind === "shelter" || kind === "bunkhouse") && !reach(this.map.camp, SHELTER_RADIUS)) return no("It is too far from camp.");
-    if (STATION_KINDS.includes(kind) && !reach(this.map.camp, KILN_RADIUS)) return no("It is too far from camp.");
+    // Camp reach grows with the camp: near the campfire or near anything the crew has finished.
+    if (kind === "stockpile" && !this.nearCamp(tile, BLUEPRINT_PILE_RADIUS)) return no("It is too far from camp.");
+    if ((kind === "shelter" || kind === "bunkhouse") && !this.nearCamp(tile, SHELTER_RADIUS)) return no("It is too far from camp.");
+    if (STATION_KINDS.includes(kind) && !this.nearCamp(tile, KILN_RADIUS)) return no("It is too far from camp.");
     if (kind === "field") {
       if (!reach(this.farm.tile, FIELD_RADIUS)) return no("It is too far from the farm.");
       if (!this.fieldWaterAccess(entrance)) return no(this.drainOn() ? `A field needs water within ${DRAIN_REACH} tiles of its doorway.` : "A field needs a doorway beside water.");
