@@ -141,7 +141,9 @@ function startTour({ document, storage, view = () => ({ width: 1280, height: 800
     const step = plan[index];
     if (!step.on.includes(event.type) || !step.watched.some(element => inside(element, event.target))) return;
     waiting = true;
-    setTimer(advance, 600);
+    // Next, Skip or a replay in the meantime wins: the late timer only moves on from the step it was set for.
+    const at = index;
+    setTimer(() => { if (waiting && index === at) advance(); }, 600);
   }
 
   function show(at) {

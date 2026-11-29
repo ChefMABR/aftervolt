@@ -243,6 +243,14 @@ function runTour(storage, ids = fullPage) {
   page.fire("change", { type: "change", target: page.elements.get("speed") });
   timers.shift().callback();
   assert.equal(title.textContent, "Research");
+  // Doing a step and then pressing Next before the beat is up moves on once, not twice.
+  tour.replay();
+  page.fire("wheel", { type: "wheel", target: page.elements.get("map") });
+  next.fire("click");
+  timers.shift().callback();
+  assert.equal(title.textContent, "Your crew", "the late timer does not skip a second card");
+  for (let i = 0; i < 4; i++) next.fire("click");
+  assert.equal(title.textContent, "Research");
   assert.equal(next.textContent, "Done", "the last card says Done");
   page.fire("click", { type: "click", target: page.elements.get("dock-research") });
   timers.shift().callback();
