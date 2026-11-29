@@ -7,6 +7,7 @@ One row per source file with the functions it owns. Grep it for the file or func
 | `index.html`, `world.css` | Page layout and styling |
 | `ledger.css` | Frontier Ledger look (2026-11-29): full-screen map, floating walnut panels, menu bar, phone layout at 600 px and under; loaded after `world.css` and overrides it |
 | `ledger-hud.js` | Ledger HUD (display only): crew portrait bar, day dial, menu bar icons, `ledgerDock` (open/close the dock, Build tray); `refreshLedgerHud()` from `refresh()`, `ledgerDock.show()` from `showInspector()` |
+| `research-notebook.js` | Ledger research notebook (display only): the Research tab opens a full-screen parchment tree; `notebookLayout()` (tier columns, rows at the parents' mean), seals by state, a pinned note with cost, blocks with Locate and Pick; `openResearchNotebook()`, `refreshResearchNotebook()` from `refreshLedgerHud()`; CSS in `ledger.css` |
 | `world.js` | Canvas scene, camera, HUD, inspector panes, save/load UI |
 | `sound.js`, `tour.js` | Operator voice 4: Web Audio sound with saved mute (`soundMix`, `createSound`, `startSound`) and the first-run tour (`TOUR_STEPS`, `startTour`). Display only; `world.js` starts them. |
 | `frontier.js` | Node entry only: lists `FRONTIER_MODULES` and loads them in one shared scope for `require("./frontier")`. No rules here. |

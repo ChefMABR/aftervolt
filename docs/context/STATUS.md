@@ -10,7 +10,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 ## In flight
 
-- Web UI rehaul (Frontier Ledger, DECISIONS): HUD and menus done; next the notebook research tree, then onboarding.
+- Web UI rehaul (Frontier Ledger, DECISIONS): HUD, menus and the notebook research tree done; next a hands-on first-play onboarding.
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
 - Live co-op (2026-11-29): Co-op, Host gives an invite link; a friend who opens it plays the host's colony live, with each player's cursor and selection in their colour. Two players for now; free (PeerJS public broker, STUN, no TURN). [coop.md](coop.md)
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
