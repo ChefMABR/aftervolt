@@ -16,7 +16,8 @@ const TODAY_IDLE = { 8: 0.2466 };
 
 const farFit = colony => {
   const [cx, cy] = colony.map.camp;
-  for (let r = 9; r >= 0; r--) {
+  // Camp reach grows with finished buildings, so stay in the campfire's own ring (SHELTER_RADIUS, 7) as before.
+  for (let r = 7; r >= 0; r--) {
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (colony.blueprintFit("shelter", [x, y], 0).ok) return [x, y];
   }
   throw new Error("no shelter fits on day 2");
