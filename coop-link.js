@@ -109,7 +109,7 @@ class CoopPeer {
     this.waitingCandidates = [];
     this.pc = new RTCPeerConnection({ iceServers: COOP_ICE });
     this.pc.onicecandidate = event => {
-      if (event.candidate) this.broker?.signal("CANDIDATE", remote, { connectionId, candidate: event.candidate.toJSON() });
+      if (event.candidate) this.broker?.signal("CANDIDATE", remote, this.payload({ candidate: event.candidate.toJSON() }));
     };
     this.pc.onconnectionstatechange = () => {
       if (["failed", "closed"].includes(this.pc.connectionState)) this.close();
@@ -131,7 +131,7 @@ class CoopPeer {
   async call() {
     this.wire(this.pc.createDataChannel("aftervolt", { ordered: true }));
     await this.pc.setLocalDescription(await this.pc.createOffer());
-    this.broker.signal("OFFER", this.remote, { connectionId: this.connectionId, sdp: this.description() });
+    this.broker.signal("OFFER", this.remote, this.payload({ sdp: this.description(), label: this.connectionId, reliable: true, serialization: "json" }));
   }
 
   // The host's side: answer a guest's offer.
@@ -140,7 +140,12 @@ class CoopPeer {
     await this.pc.setRemoteDescription(payload.sdp);
     await this.flushCandidates();
     await this.pc.setLocalDescription(await this.pc.createAnswer());
-    this.broker.signal("ANSWER", this.remote, { connectionId: this.connectionId, sdp: this.description() });
+    this.broker.signal("ANSWER", this.remote, this.payload({ sdp: this.description() }));
+  }
+
+  // The public broker drops the socket of a client whose payload is not shaped like PeerJS's own.
+  payload(fields) {
+    return { ...fields, type: "data", connectionId: this.connectionId, browser: "aftervolt" };
   }
 
   description() {
