@@ -11,6 +11,34 @@ frontierMixin(FrontierColony, class {
     return [...this.fields, ...this.shelters, ...this.cabins, ...this.bunkhouses];
   }
 
+  // Where the camp reaches from: the campfire and every finished pile, home and station. Each building
+  // pushes the build radius out with it, so a camp whose ring is full can still grow outward.
+  campAnchors() {
+    const built = [...this.extraPiles, ...this.homeSites(), ...Object.values(this.industry)]
+      .filter(site => site?.status === "commissioned" && Array.isArray(site.tile)).map(site => site.tile);
+    return [this.map.camp, ...built];
+  }
+
+  // Is the tile within `radius` of the camp, or of anything the camp has built?
+  nearCamp(tile, radius) {
+    return this.campAnchors().some(from => Math.max(Math.abs(tile[0] - from[0]), Math.abs(tile[1] - from[1])) <= radius);
+  }
+
+  // Every tile within `radius` of the camp or of a finished building, nearest camp first.
+  campReachTiles(radius) {
+    const seen = new Set();
+    const tiles = [];
+    for (const [ax, ay] of this.campAnchors()) {
+      for (let y = ay - radius; y <= ay + radius; y++) {
+        for (let x = ax - radius; x <= ax + radius; x++) {
+          const key = frontierKey([x, y]);
+          if (!seen.has(key)) { seen.add(key); tiles.push([x, y]); }
+        }
+      }
+    }
+    return tiles;
+  }
+
   campSite(id) {
     return this.campSites().find(site => site.id === id) ?? this.extraPiles.find(pile => pile.id === id) ?? null;
   }
@@ -114,7 +142,12 @@ frontierMixin(FrontierColony, class {
         if (frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked))) candidates.push([x, y]);
       }
     }
-    return candidates.length ? this.chooseFootprint("shelter", [this.map.camp], candidates) : null;
+    const near = candidates.length ? this.chooseFootprint("shelter", [this.map.camp], candidates) : null;
+    if (near) return near;
+    // The ring round camp is full: reach out from the buildings the camp already has.
+    const wide = this.campReachTiles(SHELTER_RADIUS)
+      .filter(tile => frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked)));
+    return wide.length ? this.chooseFootprint("shelter", [this.map.camp], wide) : null;
   }
 
   // Waterside 2 x 2 beds near the farm that keep every route open, nearest the farm first. With Drainage known
