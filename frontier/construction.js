@@ -69,13 +69,17 @@ frontierMixin(FrontierColony, class {
   // Open land within SHELTER_RADIUS of camp for a stockpile once the expansion slots are covered, nearest camp first
   // (at most 12, since each candidate is route-checked). Land under a waiting blueprint is left out before the cut, or
   // orders near camp could use up all 12 and hide open land farther out.
-  stockpileRing() {
+  // `wide` reaches out from every finished building, not just the campfire.
+  stockpileRing(wide = false) {
     if (this.extraPiles.length >= this.extraPileCap()) return [];
     const reserved = this.blueprints.length ? this.blueprintTiles() : null;
     const [cx, cy] = this.map.camp;
     const tiles = [];
-    for (let y = cy - SHELTER_RADIUS; y <= cy + SHELTER_RADIUS; y++) {
-      for (let x = cx - SHELTER_RADIUS; x <= cx + SHELTER_RADIUS; x++) tiles.push([x, y]);
+    if (wide) tiles.push(...this.campReachTiles(SHELTER_RADIUS));
+    else {
+      for (let y = cy - SHELTER_RADIUS; y <= cy + SHELTER_RADIUS; y++) {
+        for (let x = cx - SHELTER_RADIUS; x <= cx + SHELTER_RADIUS; x++) tiles.push([x, y]);
+      }
     }
     const near = ([x, y]) => Math.abs(x - cx) + Math.abs(y - cy);
     const free = reserved ? tiles.filter(tile => frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => !reserved.has(frontierKey(point)))) : tiles;
@@ -90,7 +94,10 @@ frontierMixin(FrontierColony, class {
     const slot = this.chooseFootprint("expansion", demand);
     if (slot) return slot;
     const ring = this.stockpileRing();
-    return ring.length ? this.chooseFootprint("expansion", demand, ring) : null;
+    const near = ring.length ? this.chooseFootprint("expansion", demand, ring) : null;
+    return near;
+    const wide = this.stockpileRing(true);
+    return wide.length ? this.chooseFootprint("expansion", demand, wide) : null;
   }
 
   placeStockpile(worker, site, reason) {
