@@ -104,7 +104,7 @@ function saveStationClaims(ctx) {
       && generator.fuel + run.workers.reduce((sum, { job }) => sum + (job?.purpose === "power-fuel" && job.stage === "deliver" ? job.count : 0), 0)
         <= GENERATOR_FUEL, "generator overclaimed");
     for (const pole of run.power.poles) {
-      valid(Object.entries(POLE_COST).every(([item, count]) => pole.staged[item] + run.powerClaims(pole.id, item) <= count)
+      valid(Object.entries(run.powerCost(pole.id)).every(([item, count]) => pole.staged[item] + run.powerClaims(pole.id, item) <= count)
         && run.workers.filter(({ job }) => job?.purpose === "power-build" && job.powerSite === pole.id).length
           === (pole.status === "building" ? 1 : 0), "camp stake overclaimed");
     }

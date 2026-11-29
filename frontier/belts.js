@@ -424,16 +424,16 @@ frontierMixin(FrontierColony, class {
     const leg = this.logistics.leg;
     if (leg?.status !== "commissioned" || this.tick <= leg.commissionedTick) return false;
     if (!this.pitCovered()) {
-      if (this.power.poles.length >= MAX_POLES) return false;
-      const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
+      if (this.stakesLeft() <= 0) return false;
+      const unfinished = this.unfinishedStake();
       if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
       const spot = this.choosePitPole();
       if (!spot) return false;
       const pole = this.makePole(worker, spot.tile, spot.entrance);
       return this.advancePowerBuild(worker, pole, pole.id);
     }
-    if (this.logistics.wood?.status !== "commissioned" && this.power.poles.length < MAX_POLES) {
-      const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
+    if (this.logistics.wood?.status !== "commissioned" && this.stakesLeft() > 0) {
+      const unfinished = this.unfinishedStake();
       if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
       if (!this.chooseWoodPlan()) {
         const spot = this.chooseWoodPole();

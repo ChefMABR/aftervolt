@@ -63,7 +63,7 @@ frontierMixin(FrontierColony, class {
     if (!this.power.generator || this.power.skipped) return 0;
     // Staged boards stay in the bench target after the grid is live, or the spare kit's board is counted as already made.
     const missing = this.power.poles.reduce((sum, pole) => pole.status === "commissioned" ? sum
-      : sum + Math.max(0, POLE_COST.Boards - pole.staged.Boards - this.powerClaims(pole.id, "Boards")), 0);
+      : sum + Math.max(0, (this.powerCost(pole.id).Boards ?? 0) - (pole.staged.Boards ?? 0) - this.powerClaims(pole.id, "Boards")), 0);
     if (this.power.generator.status === "commissioned" && this.workshopElectrified()) return this.powerStaged("Boards") + missing;
     return GENERATOR_COST.Boards + POLE_COST.Boards * Math.max(this.power.poles.length, 1);
   }

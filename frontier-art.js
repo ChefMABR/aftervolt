@@ -764,7 +764,7 @@ function frontierObjectList() {
     // The stake's post stands on the far half of its tile, so it sorts by that half. A stake
     // on the near edge of a stockpile or workshop must draw in front of the building's floor,
     // not under it, or its wire and post vanish beneath the pads.
-    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole), height: 40, key: `pole:${pole.id}`, live: "state" });
+    objects.push({ bounds: { x: x + 0.42, y: y + 0.42, w: 0.16, d: 0.16 }, paint: () => drawFrontierPole(pole), height: poleTop(pole) + 4, key: `pole:${pole.id}`, live: "state" });
   }
   if (colony.logistics?.leg) {
     const leg = colony.logistics.leg;
@@ -832,52 +832,6 @@ function drawFrontierObjects(selectedWorker) {
       drawCampfireBubble(entry.worker);
     } else paintSwayed(entry.structure); // trees lean in the wind (life-art.js)
   }
-}
-
-// Cables sag between posts and carry a moving pulse while the generator burns (look-power).
-// A hovered pole's own cables are drawn again, brighter, by drawPowerOverlay().
-function frontierCables() {
-  const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
-  const live = new Set(colony.livePoles().map(pole => pole.id));
-  const top = pole => iso(pole.tile[0] + 0.5, pole.tile[1] + 0.5, 36);
-  const cables = [];
-  for (let i = 0; i < poles.length; i++) {
-    for (let j = i + 1; j < poles.length; j++) {
-      const tiles = colony.kingDistance(poles[i].tile, poles[j].tile);
-      if (tiles > POLE_REACH) continue;
-      cables.push({ from: poles[i], to: poles[j], a: top(poles[i]), b: top(poles[j]), tiles, live: live.has(poles[i].id) && live.has(poles[j].id) });
-    }
-  }
-  const generator = colony.power?.generator;
-  if (generator?.status === "commissioned") {
-    for (const pole of poles) {
-      if (!colony.generatorTiles().some(tile => colony.poleCovers(pole, tile))) continue;
-      cables.push({ from: generator, to: pole, a: iso(generator.tile[0] + 1, generator.tile[1] + 1, 28), b: top(pole),
-        tiles: Math.min(...colony.generatorTiles().map(tile => colony.kingDistance(tile, pole.tile))), live: true });
-    }
-  }
-  return cables;
-}
-
-function drawFrontierWires() {
-  for (const { a, b, live } of frontierCables()) cable(a, b, live ? "#2a2723" : "#4a4440", 1.6);
-}
-
-function drawFrontierPole(pole) {
-  const [x, y] = pole.tile;
-  const live = pole.status === "commissioned" && colony.livePoles().some(other => other.id === pole.id);
-  const built = pole.status === "commissioned";
-  floor(x + 0.3, y + 0.3, 0.4, 0.4, 1, "#00000030");
-  block(x + 0.44, y + 0.44, 0.12, 0.12, 0, 36, built ? ["#a07a52", "#6e5034", "#4c3624"] : ["#8d877c", "#5c574e", "#3c3832"]);
-  block(x + 0.16, y + 0.42, 0.68, 0.1, 31, 3, ["#a07a52", "#6e5034", "#4c3624"]);
-  if (!built) {
-    Object.entries(pole.staged ?? {}).forEach(([item, count], index) => {
-      if (count) { const [sx, sy] = iso(x + 0.27 + index * 0.4, y + 0.74, 1); drawItemSprite(pen, item, sx, sy, 17); }
-    });
-    return;
-  }
-  // The lamp on the crossarm: warm while the pole is on the live network, dark when it is not.
-  block(x + 0.44, y + 0.44, 0.12, 0.12, 36, 4, live ? ["#ffe7a6", "#f2b45a", "#c98a3c"] : ["#4a4440", "#2e2a28", "#221f1d"]);
 }
 
 function drawFrontierGenerator(generator) {
@@ -1015,12 +969,8 @@ function frontierSites() {
     ...Object.entries(colony.industry).map(([key, site]) => [key, site, 2, 2, key === "furnace" ? 52 : 30]),
     ["post", colony.market?.post, STOCKPILE_SIZE, STOCKPILE_SIZE, colony.market?.post?.status === "commissioned" ? POST_HEIGHT : 14],
     ["leg", colony.logistics?.leg, 1, 1, 10],
-    ...poles.map(pole => [pole.id, pole, 1, 1, 40]),
+    ...poles.map(pole => [pole.id, pole, 1, 1, poleTop(pole)]),
   ].filter(([, site]) => site?.tile);
-}
-
-function poleName(pole) {
-  return `Power pole ${(colony.power?.poles ?? []).indexOf(pole) + 1}`;
 }
 
 // The site under a point on the map (in map space, before the camera). A building's walls and
@@ -1063,23 +1013,9 @@ function poleLoads(pole) {
   if (leg?.status === "commissioned" && touches([leg.tile, ...leg.tiles])) load("Fuel belt", reading?.loadsW?.leg, reading?.legAllocatedW);
   const pit = colony.industry.charcoal;
   if (pit?.status === "commissioned" && touches(colony.footprintTiles(pit.tile, 2, 2))) load("Charcoal pit", reading?.loadsW?.pit, reading?.pitAllocatedW);
+  const pump = colony.industry.pump;
+  if (pump?.status === "commissioned" && touches(colony.footprintTiles(pump.tile, 2, 2))) load("Shore pump", reading?.loadsW?.pump, reading?.pumpAllocatedW);
   return loads;
-}
-
-// Why a commissioned pole is dead, in the player's words. Null when it is live or unbuilt.
-function poleFault(pole) {
-  if (pole.status !== "commissioned") return null;
-  const live = colony.livePoles();
-  if (live.includes(pole)) return null;
-  const name = poleName(pole);
-  if (live.length) {
-    const nearest = Math.min(...live.map(other => colony.kingDistance(other.tile, pole.tile)));
-    return `${name} not connected: nearest live pole is ${nearest} tiles away (reach ${POLE_REACH})`;
-  }
-  const generator = colony.power?.generator;
-  if (generator?.status !== "commissioned") return `${name} not connected: no generator running yet`;
-  const gap = Math.min(...colony.generatorTiles().map(tile => colony.kingDistance(tile, pole.tile)));
-  return `${name} not connected: generator is ${gap} tiles away (its square reaches ${POLE_SUPPLY})`;
 }
 
 // Which poles a hover lights up: the pole itself, or the poles feeding a hovered building.
@@ -1088,7 +1024,7 @@ function hoverPoles() {
   const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
   if (mapHover.key.startsWith("pole-")) return poles.filter(pole => pole === mapHover.site);
   if (mapHover.key === "generator") return colony.livePoles();
-  if (!["workshop", "leg", "charcoal"].includes(mapHover.key) || mapHover.site.status !== "commissioned") return [];
+  if (!["workshop", "leg", "charcoal", "pump"].includes(mapHover.key) || mapHover.site.status !== "commissioned") return [];
   const tiles = mapHover.key === "workshop" ? colony.workshopTiles()
     : mapHover.key === "leg" ? [mapHover.site.tile, ...mapHover.site.tiles] : colony.footprintTiles(mapHover.site.tile, 2, 2);
   return poles.filter(pole => tiles.some(tile => colony.poleCovers(pole, tile)));
@@ -1124,7 +1060,8 @@ function drawMapUnderlay(selectedWorker) {
   }
   const lit = hoverPoles();
   for (const pole of colony.power?.poles ?? []) {
-    if (pole.status !== "commissioned") continue;
+    // A pylon has no square (I1 Process ticket 6).
+    if (pole.status !== "commissioned" || POLE_TIERS[pole.tier].supply < 0) continue;
     const fault = poleFault(pole);
     if (fault) supplySquare(pole, "#c3584810", "#e0705a", true);
     else if (lit.includes(pole)) {

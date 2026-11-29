@@ -1,6 +1,11 @@
 "use strict";
 
 // Power: generator, poles, coverage and power settlement.
+const POLE_WORDS = Object.freeze({
+  short: { reason: "A camp stake powers a 5 by 5 square and links seven king steps.", say: "I marked a camp stake. Its square is five by five, and the wire reaches seven tiles." },
+  line: { reason: "A line pole on insulated wire powers a 5 by 5 square and links twelve king steps.", say: "I marked a line pole. Insulated wire carries twelve tiles, and its square is five by five." },
+  pylon: { reason: "A pylon carries insulated wire twenty-four king steps between poles; it powers nothing below it.", say: "I marked a pylon. It powers nothing itself, but its wire reaches twenty-four tiles." },
+});
 frontierMixin(FrontierColony, class {
   kingDistance(a, b) {
     return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
@@ -18,8 +23,34 @@ frontierMixin(FrontierColony, class {
     return this.powerSite(id)?.entrance ?? null;
   }
 
+  // A pole's square (POLE_TIERS: a pylon has none) and its link: two poles link when either one's wire reaches the other.
   poleCovers(pole, tile) {
-    return this.kingDistance(pole.tile, tile) <= POLE_SUPPLY;
+    return this.kingDistance(pole.tile, tile) <= POLE_TIERS[pole.tier].supply;
+  }
+
+  polesLink(a, b) {
+    return this.kingDistance(a.tile, b.tile) <= Math.max(POLE_TIERS[a.tier].reach, POLE_TIERS[b.tier].reach);
+  }
+
+  // The bill of the generator or a pole.
+  powerCost(id) {
+    if (id === "generator") return GENERATOR_COST;
+    const pole = this.powerSite(id);
+    return pole ? POLE_TIERS[pole.tier].cost : {};
+  }
+
+  // Camp stakes left under MAX_POLES (line poles and pylons have their own cap, frontier/pole-tiers.js).
+  stakesLeft() {
+    return MAX_POLES - this.polesOf("short").length;
+  }
+
+  polesOf(tier) {
+    return this.power.poles.filter(pole => pole.tier === tier);
+  }
+
+  // The camp stake still being built, if any (line poles and pylons wait on wire apart from it).
+  unfinishedStake() {
+    return this.power.poles.find(pole => pole.status !== "commissioned" && pole.tier === "short");
   }
 
   generatorTiles() {
@@ -54,12 +85,12 @@ frontierMixin(FrontierColony, class {
   findLivePoles() {
     const covered = this.generatorTiles();
     if (!covered.length) return [];
-    const poles = this.power.poles.filter(pole => pole.status === "commissioned" && pole.tier === "short");
+    const poles = this.power.poles.filter(pole => pole.status === "commissioned");
     const live = poles.filter(pole => covered.some(tile => this.poleCovers(pole, tile)));
     const seen = new Set(live.map(pole => pole.id));
     for (let index = 0; index < live.length; index++) {
       for (const other of poles) {
-        if (seen.has(other.id) || this.kingDistance(live[index].tile, other.tile) > POLE_REACH) continue;
+        if (seen.has(other.id) || !this.polesLink(live[index], other)) continue;
         seen.add(other.id);
         live.push(other);
       }
@@ -245,7 +276,7 @@ frontierMixin(FrontierColony, class {
 
   advancePowerBuild(worker, site, id) {
     if (!site || this.route(worker.tile, site.entrance) === null) return false;
-    const cost = id === "generator" ? GENERATOR_COST : POLE_COST;
+    const cost = this.powerCost(id);
     if (site.status === "building") {
       if (this.workers.some(({ job }) => job?.purpose === "power-build" && job.powerSite === id)) return false;
       worker.job = { stage: "build", purpose: "power-build", powerSite: id, work: 0 };
@@ -293,16 +324,16 @@ frontierMixin(FrontierColony, class {
     return sites.some(site => frontierSameTile(site.entrance, tile));
   }
 
-  poleSpot(tile, live) {
+  poleSpot(tile, live, tier = "short") {
     const [x, y] = tile;
     if (!this.walkable(tile) || frontierSameTile(tile, this.map.camp) || this.powerDoor(tile)) return null;
     if (this.nodes.some(node => frontierSameTile(node.tile, tile))) return null;
     if (this.power.poles.some(pole => frontierSameTile(pole.tile, tile))) return null;
-    if (live.length && !live.some(pole => this.kingDistance(tile, pole.tile) <= POLE_REACH)) return null;
+    if (live.length && !live.some(pole => this.polesLink(pole, { tile, tier }))) return null;
     const entrance = frontierSteps.map(([dx, dy]) => [x + dx, y + dy]).find(step => this.walkable(step)
       && !this.powerDoor(step) && !this.nodes.some(node => frontierSameTile(node.tile, step)));
     if (!entrance) return null;
-    const draft = { id: "draft", tier: "short", status: "commissioned", tile, entrance };
+    const draft = { id: "draft", tier, status: "commissioned", tile, entrance };
     this.power.poles.push(draft);
     this.cache.clear();
     const open = this.workers.every(worker => this.walkable(worker.tile) && (!worker.nextTile || this.walkable(worker.nextTile)))
@@ -384,17 +415,18 @@ frontierMixin(FrontierColony, class {
     return true;
   }
 
-  makePole(worker, tile, entrance) {
+  makePole(worker, tile, entrance, tier = "short") {
+    const { reason, say } = POLE_WORDS[tier];
     const pole = {
-      id: `pole-${this.power.poles.length + 1}`, tier: "short", tile, entrance, orientation: 0, sponsor: worker.name, status: "supplying",
-      proposedTick: this.tick, reason: "A camp stake powers a 5 by 5 square and links seven king steps.",
-      staged: { Wood: 0, Boards: 0 }, work: 0, trips: 0, commissionedTick: null,
+      id: `pole-${this.power.poles.length + 1}`, tier, tile, entrance, orientation: 0, sponsor: worker.name, status: "supplying",
+      proposedTick: this.tick, reason, staged: Object.fromEntries(Object.keys(POLE_TIERS[tier].cost).map(item => [item, 0])),
+      work: 0, trips: 0, commissionedTick: null,
     };
     this.power.poles.push(pole);
     this.cache.clear();
     this.navigationRevision++;
     this.note("power-proposed", worker, { site: pole.id });
-    this.say(worker.name, "I marked a camp stake. Its square is five by five, and the wire reaches seven tiles.");
+    this.say(worker.name, say);
     return pole;
   }
 
@@ -414,11 +446,11 @@ frontierMixin(FrontierColony, class {
     if (!this.power.generator) return this.powerReady() ? this.openPowerProject(worker) : false;
     if (this.power.generator.status !== "commissioned") return this.advancePowerBuild(worker, this.power.generator, "generator");
     if (!this.workshopElectrified()) {
-      if (this.power.poles.length >= MAX_POLES) {
+      if (this.stakesLeft() <= 0) {
         this.power.skipped = true;
         return false;
       }
-      const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
+      const unfinished = this.unfinishedStake();
       if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
       const spot = this.choosePoleSite();
       if (!spot) {

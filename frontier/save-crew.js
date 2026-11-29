@@ -285,7 +285,7 @@ function saveJobSupply(ctx, saved) {
   }
   if (job.purpose === "power-supply" || job.purpose === "power-fuel") {
     const site = run.powerSite(job.powerSite);
-    const cost = job.powerSite === "generator" ? GENERATOR_COST : POLE_COST;
+    const cost = run.powerCost(job.powerSite);
     const nodeJob = Boolean(job.node);
     valid(site && whole(job.count) && job.count > 0 && job.count <= 3
       && (job.purpose === "power-fuel" ? job.powerSite === "generator" && site.status === "commissioned"
