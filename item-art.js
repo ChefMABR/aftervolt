@@ -358,6 +358,31 @@ const ITEM_ART = {
     itemLine(g, [[23, 21.5], [23, 25]], "#7d5f2c", 2.2);
     itemGlint(g, 12.5, 9, 2.6, "#ffffff");
   },
+  "Roofing felt"(g) {
+    // I1 Process ticket 5: a roll of tarred reed felt lying on its side, the end showing its spiral, a loose flap in front.
+    itemPoly(g, [[3, 24], [22, 27], [27, 23], [8, 20]], "#2e2a26");
+    itemPoly(g, [[9, 6], [27, 9], [27, 23], [9, 20]], "#3a342e");
+    itemLine(g, [[10, 8.5], [26, 11.2]], "#8a7a5e", 1.2);
+    itemLine(g, [[10, 17.5], [26, 20.2]], "#00000060", 1.4);
+    itemEllipse(g, 9, 13, 4.6, 7, "#4a4239");
+    for (const r of [3.4, 2.1, 0.9]) itemEllipse(g, 9, 13, r * 0.66, r, "#1f1c19", false);
+    itemLine(g, [[12, 9.5], [24, 11.6]], "#ffffff38", 1.6);
+  },
+  "Insulated wire"(g) {
+    // I1 Process ticket 5: a coil of tar-black wire with bright copper at both ends.
+    g.lineWidth = 2.6;
+    for (const [dy, tone] of [[5, "#1e1c1a"], [2.5, "#2b2825"], [0, "#3a3530"]]) {
+      g.strokeStyle = tone;
+      g.beginPath();
+      g.ellipse(16, 15 + dy, 9.4, 5.2, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    itemLine(g, [[24, 13], [29, 7]], "#3a3530", 2.6);
+    itemLine(g, [[28, 8], [30, 5.5]], "#d9884a", 1.6);
+    itemLine(g, [[7, 20], [3, 25]], "#3a3530", 2.6);
+    itemLine(g, [[3.8, 24], [2, 26.5]], "#d9884a", 1.6);
+    itemLine(g, [[10, 11.5], [20, 10.4]], "#ffffff40", 1.2);
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.

@@ -69,6 +69,10 @@ frontierMixin(FrontierColony, class {
       if (row.unlocks.buildings?.includes("retort") && stock(ledger.wood.state, 2)) {
         return { score: stock(ledger.wood.state, 2), why: `Wood ${ledger.wood.stateLabel}: ${ledger.wood.detail} A retort gets 3 charcoal from 4 wood, not 2 from 3.` };
       }
+      // I1 Process ticket 5: a full tar tank stops the retort; Tar works dips the tar into felt (frontier/tar-goods.js).
+      if (row.unlocks.recipes?.includes("felt") && this.tarTankLive() && this.fluidHeld("Tar") >= TAR_CAPACITY) {
+        return { score: 2, why: "The tar tank is full, so the retort has stopped. Tar works dips the tar into roofing felt for the homes." };
+      }
       return { score: 0, why: `Nothing presses on it yet. ${row.why}` };
     };
     return rows.map((row, index) => ({ row, index, ...need(row) }))

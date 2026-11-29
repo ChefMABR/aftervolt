@@ -40,6 +40,8 @@ class FrontierColony {
   research = null;
   // M5.8 Households ticket 7: mended roofs and paid roof mends (frontier/rehousing.js), saved only with rehousing on.
   rehousing = { roofs: {}, mending: [] };
+  // I1 Process ticket 5: felt roofs and paid felt (frontier/tar-goods.js), saved only with process on.
+  tarGoods = { felted: {}, felting: [], laid: 0, spare: 0 };
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();

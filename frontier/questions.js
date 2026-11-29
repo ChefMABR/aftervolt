@@ -12,7 +12,8 @@ const QUESTION_KINDS = Object.freeze(["pressure", "space", "camp", "ambition"]);
 // Households ticket 10: a free bed asks which of two settlers should come (frontier/people.js `offerCandidates`).
 // Households ticket 11: a worker asks for something (frontier/people.js `advanceRequests`).
 // M6 Research ticket 7: the crew asks what to research next (frontier/research-picks.js `advanceResearchPicks`).
-const QUESTION_ASKED = Object.freeze([...QUESTION_KINDS, "leaving", "candidate", "request", "research"]);
+// I1 Process ticket 5: a full tar tank nothing drains (frontier/tar-goods.js `askTarFull`).
+const QUESTION_ASKED = Object.freeze([...QUESTION_KINDS, "leaving", "candidate", "request", "research", "tar"]);
 const QUESTION_DEADLINE_DAYS = 0.25;
 // After a question closes the crew waits this long before asking another, so the radio is not
 // one question after another.
@@ -204,6 +205,7 @@ frontierMixin(FrontierColony, class {
       }
       if (open.kind === "candidate") this.takeCandidate(open, open.recommended, "crew");
       else if (open.kind === "request") this.settleRequest(open, open.recommended, "crew");
+      else if (open.kind === "tar") this.settleTar(open, open.recommended, "crew");
       else this.say(open.from, open.kind === "leaving" ? "No answer. I will see how things go." : "No answer, so we keep to routine upkeep.");
       this.closeQuestion(open, open.recommended, "crew");
       return;
@@ -242,6 +244,7 @@ frontierMixin(FrontierColony, class {
       if (option.action === "rest") this.giveDayOff(open.from);
       if (option.action === "pick") this.takeCandidate(open, choice, "operator");
       if (open.kind === "request") this.settleRequest(open, choice, "operator");
+      if (open.kind === "tar") this.settleTar(open, choice, "operator");
       if (option.action === "early") {
         this.continuity[QUESTION_COOLDOWNS[option.kind]] = this.tick;
         questions.steer = { kind: option.kind, until: this.tick + Math.round(this.dayTicks() * 60 * QUESTION_STEER_DAYS),
@@ -290,7 +293,7 @@ frontierMixin(FrontierColony, class {
     const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
     const label = value => typeof value === "string" && value.length > 0 && value.length <= 80;
     const goalId = value => value === null || whole(value) && value > 0 && value < state.nextId;
-    const option = value => record(value) && label(value.label) && (["go", "hold", "routine", "wait", "rest", "grant", "decline", "later"].includes(value.action) && value.kind === undefined
+    const option = value => record(value) && label(value.label) && (["go", "hold", "routine", "wait", "rest", "grant", "decline", "later", "felt", "idle"].includes(value.action) && value.kind === undefined
       || value.action === "pick" && value.kind === undefined && typeof value.name === "string"
       || value.action === "research" && value.kind === undefined && typeof value.tech === "string" && typeof value.why === "string" && value.why.length <= 400
       || ["first", "early"].includes(value.action) && QUESTION_KINDS.includes(value.kind));
@@ -299,7 +302,7 @@ frontierMixin(FrontierColony, class {
     return record(questions) && (questions.pin === undefined || questions.pin === null || record(questions.pin)
         && Object.hasOwn(PINS, questions.pin.id) && whole(questions.pin.until)) && whole(questions.nextId) && questions.nextId > 0 && whole(questions.restUntil)
       && (questions.lastAsked === null || whole(questions.lastAsked) && questions.lastAsked <= tick)
-      && record(questions.holds) && Object.entries(questions.holds).every(([kind, until]) => (QUESTION_KINDS.includes(kind) || kind === "research") && whole(until))
+      && record(questions.holds) && Object.entries(questions.holds).every(([kind, until]) => (QUESTION_KINDS.includes(kind) || kind === "research" || kind === "tar") && whole(until))
       && (questions.steer === null || record(questions.steer) && QUESTION_KINDS.includes(questions.steer.kind)
         && whole(questions.steer.until) && typeof questions.steer.answer === "string" && questions.steer.answer.length <= 300)
       && (pending === null || record(pending) && goalId(pending.goal) && pending.goal !== null
@@ -315,6 +318,7 @@ frontierMixin(FrontierColony, class {
         && QUESTION_ASKED.includes(entry.kind) && whole(entry.askedTick) && whole(entry.answeredTick)
         && entry.askedTick <= entry.answeredTick && entry.answeredTick <= tick && label(entry.choice)
         && typeof entry.recommended === "boolean" && ["operator", "crew"].includes(entry.by))
-      && this.validCandidates(questions) && this.validRequestQuestion(open) && this.validResearchQuestion(open);
+      && this.validCandidates(questions) && this.validRequestQuestion(open) && this.validResearchQuestion(open)
+      && this.validTarQuestion(open);
   }
 });

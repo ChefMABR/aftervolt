@@ -23,7 +23,7 @@ const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id,
 const RESEARCH_PLANNED = Object.freeze([
   ...planned("building", ["line-pole", "Line pole"], ["pylon", "Pylon"], ["ash-pan", "Ash pan"], ["leach", "Leach"],
     ["wash-house", "Wash house"], ["cell-bench", "Cell bench"], ["battery-bank", "Battery bank"]),
-  ...planned("recipe", ["felt", "Roofing felt"], ["insulated-wire", "Insulated wire"], ["soap", "Soap"], ["grit-bricks", "Grit bricks"]),
+  ...planned("recipe", ["soap", "Soap"], ["grit-bricks", "Grit bricks"]),
 ]);
 
 const RESEARCH_KNOWN_TIER = 2;
@@ -84,11 +84,13 @@ const researchKnownTech = row => row.tier <= RESEARCH_KNOWN_TIER;
 // the defaults check the live registry; the test passes forged rows to prove each check fires.
 function researchProblems(techs = RESEARCH_TECHS, content = {}) {
   const items = new Set((content.items ?? CONTENT_ITEMS).map(row => row.id));
-  const recipes = new Set((content.recipes ?? CONTENT_RECIPES).map(row => row.id));
+  const recipeRows = content.recipes ?? CONTENT_RECIPES;
+  const recipes = new Set(recipeRows.map(row => row.id));
   const buildingRows = content.buildings ?? CONTENT_BUILDINGS;
   const buildings = new Set(buildingRows.map(row => row.id));
-  // Content a tier 3 tech teaches (ticket 8 on): it must be locked behind that very tech.
-  const learned = new Map(buildingRows.filter(row => row.learned).map(row => ["building " + row.id, row.learned]));
+  // Content a tier 3 tech teaches (ticket 8 on; recipes from I1 Process ticket 5): it must be locked behind that very tech.
+  const learned = new Map([...buildingRows.filter(row => row.learned).map(row => ["building " + row.id, row.learned]),
+    ...recipeRows.filter(row => row.learned).map(row => ["recipe " + row.id, row.learned])]);
   const abilities = new Set((content.abilities ?? RESEARCH_ABILITIES).map(row => row.id));
   const planned = content.planned ?? RESEARCH_PLANNED;
   const plannedIds = kind => new Set(planned.filter(entry => entry.kind === kind).map(entry => entry.id));

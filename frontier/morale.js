@@ -120,9 +120,12 @@ frontierMixin(FrontierColony, class {
     const leaking = this.campfireSleeper(worker);
     if (leaking) return { id: "shelter", delta: -10, pull: MORALE_PULL.unsheltered, text: `sleeping at the campfire: the roof of ${this.homeLabel(leaking)} leaks` };
     const settler = this.bedOf(worker);
-    if (settler >= SHELTER_CAP) return { id: "shelter", delta: 0, pull: 0, text: `a bunk in ${this.bedLabel(settler)}` };
+    // I1 Process ticket 5: a felt roof keeps its people dry and happier (frontier/tar-goods.js).
+    const felt = settler >= 0 && this.feltRoof(this.bedSite(settler)) ? FELT_MORALE : 0;
+    const under = felt ? " under a felt roof" : "";
+    if (settler >= SHELTER_CAP) return { id: "shelter", delta: felt, pull: felt ? MORALE_PULL.cabin : 0, text: `a bunk in ${this.bedLabel(settler)}${under}` };
     if (settler >= 0 && this.cabins[settler]?.status === "commissioned") {
-      return { id: "shelter", delta: 5, pull: MORALE_PULL.cabin, text: `housed in cabin ${settler + 1}` };
+      return { id: "shelter", delta: 5 + felt, pull: MORALE_PULL.cabin, text: `housed in cabin ${settler + 1}${under}` };
     }
     return settler >= 0
       ? { id: "shelter", delta: 0, pull: 0, text: `housed in shelter ${settler + 1}` }

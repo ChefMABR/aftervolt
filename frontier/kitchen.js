@@ -70,9 +70,10 @@ frontierMixin(FrontierColony, class {
 
   kitchenSite(kind) { return this.landSite(kind, kind === "jetty" ? "Fish" : "Crops"); }
 
-  // The item a station is fed with: the kitchen's pot says crops or fish, every other station has one input.
+  // The item a station is fed with: the kitchen's pot says crops or fish, the tar tank's dip reeds or fittings
+  // (frontier/tar-goods.js), every other station has one input.
   industryInput(kind) {
-    return kind === "kitchen" ? this.industry.kitchen?.pot ?? "Crops" : INDUSTRY[kind].input;
+    return kind === "kitchen" ? this.industry.kitchen?.pot ?? "Crops" : kind === "tar" ? this.dipInput() : INDUSTRY[kind].input;
   }
 
   // An empty pot with nothing on the way takes fish while a fishing ground has any, crops otherwise.

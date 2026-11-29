@@ -4,6 +4,7 @@ Grep this file; do not read it whole. Nothing here is built unless chef names it
 
 ## New ideas (one line each, newest first)
 
+- 2026-11-29 (I1 tar-goods thread): the caravan buys tar from the tank (a fluid trade); felt roofs drawn darker on cabins and bunkhouses.
 - 2026-11-28 (from the iOS plan): a Live Activity or widget showing the colony's day and alerts; Android version of the iOS game.
 
 ## Pitch (moved from roadmap.md) — need-led growth when idle (brainstorming, not scheduled)

@@ -212,7 +212,7 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
       "industry-sample": site.kind === "lab" && site.status === "commissioned" && run.sampleJobFits(job.item),
       "industry-fuel": ["furnace", "kitchen"].includes(site.kind) && site.status === "commissioned" && job.item === industryFuelItem(site.kind),
       "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
-        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || COMFORT_KINDS.includes(site.kind) && job.item === run.industryOutput(site.kind)
+        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || [...COMFORT_KINDS, "tar"].includes(site.kind) && job.item === run.industryOutput(site.kind)
         || site.kind === "kitchen" && job.item === "Stew"),
     };
     const nodeJob = Boolean(job.node);
@@ -324,8 +324,9 @@ function saveJobOther(ctx, saved) {
     return true;
   }
   // Households ticket 7: a worker mending a worn roof at a home's door (the home and its paid mend are checked in saveRehousing).
+  // I1 Process ticket 5: or laying felt on it (purpose `felt`, checked in saveTarGoods).
   if (job.stage === "roof") {
-    valid(run.rehousingOn() && job.purpose === "roof" && pair(job.tile) && typeof job.site === "string" && between(job.work, 0, paced(ROOF_MEND_WORK))
+    valid((job.purpose === "roof" ? run.rehousingOn() : job.purpose === "felt" && run.processOn()) && pair(job.tile) && typeof job.site === "string" && between(job.work, 0, paced(ROOF_MEND_WORK))
       && job.work < paced(ROOF_MEND_WORK) && Object.keys(job).length === 5, "roof job");
     return true;
   }
