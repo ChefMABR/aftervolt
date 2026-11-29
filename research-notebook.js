@@ -81,10 +81,24 @@ function notebookActiveId(open) {
   return found?.id ?? null;
 }
 
-// Columns run by tier, and inside a tier by how many same-tier techs come first. Rows follow each tech's parents
-// (the mean height of what it needs), spaced at least a row apart, so the branches cross as little as they can.
-function notebookLayout(techs) {
-  const byId = new Map(techs.map(row => [row.id, row]));
+// What the crew already knows folds into one small grid at the left ("Already known"), so the page is about
+// what comes next. The rest: columns by tier, and inside a tier by how many same-tier techs come first. Rows
+// follow each tech's unknown parents (their mean height), spaced at least a row apart, so branches cross little.
+const NOTEBOOK_KNOWN = { cols: 2, w: 84, h: 74 };
+function notebookLayout(techs, known = new Set()) {
+  const pos = new Map();
+  const eras = [];
+  const done = techs.filter(row => known.has(row.id));
+  const rest = techs.filter(row => !known.has(row.id));
+  done.forEach((row, k) => pos.set(row.id, {
+    x: NOTEBOOK_PAD.x - 20 + (k % NOTEBOOK_KNOWN.cols) * NOTEBOOK_KNOWN.w,
+    y: NOTEBOOK_PAD.top + Math.floor(k / NOTEBOOK_KNOWN.cols) * NOTEBOOK_KNOWN.h,
+    small: true,
+  }));
+  const knownWidth = done.length ? NOTEBOOK_KNOWN.cols * NOTEBOOK_KNOWN.w + 40 : 0;
+  if (done.length) eras.push({ tier: "known", x: NOTEBOOK_PAD.x - 60, width: knownWidth });
+  const left = NOTEBOOK_PAD.x + knownWidth;
+  const byId = new Map(rest.map(row => [row.id, row]));
   const depth = new Map();
   const inTier = row => {
     if (depth.has(row.id)) return depth.get(row.id);
@@ -93,22 +107,19 @@ function notebookLayout(techs) {
     depth.set(row.id, value);
     return value;
   };
-  const tiers = [...new Set(techs.map(row => row.tier))].sort((a, b) => a - b);
   const columns = [];
-  const eras = [];
-  for (const tier of tiers) {
-    const rows = techs.filter(row => row.tier === tier);
+  for (const tier of [...new Set(rest.map(row => row.tier))].sort((a, b) => a - b)) {
+    const rows = rest.filter(row => row.tier === tier);
     const width = 1 + Math.max(...rows.map(inTier));
-    eras.push({ tier, start: columns.length, width });
+    eras.push({ tier, x: left - 60 + columns.length * NOTEBOOK_COL, width: width * NOTEBOOK_COL });
     for (let d = 0; d < width; d++) columns.push(rows.filter(row => inTier(row) === d));
   }
-  const tallest = Math.max(...columns.map(column => column.length));
+  const tallest = Math.max(0, ...columns.map(column => column.length));
   const middle = NOTEBOOK_PAD.top + ((tallest - 1) * NOTEBOOK_ROW) / 2;
-  const pos = new Map();
   columns.forEach((column, index) => {
-    const x = NOTEBOOK_PAD.x + index * NOTEBOOK_COL;
+    const x = left + index * NOTEBOOK_COL;
     const want = column.map((row, k) => {
-      const parents = row.needs.map(id => pos.get(id)).filter(Boolean);
+      const parents = row.needs.filter(id => !known.has(id)).map(id => pos.get(id)).filter(Boolean);
       const y = parents.length ? parents.reduce((sum, p) => sum + p.y, 0) / parents.length : middle + (k - (column.length - 1) / 2) * NOTEBOOK_ROW;
       return { row, y };
     }).sort((a, b) => a.y - b.y);
@@ -118,11 +129,10 @@ function notebookLayout(techs) {
     want.forEach((entry, k) => pos.set(entry.row.id, { x, y: ys[k] + shift }));
   });
   const top = Math.min(...[...pos.values()].map(p => p.y));
-  const offset = NOTEBOOK_PAD.top - top;
-  for (const p of pos.values()) p.y += offset;
+  for (const p of pos.values()) p.y += NOTEBOOK_PAD.top - top;
   const height = Math.max(...[...pos.values()].map(p => p.y)) + NOTEBOOK_PAD.bottom;
-  const width = NOTEBOOK_PAD.x * 2 + (columns.length - 1) * NOTEBOOK_COL;
-  return { pos, eras, width, height };
+  const width = Math.max(left + (columns.length - 1) * NOTEBOOK_COL, NOTEBOOK_PAD.x + knownWidth - 40) + NOTEBOOK_PAD.x;
+  return { pos, eras, width, height, knownRight: done.length ? NOTEBOOK_PAD.x - 20 + knownWidth - 40 : null };
 }
 
 function notebookSealArt(id) {
@@ -140,7 +150,8 @@ function notebookBranch(from, to) {
 }
 
 function notebookDraw(tree, techs) {
-  const layout = notebookLayout(techs);
+  const known = new Set(tree.columns.flatMap(column => column.nodes).filter(node => node.state === "known").map(node => node.id));
+  const layout = notebookLayout(techs, known);
   notebook.pos = layout.pos;
   notebook.seals.clear();
   const canvas = notebook.canvas;
@@ -154,9 +165,11 @@ function notebookDraw(tree, techs) {
   svg.setAttribute("height", layout.height);
   svg.setAttribute("aria-hidden", "true");
   for (const row of techs) {
+    if (known.has(row.id)) continue;
     for (const need of row.needs) {
       const from = layout.pos.get(need), to = layout.pos.get(row.id);
-      if (!from || !to) continue;
+      // The "Already known" grid sits right beside what it opens, so it needs no branches of its own.
+      if (!from || !to || known.has(need)) continue;
       const parent = nodes.get(need), child = nodes.get(row.id);
       const ink = parent?.state === "known" && child?.state === "known" ? "known" : parent?.state === "known" ? "lit" : "faint";
       const path = document.createElementNS(svgNs, "path");
@@ -169,15 +182,15 @@ function notebookDraw(tree, techs) {
     }
   }
   const eras = layout.eras.map(era => {
-    const label = notebookNode("b", "notebook-era", NOTEBOOK_ERAS[era.tier] ?? `Tier ${era.tier}`);
-    label.style.left = `${NOTEBOOK_PAD.x - 60 + era.start * NOTEBOOK_COL}px`;
-    label.style.width = `${era.width * NOTEBOOK_COL}px`;
+    const label = notebookNode("b", "notebook-era", era.tier === "known" ? "Already known" : NOTEBOOK_ERAS[era.tier] ?? `Tier ${era.tier}`);
+    label.style.left = `${era.x}px`;
+    label.style.width = `${era.width}px`;
     return label;
   });
   const seals = techs.map(row => {
     const node = nodes.get(row.id);
     const p = layout.pos.get(row.id);
-    const seal = notebookNode("button", "seal");
+    const seal = notebookNode("button", p.small ? "seal seal-small" : "seal");
     seal.type = "button";
     seal.style.left = `${p.x}px`;
     seal.style.top = `${p.y}px`;
@@ -291,7 +304,8 @@ function refreshResearchNotebook(colony, force = false) {
   notebook.shown = key;
   if (notebook.status) notebook.status.textContent = tree.note;
   const techs = colony.researchTechs();
-  const layoutKey = techs.map(row => `${row.id}<${row.needs.join("+")}`).join(",");
+  const layoutKey = techs.map(row => `${row.id}<${row.needs.join("+")}`).join(",")
+    + tree.columns.flatMap(column => column.nodes).filter(node => node.state === "known").map(node => `|${node.id}`).join("");
   if (layoutKey !== notebook.layoutKey) {
     notebook.layoutKey = layoutKey;
     notebookDraw(tree, techs);
