@@ -109,6 +109,8 @@ frontierMixin(FrontierColony, class {
   // Put the pot on: count it by the food in it (the food and the wood are spent by the batch start in crew.js).
   startKitchenPot(site) {
     site.cooked[site.pot]++;
+    // I1 Process ticket 3: a piped kitchen's pot takes water and makes one more stew (frontier/water-works.js).
+    if (this.processOn()) site.wet = this.waterPot(site);
     if (site.cooked.Crops + site.cooked.Fish === 1) this.say("Camp", "The first pot of stew is on. Two crops now feed three.");
   }
 

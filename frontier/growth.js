@@ -22,7 +22,8 @@ frontierMixin(FrontierColony, class {
 
   // Crops the commissioned fields add to each harvest.
   fieldYield() {
-    return this.fields.filter(field => field.status === "commissioned").length * FIELD_YIELD;
+    // I1 Process ticket 3: plus what irrigated fields add (frontier/water-works.js).
+    return this.fields.filter(field => field.status === "commissioned").length * FIELD_YIELD + this.irrigatedYield();
   }
 
   // Enough of each item in storage and in reachable deposits to pay the bill.
@@ -33,7 +34,7 @@ frontierMixin(FrontierColony, class {
 
   // Every crop harvested so far: the farm's own yield plus each field's.
   cropsGrown() {
-    return (this.farm?.harvests ?? 0) * FARM_YIELD + this.fields.reduce((sum, field) => sum + field.harvests * FIELD_YIELD, 0) - this.blightLost();
+    return (this.farm?.harvests ?? 0) * FARM_YIELD + this.fields.reduce((sum, field) => sum + field.harvests * FIELD_YIELD, 0) + this.irrigatedCrops() - this.blightLost();
   }
 
   campBuilding() {

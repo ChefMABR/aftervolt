@@ -14,7 +14,7 @@ frontierMixin(FrontierColony, class {
   // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed. A station research has not unlocked never is.
   proposeIndustry(worker, kind, plan = null) {
     if (!this.available(kind) || !plan && this.buildVetoed(kind)) return;
-    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : this.chooseFootprint(kind));
+    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : this.chooseFootprint(kind));
     if (!site) return;
     const recipe = INDUSTRY[kind];
     this.industry[kind] = { kind, tile: site.tile, entrance: site.entrance, orientation: site.orientation, sponsor: worker.name,
@@ -27,6 +27,8 @@ frontierMixin(FrontierColony, class {
         : kind === "lab" ? this.labReason()
         : kind === "mast" ? this.mastReason()
         : kind === "scout" ? this.scoutReason()
+        : kind === "pump" ? this.pumpReason()
+        : kind === "tank" ? this.tankReason()
         : "The future workshop needs alloy for its metal fittings.",
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
       work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}),
@@ -145,7 +147,7 @@ frontierMixin(FrontierColony, class {
     if (kind === "loom") return this.loomBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
     if (kind === "kitchen") return this.kitchenBatchTarget();
-    if (kind === "jetty" || kind === "lab" || kind === "scout") return 0;
+    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank") return 0;
     if (kind === "mast") return this.mastBatchTarget();
     const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
     let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
@@ -196,10 +198,15 @@ frontierMixin(FrontierColony, class {
     if (this.mastWanted()) this.proposeIndustry(worker, "mast");
     // M6 Research ticket 9: Field survey's scout post (frontier/scouting.js).
     if (this.scoutWanted()) this.proposeIndustry(worker, "scout");
+    // I1 Process ticket 3: Water works' shore pump, then its tank (frontier/water-works.js).
+    if (this.pumpWanted()) this.proposeIndustry(worker, "pump");
+    if (this.tankWanted()) this.proposeIndustry(worker, "tank");
     if (this.blueprints.length) this.takeStationOrder(worker);
-    // Households ticket 3: the kitchen and jetty feed the crew, so they come before every other station.
+    // Households ticket 3: the kitchen and jetty feed the crew, so they come before every other station. I1 Process
+    // ticket 3: so do the shore pump and water tank while their bills are open (busy stations took every hand).
     const stations = Object.entries(this.industry);
-    for (const [kind, site] of [...stations.filter(([kind]) => KITCHEN_KINDS.includes(kind)), ...stations.filter(([kind]) => !KITCHEN_KINDS.includes(kind))]) {
+    const first = ([kind, site]) => KITCHEN_KINDS.includes(kind) || ["pump", "tank"].includes(kind) && site?.status === "supplying";
+    for (const [kind, site] of [...stations.filter(first), ...stations.filter(entry => !first(entry))]) {
       if (!site || this.route(worker.tile, site.entrance) === null) continue;
       const recipe = INDUSTRY[kind];
       if (site.status === "supplying") {
@@ -273,6 +280,7 @@ frontierMixin(FrontierColony, class {
       : kind === "lab" ? this.labWaiting()
       : kind === "mast" ? this.mastWaiting()
       : kind === "scout" ? this.scoutWaiting()
+      : kind === "pump" || kind === "tank" ? this.waterWaiting(kind)
       : !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
       : this.stored("Boards") < BOARD_GOAL ? "Store six boards for the future workshop first."
         : !food.ready || !this.industryFoodReady(food) ? "Build a reliable food reserve first."
@@ -286,6 +294,8 @@ frontierMixin(FrontierColony, class {
     else if (kind === "lab") waiting = this.projectWaiting();
     else if (kind === "mast" && !operator) waiting = this.mastStatus();
     else if (kind === "scout") waiting = this.scoutStatus();
+    else if (kind === "pump") waiting = this.pumpStatus();
+    else if (kind === "tank") waiting = this.tankStatus();
     else if (operator) waiting = `${operator.name} holds the operator slot.`;
     else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS
       ? "Running with nobody on it." : "Power is under the pit floor. The batch is paused.";

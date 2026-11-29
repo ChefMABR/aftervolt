@@ -94,7 +94,13 @@ const MAST_COST = Object.freeze({ Stone: 4, Clay: 2, "Radio parts": 2 });
 // M6 Research ticket 9 `fog-scouts` (frontier/scouting.js): Field survey's scout post, built near camp from wood and
 // stone. It makes no batch: idle hands walk out from it to reveal unknown ground, so its batch target is 0.
 const SCOUT_COST = Object.freeze({ Wood: 6, Stone: 2 });
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout"]);
+// I1 Process ticket 3 `water-works` (frontier/water-works.js): Water works' shore pump stands on the bank near camp and
+// its water tank near the kitchen and fields; the tank's bill carries the clay for the pipe between them (PIPE_CLAY).
+// Neither takes a batch: the pump runs on power and the water flows on its own.
+const PUMP_COST = Object.freeze({ Stone: 4, Clay: 4, Wood: 2 });
+const PIPE_CLAY = 4;
+const TANK_COST = Object.freeze({ Wood: 4, Clay: 2 });
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", "pump", "tank"]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -151,6 +157,8 @@ const INDUSTRY = Object.freeze({
   lab: { label: "Field lab", cost: LAB_COST, input: "Paper", output: "Paper", fuel: 0, work: 240 },
   mast: { label: "Radio mast", cost: MAST_COST, input: "Radio parts", output: "Radio parts", fuel: 0, work: 120, batch: 1, yield: 0 },
   scout: { label: "Scout post", cost: SCOUT_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
+  pump: { label: "Shore pump", cost: PUMP_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
+  tank: { label: "Water tank", cost: Object.freeze({ Wood: TANK_COST.Wood, Clay: TANK_COST.Clay + PIPE_CLAY }), input: "Wood", output: "Wood", fuel: 0, work: 240 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

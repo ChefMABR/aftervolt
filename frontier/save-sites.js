@@ -29,7 +29,7 @@ function saveBasics(ctx) {
       && [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(tile => run.walkable(tile))
       && run.farmWaterAccess(farm.entrance)
       && ["fallow", "planting", "growing", "ready", "harvested"].includes(phase)
-      && whole(farm.seed) && farm.seed <= 1 && whole(farm.food) && farm.food <= FARM_YIELD + FIELD_CAP * FIELD_YIELD
+      && whole(farm.seed) && farm.seed <= 1 && whole(farm.food) && farm.food <= FARM_YIELD + FIELD_CAP * (FIELD_YIELD + (run.processOn() ? IRRIGATED_YIELD : 0))
       && whole(farm.harvests) && (farm.harvests === 0 ? farm.harvestTick === null && farm.food === 0
         : whole(farm.harvestTick) && farm.harvestTick <= tick)
       && (farm.status === "commissioned" || phase === "fallow" && !farm.harvests), "farm buffers or site");
@@ -92,7 +92,7 @@ function saveIndustry(ctx) {
       if (site === null) continue;
       // The kiln and glassworks have no fixed map site: they stand on open land near camp (frontier/bricks.js, glass.js).
       const roaming = ROAMING_INDUSTRY.includes(kind);
-      valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : KITCHEN_KINDS.includes(kind) ? run.kitchenOn() : kind === "lab" ? validLab(run, site) : kind === "mast" ? validMast(run, site, save) : kind === "scout" ? validScout(run, site, save) : run.map.sites[kind])
+      valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : KITCHEN_KINDS.includes(kind) ? run.kitchenOn() : kind === "lab" ? validLab(run, site) : kind === "mast" ? validMast(run, site, save) : kind === "scout" ? validScout(run, site, save) : kind === "pump" || kind === "tank" ? validWaterSite(run, site, save) : run.map.sites[kind])
         && project?.status === "commissioned" && bench?.status === "commissioned", "industry site");
       validateSite(site, roaming ? [site.tile] : run.map.sites[kind], recipe.cost, 2, 2, recipe.label);
       const [x, y] = site.tile;
