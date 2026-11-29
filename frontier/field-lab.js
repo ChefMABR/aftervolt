@@ -18,10 +18,11 @@ frontierMixin(FrontierColony, class {
 
   labWanted() { return !this.industry.lab && this.labBilled(); }
 
-  // I1 ticket 1: a picked project with no lab yet calls the kiln and glassworks for the lab's bricks and glass, so a
-  // camp with no shelter (v8 5150 at 4 people) still gets them.
+  // I1 ticket 1: in a camp that cannot grow (campStalled: no shelter, no field ground, short of crops), a picked
+  // project with no lab yet calls the kiln and glassworks for the lab's bricks and glass (v8 5150 at 4 people).
   labCallsStations() {
-    return Boolean(this.researchPick()) && this.available("lab") && !this.industry.lab && this.workshop?.status === "commissioned";
+    return Boolean(this.researchPick()) && this.available("lab") && !this.industry.lab && this.workshop?.status === "commissioned"
+      && this.campStalled();
   }
 
   labSite() { return this.landSite("lab", null); }

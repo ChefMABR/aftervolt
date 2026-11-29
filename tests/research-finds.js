@@ -79,7 +79,7 @@ const fogged = (extra = {}) => new Colony(frontierConfig({ version: 8, seed: 197
   roundTrip(colony, "finds round-trip");
   assert.throws(forge(colony, save => { save.finds.searched.push("ruin-9"); }), /finds/, "an unknown ruin is refused");
   assert.throws(forge(colony, save => { save.finds.notes = ["drainage", "coppicing"]; }), /finds/, "more notes than ruins searched");
-  assert.throws(forge(colony, save => { save.finds.notes = ["drainage"]; }), /field notes/, "notes in a tech not learned");
+  assert.throws(forge(colony, save => { save.finds.notes = ["field-survey"]; }), /field notes/, "notes in a tech not learned");
   assert.throws(forge(colony, save => { save.finds.charts = [save.market.caravan.visits + 1]; }), /survey charts/, "a chart on a visit that never came");
   assert.throws(forge(colony, save => { delete save.finds; }), /finds/, "a fog run needs its finds block");
   // A fog save from before schema 20: no finds block and no caches; it loads with none, and keeps none.

@@ -207,6 +207,8 @@ frontierMixin(FrontierColony, class {
     job.work += effort;
     if (project[key] >= need) {
       worker.job = null;
+      // The other tester's shift ends with the stage, or a save would hold a bench job with the project at write-up.
+      for (const other of this.workers) if (other.job?.stage === "lab") other.job = null;
       if (stage === "bench") {
         project.stage = "write-up";
         this.say(worker.name, `The bench test on ${row.label} is done. Someone else writes it up on paper.`);

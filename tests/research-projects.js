@@ -108,11 +108,14 @@ const mid = Colony.fromSave(benchSave);
 
 // A worker walled off on the way to the lab gives up the bench, so a reachable worker can take it.
 const walled = Colony.fromSave(benchSave);
-for (const other of walled.workers) if (other.job?.stage === "lab") other.job = null;
 const lab = walled.industry.lab.entrance;
+const far = other => !other.nextTile && Math.abs(other.tile[0] - lab[0]) + Math.abs(other.tile[1] - lab[1]) >= 4;
+// Two testers can be at the bench at once (I1 ticket 1): step on until some worker stands still away from the lab.
+for (let index = 0; index < 600 && !walled.workers.some(far); index++) walled.step();
+for (const other of walled.workers) if (other.job?.stage === "lab") other.job = null;
 const close = tile => { try { walled.setTileClosed(...tile, true); } catch { /* occupied or impassable already */ } };
 const away = walled.workers.find(other => {
-  if (other.nextTile || Math.abs(other.tile[0] - lab[0]) + Math.abs(other.tile[1] - lab[1]) < 4) return false;
+  if (!far(other)) return false;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) close([other.tile[0] + dx, other.tile[1] + dy]);
   return walled.route(other.tile, lab) === null;
 });
