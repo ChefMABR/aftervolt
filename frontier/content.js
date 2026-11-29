@@ -99,8 +99,17 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "scout-post", label: INDUSTRY.scout.label, tier: 3, cost: INDUSTRY.scout.cost, learned: "field-survey", why: "Idle hands walk out from it and reveal unknown ground (Field survey, fog runs only)." },
 ]);
 
+// I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or
+// the save's item list): they move in pipes and tanks (frontier/fluids.js, ticket 3). madeAt is the building that makes
+// one, still a RESEARCH_PLANNED id until its ticket builds it; tests/frontier-content.js checks both.
+const CONTENT_FLUIDS = Object.freeze([
+  { id: "Water", tier: 1, fluid: true, madeAt: "shore-pump", why: "Pumped from a pond or lake; fields beside a pipe end and the stew pot take it." },
+  { id: "Tar", tier: 2, fluid: true, madeAt: "retort", why: "The retort's co-product: seals roofing felt and coats wire, or the retort stops when its tank is full." },
+  { id: "Lye", tier: 2, fluid: true, madeAt: "leach", why: "Leached from generator ash with water; soap and storage cells use it." },
+]);
+
 // technologies come from frontier/research.js (loaded later; read when the counts are asked for).
 const contentCounts = () => ({
   items: CONTENT_ITEMS.length, recipes: CONTENT_RECIPES.length, buildings: CONTENT_BUILDINGS.length,
-  technologies: RESEARCH_TECHS.length,
+  fluids: CONTENT_FLUIDS.length, technologies: RESEARCH_TECHS.length,
 });

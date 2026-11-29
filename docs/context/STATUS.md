@@ -33,7 +33,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I1 Process: plan written 2026-11-28 ([process.md](process.md)), 11 tickets; ticket 1 `research-pace` is next (fixes the v8 research pace and v8 5150's missing lab below).
+- I1 Process: plan written 2026-11-28 ([process.md](process.md)), 11 tickets. Ticket 2 `process-registry` done: `process: true` adds the 7 tier 4 techs (samples are today's items until each chain's ticket), planned buildings and recipes, fluids in `CONTENT_FLUIDS`. Ticket 1 `research-pace` (v8 research pace, v8 5150's missing lab) is in its own thread; ticket 3 `water-works` follows it.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).

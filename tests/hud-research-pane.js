@@ -7,7 +7,6 @@
 // refuses others with the reason. The tab shows only in a research run, and watching changes nothing in the save.
 const assert = require("node:assert/strict");
 const { startResearchPane, refreshResearchPane } = require("../research-pane");
-const { FrontierColony, RESEARCH_TECHS } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig } = require("./helpers");
 
 function node(tag) {
@@ -35,13 +34,8 @@ assert.equal(ids["dock-research"].hidden, true);
 assert.equal(left, 1);
 assert.deepEqual(plain.researchTree(), { on: false, note: "Research is off in this run.", columns: [] });
 
-// A forged tier 4 tech that needs Drainage, so the tree has a locked node.
-const original = FrontierColony.prototype.researchTechs;
-const forged = [...RESEARCH_TECHS, Object.freeze({ id: "water-works", label: "Water works", tier: 4, needs: ["drainage"], samples: { Bricks: 6 },
-  work: 3, unlocks: { abilities: ["drain"] }, why: "Pumps lift water from the drained ground." })];
-FrontierColony.prototype.researchTechs = () => forged;
-
-const colony = new Colony(frontierConfig({ flags: { ...NEW_COLONY, research: true } }));
+// Process adds the tier 4 techs; Water works needs Drainage, so the tree has a locked node.
+const colony = new Colony(frontierConfig({ flags: { ...NEW_COLONY, research: true, process: true } }));
 const before = colony.exportSave();
 const columns = () => ids["research-tree"].children;
 const cards = () => columns().flatMap(column => column.children[1].children);
@@ -71,6 +65,7 @@ const water = card("water-works");
 assert.equal(water.dataset.state, "locked");
 assert.equal(button(water, "Pick").disabled, true);
 assert.match(text(water), /Needs Drainage first\./);
+assert.match(text(water), /Unlocks: Shore pump, Pipe, Water tank, irrigate fields\./, "planned content shows its label");
 // Locate on a missing tech brings its card into view.
 const needs = water.all().find(kid => kid.className === "research-block" && /Needs Drainage\./.test(text(kid)));
 button(needs, "Locate").onclick();
@@ -115,5 +110,4 @@ assert.match(text(pause), /samples are paused/);
 button(pause, "Locate").onclick();
 assert.deepEqual(located.at(-1), { tile: [3, 4] });
 
-FrontierColony.prototype.researchTechs = original;
 console.log("hud-research-pane: research pane tiers, states, cost, blocks with Locate and Pick pass");

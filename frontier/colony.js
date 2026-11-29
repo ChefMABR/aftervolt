@@ -105,6 +105,8 @@ class FrontierColony {
       ...(configuration.fog === true ? { fog: true } : {}),
       // M6 Research ticket 7: crewPicks false keeps the crew from picking research itself (older research suites pin it).
       ...(configuration.crewPicks === false ? { crewPicks: false } : {}),
+      // I1 Process ticket 2: process true adds the tier 4 techs (frontier/research.js); later tickets add their content. Off unless asked for.
+      ...(configuration.process === true ? { process: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });
