@@ -4,7 +4,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Commands
 
-- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 118 suites, about 22 minutes (2026-11-29). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 120 suites, about 25 minutes (2026-11-29). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 - One suite: `node tests/<name>.js` (exit 0 = pass).
 - Do not run every suite in parallel: they time out from CPU contention, not failure.
 - New suites use `tests/helpers.js` (config builder, tick runners, save checks).
