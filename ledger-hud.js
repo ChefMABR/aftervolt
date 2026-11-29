@@ -26,23 +26,39 @@ function ledgerBody() {
 // The dock is open when the body carries `dock-open`; `tray-open` shows the Build menu while the Build tab is open.
 const ledgerDock = {
   view: "crew",
-  isOpen() { return Boolean(ledgerBody()?.classList.contains("dock-open")); },
+  colony: null,
+  // Open means the dock or the research notebook is showing.
+  isOpen() { const body = ledgerBody(); return Boolean(body?.classList.contains("dock-open") || body?.classList.contains("notebook-open")); },
   sync() {
     const body = ledgerBody();
     if (!body) return;
-    const tray = this.isOpen() && this.view === "build";
+    const dock = body.classList.contains("dock-open");
+    const tray = dock && this.view === "build";
     body.classList.toggle("tray-open", tray);
     // A hidden tray must not keep a picked building: it would go on eating map clicks with no Done button in sight.
     if (!tray && typeof buildPutAway === "function") buildPutAway();
+    const notebookOn = body.classList.contains("notebook-open");
     for (const view of Object.keys(LEDGER_MENU_LABELS)) {
-      document.getElementById(`dock-${view}`)?.setAttribute("data-open", String(this.isOpen() && this.view === view));
+      const open = view === "research" ? notebookOn : dock && this.view === view;
+      document.getElementById(`dock-${view}`)?.setAttribute("data-open", String(open));
     }
   },
   open() { ledgerBody()?.classList.add("dock-open"); this.sync(); },
-  close() { ledgerBody()?.classList.remove("dock-open"); this.sync(); },
+  close() {
+    ledgerBody()?.classList.remove("dock-open");
+    if (typeof closeResearchNotebook === "function") closeResearchNotebook();
+    this.sync();
+  },
   // From showInspector(view, focus): a focused view opens the dock; an unfocused one (load, reset) only follows it.
   show(view, focus) {
     this.view = view;
+    // Research opens the notebook over the map instead of the dock.
+    if (view === "research" && typeof openResearchNotebook === "function") {
+      if (focus) { ledgerBody()?.classList.remove("dock-open"); openResearchNotebook(this.colony); }
+      this.sync();
+      return;
+    }
+    if (typeof closeResearchNotebook === "function") closeResearchNotebook();
     if (focus) this.open();
     else this.sync();
   },
@@ -109,6 +125,8 @@ function buildCrewBar(bar, colony, select) {
 // view: { selected, crewSelected, hour, select(index) }.
 function refreshLedgerHud(colony, view) {
   if (typeof document === "undefined") return;
+  ledgerDock.colony = colony;
+  if (typeof refreshResearchNotebook === "function") refreshResearchNotebook(colony);
   const bar = document.getElementById("crew-bar");
   if (bar) {
     const key = colony.workers.map(worker => `${worker.name}|${worker.color}`).join(",");

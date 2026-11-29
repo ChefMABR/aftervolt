@@ -199,10 +199,11 @@
 </div><div id="dock-radio-panel" class="dock-panel" hidden><section class="radio"><h3 class="alert-heading">Alerts</h3><p id="alert-feed-empty" class="alert-empty">Nothing needs you yet. Questions, offers, forecasts, blocked machines and settlers show here.</p><ul id="alert-feed" class="alert-feed" aria-label="Recent alerts"></ul><h3 class="alert-heading">Radio</h3><ul id="feed" aria-label="Recent radio messages"></ul>
 </section>
 </div></aside>
+</main>
 <nav class="dock-tabs menu-bar" aria-label="Colony menu">
 <button type="button" id="dock-build" aria-pressed="false">Build</button><button type="button" id="dock-crew" aria-pressed="true">Crew</button><button type="button" id="dock-goals" aria-pressed="false">Goals</button><button type="button" id="dock-research" aria-pressed="false" hidden>Research</button><button type="button" id="dock-site" aria-pressed="false">Sites</button><button type="button" id="dock-radio" aria-pressed="false">Radio</button>
 </nav>
-</main>
+<section id="research-notebook" class="notebook" aria-label="Research notebook" hidden><div class="notebook-head"><h2>The Colony's Notebook</h2><p id="notebook-status" role="status"></p><button type="button" id="notebook-close" aria-label="Close notebook">×</button></div><div id="notebook-map" class="notebook-map"><div id="notebook-canvas" class="notebook-canvas"></div></div><aside id="notebook-note" class="notebook-note" aria-live="polite" hidden></aside></section>
 <dialog id="colony-setup" aria-labelledby="setup-title">
 <h2 id="setup-title"></h2>
 <p id="setup-map">Frontier</p>
@@ -333,6 +334,7 @@
 <script src="build-queue.js"></script>
 <script src="research-pane.js"></script>
 <script src="crew-card.js"></script>
+<script src="research-notebook.js"></script>
 <script src="ledger-hud.js"></script>
 <script src="world.js"></script>
 <script src="coop-sync.js"></script>
