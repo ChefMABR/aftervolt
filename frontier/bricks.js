@@ -36,7 +36,7 @@ frontierMixin(FrontierColony, class {
     // 2026-11-29, early research: until the workshop stands, its map sites stay clear (v8 9001's salvage bench took the
     // only one, and the camp never got a workshop). Runs without the flag place as before.
     const kept = this.earlyResearchOn() && !this.workshop
-      ? new Set((this.map.sites.workshop ?? []).flatMap(tile => frontierFootprint(tile, 3, STOCKPILE_SIZE, 0)).map(frontierKey)) : null;
+      ? new Set((this.map.sites.workshop ?? []).flatMap(tile => [...frontierFootprint(tile, 3, STOCKPILE_SIZE, 0), frontierEntrance(tile, 3, STOCKPILE_SIZE, 0)]).map(frontierKey)) : null;
     for (let y = cy - KILN_RADIUS; y <= cy + KILN_RADIUS; y++) {
       for (let x = cx - KILN_RADIUS; x <= cx + KILN_RADIUS; x++) {
         const footprint = frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0);

@@ -163,8 +163,8 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
 }
 
 // M6 Research ticket 2 `research-locks`. With `research: true` the colony keeps the techs it knows
-// (`research.known`, saved). Known tiers are always known, so nothing the crew can build today is ever
-// locked; only content a tier 3+ tech unlocks waits. Every gate asks `available(id, kind)`: the build
+// (`research.known`, saved). Without `earlyResearch` the known tiers are always known, so only content a
+// tier 3+ tech unlocks waits; with it (New Colony) tier 1 and 2 content waits on its camp trial too. Every gate asks `available(id, kind)`: the build
 // menu greys a locked kind with "Needs Drainage.", blueprints refuse it, crew proposals skip it
 // (through `buildVetoed`), and a new recipe or ability checks it where the crew would pick it.
 const RESEARCH_KINDS = Object.freeze({ building: "buildings", recipe: "recipes", ability: "abilities" });
@@ -206,7 +206,8 @@ frontierMixin(FrontierColony, class {
     if (!this.researchOn()) return { ok: false, reason: "Research is off in this run." };
     const row = this.researchTechs().find(entry => entry.id === techId);
     if (!row) return { ok: false, reason: "There is no such project." };
-    if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
+    if (!this.researchPickable(row)) return { ok: false, reason: this.knows(row.id) ? `${row.label} is known already.`
+      : this.researchTrialsLeft() ? `${row.label} waits until the camp trials are done.` : `${row.label} needs ${row.needs.filter(need => !this.knows(need)).join(", ")} first.` };
     const state = this.researchState();
     if (state.project && state.pick !== row.id) return { ok: false, reason: `${this.projectPlace(this.projectRow(state.project), true)} is busy with ${this.projectRow(state.project).label}; it finishes first.` };
     // Ticket 7: a pick closes the crew's open research card (frontier/research-picks.js).
@@ -218,9 +219,13 @@ frontierMixin(FrontierColony, class {
     return { ok: true };
   }
 
+  // Early research: a lab tech waits until every camp trial is learned, since the field lab needs them (a lab pick made
+  // sooner would hold the pick slot with no lab to work it, and the trials would stop).
   researchPickable(row) {
-    return Boolean(row) && !this.knows(row.id) && row.needs.every(need => this.knows(need));
+    return Boolean(row) && !this.knows(row.id) && row.needs.every(need => this.knows(need)) && (this.researchTrial(row) || !this.researchTrialsLeft());
   }
+
+  researchTrialsLeft() { return this.earlyResearchOn() && this.researchTechs().some(row => this.researchTrial(row) && !this.knows(row.id)); }
 
   // The picked tech row, or null.
   researchPick() {

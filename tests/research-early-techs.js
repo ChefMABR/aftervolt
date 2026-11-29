@@ -15,6 +15,13 @@ assert.deepEqual(colony.researchState().known, ["hand-work", "farming"], "a new 
 assert.equal(colony.available("bench"), false, "the bench waits on Carpentry");
 assert.equal(colony.researchNeed("bench"), "Needs Carpentry.");
 assert.equal(colony.researchTree().columns[1].label, "Tier 1: try out at camp");
+// A lab tech waits for the camp trials (a lab pick would hold the slot with no lab to work it).
+{
+  const probe = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags }));
+  const lab = probe.researchTechs().find(row => row.tier === 3);
+  probe.researchState().known.push(...lab.needs.filter(need => !probe.knows(need)));
+  assert.match(probe.pickResearch(lab.id).reason ?? "", /camp trials/, "a lab tech waits for the camp trials");
+}
 
 // Every tech a building stands for is known by then, and the trials run in the crew's order at the stockpile.
 const learned = [];

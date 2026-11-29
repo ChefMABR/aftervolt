@@ -87,12 +87,13 @@ frontierMixin(FrontierColony, class {
   }
 
   // Once a sim minute (from step): ask what to research next while nothing is picked and the radio is free.
+  // Camp trials are picked even with `crewPicks: false`: there is no choice to hand the operator.
   advanceResearchPicks() {
-    if (!this.crewPicksOn() || this.tick % 60 !== 0) return;
+    if (!this.researchOn() || this.tick % 60 !== 0) return;
     const state = this.researchState();
     const questions = this.questionState();
     if (state.pick || state.project) return;
-    if (this.crewTrialPick()) return;
+    if (this.crewTrialPick() || !this.crewPicksOn()) return;
     if (questions.open || questions.pending || (questions.holds.research ?? 0) > this.tick || !this.researchPickReady()) return;
     const needs = this.researchNeeds().slice(0, RESEARCH_OPTIONS);
     if (!needs.length) return;

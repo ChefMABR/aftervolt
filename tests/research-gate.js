@@ -71,7 +71,7 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
   const parts = (research.used["Radio parts"] ?? 0) + (colony.industry.mast?.batches ?? 0);
   assert.ok(parts > 0, `${label}: radio parts are spent`);
   // Since early research (2026-11-29) only v8 197 buys charts in 30 days (4242 and v7 197 spend no credits; STATUS),
-  // so the gate asks for charts on at least one map (checked after the loop).
+  // so the gate pins charts on that map (checked after the loop).
   if (colony.findsState().charts.length > 0 && colony.market.spent > 0) charted.push(label);
 
   // Nobody leaves and the camp is as big as with research off.
@@ -108,5 +108,5 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
     + `radio parts ${parts}, charts ${colony.findsState().charts.length} (${colony.market.spent} credits); people ${colony.peopleCount()}; `
     + `idle 21-30 ${(idle * 100).toFixed(1)}%; mid-project save day ${(facts.mid.tick / day).toFixed(1)}, ${item} paused and resumed`);
 }
-assert.ok(charted.length >= 1, `credits buy survey charts on a map (${charted.join(", ")})`);
+assert.ok(charted.includes("v8 197"), `credits buy survey charts on v8 197 (charted: ${charted.join(", ") || "none"})`);
 console.log("research-gate passed");

@@ -337,7 +337,7 @@ frontierMixin(FrontierColony, class {
   sampleJobFits(item) {
     const project = this.labProject();
     const row = this.projectRow(project);
-    return Boolean(row) && (item === "Paper" ? project.stage !== "review" : project.stage === "samples" && Object.hasOwn(row.samples, item));
+    return Boolean(row) && !this.researchTrial(row) && (item === "Paper" ? project.stage !== "review" : project.stage === "samples" && Object.hasOwn(row.samples, item));
   }
 
   validLabJob(job) {
