@@ -48,8 +48,8 @@ frontierMixin(FrontierColony, class {
   researchUnlocks(row) {
     const { buildings = [], recipes = [], abilities = [] } = row.unlocks;
     const names = [
-      ...buildings.map(id => CONTENT_BUILDINGS.find(entry => entry.id === id)?.label ?? id.replace(/-/g, " ").replace(/^./, c => c.toUpperCase())),
-      ...recipes.map(id => CONTENT_RECIPES.find(entry => entry.id === id)?.output ?? id),
+      ...buildings.map(id => CONTENT_BUILDINGS.find(entry => entry.id === id)?.label ?? researchPlannedLabel(id, "building")),
+      ...recipes.map(id => CONTENT_RECIPES.find(entry => entry.id === id)?.output ?? researchPlannedLabel(id, "recipe")),
       ...abilities.map(id => RESEARCH_ABILITY_LABEL[id] ?? id),
     ];
     return names.length ? `Unlocks: ${names.join(", ")}.` : "";
@@ -96,4 +96,5 @@ frontierMixin(FrontierColony, class {
   }
 });
 
-const RESEARCH_ABILITY_LABEL = Object.freeze({ drain: "drain marsh and level sand", coppice: "coppice planted stands" });
+const RESEARCH_ABILITY_LABEL = Object.freeze({ drain: "drain marsh and level sand", coppice: "coppice planted stands", irrigate: "irrigate fields" });
+const researchPlannedLabel = (id, kind) => RESEARCH_PLANNED.find(entry => entry.id === id && entry.kind === kind)?.label ?? id;
