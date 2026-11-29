@@ -35,7 +35,7 @@ frontierMixin(FrontierColony, class {
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
       work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}),
       ...(kind === "kitchen" ? { pot: "Crops", cooked: { Crops: 0, Fish: 0 } } : {}), ...(kind === "loom" ? this.loomRecord() : {}),
-      ...(kind === "mast" ? { heard: null } : {}) };
+      ...(kind === "mast" ? { heard: null } : {}), ...(kind === "tar" ? this.tarRecord() : {}) };
     this.cache.clear();
     this.navigationRevision++;
     this.note("industry-proposed", worker, { machine: kind });
@@ -150,7 +150,8 @@ frontierMixin(FrontierColony, class {
     if (kind === "loom") return this.loomBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
     if (kind === "kitchen") return this.kitchenBatchTarget();
-    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "tar") return 0;
+    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank") return 0;
+    if (kind === "tar") return this.tarBatchTarget();
     if (kind === "mast") return this.mastBatchTarget();
     if (kind === "retort") return this.retortBatchTarget();
     const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
@@ -181,7 +182,7 @@ frontierMixin(FrontierColony, class {
         works.output - this.industryClaims("glassworks", "industry-store", "Glass", "pickup"), works))
       || Boolean(bench?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Radio parts",
         bench.output - this.industryClaims("salvage", "industry-store", "Radio parts", "pickup"), bench))
-      || COMFORT_KINDS.some(kind => this.industry[kind]?.status === "commissioned" && this.assignHaul(worker, "industry-store", this.industryOutput(kind),
+      || [...COMFORT_KINDS, "tar"].some(kind => this.industry[kind]?.status === "commissioned" && this.assignHaul(worker, "industry-store", this.industryOutput(kind),
         this.industry[kind].output - this.industryClaims(kind, "industry-store", this.industryOutput(kind), "pickup"), this.industry[kind]))
       || Boolean(this.industry.kitchen?.status === "commissioned" && this.assignHaul(worker, "industry-store", "Stew",
         this.industry.kitchen.output - this.industryClaims("kitchen", "industry-store", "Stew", "pickup"), this.industry.kitchen));
@@ -238,6 +239,8 @@ frontierMixin(FrontierColony, class {
       if (kind === "kitchen") this.kitchenChoosePot();
       // M6 Research ticket 3: the loom weaves clothing or paper, one at a time (frontier/lab-supplies.js).
       if (kind === "loom" && !this.loomReady()) continue;
+      // I1 Process ticket 5: the tar tank dips felt or wire, one at a time, while it holds the tar (frontier/tar-goods.js).
+      if (kind === "tar" && !this.tarReady()) continue;
       const operator = this.industryOperator(kind);
       const pitPaused = kind === "charcoal" && (site.autoFed || this.pitUnattendedReady());
       const per = industryBatchIn(kind);

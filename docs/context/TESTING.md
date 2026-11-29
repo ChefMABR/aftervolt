@@ -4,7 +4,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Commands
 
-- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 118 suites, about 22 minutes (2026-11-29). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
+- Full suite: `node tests/run-all.js` runs every suite in `tests/` two at a time and prints `N/<total> pass`. 120 suites, about 25 minutes (2026-11-29). Run it detached; some agent shells kill background work when a call ends or cap a call at a few minutes. If yours does, run suites one at a time in the foreground.
 - One suite: `node tests/<name>.js` (exit 0 = pass).
 - Do not run every suite in parallel: they time out from CPU contention, not failure.
 - New suites use `tests/helpers.js` (config builder, tick runners, save checks).
@@ -12,7 +12,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Slow suites (two at a time, 2026-11-27)
 
-`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; `households-gate` about 5 min; `research-gate` about 4 min; `process-water-works` about 100 s; `process-retort` about 65 s; most others under 30 s. `frontier-sprite-sheets` can fail under `run-all` load and pass alone (see STATUS).
+`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; `households-gate` about 5 min; `research-gate` about 4 min; `process-water-works` about 100 s; `process-retort` about 65 s; `process-tar-goods` about 100 s; most others under 30 s. `frontier-sprite-sheets` can fail under `run-all` load and pass alone (see STATUS).
 
 ## Sets by area
 

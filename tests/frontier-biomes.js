@@ -73,7 +73,7 @@ assert.ok(busy.nodes.filter(node => node[1] === "Stone").every(([, , x, y]) => b
 
 const saved = JSON.parse(colony.exportSave());
 assert.equal(saved.configuration.generatorVersion, 6);
-assert.equal(saved.schemaVersion, 22);
+assert.equal(saved.schemaVersion, 23);
 const loaded = Colony.fromSave(colony.exportSave());
 assert.deepEqual(loaded.nodes.map(node => [node.id, ...node.tile, node.capacity]), colony.nodes.map(node => [node.id, ...node.tile, node.capacity]));
 

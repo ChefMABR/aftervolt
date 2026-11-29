@@ -16,6 +16,8 @@ frontierMixin(FrontierColony, class {
     if (this.chooseCare(worker)) return;
     // Households ticket 7: a worn roof whose boards are paid is mended (frontier/rehousing.js).
     if (this.chooseRoofWork(worker)) return;
+    // I1 Process ticket 5: a cabin or bunkhouse whose felt is paid is re-roofed with it (frontier/tar-goods.js).
+    if (this.chooseFeltWork(worker)) return;
     this.propose(worker);
     const project = this.project;
     if (!project) return;
@@ -185,6 +187,8 @@ frontierMixin(FrontierColony, class {
     this.advanceForestry();
     this.advanceComforts();
     this.advanceUpkeep();
+    // Felt before boards: a leaking roof takes felt when the store has it (frontier/tar-goods.js).
+    this.advanceTarGoods();
     this.advanceRehousing();
     this.advanceProjects();
     this.advanceResearchPicks();
@@ -432,8 +436,9 @@ frontierMixin(FrontierColony, class {
       if (!job.started) {
         // The kitchen's wood goes on the fire as the pot goes on (frontier/kitchen.js).
         if (job.machine === "kitchen") this.startKitchenPot(site);
-        // I1 Process ticket 4: the retort takes its water first, or the batch does not go on (frontier/retort.js).
-        if (job.machine === "retort" && !this.startRetort()) {
+        // I1 Process ticket 4: the retort takes its water first, or the batch does not go on (frontier/retort.js). Ticket
+        // 5: so does a dip at the tar tank with its tar (frontier/tar-goods.js).
+        if (job.machine === "retort" && !this.startRetort() || job.machine === "tar" && !this.startDip()) {
           worker.job = null;
           return;
         }
@@ -451,7 +456,7 @@ frontierMixin(FrontierColony, class {
       site.batches++;
       // M6 Research ticket 8: the mast's batch is a call to the caravan (frontier/radio-mast.js).
       if (job.machine === "mast") this.mastCalled(worker);
-      // M6 Research ticket 3: the loom counts its batches by weave (frontier/lab-supplies.js).
+      // M6 Research ticket 3: the loom counts its batches by weave (frontier/lab-supplies.js), the tar tank by dip.
       if (site.woven) site.woven[site.weave]++;
       this.note("industry-processed", worker, { machine: job.machine, item: this.industryOutput(job.machine), count: industryBatchOut(job.machine) });
       this.wearTools(worker);

@@ -62,7 +62,12 @@ for (const fluid of CONTENT_FLUIDS) {
   assert.ok(!FRONTIER_ITEMS.includes(fluid.id) && !(fluid.id in tier), `${fluid.id} is never a carried item`);
   assert.ok(buildingIds.has(fluid.madeAt) || plannedBuildings.includes(fluid.madeAt), `${fluid.id} is made at a known or planned building`);
 }
+// Ticket 5: a recipe's `fluids` (what a batch takes from a tank) name registered fluids.
+const fluidIds = new Set(CONTENT_FLUIDS.map(fluid => fluid.id));
+for (const recipe of CONTENT_RECIPES.filter(row => row.fluids)) {
+  assert.ok(Object.entries(recipe.fluids).every(([fluid, count]) => fluidIds.has(fluid) && count > 0), `${recipe.id} fluids`);
+}
 
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 28, recipes: 17, buildings: 34, fluids: 3, technologies: 25 });
+assert.deepEqual(contentCounts(), { items: 30, recipes: 19, buildings: 34, fluids: 3, technologies: 25 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));

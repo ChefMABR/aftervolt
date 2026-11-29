@@ -50,7 +50,7 @@ frontierMixin(FrontierColony, class {
     return Math.max(0, (this.labAsks()[item] ?? 0) - this.labHeld(item));
   }
 
-  // The item an industry station makes: the loom's weave, or the station's one output.
+  // The item an industry station makes: the loom's weave or the tar tank's dip (frontier/tar-goods.js), or the station's one output.
   industryOutput(kind) {
     return this.industry[kind]?.weave ?? INDUSTRY[kind].output;
   }

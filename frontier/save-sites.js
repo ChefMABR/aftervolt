@@ -112,8 +112,9 @@ function saveIndustry(ctx) {
         && Object.keys(site.cooked).length === 2 && KITCHEN_POT_ITEMS.every(item => whole(site.cooked[item]))
         && site.cooked.Crops + site.cooked.Fish - site.batches >= 0 && site.cooked.Crops + site.cooked.Fish - site.batches <= 1
         : site.pot === undefined && site.cooked === undefined, "kitchen pot");
-      // M6 Research ticket 3: a research run's loom weaves clothing or paper and counts batches by weave.
-      valid(run.validLoomWeave(site), "loom weave");
+      // M6 Research ticket 3: a research run's loom weaves clothing or paper and counts batches by weave (the tar tank's
+      // dips are checked with it, validRetortSite).
+      valid(kind === "tar" || run.validLoomWeave(site), "loom weave");
       valid(kind !== "jetty" || site.batches === 0 && site.input === 0 && site.output === 0
         && (run.buildOrdered(site) || run.industry.kitchen?.status === "commissioned"), "fishing jetty");
       run.industry[kind] = site;

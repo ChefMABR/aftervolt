@@ -6,7 +6,7 @@
 // - `pipes`: buried clay pipe tiles, each { tile, fluid }. The crew walks and builds over them. Pipe tiles that touch
 //   side by side are one network, and a network carries one fluid: laying a pipe that would join two fluids is refused.
 // - `held`: what the tanks hold, by fluid; `made` and `used` count every unit, so a save can check that what was made
-//   is held or used (`used` by use: `field`, `stew`).
+//   is held or used (`used` by use: water's `field`, `stew`, `retort`; tar's `felt`, `wire`).
 // - `pond`: the level of a small water body a pump draws from (a lake never runs dry); `pumpWork` is the pump's work
 //   toward its next unit.
 // The shore pump, the water tank and what uses the water are in frontier/water-works.js.
@@ -174,9 +174,12 @@ function validFluidBlock(run, block) {
       || pipe.tile[0] >= run.map.width || pipe.tile[1] >= run.map.height || seen.has(frontierKey(pipe.tile))) return false;
     seen.add(frontierKey(pipe.tile));
   }
-  const used = Object.values(record(block.used) ? block.used : {}).reduce((sum, count) => sum + count, 0);
-  return counts(block.held, key => fluids.has(key)) && counts(block.made, key => fluids.has(key)) && counts(block.used, key => WATER_USES.includes(key))
-    && [...fluids].every(fluid => (block.made[fluid] ?? 0) === (block.held[fluid] ?? 0) + (fluid === "Water" ? used : 0))
+  // Water's uses (water-works.js) and tar's (tar-goods.js); lye has none yet.
+  const uses = { Water: WATER_USES, Tar: TAR_USES };
+  const used = fluid => (uses[fluid] ?? []).reduce((sum, use) => sum + (record(block.used) ? block.used[use] ?? 0 : 0), 0);
+  return counts(block.held, key => fluids.has(key)) && counts(block.made, key => fluids.has(key))
+    && counts(block.used, key => WATER_USES.includes(key) || TAR_USES.includes(key))
+    && [...fluids].every(fluid => (block.made[fluid] ?? 0) === (block.held[fluid] ?? 0) + used(fluid))
     && (block.pond === null || record(block.pond) && Object.keys(block.pond).join() === "level" && whole(block.pond.level))
     && whole(block.pumpWork);
 }

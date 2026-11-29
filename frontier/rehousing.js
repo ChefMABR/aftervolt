@@ -18,19 +18,24 @@ const ROOF_MEND_WORK = 180;
 frontierMixin(FrontierColony, class {
   rehousingOn() { return this.householdsOn() && this.upkeepOn(); }
 
-  // The tick a home's roof was last sound from: built, turned into a cabin, or mended, whichever is latest.
+  // The tick a home's roof was last sound from: built, turned into a cabin, mended or (I1 Process ticket 5) felted,
+  // whichever is latest.
   roofSoundTick(site) {
     const cabin = site.kind === "shelter" ? this.cabins[this.shelters.indexOf(site)] : null;
     const built = cabin?.status === "commissioned" ? Math.max(site.commissionedTick, cabin.commissionedTick) : site.commissionedTick;
-    return Math.max(built, this.rehousing.roofs[site.id] ?? 0);
+    return Math.max(built, this.rehousing.roofs[site.id] ?? 0, this.tarGoods.felted[site.id] ?? 0);
   }
 
-  roofWearTicks() { return Math.round(ROOF_WEAR_DAYS * this.dayTicks() * 60); }
+  // A felt roof lasts FELT_WEAR_DAYS (frontier/tar-goods.js).
+  roofWearTicks(site) { return Math.round((this.feltRoof(site) ? FELT_WEAR_DAYS : ROOF_WEAR_DAYS) * this.dayTicks() * 60); }
 
   // A worn roof leaks until it is mended.
   roofLeaks(site) {
-    return this.rehousingOn() && site?.status === "commissioned" && this.tick - this.roofSoundTick(site) >= this.roofWearTicks();
+    return this.rehousingOn() && site?.status === "commissioned" && this.tick - this.roofSoundTick(site) >= this.roofWearTicks(site);
   }
+
+  // Mended with boards, or felt paid for it (frontier/tar-goods.js): the roof waits for a worker.
+  roofPaid(site) { return this.rehousing.mending.includes(site.id) || this.tarGoods.felting.includes(site.id); }
 
   leakingHomes() {
     return this.rehousingOn() ? this.homeSites().filter(site => this.roofLeaks(site)) : [];
@@ -62,14 +67,14 @@ frontierMixin(FrontierColony, class {
 
   // Boards the bench still owes for worn roofs whose mend is not yet paid (upkeepBoardsNeeded adds these).
   roofBoardsOwed() {
-    return this.leakingHomes().filter(site => !this.rehousing.mending.includes(site.id)).length * this.repairCost().Boards;
+    return this.leakingHomes().filter(site => !this.roofPaid(site)).length * this.repairCost().Boards;
   }
 
   // Why growth waits on rehousing, or null.
   rehousingWait() {
     const site = this.leakingHomes()[0];
     if (!site) return null;
-    const paid = this.rehousing.mending.includes(site.id);
+    const paid = this.roofPaid(site);
     return `Rehousing: the roof of ${this.homeLabel(site)} leaks, so growth waits until it is mended`
       + (paid ? "." : ` (${this.repairCost().Boards} board${this.repairCost().Boards === 1 ? "" : "s"} needed).`);
   }
@@ -82,7 +87,7 @@ frontierMixin(FrontierColony, class {
     const mender = this.workers.find(worker => worker.job?.stage === "roof" && worker.job.site === site.id);
     const label = this.homeLabel(site);
     const who = people.length ? `${people.join(" and ")} sleep${people.length === 1 ? "s" : ""} at the campfire` : "Nobody sleeps there for now";
-    const fix = mender ? `${mender.name} is mending it.` : this.rehousing.mending.includes(site.id) ? "The boards are ready; the next free hand mends it."
+    const fix = mender ? `${mender.name} is mending it.` : this.roofPaid(site) ? "The boards or felt are ready; the next free hand mends it."
       : `The crew needs ${this.repairCost().Boards} board${this.repairCost().Boards === 1 ? "" : "s"} to mend it.`;
     const more = this.leakingHomes().length - 1;
     return { site: site.id, tile: [...site.entrance], people,
@@ -93,7 +98,7 @@ frontierMixin(FrontierColony, class {
   advanceRehousing() {
     if (!this.rehousingOn() || this.tick % 30 !== 0) return;
     for (const site of this.leakingHomes()) {
-      if (this.rehousing.mending.includes(site.id) || !this.spendBoards(this.repairCost().Boards)) continue;
+      if (this.roofPaid(site) || !this.spendBoards(this.repairCost().Boards)) continue;
       this.rehousing.mending.push(site.id);
       this.upkeep.repairs++;
       this.say("Camp", `The roof of ${this.homeLabel(site)} leaks. The boards are set aside to mend it.`);
@@ -111,6 +116,7 @@ frontierMixin(FrontierColony, class {
   }
 
   finishRoof(worker) {
+    if (worker.job.purpose === "felt") return this.finishFelt(worker);
     const id = worker.job.site;
     worker.job = null;
     const index = this.rehousing.mending.indexOf(id);
@@ -124,7 +130,7 @@ frontierMixin(FrontierColony, class {
 
   roofLabel(job) {
     const site = this.homeSites().find(entry => entry.id === job.site);
-    return `Mending the roof of ${site ? this.homeLabel(site) : "a home"}`;
+    return `${job.purpose === "felt" ? "Laying felt on" : "Mending"} the roof of ${site ? this.homeLabel(site) : "a home"}`;
   }
 
   // Save check, after the bunkhouses: roofs and mends name built homes, and each roof job a home whose boards are paid.
@@ -142,7 +148,7 @@ frontierMixin(FrontierColony, class {
       && saved.mending.every(id => homes.has(id)) && new Set(saved.mending).size === saved.mending.length
       && saved.mending.length <= (save.upkeep?.repairs ?? 0), "rehousing");
     this.rehousing = { roofs: { ...saved.roofs }, mending: [...saved.mending] };
-    const jobs = (Array.isArray(ctx.workers) ? ctx.workers : []).map(worker => worker?.job).filter(job => job?.stage === "roof");
+    const jobs = (Array.isArray(ctx.workers) ? ctx.workers : []).map(worker => worker?.job).filter(job => job?.stage === "roof" && job.purpose === "roof");
     valid(jobs.every(job => typeof job.site === "string" && this.rehousing.mending.includes(job.site) && Array.isArray(job.tile)
       && frontierSameTile(homes.get(job.site).entrance, job.tile)) && new Set(jobs.map(job => job.site)).size === jobs.length, "roof job");
   }

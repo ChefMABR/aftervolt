@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -111,7 +111,18 @@ const RETORT_CHARCOAL = 3;
 const RETORT_TAR = 1;
 const RETORT_REACH = 6;
 const TAR_CAPACITY = 12;
-// Process stations (I1): none has a fixed map site, and none keeps output of its own (fluids or the pit's bin hold it).
+// I1 Process ticket 5 `tar-goods` (frontier/tar-goods.js): Tar works makes the tar tank a dipping vat. A dip takes
+// TAR_DIP_IN of its input and its `tar` from the tank and gives TAR_DIP_OUT; `use` names the tar it took (fluids.used).
+const TAR_DIP_IN = 2;
+const TAR_DIP_OUT = 2;
+const TAR_DIPS = Object.freeze({
+  "Roofing felt": Object.freeze({ input: "Reeds", tar: 2, use: "felt" }),
+  "Insulated wire": Object.freeze({ input: "Fittings", tar: 1, use: "wire" }),
+});
+const TAR_WEAVES = Object.freeze(Object.keys(TAR_DIPS));
+const TAR_USES = Object.freeze(TAR_WEAVES.map(weave => TAR_DIPS[weave].use));
+// Process stations (I1): none has a fixed map site. Only the tar tank keeps output of its own (ticket 5's dips); the
+// others' goes into fluids or the pit's bin.
 const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar"]);
 const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS]);
 const REED_BEDS = 3;
@@ -173,7 +184,7 @@ const INDUSTRY = Object.freeze({
   pump: { label: "Shore pump", cost: PUMP_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
   tank: { label: "Water tank", cost: Object.freeze({ Wood: TANK_COST.Wood, Clay: TANK_COST.Clay + PIPE_CLAY }), input: "Wood", output: "Wood", fuel: 0, work: 240 },
   retort: { label: "Retort", cost: RETORT_COST, input: "Wood", output: "Charcoal", fuel: 0, work: 240, batch: RETORT_WOOD, yield: RETORT_CHARCOAL },
-  tar: { label: "Tar tank", cost: TAR_TANK_COST, input: "Wood", output: "Wood", fuel: 0, work: 240 },
+  tar: { label: "Tar tank", cost: TAR_TANK_COST, input: "Reeds", output: "Roofing felt", fuel: 0, work: 240, batch: TAR_DIP_IN, yield: TAR_DIP_OUT },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

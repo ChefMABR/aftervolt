@@ -7,8 +7,8 @@
 // and RETORT_TAR tar into the tar tank (the pit makes 2 from 3 wood: the retort stretches wood on wood-limited maps).
 // While the retort can run (tar tank has room, water in the tank, pipe in reach) it carries the pit's work: the pit's
 // batch target drops by what the retort made, and the pit takes no batch of its own. A full tar tank stops the retort
-// and the pit burns again (ticket 5 gives the tar a use and the question card). Neither the retort nor the tar tank
-// holds output of its own: the charcoal is in the pit's bin, the tar in `colony.fluids` (frontier/fluids.js).
+// and the pit burns again (ticket 5, frontier/tar-goods.js, dips the tar into felt and wire and asks about a full tank).
+// The retort holds no output of its own: the charcoal is in the pit's bin, the tar in `colony.fluids` (frontier/fluids.js).
 // The retort's batch and the pit's never run together, so the bin (INDUSTRY_OUTPUT) always has room for the one running.
 frontierMixin(FrontierColony, class {
   retortOn() { return this.processOn() && this.researchOn() && this.available("retort"); }
@@ -109,7 +109,7 @@ frontierMixin(FrontierColony, class {
     this.fluidMake("Tar", RETORT_TAR);
     if (this.fluidHeld("Tar") < TAR_CAPACITY) return;
     this.note("tar-full", worker, { tar: this.fluidHeld("Tar") });
-    this.say(worker?.name ?? "Camp", "The tar tank is full. The retort stops and the pit burns the charcoal again.");
+    this.say(worker?.name ?? "Camp", this.tarFullLine());
   }
 
   retortStatus() {
@@ -124,8 +124,6 @@ frontierMixin(FrontierColony, class {
     return this.industry.retort.input < RETORT_WOOD ? "Waiting for wood." : "Waiting for an available operator.";
   }
 
-  tarTankStatus() { return `Holds ${this.fluidHeld("Tar")} of ${TAR_CAPACITY} tar.`; }
-
   retortWaiting(kind) {
     if (!this.processOn()) return "Process is off in this run.";
     if (!this.retortOn()) return "Needs Wood distilling.";
@@ -134,11 +132,14 @@ frontierMixin(FrontierColony, class {
 });
 
 // Save checks (saveIndustry): the retort and the tar tank stand only in a process research run that knows Wood
-// distilling, the tar tank only beside a commissioned retort. Neither holds output or fuel; the retort holds wood.
+// distilling, the tar tank only beside a commissioned retort. The retort holds wood but no output or fuel; the tar tank
+// dips (frontier/tar-goods.js) only once Tar works is known.
 function validRetortSite(run, site, save) {
-  const known = run.processOn() && run.researchOn() && Boolean(save.research?.known?.includes?.("wood-distilling"));
-  return known && site.output === 0 && site.fuel === 0
-    && (site.kind === "retort" || site.input === 0 && site.batches === 0 && save.industry?.retort?.status === "commissioned");
+  const known = tech => run.processOn() && run.researchOn() && Boolean(save.research?.known?.includes?.(tech));
+  if (!known("wood-distilling") || site.fuel !== 0) return false;
+  if (site.kind === "retort") return site.output === 0;
+  return save.industry?.retort?.status === "commissioned" && run.validTarDip(site)
+    && (known("tar-works") || site.input === 0 && site.output === 0 && site.batches === 0);
 }
 
 // After saveFluids: each retort batch took its water as it went on and made its tar as it came off; the tank holds at

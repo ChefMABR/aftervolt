@@ -41,9 +41,13 @@ const CONTENT_ITEMS = Object.freeze([
   // M6 Research ticket 3: research supplies, made only when the field lab asks (frontier/lab-supplies.js).
   { id: "Paper", tier: 1, source: "recipe", why: "Woven from reeds at the loom; a project's write-up uses it up." },
   { id: "Instruments", tier: 2, source: "recipe", why: "Glass and fittings made at the workshop; the field lab is fitted out with them." },
+  // I1 Process ticket 5: tar goods, dipped at the tar tank once Tar works is known (frontier/tar-goods.js).
+  { id: "Roofing felt", tier: 2, source: "recipe", why: "Reeds dipped in tar; a cabin or bunkhouse re-roofed with it stays dry far longer." },
+  { id: "Insulated wire", tier: 2, source: "recipe", why: "Fittings coated in tar; line poles and pylons carry power on it." },
 ]);
 
-// station: the building or station kind that makes it. Amounts come from the rule constants.
+// station: the building or station kind that makes it; `fluids`, what a batch takes from a tank. Amounts come from the
+// rule constants.
 const CONTENT_RECIPES = Object.freeze([
   { id: "boards", station: "bench", inputs: { Wood: WOOD_PER_BATCH }, output: "Boards", count: BOARDS_PER_BATCH, why: "Timber for poles, generator and workshop." },
   { id: "charcoal", station: "charcoal", inputs: { Wood: PIT_BATCH_WOOD }, output: "Charcoal", count: 2, why: "Fuel for the furnace and the generator." },
@@ -62,6 +66,8 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "paper", station: "loom", inputs: { Reeds: industryBatchIn("loom") }, output: "Paper", count: industryBatchOut("loom"), why: "The loom's second weave: reed fibre pressed into sheets for the lab." },
   { id: "instruments", station: "workshop", inputs: FABRICATION.instruments.inputs, output: "Instruments", count: FABRICATION.instruments.count, why: "Glass and fittings made into lab instruments." },
   { id: "fish-stew", station: "kitchen", inputs: { Fish: industryBatchIn("kitchen"), Wood: KITCHEN_WOOD }, output: "Stew", count: industryBatchOut("kitchen"), why: "The same pot filled with fish from the jetty." },
+  { id: "felt", station: "tar-tank", learned: "tar-works", inputs: { Reeds: TAR_DIP_IN }, fluids: { Tar: TAR_DIPS["Roofing felt"].tar }, output: "Roofing felt", count: TAR_DIP_OUT, why: "Reeds dipped in the tar tank: a roll of felt re-roofs a cabin." },
+  { id: "insulated-wire", station: "tar-tank", learned: "tar-works", inputs: { Fittings: TAR_DIP_IN }, fluids: { Tar: TAR_DIPS["Insulated wire"].tar }, output: "Insulated wire", count: TAR_DIP_OUT, why: "Fittings dipped in the tar tank: wire for long power lines." },
 ]);
 
 // Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
@@ -103,7 +109,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "water-tank", label: INDUSTRY.tank.label, tier: 4, cost: TANK_COST, learned: "water-works", why: "Holds the pumped water for fields and the kitchen pot within reach of the pipe." },
   // I1 Process ticket 4 (frontier/retort.js; process runs only).
   { id: "retort", label: INDUSTRY.retort.label, tier: 4, cost: RETORT_COST, learned: "wood-distilling", why: "Beside the pit: 4 wood and 1 water make 3 charcoal and 1 tar; it stops when the tar tank is full." },
-  { id: "tar-tank", label: INDUSTRY.tar.label, tier: 4, cost: TAR_TANK_COST, learned: "wood-distilling", why: "Beside the retort, holds 12 tar." },
+  { id: "tar-tank", label: INDUSTRY.tar.label, tier: 4, cost: TAR_TANK_COST, learned: "wood-distilling", makes: TAR_WEAVES,
+    why: "Beside the retort, holds 12 tar; with Tar works it dips roofing felt and insulated wire." },
 ]);
 
 // I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or
