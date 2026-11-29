@@ -432,6 +432,11 @@ frontierMixin(FrontierColony, class {
       if (!job.started) {
         // The kitchen's wood goes on the fire as the pot goes on (frontier/kitchen.js).
         if (job.machine === "kitchen") this.startKitchenPot(site);
+        // I1 Process ticket 4: the retort takes its water first, or the batch does not go on (frontier/retort.js).
+        if (job.machine === "retort" && !this.startRetort()) {
+          worker.job = null;
+          return;
+        }
         this.countGoodsBatch(job.machine);
         site.input -= industryBatchIn(job.machine);
         site.fuel -= recipe.fuel;
@@ -439,8 +444,10 @@ frontierMixin(FrontierColony, class {
       }
       job.work += effort;
       if (job.work < this.workTicks(recipe.work)) return;
-      // I1 Process ticket 3: a pot that took water gives one more stew (frontier/water-works.js).
-      site.output += industryBatchOut(job.machine) + this.potWater(site);
+      // I1 Process ticket 3: a pot that took water gives one more stew (frontier/water-works.js). Ticket 4: the retort
+      // pours into the pit's bin and the tar tank (frontier/retort.js).
+      if (job.machine === "retort") this.pourRetort(worker);
+      else site.output += industryBatchOut(job.machine) + this.potWater(site);
       site.batches++;
       // M6 Research ticket 8: the mast's batch is a call to the caravan (frontier/radio-mast.js).
       if (job.machine === "mast") this.mastCalled(worker);

@@ -340,7 +340,7 @@ frontierMixin(FrontierColony, class {
   pitUnattendedReady() {
     const pit = this.industry.charcoal;
     if (this.logistics.leg?.status !== "commissioned" || pit?.status !== "commissioned" || pit.autoFed || this.pitOnFire()) return false;
-    if (this.industryOperator("charcoal") || !this.pitCovered()) return false;
+    if (this.industryOperator("charcoal") || !this.pitCovered() || this.pitHeld()) return false;
     return pit.input >= 3 && pit.output + 2 <= INDUSTRY_OUTPUT && (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS;
   }
 
@@ -348,7 +348,7 @@ frontierMixin(FrontierColony, class {
     if (this.logistics.leg?.status !== "commissioned" || !this.pitCovered()) return 0;
     const pit = this.industry.charcoal;
     if (pit?.status !== "commissioned" || this.industryOperator("charcoal") || this.pitOnFire()) return 0;
-    if (pit.output + 2 > INDUSTRY_OUTPUT) return 0;
+    if (pit.output + 2 > INDUSTRY_OUTPUT || !pit.autoFed && this.pitHeld()) return 0;
     if (pit.autoFed || pit.input >= 3) return PIT_WATTS;
     const feed = this.logistics.wood;
     if (feed?.status !== "commissioned" || pit.input >= INDUSTRY_INPUT) return 0;
@@ -611,7 +611,8 @@ frontierMixin(FrontierColony, class {
       pit.autoFed = false;
       return;
     }
-    if (!powered || pit.input < 3 || pit.output + 2 > INDUSTRY_OUTPUT || pit.batches >= PIT_BATCH_CAP) return;
+    // I1 Process ticket 4: no batch starts while the retort carries or runs (frontier/retort.js).
+    if (!powered || pit.input < 3 || pit.output + 2 > INDUSTRY_OUTPUT || pit.batches >= PIT_BATCH_CAP || this.pitHeld()) return;
     this.countGoodsBatch("charcoal");
     pit.input -= 3;
     pit.autoFed = true;

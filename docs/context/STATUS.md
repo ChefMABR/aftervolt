@@ -1,4 +1,4 @@
-# Status, updated 2026-11-28
+# Status, updated 2026-11-29
 
 The one source of truth for state. Replace stale lines; history goes in [LOG.md](LOG.md). Plan and gates: `docs/aftervolt/roadmap.md`.
 
@@ -26,7 +26,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
 - Research (I1 ticket 1, 30 days): v8 197 learns all four tier 3 techs by day 27.6 (12 people, idle 21-30 22.1%), v8 4242 three by day 28.1 (12 people, was 8), v8 5150 builds its lab on day 10.4 and learns Drainage on day 13.1 (7 people, was 4). v7 197 has nothing left to research late (idle days 21-30 about 72%; I1's tier 4 and gate answer it).
-- Water works is checked with the tech taught: no 30-day run learns it yet (it needs Drainage, which v8 197 learns about day 20). Fields dug after the pipe's 40 tiles are spent get no spur.
+- Water works and the retort are tested with techs taught: no 30-day run learns them (Drainage comes about day 20 on v8 197). Fields or a retort past the pipe's 40 tiles get no spur. Tar has no use until ticket 5: its tank fills after 12 batches.
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
 - `frontier-sprite-sheets` can fail under `run-all` load (WebGL clip pixel count 36,344 vs 42,921); it passes alone. Not looked into.
@@ -35,7 +35,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 3 done (`process: true`: tier 4 techs; Water works builds a shore pump, a water tank and buried clay pipe to the kitchen and fields, schema 21); ticket 4 `retort` is next.
+- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 4 done (`process: true`: tier 4 techs, water works, retort and tar tank, schema 22); ticket 5 `tar-goods` is next.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
 - Look 2 D2 sprite pilot waits on chef ([art-plan.md](art-plan.md)).

@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null };
   // I1 Process ticket 3: pipes, tanks and the pond (frontier/fluids.js), saved only with process on.
   fluids = frontierFluids();
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.

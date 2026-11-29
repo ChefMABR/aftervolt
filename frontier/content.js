@@ -101,6 +101,9 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
   { id: "pipe", label: "Clay pipe", tier: 4, cost: Object.freeze({ Clay: PIPE_CLAY }), learned: "water-works", why: "Buried from the pump to the tank, with spurs to the kitchen and fields; laid with the tank (its clay is in the tank's bill)." },
   { id: "water-tank", label: INDUSTRY.tank.label, tier: 4, cost: TANK_COST, learned: "water-works", why: "Holds the pumped water for fields and the kitchen pot within reach of the pipe." },
+  // I1 Process ticket 4 (frontier/retort.js; process runs only).
+  { id: "retort", label: INDUSTRY.retort.label, tier: 4, cost: RETORT_COST, learned: "wood-distilling", why: "Beside the pit: 4 wood and 1 water make 3 charcoal and 1 tar; it stops when the tar tank is full." },
+  { id: "tar-tank", label: INDUSTRY.tar.label, tier: 4, cost: TAR_TANK_COST, learned: "wood-distilling", why: "Beside the retort, holds 12 tar." },
 ]);
 
 // I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or
