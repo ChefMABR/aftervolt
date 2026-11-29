@@ -95,7 +95,7 @@ frontierMixin(FrontierColony, class {
     if (slot) return slot;
     const ring = this.stockpileRing();
     const near = ring.length ? this.chooseFootprint("expansion", demand, ring) : null;
-    return near;
+    if (near) return near;
     const wide = this.stockpileRing(true);
     return wide.length ? this.chooseFootprint("expansion", demand, wide) : null;
   }

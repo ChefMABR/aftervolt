@@ -143,7 +143,7 @@ frontierMixin(FrontierColony, class {
       }
     }
     const near = candidates.length ? this.chooseFootprint("shelter", [this.map.camp], candidates) : null;
-    return near;
+    if (near) return near;
     // The ring round camp is full: reach out from the buildings the camp already has.
     const wide = this.campReachTiles(SHELTER_RADIUS)
       .filter(tile => frontierFootprint(tile, STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked)));

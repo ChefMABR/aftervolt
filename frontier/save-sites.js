@@ -56,8 +56,9 @@ function saveExtraPiles(ctx) {
     Object.assign(run, { pressureSince, lastExpansionCheck });
     for (const [index, pile] of extraPiles.entries()) {
       // An operator's pile stands where it was ordered; a crew pile on a slot, or on open land near camp once the slots were covered.
-      // Near the campfire, or near a pile or home the camp built (the crew reaches out from its buildings).
-      const anchors = [run.map.camp, ...extraPiles.map(other => other?.tile), ...[...(save.shelters ?? []), ...(save.bunkhouses ?? [])].map(home => home?.tile)].filter(pair);
+      // Near the campfire, or near a finished pile, home or station (the same anchors as campAnchors in growth.js).
+      const finished = list => (Array.isArray(list) ? list : []).filter(site => site?.status === "commissioned" && site !== pile).map(site => site.tile);
+      const anchors = [run.map.camp, ...finished(extraPiles), ...finished(save.shelters), ...finished(save.bunkhouses), ...finished(Object.values(save.industry ?? {}))].filter(pair);
       const nearCamp = pair(pile?.tile) && anchors.some(from => Math.max(Math.abs(pile.tile[0] - from[0]), Math.abs(pile.tile[1] - from[1])) <= SHELTER_RADIUS);
       const onSlot = pair(pile?.tile) && run.map.sites.expansion.some(tile => frontierSameTile(tile, pile.tile));
       validateSite(pile, pile?.operator === true && pair(pile.tile) || !onSlot && nearCamp ? [pile.tile] : run.map.sites.expansion, EXTRA_COST, STOCKPILE_SIZE, STOCKPILE_SIZE, "extra stockpile site");
