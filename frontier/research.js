@@ -14,16 +14,27 @@
 const RESEARCH_ABILITIES = Object.freeze([
   { id: "drain", why: "Drain marsh and level sand beside camp into field ground (v8 5150 stops at 4 people for want of it)." },
   { id: "coppice", why: "Planted stands regrow faster and give more wood for goods (not for the pit: the wood-feed save bug)." },
+  { id: "irrigate", why: "A field beside a pipe end yields more (I1 Process, `water-works`)." },
 ]);
 
-// Content a tier 3 tech unlocks that no ticket has built yet. The ticket that adds the content row
-// removes its line here; the test refuses an id that is in both.
-const RESEARCH_PLANNED = Object.freeze([]);
+// Content a tech unlocks that no ticket has built yet: { id, kind, label }, kind "building" or "recipe". The ticket that
+// adds the content row removes its line here; the test refuses an id that is in both. I1 Process (docs/context/process.md):
+const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
+const RESEARCH_PLANNED = Object.freeze([
+  ...planned("building", ["shore-pump", "Shore pump"], ["pipe", "Pipe"], ["water-tank", "Water tank"], ["retort", "Retort"],
+    ["tar-tank", "Tar tank"], ["line-pole", "Line pole"], ["pylon", "Pylon"], ["ash-pan", "Ash pan"], ["leach", "Leach"],
+    ["wash-house", "Wash house"], ["cell-bench", "Cell bench"], ["battery-bank", "Battery bank"]),
+  ...planned("recipe", ["felt", "Roofing felt"], ["insulated-wire", "Insulated wire"], ["soap", "Soap"], ["grit-bricks", "Grit bricks"]),
+]);
 
 const RESEARCH_KNOWN_TIER = 2;
 
 const tech = (id, label, tier, needs, unlocks, why, samples = {}, work = 0) =>
   Object.freeze({ id, label, tier, needs, samples, work, unlocks, why });
+// A tech behind the `process` run flag: researchTechs() leaves it out unless the flag is on, so runs without it keep
+// today's tree, saves and picks. Its samples are items that exist today until its chain's ticket swaps them, and only
+// items the lab can fetch and the save checks count (raw deposits, Boards, Fittings, Glass, Radio parts).
+const processTech = (...args) => Object.freeze({ ...tech(...args), flag: "process" });
 
 const RESEARCH_TECHS = Object.freeze([
   tech("hand-work", "Hand work", 0, [], { buildings: ["stockpile"] }, "Gather by hand and keep it in a stockpile."),
@@ -48,7 +59,25 @@ const RESEARCH_TECHS = Object.freeze([
     "A radio mast spends radio parts: caravans are heard a day earlier.", { "Radio parts": 2, Fittings: 2 }, 2),
   tech("field-survey", "Field survey", 3, ["camp"], { buildings: ["scout-post"] },
     "A scout post sends idle hands out to reveal the map.", { Boards: 4, Glass: 2 }, 1.5),
+  // I1 Process tier 4 (`process: true`): each about 3 to 5 lab days.
+  processTech("water-works", "Water works", 4, ["drainage"], { buildings: ["shore-pump", "pipe", "water-tank"], abilities: ["irrigate"] },
+    "A shore pump, pipes and tanks bring water to the fields and the kitchen.", { Clay: 6, Sand: 4 }, 3),
+  processTech("wood-distilling", "Wood distilling", 4, ["coppicing", "water-works"], { buildings: ["retort", "tar-tank"] },
+    "A retort makes more charcoal from the same wood, with tar on the side.", { Wood: 10, Boards: 4 }, 3.5),
+  processTech("tar-works", "Tar works", 4, ["wood-distilling"], { recipes: ["felt", "insulated-wire"] },
+    "Tar seals roofing felt for dry roofs and coats wire for long power lines.", { Reeds: 6, Wood: 6 }, 3),
+  processTech("line-work", "Line work", 4, ["power", "tar-works"], { buildings: ["line-pole", "pylon"] },
+    "Taller poles and pylons carry power to a pump or retort far from camp.", { Fittings: 4, Boards: 4 }, 4),
+  processTech("leaching", "Leaching", 4, ["water-works"], { buildings: ["ash-pan", "leach"], recipes: ["soap", "grit-bricks"] },
+    "Generator ash and water make lye and grit: soap, and bricks that need less clay.", { Clay: 4, Glass: 2 }, 3),
+  processTech("wash-house", "Wash house", 4, ["leaching"], { buildings: ["wash-house"] },
+    "Warm water and soap after a shift, and a place to meet in the evening.", { Boards: 6, Glass: 2 }, 3),
+  processTech("storage-cells", "Storage cells", 4, ["radio-repair", "leaching"], { buildings: ["cell-bench", "battery-bank"] },
+    "Cells store spare watts so the workshop and pump ride out a brownout.", { Glass: 4, "Radio parts": 2, Fittings: 2 }, 5),
 ]);
+
+// The tree of runs with no run flag on (process is the only flag so far).
+const RESEARCH_TECHS_UNFLAGGED = Object.freeze(RESEARCH_TECHS.filter(row => !row.flag));
 
 const researchKnownTech = row => row.tier <= RESEARCH_KNOWN_TIER;
 
@@ -63,7 +92,9 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
   const learned = new Map(buildingRows.filter(row => row.learned).map(row => ["building " + row.id, row.learned]));
   const abilities = new Set((content.abilities ?? RESEARCH_ABILITIES).map(row => row.id));
   const planned = content.planned ?? RESEARCH_PLANNED;
-  const plannedIds = new Set(planned.filter(entry => entry.kind === "building").map(entry => entry.id));
+  const plannedIds = kind => new Set(planned.filter(entry => entry.kind === kind).map(entry => entry.id));
+  const plannedBuildings = plannedIds("building");
+  const plannedRecipes = plannedIds("recipe");
   const problems = [];
   const byId = new Map();
   for (const row of techs) {
@@ -85,8 +116,11 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
     if (!known && (!Object.keys(row.samples).length || !(row.work > 0))) problems.push(`${row.id}: a project needs samples and lab work`);
     const { buildings: b = [], recipes: r = [], abilities: a = [] } = row.unlocks;
     if (!b.length && !r.length && !a.length) problems.push(`${row.id}: unlocks nothing`);
-    for (const id of b) if (!buildings.has(id) && !plannedIds.has(id)) problems.push(`${row.id}: unknown building ${id}`);
-    for (const id of r) if (!recipes.has(id)) problems.push(`${row.id}: unknown recipe ${id}`);
+    for (const id of b) if (!buildings.has(id) && !plannedBuildings.has(id)) problems.push(`${row.id}: unknown building ${id}`);
+    for (const id of r) if (!recipes.has(id) && !plannedRecipes.has(id)) problems.push(`${row.id}: unknown recipe ${id}`);
+    // A flagged tech is left out of runs without its flag, so nothing else may need it, and known tiers are never flagged.
+    if (row.flag !== undefined && (known || row.flag !== "process")) problems.push(`${row.id}: only a tier 3+ tech takes a run flag, and only process`);
+    for (const need of row.needs) if (byId.get(need)?.flag && byId.get(need).flag !== row.flag) problems.push(`${row.id}: needs ${need}, which only ${byId.get(need).flag} runs have`);
     for (const id of a) if (!abilities.has(id)) problems.push(`${row.id}: unknown ability ${id}`);
     // Keys carry the kind: the charcoal pit and the charcoal recipe share an id.
     for (const id of [...b.map(id => "building " + id), ...r.map(id => "recipe " + id), ...a.map(id => "ability " + id)]) {
@@ -113,7 +147,7 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
   }
   // A lock with no tech: every planned content row and ability waits on a tech that teaches it.
   for (const entry of [...planned, ...[...abilities].map(id => ({ id, kind: "ability" }))]) {
-    if (entry.kind === "building" && buildings.has(entry.id)) problems.push(`${entry.id}: planned but already built; drop its planned line`);
+    if ({ building: buildings, recipe: recipes }[entry.kind]?.has(entry.id)) problems.push(`${entry.id}: planned but already built; drop its planned line`);
     if (!lockedBy.has(entry.kind + " " + entry.id)) problems.push(`${entry.id}: locked with no tech to unlock it`);
   }
   return problems;
@@ -129,8 +163,12 @@ const RESEARCH_KINDS = Object.freeze({ building: "buildings", recipe: "recipes",
 frontierMixin(FrontierColony, class {
   researchOn() { return this.configuration.research === true; }
 
-  // The registry the locks read; one place, so a test can forge a lock on today's content.
-  researchTechs() { return RESEARCH_TECHS; }
+  // I1 Process ticket 2: `process: true` adds the tier 4 techs (docs/context/process.md).
+  processOn() { return this.configuration.process === true; }
+
+  // The registry the locks read; one place, so a test can forge a lock on today's content. A flagged tech joins only
+  // runs with its flag on (only "process" so far, checked by researchProblems).
+  researchTechs() { return this.processOn() ? RESEARCH_TECHS : RESEARCH_TECHS_UNFLAGGED; }
 
   // The techs known at the start: every known tier.
   researchStart() { return this.researchTechs().filter(researchKnownTech).map(row => row.id); }

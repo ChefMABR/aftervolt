@@ -4,7 +4,8 @@
 // built from reachable items, every row says why it exists, and the counts are pinned so a new
 // chain has to add its rows here. No behaviour change: the registry only reads the rule constants.
 const assert = require("node:assert/strict");
-const { FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, SCRAP_PILES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, contentCounts } = require("../frontier");
+const { FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, SCRAP_PILES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, CONTENT_FLUIDS, RESEARCH_PLANNED,
+  contentCounts } = require("../frontier");
 
 const unique = (rows, label) => assert.equal(new Set(rows.map(row => row.id)).size, rows.length, `${label} ids repeat`);
 unique(CONTENT_ITEMS, "item"); unique(CONTENT_RECIPES, "recipe"); unique(CONTENT_BUILDINGS, "building");
@@ -53,6 +54,15 @@ for (const building of CONTENT_BUILDINGS) {
 }
 for (const recipe of CONTENT_RECIPES) assert.ok(CONTENT_BUILDINGS.find(building => building.id === recipe.station).makes?.includes(recipe.output), `${recipe.station} does not list ${recipe.output}`);
 
+// I1 Process ticket 2: fluids are flagged, never hand-carried items, and made at a building that exists or is planned.
+unique(CONTENT_FLUIDS, "fluid");
+const plannedBuildings = RESEARCH_PLANNED.filter(entry => entry.kind === "building").map(entry => entry.id);
+for (const fluid of CONTENT_FLUIDS) {
+  assert.ok(fluid.fluid === true && fluid.why.length > 10, `${fluid.id} is flagged and says why`);
+  assert.ok(!FRONTIER_ITEMS.includes(fluid.id) && !(fluid.id in tier), `${fluid.id} is never a carried item`);
+  assert.ok(buildingIds.has(fluid.madeAt) || plannedBuildings.includes(fluid.madeAt), `${fluid.id} is made at a known or planned building`);
+}
+
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 28, recipes: 17, buildings: 29, technologies: 18 });
+assert.deepEqual(contentCounts(), { items: 28, recipes: 17, buildings: 29, fluids: 3, technologies: 25 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));
