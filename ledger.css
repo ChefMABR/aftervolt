@@ -175,7 +175,14 @@ header .coop-panel,header .coop-note{background:linear-gradient(180deg,#3a2a1e,#
 #colony-setup,.tour{background:linear-gradient(180deg,#3a2a1e,#261a12);border:2px solid #150e09;box-shadow:inset 0 0 0 1px var(--brass-dark),0 16px 40px rgba(0,0,0,.6);color:var(--ink)}
 .tour{border-color:var(--brass)}
 .tour h3{color:var(--brass-light)}
-.tour-focus{outline-color:var(--brass-light);box-shadow:0 0 0 7px rgba(236,201,127,.2)}
+/* First play (tour.js): a progress line, brass Next, and a slow pulse on the part to try. */
+.tour-count{display:flex;align-items:center;gap:8px;color:var(--brass-light);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.tour-count::after{content:"";flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--brass-light) calc(var(--tour-done,0) * 100%),rgba(236,201,127,.18) 0)}
+.tour p{color:var(--ink);font-size:15px}
+.tour-actions button:last-child{border-color:var(--brass);color:var(--brass-light)}
+.tour-focus{outline-color:var(--brass-light);animation:tour-pulse 1.6s ease-in-out infinite}
+@keyframes tour-pulse{0%,100%{box-shadow:0 0 0 4px rgba(236,201,127,.15)}50%{box-shadow:0 0 0 10px rgba(236,201,127,.35)}}
+@media (prefers-reduced-motion:reduce){.tour-focus{animation:none;box-shadow:0 0 0 7px rgba(236,201,127,.2)}}
 #setup-preview-map{background:#1d140d;border-color:var(--edge)}
 .setup-yields li,.stock span{background:#241910}
 .setup-presets button[aria-pressed=true]{background:linear-gradient(180deg,#e2b96a,#a8793a);color:#2a1a0c}
@@ -245,6 +252,26 @@ header .coop-panel,header .coop-note{background:linear-gradient(180deg,#3a2a1e,#
   .map-view{left:6px;bottom:calc(var(--bar-h) + 8px + env(safe-area-inset-bottom));max-width:calc(100vw - 80px)}
   body.dock-open .map-tools,body.dock-open .map-view,body.tray-open .map-tools,body.tray-open .map-view{display:none}
   .session-menu .save-controls{position:fixed;left:8px;right:8px;top:calc(46px + env(safe-area-inset-top));width:auto;max-height:70dvh;overflow:auto}
+}
+/* Phone pass (chef 2026-11-29: less clutter, made for thumbs): one slim top bar, the stores rail under it, the goal
+   as a small pill, no crew strip (the Crew tab has them), pinch instead of zoom buttons, and Build as a raised
+   thumb button at the right end of the menu bar. */
+@media (max-width:600px){
+  .crew-bar{display:none}
+  #pause,#sound-toggle,#speed,.session-menu summary,#coop-toggle{min-height:38px}
+  .resource-bar{top:calc(50px + env(safe-area-inset-top));padding:2px 8px}
+  .colony-hud{top:calc(80px + env(safe-area-inset-top));left:8px;right:auto;width:auto;max-width:calc(100vw - 16px);transform:none}
+  .colony-hud #hud-goal{padding:3px 12px}
+  .colony-hud #hud-goal strong{font-size:13px}
+  .fuel-line,.alert-stack,body.dock-open .alert-stack{top:calc(118px + env(safe-area-inset-top))}
+  #zoom-out,#zoom-in{display:none}
+  .map-tools button{min-width:44px;min-height:44px}
+  .menu-bar{overflow:visible}
+  .menu-bar #dock-build{order:9;flex:0 0 64px;height:64px;margin:-18px 2px 0 4px;border-radius:50%;
+    background:radial-gradient(circle at 40% 30%,#f1cf86,#b07f36 70%,#7a5520);color:#2a1a0c;border:2px solid #150e09;
+    box-shadow:0 0 0 2px var(--brass-dark),0 6px 14px rgba(0,0,0,.55)}
+  .menu-bar #dock-build svg{width:26px;height:26px}
+  .menu-bar #dock-build[data-open=true]{background:radial-gradient(circle at 40% 30%,#ffe7ad,#d39a40 70%,#8a6224)}
 }
 @media (prefers-reduced-motion:reduce){body.dock-open .context-dock,body.tray-open .build-menu:not([hidden]){animation:none}.crew-meter span{transition:none}}
 

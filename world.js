@@ -385,7 +385,29 @@ function placeMapTip() {
   mapTip.style.top = `${Math.max(8, top)}px`;
 }
 
+// Two fingers pinch to zoom and pan together; a pinch never counts as a tap.
+const touches = new Map();
+let pinch;
+const pinchShape = () => {
+  const [a, b] = [...touches.values()];
+  return { distance: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, middle: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+};
+const endTouch = event => {
+  if (!touches.delete(event.pointerId) || touches.size >= 2) return;
+  pinch = undefined;
+  if (drag && touches.has(drag.id)) drag.point = touches.get(drag.id);
+};
 canvas.addEventListener("pointerdown", event => {
+  if (event.pointerType === "touch") {
+    // Every finger is captured, so its lift or cancel always reaches the canvas and leaves no stale point.
+    touches.set(event.pointerId, pointerPosition(event));
+    canvas.setPointerCapture(event.pointerId);
+    if (touches.size === 2) {
+      pinch = pinchShape();
+      if (drag) drag.moved = true;
+      return;
+    }
+  }
   if (event.button !== 0 || drag) return;
   canvas.setPointerCapture(event.pointerId);
   const point = pointerPosition(event);
@@ -394,6 +416,14 @@ canvas.addEventListener("pointerdown", event => {
 });
 canvas.addEventListener("pointermove", event => {
   const point = pointerPosition(event);
+  if (touches.has(event.pointerId)) touches.set(event.pointerId, point);
+  if (pinch && touches.size >= 2) {
+    const shape = pinchShape();
+    zoomAt(shape.distance / pinch.distance, ...shape.middle);
+    moveCamera(camera.x + (pinch.middle[0] - shape.middle[0]) / camera.zoom, camera.y + (pinch.middle[1] - shape.middle[1]) / camera.zoom);
+    pinch = shape;
+    return;
+  }
   if (!drag) {
     if (typeof buildOnMove === "function" && buildOnMove(mapPoint(point))) return;
     setHoveredSite(siteAt(...mapPoint(point)), [event.clientX, event.clientY]);
@@ -406,7 +436,12 @@ canvas.addEventListener("pointermove", event => {
     camera.y + (drag.point[1] - point[1]) / camera.zoom);
   drag.point = point;
 });
+canvas.addEventListener("pointercancel", event => {
+  endTouch(event);
+  if (drag?.id === event.pointerId) drag = undefined;
+});
 canvas.addEventListener("pointerup", event => {
+  endTouch(event);
   if (drag?.id !== event.pointerId || drag.moved) return;
   const [x, y] = mapPoint(pointerPosition(event));
   if (typeof buildOnClick === "function" && buildOnClick([x, y], event)) return;
@@ -414,7 +449,8 @@ canvas.addEventListener("pointerup", event => {
     const [sx, sy] = iso(...drawnPosition(candidate), 13);
     return { index, distance: Math.hypot(x - sx, y - sy) };
   }).sort((a, b) => a.distance - b.distance)[0];
-  if (hit.distance < 17) {
+  // A fingertip is less exact than a mouse, so a tap reaches a little further.
+  if (hit.distance < (event.pointerType === "touch" ? 26 : 17)) {
     rows[hit.index].onclick();
   } else if (colony.frontier) {
     const [tx, ty] = unproject(x, y).map(Math.floor);
@@ -444,6 +480,7 @@ canvas.addEventListener("pointerup", event => {
   } else deselectCrew();
 });
 canvas.addEventListener("lostpointercapture", event => {
+  endTouch(event);
   if (drag?.id === event.pointerId) drag = undefined;
 });
 canvas.addEventListener("pointerleave", () => {
