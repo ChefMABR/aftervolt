@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit", "Soap"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -140,9 +140,22 @@ const LYE_CAPACITY = 8;
 const GRIT_BRICK_CLAY = 2;
 const KILN_GRIT = 2;
 const PROCESS_STOCK = Object.freeze({ Ash: 4, Grit: 6 });
+// I1 Process ticket 8 `wash-house` (frontier/wash-house.js): the wash house stands near the water tank (a spur reaches
+// it). Its operator boils SOAP_OIL lamp oil with SOAP_LYE lye from the vat into SOAP_BATCH soap, kept on its shelf
+// (WASH_SOAP at most; soap is never hauled). A worker starting a rest break washes there when a bar and WASH_WATER
+// water wait: morale lifts WASH_LIFT at once and stays pulled up for WASH_FRESH_DAYS.
+const WASH_HOUSE_COST = Object.freeze({ Wood: 4, Stone: 4, Clay: 2 });
+const SOAP_OIL = 1;
+const LYE_USES = Object.freeze(["soap"]);
+const SOAP_LYE = 1;
+const SOAP_BATCH = 2;
+const WASH_SOAP = 6;
+const WASH_WATER = 1;
+const WASH_LIFT = 4;
+const WASH_FRESH_DAYS = 1;
 // Process stations (I1): none has a fixed map site. The tar tank (ticket 5's dips), the ash pan and the leach keep
 // output of their own (PROCESS_STORE_KINDS, hauled to storage); the others' goes into fluids or the pit's bin.
-const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach"]);
+const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach", "wash"]);
 const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach"]);
 const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS]);
 const REED_BEDS = 3;
@@ -208,6 +221,7 @@ const INDUSTRY = Object.freeze({
   // The ash pan takes no batch: the generator's burn fills it (frontier/leaching.js); `batches` counts the ash it caught.
   ash: { label: "Ash pan", cost: ASH_PAN_COST, input: "Ash", output: "Ash", fuel: 0, work: 240, yield: 1, buffer: ASH_PAN },
   leach: { label: "Leach", cost: LEACH_COST, input: "Ash", output: "Grit", fuel: 0, work: 240, batch: LEACH_ASH, yield: LEACH_GRIT },
+  wash: { label: "Wash house", cost: WASH_HOUSE_COST, input: "Lamp oil", output: "Soap", fuel: 0, work: 240, batch: SOAP_OIL, yield: SOAP_BATCH, buffer: WASH_SOAP },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

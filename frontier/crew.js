@@ -439,7 +439,8 @@ frontierMixin(FrontierColony, class {
         // I1 Process ticket 4: the retort takes its water first, or the batch does not go on (frontier/retort.js). Ticket
         // 5: so does a dip at the tar tank with its tar (frontier/tar-goods.js).
         // Ticket 7: so does the leach with its water (frontier/leaching.js).
-        if (job.machine === "retort" && !this.startRetort() || job.machine === "tar" && !this.startDip() || job.machine === "leach" && !this.startLeach()) {
+        if (job.machine === "retort" && !this.startRetort() || job.machine === "tar" && !this.startDip() || job.machine === "leach" && !this.startLeach()
+          || job.machine === "wash" && !this.startSoap()) {
           worker.job = null;
           return;
         }

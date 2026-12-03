@@ -61,9 +61,9 @@ function drawFog() {
 }
 
 // Field survey's scout post: a timber lookout tower on a stone pad with a ladder, a railed platform, a small roof and
-// a pennant. False for any other kind (the end of station-art.js's chain).
+// a pennant. Any other kind goes on to the wash house (station-art.js), the end of the chain.
 function drawScoutStation(frame, site) {
-  if (site.kind !== "scout") return false;
+  if (site.kind !== "scout") return drawWashHouse(frame, site);
   frameBlock(frame, 0.3, 0.3, 1.4, 1.4, 1, 3, [LOOK.stone, "#6e695f", "#54504a"]);
   for (const [u, v] of [[0.5, 0.5], [1.38, 0.5], [0.5, 1.38], [1.38, 1.38]]) frameBlock(frame, u, v, 0.12, 0.12, 4, 34, LOOK.plank);
   // Cross braces half way up, then the platform and its rail.

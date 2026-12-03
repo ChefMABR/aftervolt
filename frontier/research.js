@@ -22,8 +22,7 @@ const RESEARCH_ABILITIES = Object.freeze([
 // adds the content row removes its line here; the test refuses an id that is in both. I1 Process (docs/context/process.md):
 const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
 const RESEARCH_PLANNED = Object.freeze([
-  ...planned("building", ["wash-house", "Wash house"], ["cell-bench", "Cell bench"], ["battery-bank", "Battery bank"]),
-  ...planned("recipe", ["soap", "Soap"]),
+  ...planned("building", ["cell-bench", "Cell bench"], ["battery-bank", "Battery bank"]),
 ]);
 
 const RESEARCH_KNOWN_TIER = 2;
@@ -70,9 +69,9 @@ const RESEARCH_TECHS = Object.freeze([
     "Tar seals roofing felt for dry roofs and coats wire for long power lines.", { Reeds: 6, Wood: 6 }, 3),
   processTech("line-work", "Line work", 4, ["power", "tar-works"], { buildings: ["line-pole", "pylon"] },
     "Line poles and pylons on insulated wire carry power to a pump the camp stakes cannot reach.", { Fittings: 4, Boards: 4 }, 4),
-  processTech("leaching", "Leaching", 4, ["water-works"], { buildings: ["ash-pan", "leach"], recipes: ["ash", "grit", "soap", "grit-bricks"] },
-    "Generator ash and water make lye and grit: soap, and bricks that need less clay.", { Clay: 4, Glass: 2 }, 3),
-  processTech("wash-house", "Wash house", 4, ["leaching"], { buildings: ["wash-house"] },
+  processTech("leaching", "Leaching", 4, ["water-works"], { buildings: ["ash-pan", "leach"], recipes: ["ash", "grit", "grit-bricks"] },
+    "Generator ash and water make lye and grit: lye for soap, and bricks that need less clay.", { Clay: 4, Glass: 2 }, 3),
+  processTech("wash-house", "Wash house", 4, ["leaching"], { buildings: ["wash-house"], recipes: ["soap"] },
     "Warm water and soap after a shift, and a place to meet in the evening.", { Boards: 6, Glass: 2 }, 3),
   processTech("storage-cells", "Storage cells", 4, ["radio-repair", "leaching"], { buildings: ["cell-bench", "battery-bank"] },
     "Cells store spare watts so the workshop and pump ride out a brownout.", { Glass: 4, "Radio parts": 2, Fittings: 2 }, 5),
@@ -260,7 +259,7 @@ frontierMixin(FrontierColony, class {
       "line-pole": this.polesOf("line"), pylon: this.polesOf("pylon") };
     const single = { stockpile: this.project, farm: this.farm, bench: this.bench, workshop: this.workshop, generator: this.power.generator,
       waystation: this.district?.site, "trade-post": this.market?.post, "carpentry-shop": this.upkeep.shop ? this.bench : null, "radio-mast": this.industry.mast, "scout-post": this.industry.scout,
-      "shore-pump": this.industry.pump, "water-tank": this.industry.tank, "tar-tank": this.industry.tar, "ash-pan": this.industry.ash };
+      "shore-pump": this.industry.pump, "water-tank": this.industry.tank, "tar-tank": this.industry.tar, "ash-pan": this.industry.ash, "wash-house": this.industry.wash };
     const sites = lists[id] ?? [Object.hasOwn(single, id) ? single[id] : this.industry[id]];
     return sites.some(site => site?.status === "commissioned");
   }

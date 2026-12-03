@@ -27,6 +27,7 @@ const frontierItemColor = {
   Stew: ["#d0995a", "#9a6633", "#633f20"],
   Ash: ["#a39e97", "#6d6964", "#3a3735"],
   Grit: ["#dcd6c6", "#a8a092", "#6f685c"],
+  Soap: ["#f2c86c", "#cf9a3e", "#8a5a1e"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.

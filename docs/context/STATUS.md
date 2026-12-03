@@ -30,7 +30,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
 - Early research (30 days, before #170): people match research off on 5 of 8 maps; v8 4242 8 (12), 5150 4 (7), 9001 4 (12: its layout boxes in the field ground). Gate maps keep 12 people and 3 or 4 lab techs; only v8 197 buys survey charts. Runs are chaotic (4242 swings 5 to 12).
 - v7 197 has nothing left to research late (idle days 21-30 about 40 to 70%); I1's tier 4 and gate answer it.
-- Leaching (taught in its suite): grit backs up while the kiln owes no bricks, and lye has no use until tickets 8 and 9, so the leach stops (by design until then).
+- Leaching and the wash house (taught in their suites): grit backs up while the kiln owes no bricks. Soap is lye-limited: on v8 197 (techs taught about day 12, 6 people) the leach and press wait for hands until about day 21, then 5 soap batches and 10 washes by day 28 empty the vat.
 - Water works, the retort, tar goods and line poles are tested with techs taught: no 30-day run learns them (Drainage comes about day 20 on v8 197). Fields or a retort past the pipe's 40 tiles get no spur. Felt waits for a cabin or bunkhouse (v8 197: day 22). Line poles and pylons are built only when no camp stake can power the pump, which no measured run hits (the pump's stake comes first).
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
@@ -41,6 +41,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 7 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, ash pan, leach and grit bricks, schema 24); ticket 8 `wash-house` is next.
+- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 8 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, ash pan, leach and grit bricks, wash house and soap, schema 25); ticket 9 `storage-cells` is next.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

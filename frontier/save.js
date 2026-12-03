@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 24, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 25, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -33,6 +33,8 @@ frontierMixin(FrontierColony, class {
       ...(this.processOn() ? { tarGoods: this.tarGoods } : {}),
       // I1 Process ticket 7: ash toward the pan and grit in the kiln, only with process on (frontier/leaching.js).
       ...(this.processOn() ? { leaching: this.leaching } : {}),
+      // I1 Process ticket 8: washes taken and who washed lately, only with process on (frontier/wash-house.js).
+      ...(this.processOn() ? { washHouse: this.washHouse } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -85,6 +87,8 @@ frontierMixin(FrontierColony, class {
     saveTarGoods(ctx);
     // After the tar goods, before the claims and materials that read the kiln's grit.
     saveLeaching(ctx);
+    // After the crew (the names that washed) and the fluids (the lye and water it used).
+    saveWashHouse(ctx);
     saveClaims(ctx);
     saveStationClaims(ctx);
     saveSurveyMeals(ctx);
@@ -114,7 +118,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -358,6 +362,21 @@ function saveLegacy(ctx) {
       }
     }
   }
+  // Schema 25 (I1 Process ticket 8) adds Soap to every inventory and the wash house's slot.
+  if (save.schemaVersion < 25) {
+    const inventories = [harvested, storage, ...(Array.isArray(workers) ? workers.map(worker => worker?.cargo) : []),
+      ...(Array.isArray(save.extraPiles) ? save.extraPiles.filter(pile => pile?.inventory).map(pile => pile.inventory) : [])];
+    for (const entry of inventories.filter(value => value !== null)) {
+      valid(record(entry) && (!Object.hasOwn(entry, "Soap") || entry.Soap === 0), "legacy wash house inventory");
+      delete entry.Soap;
+      entry.Soap = 0;
+    }
+    if (record(save.industry)) {
+      valid(!Object.hasOwn(save.industry, "wash") || save.industry.wash === null, "legacy wash house");
+      delete save.industry.wash;
+      save.industry.wash = null;
+    }
+  }
   // Schema 18 changed Coppicing's and Radio repair's samples: a project under way keeps what the lab was given.
   if (save.schemaVersion < 18 && run.researchOn() && record(save.research)) migrateFirstTechSamples(save, run.researchTechs());
   ctx.bench = bench;
@@ -395,7 +414,7 @@ function saveLimits(ctx) {
   // as roofs wear: a batch takes at least a
   // quarter of its work (the fastest pace).
   const comfortCap = kind => COMFORT_KINDS.includes(kind) ? Math.ceil(save.tick / 2265) * 4
-    : ["kitchen", "retort", "tar", "ash", "leach"].includes(kind) ? Math.ceil(save.tick / (INDUSTRY[kind].work * 0.25)) : 0;
+    : ["kitchen", "retort", "tar", "ash", "leach", "wash"].includes(kind) ? Math.ceil(save.tick / (INDUSTRY[kind].work * 0.25)) : 0;
   // M6 Research ticket 8: the radio mast's calls, and the salvage batches for their parts, run as long as the caravan comes.
   const mastCap = kind => save.configuration?.research === true && ["mast", "salvage"].includes(kind) ? Math.ceil(save.tick / 2265) + 4 : 0;
   const industryCap = (usesFuel, workshopOpen, spare, kind) => mastCap(kind) + comfortCap(kind) + housing(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8

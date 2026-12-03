@@ -39,7 +39,7 @@ let frontierSiteSignature = "";
 const dockViews = { crew: "Crew", site: "Sites", goals: "Colony goals", build: "Build queue", research: "Research", radio: "District radio" };
 const frontierPanels = {
   farm: "frontier-farm-panel", bench: "frontier-bench-panel", charcoal: "frontier-charcoal-panel",
-  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", mast: "frontier-mast-panel", scout: "frontier-scout-panel", pump: "frontier-pump-panel", tank: "frontier-tank-panel", retort: "frontier-retort-panel", tar: "frontier-tar-panel", ash: "frontier-ash-panel", leach: "frontier-leach-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
+  furnace: "frontier-furnace-panel", kiln: "frontier-kiln-panel", glassworks: "frontier-glassworks-panel", salvage: "frontier-salvage-panel", joinery: "frontier-joinery-panel", loom: "frontier-loom-panel", press: "frontier-press-panel", kitchen: "frontier-kitchen-panel", jetty: "frontier-jetty-panel", lab: "frontier-lab-panel", mast: "frontier-mast-panel", scout: "frontier-scout-panel", pump: "frontier-pump-panel", tank: "frontier-tank-panel", retort: "frontier-retort-panel", tar: "frontier-tar-panel", ash: "frontier-ash-panel", leach: "frontier-leach-panel", wash: "frontier-wash-panel", workshop: "frontier-workshop-section", resources: "frontier-resources-panel",
   generator: "frontier-power-panel",
 };
 

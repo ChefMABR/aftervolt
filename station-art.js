@@ -93,6 +93,52 @@ function drawStagedBill(frame, site) {
   for (const [item, u, v] of piles) if (staged[item]) frameBlock(frame, u, v, 0.5, 0.42, 1, 2 + 2 * staged[item], frontierItemColor[item] ?? LOOK.metal);
 }
 
+// I1 Process ticket 8: the wash house. A lime-washed timber bath house on a cobble footing, sooty under its eaves, a
+// red shingle roof with a vent, steamy windows that glow after dark and a door left ajar. Beside it a copper boiler on a
+// brick firebox (its fire and steam are lit while soap boils), a plank shelf with the soap it holds (a bar for each two)
+// and a wet slab where the water runs off. False for any other kind (the end of the chain).
+const WASH_WALL = ["#f1ead2", "#d4c8a4", "#a99c78"];
+const WASH_SUDS = ["#ffffff", "#e6f1f4", "#bfd3da"];
+function drawWashHouse(frame, site) {
+  if (site.kind !== "wash") return false;
+  const boiling = colony.industryOperator?.("wash")?.job.started === true;
+  const night = nightDepth() > 0.5;
+  const beat = machineBeat("wash", boiling ? "running" : "idle");
+  frameFloor(frame, 0.12, 1.2, 0.9, 0.62, 1, "#4f93ad88", "#9fd6e4");
+  frameBlock(frame, 0.16, 0.18, 1.12, 1.0, 1, 4, LOOK.rock);
+  frameBlock(frame, 0.22, 0.24, 1.0, 0.88, 5, 17, WASH_WALL);
+  for (const [u, v] of [[0.2, 0.22], [1.12, 0.22], [0.2, 1.04], [1.12, 1.04]]) frameBlock(frame, u, v, 0.1, 0.1, 5, 17, LOOK.plank);
+  frameBlock(frame, 0.22, 0.24, 1.0, 0.88, 20, 2, ["#5a4a3a", "#3e3226", "#2c241c"]);
+  const faceV = frame.pad().v > 1 ? 1.12 : 0.24 - 0.04;
+  const glass = night ? SHELTER_LIT : ["#d9eef2", "#a9cdd6", "#7aa4b0"];
+  frameBlock(frame, 0.34, faceV, 0.26, 0.04, 9, 7, glass);
+  frameBlock(frame, 0.72, faceV, 0.28, 0.04, 5, 12, [LOOK.ink, LOOK.ink, LOOK.ink]);
+  frameBlock(frame, 0.98, faceV, 0.06, 0.05, 5, 12, LOOK.plank);
+  frameBlock(frame, 0.1, 0.12, 1.24, 1.12, 22, 3, LOOK.roof);
+  frameBlock(frame, 0.26, 0.28, 0.92, 0.8, 25, 3, LOOK.roof);
+  frameBlock(frame, 0.6, 0.56, 0.24, 0.24, 28, 4, LOOK.metal);
+  // The copper boiler on its brick firebox, a stove pipe up its side.
+  frameBlock(frame, 1.36, 0.3, 0.5, 0.5, 1, 7, LOOK.brick);
+  frameBlock(frame, 1.44, 0.8, 0.34, 0.04, 2, 4, machineMouthColors(boiling ? "running" : "idle", beat));
+  frameBlock(frame, 1.4, 0.34, 0.42, 0.42, 8, 9, LOOK.copper);
+  frameBlock(frame, 1.44, 0.38, 0.34, 0.34, 17, 1, boiling ? WASH_SUDS : LOOK.metal);
+  frameBlock(frame, 1.72, 0.32, 0.08, 0.08, 8, 22, LOOK.metal);
+  // The soap shelf and the wash tub by the door.
+  frameBlock(frame, 1.36, 1.0, 0.5, 0.3, 1, 6, LOOK.plank);
+  for (let bar = 0; bar < Math.min(Math.ceil(site.output / 2), 3); bar++) frameBlock(frame, 1.4 + bar * 0.15, 1.06, 0.12, 0.18, 7, 2, frontierItemColor.Soap);
+  frameBlock(frame, 0.26, 1.36, 0.42, 0.34, 1, 5, LOOK.plank);
+  frameBlock(frame, 0.3, 1.4, 0.34, 0.26, 6, 1, washed() ? WASH_SUDS : ["#7fc4d6", "#4f93ad", "#336f86"]);
+  if (boiling) drawMachinePuffs(frame, 1.6, 0.52, 18, beat, { count: 3, rise: 16, colors: WASH_SUDS, alpha: 0.5 });
+  if (boiling || night) drawMachinePuffs(frame, 1.74, 0.34, 31, beat, { count: 2, rise: 12, size: 0.12, alpha: 0.35 });
+  return true;
+}
+
+// Someone washed in the last tenth of a day: the tub is still full of suds.
+function washed() {
+  const fresh = Object.values(colony.washHouse?.fresh ?? {});
+  return fresh.some(at => colony.tick - at < colony.dayTicks() * 6);
+}
+
 // Badges for the stations that take no batch: the jetty (its fishing grounds) and the field lab (its project).
 function stillMachineState(key) {
   if (key === "jetty") {
@@ -111,6 +157,7 @@ function stillMachineState(key) {
   if (key === "tar") return ["idle", colony.tarTankStatus()];
   if (key === "ash") return ["idle", colony.ashPanStatus()];
   if (key === "leach" && !colony.industryOperator?.("leach")) return ["idle", colony.leachStatus()];
+  if (key === "wash" && !colony.industryOperator?.("wash")) return ["idle", colony.washStatus()];
   return null;
 }
 
