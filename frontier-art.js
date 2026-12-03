@@ -25,6 +25,8 @@ const frontierItemColor = {
   "Lamp oil": ["#f0cf7a", "#c99a3c", "#8f6a28"],
   Fish: ["#c3d2d8", "#8099a6", "#4f6672"],
   Stew: ["#d0995a", "#9a6633", "#633f20"],
+  Ash: ["#a39e97", "#6d6964", "#3a3735"],
+  Grit: ["#dcd6c6", "#a8a092", "#6f685c"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.

@@ -64,8 +64,9 @@ frontierMixin(FrontierColony, class {
       ["kiln", this.industry.kiln, "Bricks", this.industry.kiln?.output, "industry-store"],
       ["glassworks", this.industry.glassworks, "Glass", this.industry.glassworks?.output, "industry-store"],
       ["salvage", this.industry.salvage, "Radio parts", this.industry.salvage?.output, "industry-store"],
-      // I1 Process ticket 5: the tar tank's felt or wire (frontier/tar-goods.js).
-      ...[...COMFORT_KINDS, "tar"].map(kind => [kind, this.industry[kind], this.industryOutput(kind), this.industry[kind]?.output, "industry-store"]),
+      ...COMFORT_KINDS.map(kind => [kind, this.industry[kind], this.industryOutput(kind), this.industry[kind]?.output, "industry-store"]),
+      // I1 Process ticket 5: the tar tank's felt or wire; ticket 7: ash and grit, up to their stock (frontier/leaching.js).
+      ...PROCESS_STORE_KINDS.map(kind => [kind, this.industry[kind], this.industryOutput(kind), this.industry[kind] && this.processStoreCount(kind), "industry-store"]),
       ["kitchen", this.industry.kitchen, "Stew", this.industry.kitchen?.output, "industry-store"],
       ["workshop", this.workshop, "Drive assemblies", this.workshop?.output["Drive assemblies"], "fabrication-store"],
       ["workshop", this.workshop, "Tool kits", this.workshop?.output["Tool kits"], "fabrication-store"],

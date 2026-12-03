@@ -12,7 +12,7 @@ const RESOURCE_GROUPS = Object.freeze([
   { id: "food", label: "Food", items: Object.freeze(["Crops", "Berries", "Rations", "Stew"]) },
   { id: "raw", label: "Raw", items: Object.freeze(["Wood", "Stone", "Clay", "Ore", "Sand", "Scrap", "Reeds", "Fish"]) },
   { id: "made", label: "Made", items: Object.freeze(["Boards", "Charcoal", "Alloy", "Bricks", "Glass", "Tool kits", "Radio parts",
-    "Fittings", "Drive assemblies", "Furniture", "Clothing", "Lamp oil", "Paper", "Instruments", "Roofing felt", "Insulated wire"]) },
+    "Fittings", "Drive assemblies", "Furniture", "Clothing", "Lamp oil", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit"]) },
 ]);
 const RESOURCE_ITEMS = Object.freeze(RESOURCE_GROUPS.flatMap(group => group.items));
 const RESOURCE_STATES = Object.freeze({ ok: "fine", short: "running short", dry: "running out" });

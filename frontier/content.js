@@ -44,6 +44,9 @@ const CONTENT_ITEMS = Object.freeze([
   // I1 Process ticket 5: tar goods, dipped at the tar tank once Tar works is known (frontier/tar-goods.js).
   { id: "Roofing felt", tier: 2, source: "recipe", why: "Reeds dipped in tar; a cabin or bunkhouse re-roofed with it stays dry far longer." },
   { id: "Insulated wire", tier: 2, source: "recipe", why: "Fittings coated in tar; line poles and pylons carry power on it." },
+  // I1 Process ticket 7: leaching, once Leaching is known (frontier/leaching.js).
+  { id: "Ash", tier: 1, source: "recipe", why: "What the generator leaves of its charcoal, caught in the ash pan; the leach washes it." },
+  { id: "Grit", tier: 1, source: "recipe", why: "Washed ash from the leach; a kiln batch with grit needs a third less clay." },
 ]);
 
 // station: the building or station kind that makes it; `fluids`, what a batch takes from a tank. Amounts come from the
@@ -68,6 +71,10 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "fish-stew", station: "kitchen", inputs: { Fish: industryBatchIn("kitchen"), Wood: KITCHEN_WOOD }, output: "Stew", count: industryBatchOut("kitchen"), why: "The same pot filled with fish from the jetty." },
   { id: "felt", station: "tar-tank", learned: "tar-works", inputs: { Reeds: TAR_DIP_IN }, fluids: { Tar: TAR_DIPS["Roofing felt"].tar }, output: "Roofing felt", count: TAR_DIP_OUT, why: "Reeds dipped in the tar tank: a roll of felt re-roofs a cabin." },
   { id: "insulated-wire", station: "tar-tank", learned: "tar-works", inputs: { Fittings: TAR_DIP_IN }, fluids: { Tar: TAR_DIPS["Insulated wire"].tar }, output: "Insulated wire", count: TAR_DIP_OUT, why: "Fittings dipped in the tar tank: wire for long power lines." },
+  // I1 Process ticket 7 (frontier/leaching.js): the generator's burn fills the pan; the leach takes piped water.
+  { id: "ash", station: "ash-pan", learned: "leaching", inputs: { Charcoal: 1 }, output: "Ash", count: ASH_PER_CHARCOAL, why: "The generator's burnt charcoal, caught under its grate." },
+  { id: "grit", station: "leach", learned: "leaching", inputs: { Ash: LEACH_ASH }, fluids: { Water: LEACH_WATER }, output: "Grit", count: LEACH_GRIT, why: "Ash washed with water: grit in the bin, lye in the vat." },
+  { id: "grit-bricks", station: "kiln", learned: "leaching", inputs: { Clay: GRIT_BRICK_CLAY, Grit: 1 }, output: "Bricks", count: industryBatchOut("kiln"), why: "Grit tempers the clay, so a batch of bricks takes 2 clay, not 3." },
 ]);
 
 // Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
@@ -114,6 +121,9 @@ const CONTENT_BUILDINGS = Object.freeze([
   // I1 Process ticket 6 (frontier/pole-tiers.js; process runs only).
   { id: "line-pole", label: POLE_TIERS.line.label, tier: 4, cost: LINE_POLE_COST, learned: "line-work", why: "A taller pole on insulated wire: a 5 by 5 square and a 12-tile wire, beyond the camp stakes." },
   { id: "pylon", label: POLE_TIERS.pylon.label, tier: 4, cost: PYLON_COST, learned: "line-work", why: "Links poles only, 24 tiles apart, so a line pole can power a pump far out." },
+  // I1 Process ticket 7 (frontier/leaching.js; process runs only).
+  { id: "ash-pan", label: INDUSTRY.ash.label, tier: 4, cost: ASH_PAN_COST, learned: "leaching", makes: ["Ash"], why: "Beside the generator: catches 6 ash for each charcoal it burns, up to 12." },
+  { id: "leach", label: INDUSTRY.leach.label, tier: 4, cost: LEACH_COST, learned: "leaching", makes: ["Grit"], why: "Near the tank: 2 ash and 1 water make 2 grit and 1 lye; it stops when its vat or bin backs up." },
 ]);
 
 // I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or

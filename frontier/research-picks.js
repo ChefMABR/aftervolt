@@ -80,6 +80,12 @@ frontierMixin(FrontierColony, class {
       if (row.unlocks.recipes?.includes("felt") && this.tarTankLive() && this.fluidHeld("Tar") >= TAR_CAPACITY) {
         return { score: 2, why: "The tar tank is full, so the retort has stopped. Tar works dips the tar into roofing felt for the homes." };
       }
+      // I1 Process ticket 7: grit bricks take less clay while the kiln waits for it (frontier/leaching.js).
+      const kiln = this.industry.kiln;
+      if (row.unlocks.recipes?.includes("grit-bricks") && kiln?.status === "commissioned" && kiln.batches < this.industryBatchTarget("kiln")
+        && kiln.input + this.freeStock("Clay") < industryBatchIn("kiln")) {
+        return { score: 2, why: "The kiln waits for clay. Leaching turns the generator's ash into grit, so bricks take 2 clay, not 3." };
+      }
       return { score: 0, why: `Nothing presses on it yet. ${row.why}` };
     };
     return rows.map((row, index) => ({ row, index, ...need(row) }))

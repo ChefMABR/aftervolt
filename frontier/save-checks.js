@@ -85,7 +85,7 @@ function saveStationClaims(ctx) {
     const recipe = INDUSTRY[kind];
     const operators = run.workers.filter(({ job }) => job?.machine === kind && job.stage === "process");
     const active = operators[0]?.job;
-    valid(operators.length <= 1 && (!active || active.started || site.input >= industryBatchIn(kind) && site.fuel >= recipe.fuel)
+    valid(operators.length <= 1 && (!active || active.started || site.input >= run.industryBatchNeed(kind) && site.fuel >= recipe.fuel)
       && site.output + (active ? industryBatchOut(kind) : 0) <= industryOutputCap(kind)
       && site.input + run.industryClaims(kind, "industry-input", run.industryInput(kind)) <= INDUSTRY_INPUT
       && site.fuel + run.industryClaims(kind, "industry-fuel", industryFuelItem(kind)) <= (recipe.fuel ? FURNACE_FUEL : 0)
@@ -147,7 +147,7 @@ function saveMaterials(ctx) {
       + (item === "Wood" ? (charcoal?.input ?? 0) + (batchesUsed("charcoal") + (save.stakes?.more?.fire?.lost ?? 0)) * 3 : 0)
       + (item === "Wood" ? (run.industry.retort?.input ?? 0) + batchesUsed("retort") * RETORT_WOOD : 0)
       + (item === "Ore" ? (furnace?.input ?? 0) + batchesUsed("furnace") * 3 : 0)
-      + (item === "Clay" ? (kiln?.input ?? 0) + batchesUsed("kiln") * 3 : 0)
+      + (item === "Clay" ? (kiln?.input ?? 0) + batchesUsed("kiln") * 3 - run.leaching.gritFired * (3 - GRIT_BRICK_CLAY) : 0)
       + (item === "Sand" ? (glassworks?.input ?? 0) + batchesUsed("glassworks") * 3 : 0)
       + (item === "Scrap" ? (salvage?.input ?? 0) + batchesUsed("salvage") * 3 : 0)
       + (item === "Reeds" ? (run.industry.loom?.input ?? 0) + batchesUsed("loom") * 3 + run.dipInputs("Reeds") : 0)

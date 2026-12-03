@@ -438,12 +438,14 @@ frontierMixin(FrontierColony, class {
         if (job.machine === "kitchen") this.startKitchenPot(site);
         // I1 Process ticket 4: the retort takes its water first, or the batch does not go on (frontier/retort.js). Ticket
         // 5: so does a dip at the tar tank with its tar (frontier/tar-goods.js).
-        if (job.machine === "retort" && !this.startRetort() || job.machine === "tar" && !this.startDip()) {
+        // Ticket 7: so does the leach with its water (frontier/leaching.js).
+        if (job.machine === "retort" && !this.startRetort() || job.machine === "tar" && !this.startDip() || job.machine === "leach" && !this.startLeach()) {
           worker.job = null;
           return;
         }
         this.countGoodsBatch(job.machine);
-        site.input -= industryBatchIn(job.machine);
+        // Ticket 7: a kiln batch with grit loaded takes less clay (frontier/leaching.js).
+        site.input -= this.takeBatchInput(job.machine);
         site.fuel -= recipe.fuel;
         job.started = true;
       }
@@ -453,6 +455,8 @@ frontierMixin(FrontierColony, class {
       // pours into the pit's bin and the tar tank (frontier/retort.js).
       if (job.machine === "retort") this.pourRetort(worker);
       else site.output += industryBatchOut(job.machine) + this.potWater(site);
+      // Ticket 7: the leach's lye goes into its vat (frontier/leaching.js).
+      if (job.machine === "leach") this.pourLeach(worker);
       site.batches++;
       // M6 Research ticket 8: the mast's batch is a call to the caravan (frontier/radio-mast.js).
       if (job.machine === "mast") this.mastCalled(worker);
@@ -581,7 +585,9 @@ frontierMixin(FrontierColony, class {
         site.staged[job.item] += job.count;
         site.trips++;
       } else if (job.purpose === "industry-input") {
-        this.industry[job.machine].input += job.count;
+        // I1 Process ticket 7: grit carried to the kiln is loaded beside its clay (frontier/leaching.js).
+        if (job.item === "Grit") this.leaching.kilnGrit += job.count;
+        else this.industry[job.machine].input += job.count;
       } else if (job.purpose === "industry-sample") {
         this.deliverLabSample(job);
       } else if (job.purpose === "industry-fuel") {

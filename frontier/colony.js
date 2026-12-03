@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null, ash: null, leach: null };
   // I1 Process ticket 3: pipes, tanks and the pond (frontier/fluids.js), saved only with process on.
   fluids = frontierFluids();
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
@@ -42,6 +42,8 @@ class FrontierColony {
   rehousing = { roofs: {}, mending: [] };
   // I1 Process ticket 5: felt roofs and paid felt (frontier/tar-goods.js), saved only with process on.
   tarGoods = { felted: {}, felting: [], laid: 0, spare: 0 };
+  // I1 Process ticket 7: ash toward the pan, grit in the kiln and kiln batches fired with it (frontier/leaching.js).
+  leaching = frontierLeaching();
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();
