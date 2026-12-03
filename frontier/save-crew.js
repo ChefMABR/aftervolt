@@ -207,12 +207,13 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     const recipe = INDUSTRY[job.machine];
     const allowed = {
       "industry-supply": site.status === "supplying" && Object.hasOwn(recipe.cost, job.item),
-      "industry-input": site.status === "commissioned" && job.item === run.industryInput(site.kind) && !["jetty", "lab"].includes(site.kind),
+      "industry-input": site.status === "commissioned" && !["jetty", "lab"].includes(site.kind) && (job.item === run.industryInput(site.kind)
+        || site.kind === "kiln" && job.item === "Grit" && run.gritBricksOn()),
       // M6 Research ticket 5: a sample or paper for the field lab's project (frontier/projects.js).
       "industry-sample": site.kind === "lab" && site.status === "commissioned" && run.sampleJobFits(job.item),
       "industry-fuel": ["furnace", "kitchen"].includes(site.kind) && site.status === "commissioned" && job.item === industryFuelItem(site.kind),
       "industry-store": site.status === "commissioned" && (site.kind === "furnace" && job.item === "Alloy"
-        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || [...COMFORT_KINDS, "tar"].includes(site.kind) && job.item === run.industryOutput(site.kind)
+        || site.kind === "kiln" && job.item === "Bricks" || site.kind === "glassworks" && job.item === "Glass" || site.kind === "salvage" && job.item === "Radio parts" || [...COMFORT_KINDS, ...PROCESS_STORE_KINDS].includes(site.kind) && job.item === run.industryOutput(site.kind)
         || site.kind === "kitchen" && job.item === "Stew"),
     };
     const nodeJob = Boolean(job.node);

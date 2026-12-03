@@ -144,6 +144,8 @@ frontierMixin(FrontierColony, class {
     const drawnW = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW + pumpAllocatedW;
     if (apply && drawnW > 0) burnWt -= drawnW;
     if (apply) {
+      // I1 Process ticket 7: what burned leaves ash in the pan (frontier/leaching.js).
+      this.catchAsh(burned - this.power.burned);
       this.power.burnWt = burnWt;
       this.power.burned = burned;
       if (generator) generator.fuel = fuel;

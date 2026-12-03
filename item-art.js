@@ -383,6 +383,32 @@ const ITEM_ART = {
     itemLine(g, [[3.8, 24], [2, 26.5]], "#d9884a", 1.6);
     itemLine(g, [[10, 11.5], [20, 10.4]], "#ffffff40", 1.2);
   },
+  Ash(g) {
+    // I1 Process ticket 7: a soot-black iron scoop heaped with grey ash, two embers still glowing in it.
+    itemPoly(g, [[2, 21], [24, 18], [29, 22], [26, 28], [6, 29]], "#2a2624");
+    itemPoly(g, [[24, 18], [29, 22], [26, 28], [23, 24]], "#171514", false);
+    itemLine(g, [[24, 20], [31, 13]], "#3b3532", 2.8);
+    itemPoly(g, [[5, 21], [9, 13], [14, 9], [19, 11], [23, 16], [24, 20], [14, 23]], "#8f8b86");
+    itemPoly(g, [[14, 9], [19, 11], [23, 16], [24, 20], [17, 21]], "#64605c", false);
+    itemPoly(g, [[9, 14], [13, 10.4], [15, 12], [11, 16]], "#c4c0b8", false);
+    for (const [x, y] of [[8, 18], [12, 19.5], [18, 17], [20, 14], [15, 15]]) itemEllipse(g, x, y, 0.9, 0.6, "#4a4642", false);
+    itemEllipse(g, 16.5, 19, 1.6, 1.1, "#ff7a2a", false);
+    itemEllipse(g, 16.5, 19, 0.7, 0.5, "#ffd36a", false);
+    itemEllipse(g, 10.5, 16.5, 1, 0.7, "#e8521f", false);
+    itemLine(g, [[4, 30], [26, 29.5]], "#00000048", 1.4);
+  },
+  Grit(g) {
+    // I1 Process ticket 7: a sack of washed grit, open at the neck, sharp pale grains spilling onto the ground.
+    itemSack(g, "#b79a6c", "#8a7048", "#5a4630");
+    itemPoly(g, [[12, 9.5], [20, 9.5], [19, 12], [13, 12]], "#d9d6cc", false);
+    itemPoly(g, [[18, 27], [24, 23.5], [30, 26], [28, 29.5], [19, 29.5]], "#cfcabe");
+    itemPoly(g, [[24, 23.5], [30, 26], [28, 29.5], [25, 27]], "#9d978a", false);
+    for (const [x, y] of [[13.5, 10.6], [16.5, 10.2], [18.5, 11], [21.5, 26.2], [24.8, 27.6], [27, 26.4], [20.6, 28.4], [9, 29], [30.5, 29]]) {
+      itemPoly(g, [[x - 0.9, y + 0.5], [x, y - 0.8], [x + 0.9, y + 0.4]], "#f2f0ea", false);
+    }
+    itemLine(g, [[9, 15], [12, 22]], "#00000030", 1.6);
+    itemGlint(g, 25.5, 25, 1.6, "#ffffff");
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.

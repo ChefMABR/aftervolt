@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -121,9 +121,29 @@ const TAR_DIPS = Object.freeze({
 });
 const TAR_WEAVES = Object.freeze(Object.keys(TAR_DIPS));
 const TAR_USES = Object.freeze(TAR_WEAVES.map(weave => TAR_DIPS[weave].use));
-// Process stations (I1): none has a fixed map site. Only the tar tank keeps output of its own (ticket 5's dips); the
-// others' goes into fluids or the pit's bin.
-const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar"]);
+// I1 Process ticket 7 `leaching` (frontier/leaching.js): Leaching's ash pan stands beside the generator (door within
+// ASH_REACH of its door) and catches ASH_PER_CHARCOAL ash for each charcoal it burns, up to ASH_PAN (the rest falls under
+// the grate). The leach (piped water)
+// takes LEACH_ASH ash and LEACH_WATER water and gives LEACH_GRIT grit into its bin and LEACH_LYE lye into its vat, which
+// holds LYE_CAPACITY; it stops when either backs up. A kiln batch with grit loaded takes GRIT_BRICK_CLAY clay and 1 grit
+// (KILN_GRIT at most loaded). Ash and grit are kept in the stockpiles only up to PROCESS_STOCK, so they never clog them.
+const ASH_PAN_COST = Object.freeze({ Stone: 3, Clay: 2 });
+const LEACH_COST = Object.freeze({ Wood: 4, Stone: 2, Clay: 2 });
+const ASH_PER_CHARCOAL = 6;
+const ASH_REACH = 5;
+const ASH_PAN = 12;
+const LEACH_ASH = 2;
+const LEACH_WATER = 1;
+const LEACH_GRIT = 2;
+const LEACH_LYE = 1;
+const LYE_CAPACITY = 8;
+const GRIT_BRICK_CLAY = 2;
+const KILN_GRIT = 2;
+const PROCESS_STOCK = Object.freeze({ Ash: 4, Grit: 6 });
+// Process stations (I1): none has a fixed map site. The tar tank (ticket 5's dips), the ash pan and the leach keep
+// output of their own (PROCESS_STORE_KINDS, hauled to storage); the others' goes into fluids or the pit's bin.
+const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach"]);
+const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach"]);
 const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
@@ -185,6 +205,9 @@ const INDUSTRY = Object.freeze({
   tank: { label: "Water tank", cost: Object.freeze({ Wood: TANK_COST.Wood, Clay: TANK_COST.Clay + PIPE_CLAY }), input: "Wood", output: "Wood", fuel: 0, work: 240 },
   retort: { label: "Retort", cost: RETORT_COST, input: "Wood", output: "Charcoal", fuel: 0, work: 240, batch: RETORT_WOOD, yield: RETORT_CHARCOAL },
   tar: { label: "Tar tank", cost: TAR_TANK_COST, input: "Reeds", output: "Roofing felt", fuel: 0, work: 240, batch: TAR_DIP_IN, yield: TAR_DIP_OUT },
+  // The ash pan takes no batch: the generator's burn fills it (frontier/leaching.js); `batches` counts the ash it caught.
+  ash: { label: "Ash pan", cost: ASH_PAN_COST, input: "Ash", output: "Ash", fuel: 0, work: 240, yield: 1, buffer: ASH_PAN },
+  leach: { label: "Leach", cost: LEACH_COST, input: "Ash", output: "Grit", fuel: 0, work: 240, batch: LEACH_ASH, yield: LEACH_GRIT },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;
