@@ -10,7 +10,7 @@ const MORALE_START = 70;
 const MORALE_STATES = Object.freeze({ content: "Content", low: "Low", miserable: "Miserable" });
 // Pull on a worker's morale per sim day while a fact holds (stakes on).
 const MORALE_PULL = Object.freeze({ exhausted: -40, hungry: -20, emptyStore: -10, fed: 4,
-  overworked: -45, resting: 25, unsheltered: -15, cabin: 8, felt: 8 });
+  overworked: -45, resting: 25, unsheltered: -15, cabin: 8, felt: 8, washed: 6 });
 const MORALE_MEAL = 3; // a meal lifts morale at once
 const MORALE_BREAK_LIFT = 8; // so does a whole break by the fire (Lift spirits)
 // Work stretch: each tick on a job adds one, each tick off a job takes MORALE_REST_RECOVERY
@@ -135,7 +135,8 @@ frontierMixin(FrontierColony, class {
   }
 
   moraleReasons(worker, record) {
-    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker), this.moraleComforts(worker), this.moraleEvent(worker)].filter(Boolean);
+    return [this.moraleFood(worker), this.moraleRest(worker, record), this.moraleShelter(worker), this.moraleComforts(worker), this.moraleEvent(worker),
+      this.moraleWash(worker)].filter(Boolean);
   }
 
   // Stakes on: move each worker's morale by the pulls that hold this tick. Called once a tick.
@@ -224,6 +225,7 @@ frontierMixin(FrontierColony, class {
     this.morale.splice(index, 1);
     this.householdLoses(worker);
     this.dropRequests(worker);
+    this.washerLeaves(worker);
     // Their clothes go with them: no more people clothed than the crew (found in households ticket 5; a save refused it).
     if (this.comforts?.worn.length > this.workers.length) this.comforts.worn.pop();
     const bed = this.bedRecord(slot);
@@ -306,8 +308,14 @@ frontierMixin(FrontierColony, class {
     if (this.earlyRiserWorks(worker, record.score)) return false;
     if (worker.energy < 60 && this.eatCarried(worker)) return true;
     if (this.othersResting(worker) >= Math.floor(this.workers.length / 2)) return false;
-    record.breakUntil = this.tick + Math.round(SPIRITS_BREAK_DAYS * this.dayTicks() * 60);
+    this.startBreak(worker, record);
     return true;
+  }
+
+  // A break by the fire begins; I1 Process ticket 8: a wash first, when the wash house can give one (frontier/wash-house.js).
+  startBreak(worker, record) {
+    record.breakUntil = this.tick + Math.round(SPIRITS_BREAK_DAYS * this.dayTicks() * 60);
+    this.washAfterShift(worker, record);
   }
 
   // A worker on a break now (stakes on).
@@ -324,7 +332,7 @@ frontierMixin(FrontierColony, class {
   restTurn(worker, record) {
     if (!this.householdsOn() || worker.energy < 48 || record.stretch < MORALE_STRETCH_DAYS * this.dayTicks() * 60
       || this.othersResting(worker) >= Math.floor(this.workers.length / 2) || this.earlyRiserWorks(worker, record.score)) return false;
-    record.breakUntil = this.tick + Math.round(SPIRITS_BREAK_DAYS * this.dayTicks() * 60);
+    this.startBreak(worker, record);
     return true;
   }
 });

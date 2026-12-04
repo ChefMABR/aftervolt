@@ -65,7 +65,8 @@ frontierMixin(FrontierColony, class {
     const c = this.comforts;
     if (kind === "joinery") return Math.ceil(Math.max(this.workers.length, c.furnished) / 2);
     if (kind === "loom") return Math.ceil((c.issued + Math.max(0, this.workers.length - c.worn.length)) / 2);
-    return Math.ceil((c.burned + this.lampCap() * LAMP_OIL * OIL_NIGHTS_AHEAD) / 2);
+    // I1 Process ticket 8: plus the oil the wash house boils into soap (frontier/wash-house.js).
+    return Math.ceil((c.burned + this.lampCap() * LAMP_OIL * OIL_NIGHTS_AHEAD + this.washOil()) / 2);
   }
 
   // Take one item out of a stockpile nobody has claimed it from. False when there is none.

@@ -35,6 +35,16 @@ function campfireTile() {
   return state.tile;
 }
 
+// I1 Process ticket 8: after dark the crew meets at the wash house door (frontier/wash-house.js) instead of the fire.
+function eveningAtWashHouse() {
+  return typeof nightDepth === "function" && nightDepth() > 0.5 && Boolean(colony.eveningSpot?.());
+}
+
+// Where the idle crew gathers now: the campfire, or the wash house door after dark.
+function gatherTile() {
+  return eveningAtWashHouse() ? colony.eveningSpot() : campfireTile();
+}
+
 function campfireUsable(tile) {
   return colony.walkable(tile) && !colony.nodes.some(node => !node.district && node.tile[0] === tile[0] && node.tile[1] === tile[1]);
 }
@@ -42,7 +52,7 @@ function campfireUsable(tile) {
 // The eight seats round the fire, less any whose tile is water, cliff or taken; with all eight free
 // a worker sits where it always did.
 function campfireSlot(index) {
-  const [fx, fy] = campfireTile();
+  const [fx, fy] = gatherTile();
   const seats = [];
   for (let i = 0; i < 8; i++) {
     const angle = i * Math.PI / 4 + 0.4;
@@ -80,7 +90,7 @@ function campfireWalk(view, step) {
   }
 }
 
-// Drawn copy of a worker: same fields, but standing where the campfire puts it. A worker the
+// Drawn copy of a worker: same fields, but standing where the campfire (or the wash house after dark) puts it. A worker the
 // fire does not touch is returned as is.
 function campfireView(worker) {
   const state = campfireState;
@@ -125,7 +135,7 @@ function campfireView(worker) {
   drawn.source = worker;
   drawn.x = view.x;
   drawn.y = view.y;
-  const [fx, fy] = campfireTile();
+  const [fx, fy] = gatherTile();
   const [ax, ay] = view.moving ? [view.dx, view.dy] : [fx + 0.5 - view.x, fy + 0.5 - view.y];
   const along = Math.abs(ax) > Math.abs(ay) ? [Math.sign(ax), 0] : [0, Math.sign(ay) || 1];
   if (view.moving) {
@@ -145,7 +155,7 @@ function campfireCrowd() {
 }
 
 function campfireLit() {
-  return colony.frontier && Boolean(campfireTile()) && campfireCrowd().length > 0;
+  return colony.frontier && Boolean(campfireTile()) && !eveningAtWashHouse() && campfireCrowd().length > 0;
 }
 
 function drawCampfire() {

@@ -21,7 +21,7 @@ const WATER_REACH = 1;
 const IRRIGATE_WATER = 3;
 const IRRIGATED_YIELD = 2;
 const STEW_WATER = 2;
-const WATER_USES = Object.freeze(["field", "stew", "retort", "leach"]);
+const WATER_USES = Object.freeze(["field", "stew", "retort", "leach", "wash"]);
 
 frontierMixin(FrontierColony, class {
   waterWorksOn() { return this.processOn() && this.researchOn() && this.available("shore-pump"); }
@@ -123,8 +123,9 @@ frontierMixin(FrontierColony, class {
     this.layWaterSpurs(worker);
   }
 
-  // What takes water: the commissioned kitchen, fields, retort (frontier/retort.js) and leach (frontier/leaching.js).
-  waterUsers() { return [this.industry.kitchen, this.industry.retort, this.industry.leach, ...this.fields].filter(site => site?.status === "commissioned"); }
+  // What takes water: the commissioned kitchen, fields, retort (frontier/retort.js), leach (frontier/leaching.js) and wash
+  // house (frontier/wash-house.js).
+  waterUsers() { return [this.industry.kitchen, this.industry.retort, this.industry.leach, this.industry.wash, ...this.fields].filter(site => site?.status === "commissioned"); }
 
   // A spur from the pipe to a tile beside each user out of reach, within SPUR_RUN and the PIPE_TILES budget. Asked once
   // a minute; the same users and pipe are not searched again (pipe paths cross only land, which never changes).
@@ -138,7 +139,7 @@ frontierMixin(FrontierColony, class {
       const tiles = this.siteTiles(site);
       const run = this.pipePath(this.fluids.pipes.map(pipe => pipe.tile), tile => tiles.some(point => this.kingDistance(point, tile) <= WATER_REACH), SPUR_RUN);
       if (!run?.length || this.fluids.pipes.length + run.length > PIPE_TILES || this.layPipe(run, "Water")) continue;
-      const label = site.kind === "kitchen" ? "the kitchen" : site.kind === "retort" ? "the retort" : site.kind === "leach" ? "the leach" : `field ${site.id.split("-")[1]}`;
+      const label = site.kind === "kitchen" ? "the kitchen" : site.kind === "retort" ? "the retort" : site.kind === "leach" ? "the leach" : site.kind === "wash" ? "the wash house" : `field ${site.id.split("-")[1]}`;
       this.note("pipe-laid", worker, { tiles: run.length });
       this.say(worker?.name ?? "Camp", `A spur of clay pipe now runs to ${label}: ${run.length} tiles.`);
     }

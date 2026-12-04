@@ -253,7 +253,9 @@ function industryLook(site) {
   const motion = industryMotion(site);
   // The field lab's window and lamp light up after dark (station-art.js).
   const lit = site.kind === "lab" && nightDepth() > 0.5 ? "|lit" : "";
-  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}`, site.kind, motion);
+  // I1 Process ticket 8: the wash house's lit windows, soap bars and suds (station-art.js).
+  const wash = site.kind === "wash" ? `|${nightDepth() > 0.5 ? 1 : 0}${Math.min(Math.ceil(site.output / 2), 3)}${washed() ? 1 : 0}` : "";
+  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}${wash}`, site.kind, motion);
 }
 
 // Its paint also draws the camp's cables, so their ends and liveness are part of the look. The cable

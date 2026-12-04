@@ -187,10 +187,12 @@ function saveMaterials(ctx) {
   const made = kind => (run.industry[kind]?.woven?.Clothing ?? run.industry[kind]?.batches ?? 0) * 2;
   const held = kind => (run.industryOutput(kind) === INDUSTRY[kind].output ? run.industry[kind]?.output ?? 0 : 0)
     + run.stored(INDUSTRY[kind].output) + inCargo(INDUSTRY[kind].output);
+  // I1 Process ticket 8: the wash house's lamp oil, loaded or boiled into soap (frontier/wash-house.js).
+  const washOil = (run.industry.wash?.input ?? 0) + batchesUsed("wash") * SOAP_OIL;
   valid(["Furniture", "Clothing", "Lamp oil", "Reeds"].every(item => !harvested[item] || item === "Reeds")
     && made("joinery") === held("joinery") + run.comforts.furnished + run.campSites().reduce((sum, site) => sum + (site.staged.Furniture ?? 0), 0)
     && made("loom") === held("loom") + run.comforts.issued
-    && made("press") === held("press") + run.comforts.burned, "comforts accounting");
+    && made("press") === held("press") + run.comforts.burned + washOil, "comforts accounting");
   const kitStock = run.stored("Tool kits") + inCargo("Tool kits") + run.fabrication.output["Tool kits"]
     + (run.workshop?.output["Tool kits"] ?? 0) + run.marketHeld("Tool kits");
   const driveStock = run.stored("Drive assemblies") + inCargo("Drive assemblies") + (run.workshop?.output["Drive assemblies"] ?? 0);
@@ -242,8 +244,8 @@ function saveEvents(ctx) {
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
         "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "roof-mended", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
-        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "felt-laid"].includes(event.type)
+        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "felt-laid", "lye-full", "first-wash"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
-        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
+        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "lye-full"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
         || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
 }

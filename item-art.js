@@ -409,6 +409,20 @@ const ITEM_ART = {
     itemLine(g, [[9, 15], [12, 22]], "#00000030", 1.6);
     itemGlint(g, 25.5, 25, 1.6, "#ffffff");
   },
+  Soap(g) {
+    // I1 Process ticket 8: two cut bars of amber lye soap stacked on a plank, a stamped notch, suds on the top bar.
+    itemPoly(g, [[3, 24], [27, 22], [30, 25], [6, 28]], "#7a5636");
+    itemPoly(g, [[6, 28], [30, 25], [30, 27], [6, 30]], "#4a321e", false);
+    itemPoly(g, [[6, 17], [21, 15.5], [26, 19], [11, 21]], "#e6b45a");
+    itemPoly(g, [[6, 17], [11, 21], [11, 26], [6, 22]], "#b8802e");
+    itemPoly(g, [[11, 21], [26, 19], [26, 24], [11, 26]], "#cf9a3e");
+    itemPoly(g, [[9, 10], [22, 8.5], [27, 12], [14, 13.8]], "#f2c86c");
+    itemPoly(g, [[9, 10], [14, 13.8], [14, 18.5], [9, 15]], "#c28a34");
+    itemPoly(g, [[14, 13.8], [27, 12], [27, 16.6], [14, 18.5]], "#dba64a");
+    itemLine(g, [[17, 15.6], [23, 14.8]], "#8a5a1e90", 1.2);
+    for (const [x, y, r] of [[15, 10.6, 1.8], [18, 9.8, 1.4], [20.5, 11, 1.6], [12.5, 11, 1.1]]) itemEllipse(g, x, y, r, r * 0.75, "#fbfaf4");
+    itemGlint(g, 11.5, 12.5, 1.4, "#fff6dc");
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.
