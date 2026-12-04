@@ -28,6 +28,7 @@ const frontierItemColor = {
   Ash: ["#a39e97", "#6d6964", "#3a3735"],
   Grit: ["#dcd6c6", "#a8a092", "#6f685c"],
   Soap: ["#f2c86c", "#cf9a3e", "#8a5a1e"],
+  Cells: ["#9be8d9", "#4fb3a6", "#2d7f78"],
 };
 
 // Ground hash with full avalanche: every output bit depends on both coordinates and the seed.

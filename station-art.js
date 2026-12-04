@@ -96,11 +96,11 @@ function drawStagedBill(frame, site) {
 // I1 Process ticket 8: the wash house. A lime-washed timber bath house on a cobble footing, sooty under its eaves, a
 // red shingle roof with a vent, steamy windows that glow after dark and a door left ajar. Beside it a copper boiler on a
 // brick firebox (its fire and steam are lit while soap boils), a plank shelf with the soap it holds (a bar for each two)
-// and a wet slab where the water runs off. False for any other kind (the end of the chain).
+// and a wet slab where the water runs off. Any other kind goes on to the cell bench.
 const WASH_WALL = ["#f1ead2", "#d4c8a4", "#a99c78"];
 const WASH_SUDS = ["#ffffff", "#e6f1f4", "#bfd3da"];
 function drawWashHouse(frame, site) {
-  if (site.kind !== "wash") return false;
+  if (site.kind !== "wash") return drawCellBench(frame, site);
   const boiling = colony.industryOperator?.("wash")?.job.started === true;
   const night = nightDepth() > 0.5;
   const beat = machineBeat("wash", boiling ? "running" : "idle");
@@ -133,6 +133,74 @@ function drawWashHouse(frame, site) {
   return true;
 }
 
+// I1 Process ticket 9: the cell bench. A heavy plank bench on a cobble footing under a tin lamp hood, a vice, a rack of
+// alloy plates and the cells it has made: tall teal glass jars of lime lye with copper caps, glowing after dark. While a
+// cell steeps its jar bubbles and a lamp burns. Any other kind goes on to the battery bank.
+const CELL_GLASS = ["#9be8d9", "#4fb3a6", "#2d7f78"];
+const CELL_LIQUOR = ["#e4ff7a", "#a6e22e", "#5fa81a"];
+function drawCellBench(frame, site) {
+  if (site.kind !== "cell") return drawBatteryBank(frame, site);
+  const steeping = colony.industryOperator?.("cell")?.job.started === true;
+  const night = nightDepth() > 0.5;
+  const beat = machineBeat("cell", steeping ? "running" : "idle");
+  frameBlock(frame, 0.12, 0.2, 1.7, 1.2, 1, 3, LOOK.rock);
+  // The bench: plank top on four stout legs, a lower shelf with the staged plates.
+  for (const [u, v] of [[0.24, 0.36], [1.5, 0.36], [0.24, 1.08], [1.5, 1.08]]) frameBlock(frame, u, v, 0.14, 0.14, 4, 11, LOOK.plank);
+  frameBlock(frame, 0.2, 0.32, 1.46, 0.92, 15, 3, frontierItemColor.Boards);
+  frameBlock(frame, 0.24, 0.36, 1.38, 0.84, 9, 2, LOOK.plank);
+  for (let plate = 0; plate < Math.min(site.input, 3); plate++) frameBlock(frame, 0.34 + plate * 0.22, 0.52, 0.18, 0.5, 11, 1, frontierItemColor.Alloy);
+  // The vice and a copper-capped work jar where the cell steeps.
+  frameBlock(frame, 0.32, 0.46, 0.3, 0.26, 18, 5, LOOK.metal);
+  frameBlock(frame, 0.4, 0.5, 0.14, 0.18, 23, 3, LOOK.ink);
+  frameBlock(frame, 0.82, 0.5, 0.34, 0.34, 18, 11, CELL_GLASS);
+  frameBlock(frame, 0.86, 0.54, 0.26, 0.26, 21, 7, steeping || night ? CELL_LIQUOR : ["#5f7a3a", "#476028", "#34481c"]);
+  frameBlock(frame, 0.8, 0.48, 0.38, 0.38, 29, 2, LOOK.copper);
+  // The finished cells in a plank rack: one jar for each waiting in the bin.
+  frameBlock(frame, 1.12, 0.9, 0.6, 0.3, 18, 1, LOOK.plank);
+  for (let cell = 0; cell < Math.min(site.output, 4); cell++) {
+    const u = 1.16 + (cell % 2) * 0.28;
+    const v = 0.92 + Math.floor(cell / 2) * 0.1;
+    frameBlock(frame, u, v, 0.2, 0.18, 19, 9, CELL_GLASS);
+    frameBlock(frame, u + 0.03, v + 0.03, 0.14, 0.12, 21, 5, CELL_LIQUOR);
+    frameBlock(frame, u + 0.02, v + 0.02, 0.16, 0.14, 28, 1, LOOK.copper);
+  }
+  // A tin lamp hood on a post, lit while it works or after dark.
+  frameBlock(frame, 1.6, 0.24, 0.08, 0.08, 4, 30, LOOK.plank);
+  frameBlock(frame, 1.42, 0.2, 0.44, 0.2, 33, 3, LOOK.metal);
+  if (steeping || night) frameBlock(frame, 1.5, 0.26, 0.28, 0.1, 31, 2, SHELTER_LIT);
+  if (steeping) drawMachinePuffs(frame, 0.98, 0.66, 31, beat, { count: 3, rise: 10, size: 0.08, colors: CELL_LIQUOR, alpha: 0.7 });
+  return true;
+}
+
+// The battery bank: a stone-footed oak rack of four tall glass cells, each filled with glowing lime lye to its share of the
+// bank's charge, tied with a copper bus bar and brass terminals. Sparks jump the gap while it charges or gives. False for
+// any other kind (the end of the chain).
+function drawBatteryBank(frame, site) {
+  if (site.kind !== "bank") return false;
+  const reading = colony.power?.reading;
+  const live = Boolean(reading?.chargeW || reading?.bankW);
+  const beat = machineBeat("bank", live ? "running" : "idle");
+  const fill = colony.bankPercent?.() ?? 0;
+  frameBlock(frame, 0.1, 0.14, 1.8, 1.7, 1, 4, LOOK.rock);
+  frameBlock(frame, 0.2, 0.26, 1.6, 1.46, 5, 3, LOOK.plank);
+  for (let cell = 0; cell < 4; cell++) {
+    const u = 0.3 + (cell % 2) * 0.78;
+    const v = 0.36 + Math.floor(cell / 2) * 0.66;
+    const level = Math.max(0, Math.min(1, (fill - cell * 25) / 25));
+    frameBlock(frame, u, v, 0.64, 0.5, 8, 24, CELL_GLASS);
+    if (level > 0) frameBlock(frame, u + 0.06, v + 0.06, 0.52, 0.38, 9, Math.max(2, Math.round(21 * level)), live && beat % 2 ? CELL_LIQUOR.map(() => "#f6ffb0") : CELL_LIQUOR);
+    frameBlock(frame, u + 0.04, v + 0.04, 0.56, 0.42, 32, 2, LOOK.copper);
+    frameBlock(frame, u + 0.24, v + 0.18, 0.14, 0.14, 34, 3, frontierItemColor.Fittings ?? LOOK.metal);
+  }
+  // The bus bar tying the cells together, and the lead down to the generator's pole.
+  frameBlock(frame, 0.54, 0.54, 0.84, 0.1, 37, 2, LOOK.copper);
+  frameBlock(frame, 0.54, 1.2, 0.84, 0.1, 37, 2, LOOK.copper);
+  frameBlock(frame, 0.5, 0.54, 0.1, 0.76, 37, 2, LOOK.copper);
+  frameBlock(frame, 1.82, 0.4, 0.1, 0.1, 5, 36, LOOK.plank);
+  if (live) drawMachinePuffs(frame, 0.92, 0.84, 38, beat, { count: 2, rise: 9, size: 0.08, colors: ["#ffffff", "#fff6a8", "#e8d24a"], alpha: 0.9 });
+  return true;
+}
+
 // Someone washed in the last tenth of a day: the tub is still full of suds.
 function washed() {
   const fresh = Object.values(colony.washHouse?.fresh ?? {});
@@ -158,6 +226,8 @@ function stillMachineState(key) {
   if (key === "ash") return ["idle", colony.ashPanStatus()];
   if (key === "leach" && !colony.industryOperator?.("leach")) return ["idle", colony.leachStatus()];
   if (key === "wash" && !colony.industryOperator?.("wash")) return ["idle", colony.washStatus()];
+  if (key === "cell" && !colony.industryOperator?.("cell")) return ["idle", colony.cellBenchStatus()];
+  if (key === "bank") return [colony.power?.reading?.chargeW || colony.power?.reading?.bankW ? "running" : "idle", colony.bankStatus()];
   return null;
 }
 

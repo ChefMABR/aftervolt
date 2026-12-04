@@ -174,7 +174,7 @@ function validFluidBlock(run, block) {
       || pipe.tile[0] >= run.map.width || pipe.tile[1] >= run.map.height || seen.has(frontierKey(pipe.tile))) return false;
     seen.add(frontierKey(pipe.tile));
   }
-  // Water's uses (water-works.js), tar's (tar-goods.js) and lye's (wash-house.js).
+  // Water's uses (water-works.js), tar's (tar-goods.js) and lye's (wash-house.js, storage-cells.js).
   const uses = { Water: WATER_USES, Tar: TAR_USES, Lye: LYE_USES };
   const used = fluid => (uses[fluid] ?? []).reduce((sum, use) => sum + (record(block.used) ? block.used[use] ?? 0 : 0), 0);
   return counts(block.held, key => fluids.has(key)) && counts(block.made, key => fluids.has(key))

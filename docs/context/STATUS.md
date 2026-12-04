@@ -41,6 +41,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 8 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, ash pan, leach and grit bricks, wash house and soap, schema 25); ticket 9 `storage-cells` is next.
+- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 9 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, ash pan, leach and grit bricks, wash house and soap, cell bench and battery bank, schema 26); ticket 10 `fuel-manifold` (held pitch) is next, then the gate.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

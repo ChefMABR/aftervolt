@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null, ash: null, leach: null, wash: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null, ash: null, leach: null, wash: null, cell: null, bank: null };
   // I1 Process ticket 3: pipes, tanks and the pond (frontier/fluids.js), saved only with process on.
   fluids = frontierFluids();
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
@@ -46,6 +46,8 @@ class FrontierColony {
   leaching = frontierLeaching();
   // I1 Process ticket 8: washes taken and when each person last washed (frontier/wash-house.js).
   washHouse = frontierWashHouse();
+  // I1 Process ticket 9: the battery bank's charge and its totals in and out (frontier/storage-cells.js).
+  cellBank = frontierCellBank();
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();

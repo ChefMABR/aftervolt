@@ -145,7 +145,7 @@ frontierMixin(FrontierColony, class {
     const shop = this.workshop;
     const generator = this.power.generator;
     if (this.continuity.startedTick === null || shop?.status !== "commissioned" || generator?.status !== "commissioned"
-      || !this.workshopElectrified() || !(generator.fuel > 0 || this.power.burnWt >= WORKSHOP_MIN_WATTS)) return "bench";
+      || !this.workshopElectrified() || !(generator.fuel > 0 || this.power.burnWt >= WORKSHOP_MIN_WATTS || this.bankGiveW(WORKSHOP_MIN_WATTS) >= WORKSHOP_MIN_WATTS)) return "bench";
     return this.fabrication.input.Boards || this.fabrication.input.Alloy ? "bench" : "workshop";
   }
 
