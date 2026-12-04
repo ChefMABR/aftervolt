@@ -142,6 +142,7 @@ console.log(`storage cells: bench ${bench.tile}, bank ${bank.tile}, ${bench.batc
   assert.equal(save.industry.bank, null);
   assert.equal(save.cellBank, undefined);
   assert.equal(off.cellsOn(), false);
-  assert.equal(off.cellAlloyTotal(), 0);
+  assert.equal(off.cellAlloyShort(), 0);
+  assert.equal(off.bankGlass(), 0);
 }
 console.log("process-storage-cells ok");

@@ -5,7 +5,7 @@
 // - The cell bench: once the leach stands, the crew builds it beside the generator (door within BANK_REACH of its door).
 //   A batch takes CELL_ALLOY alloy (hauled from storage like any input) and CELL_LYE lye from the leach's vat (taken as
 //   the batch goes on) and makes one cell, hauled to storage. BANK_CELLS cells are made in all; the furnace's alloy
-//   target grows by their alloy (`cellAlloyTotal`).
+//   target covers the plates not yet in hand (`cellAlloyShort`), and the glassworks' the bank's glass (`bankGlass`).
 // - The battery bank: built beside the generator once the bench stands, from BANK_CELLS cells, glass and stone. It stores
 //   spare watts (`colony.cellBank.charge`, at most BANK_WT watt-ticks): while the generator holds BANK_CHARGE_FUEL
 //   charcoal and the load leaves room it charges at BANK_CHARGE_WATTS; when the load outruns the generator (a brownout
@@ -48,8 +48,16 @@ frontierMixin(FrontierColony, class {
     return cell ? Math.max(0, BANK_CELLS - cell.batches - Number(this.cellRunning())) : 0;
   }
 
-  // The furnace's alloy target counts every cell's plate once the bench stands (it is cumulative, like the generator's).
-  cellAlloyTotal() { return this.processOn() && this.industry.cell ? BANK_CELLS * CELL_ALLOY : 0; }
+  // Plates the bench still needs that no alloy in hand covers (stored, carried, in the furnace's bin or loaded on the bench).
+  cellAlloyShort() {
+    const cell = this.industry.cell;
+    if (!this.processOn() || !cell) return 0;
+    const owed = this.cellsOwed() * CELL_ALLOY - cell.input;
+    return Math.max(0, owed - this.stored("Alloy") - this.carriedItem("Alloy") - (this.industry.furnace?.output ?? 0));
+  }
+
+  // Glass the bank's bill takes, once it is proposed (the glassworks' target counts it, glass.js).
+  bankGlass() { return this.processOn() && this.industry.bank ? BATTERY_BANK_COST.Glass : 0; }
 
   cellBatchTarget() {
     const cell = this.industry.cell;

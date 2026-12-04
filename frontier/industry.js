@@ -174,9 +174,9 @@ frontierMixin(FrontierColony, class {
     let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
     // The generator's alloy stays in the furnace target after it is staged, or the drive's pair gets used and never replaced.
     if (this.power.generator && !this.power.skipped) alloyNeed += GENERATOR_COST.Alloy;
-    // I1 Process ticket 9: the cell bench's plates (frontier/storage-cells.js).
-    alloyNeed += this.cellAlloyTotal();
-    const alloyBatches = Math.ceil(alloyNeed / 2);
+    // I1 Process ticket 9: the cell bench's plates not yet covered by alloy in hand, on top of what the furnace has made
+    // (frontier/storage-cells.js), so a furnace that made spare alloy earlier still restarts for them.
+    const alloyBatches = Math.max(Math.ceil(alloyNeed / 2), this.cellAlloyShort() ? (this.industry.furnace?.batches ?? 0) + Math.ceil(this.cellAlloyShort() / 2) : 0);
     if (kind !== "charcoal") return alloyBatches;
     let batches = Math.ceil(alloyBatches / 2);
     // One extra pit batch is the generator's charcoal. It stays in the target after the first burn, or a later alloy batch has no fuel.
