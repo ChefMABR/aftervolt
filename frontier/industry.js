@@ -183,6 +183,12 @@ frontierMixin(FrontierColony, class {
     if (this.power.generator && !this.power.skipped) batches += 1;
     // A commissioned splitter keeps the belt fed, so the pit needs charcoal to divert.
     if (this.logistics.splitter?.status === "commissioned") batches += 4;
+    // I1 Process ticket 9: a charcoal for each furnace batch the cell plates still need, beyond what the pit and furnace hold.
+    const plateBatches = Math.ceil(this.cellAlloyShort() / 2);
+    if (plateBatches) {
+      const held = (this.industry.charcoal?.output ?? 0) + (this.industry.furnace?.fuel ?? 0);
+      batches = Math.max(batches, (this.industry.charcoal?.batches ?? 0) + Math.ceil(Math.max(0, plateBatches - held) / 2));
+    }
     // I1 Process ticket 4: what the retort made stands in for pit batches (frontier/retort.js).
     return Math.max(0, batches - this.retortCover());
   }

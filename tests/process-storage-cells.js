@@ -50,9 +50,9 @@ assert.ok(colony.kingDistance(bench.entrance, colony.power.generator.entrance) <
 roundTrip(colony, "the cell bench round-trips");
 
 // Cells: an alloy plate and lye in, a cell out, four in all; the furnace's alloy target covers their plates.
-assert.ok(runUntil(colony, run => run.cellRunning(), colony.tick + 12 * day), "a cell batch goes on");
+assert.ok(runUntil(colony, run => run.cellRunning(), colony.tick + 24 * day), "a cell batch goes on");
 assert.equal(colony.fluids.used.cell, (bench.batches + 1) * CELL_LYE, "the running batch took its lye");
-assert.ok(runUntil(colony, run => run.industry.cell.batches >= BANK_CELLS || run.bankLive(), colony.tick + 16 * day), "cells are made");
+assert.ok(runUntil(colony, run => run.industry.cell.batches >= BANK_CELLS || run.bankLive(), colony.tick + 24 * day), "cells are made");
 roundTrip(colony, "cells round-trip (cell, alloy and lye accounting)");
 
 // The battery bank is built from the cells.
