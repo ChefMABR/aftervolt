@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit", "Soap"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit", "Soap", "Cells"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -146,17 +146,26 @@ const PROCESS_STOCK = Object.freeze({ Ash: 4, Grit: 6 });
 // water wait: morale lifts WASH_LIFT at once and stays pulled up for WASH_FRESH_DAYS.
 const WASH_HOUSE_COST = Object.freeze({ Wood: 4, Stone: 4, Clay: 2 });
 const SOAP_OIL = 1;
-const LYE_USES = Object.freeze(["soap"]);
+const LYE_USES = Object.freeze(["soap", "cell"]);
 const SOAP_LYE = 1;
 const SOAP_BATCH = 2;
 const WASH_SOAP = 6;
 const WASH_WATER = 1;
 const WASH_LIFT = 4;
 const WASH_FRESH_DAYS = 1;
+// I1 Process ticket 9 `storage-cells` (frontier/storage-cells.js): the cell bench (beside the generator) makes one cell of
+// CELL_ALLOY alloy and CELL_LYE lye from the vat; BANK_CELLS cells at most are ever made. The battery bank (also beside the
+// generator, door within BANK_REACH of its door) takes them with glass and stone, and stores spare watts (BANK_WT).
+const CELL_BENCH_COST = Object.freeze({ Wood: 4, Stone: 3, Clay: 2 });
+const BATTERY_BANK_COST = Object.freeze({ Cells: 4, Glass: 2, Stone: 2 });
+const CELL_ALLOY = 1;
+const CELL_LYE = 1;
+const BANK_CELLS = 4;
+const BANK_REACH = 5;
 // Process stations (I1): none has a fixed map site. The tar tank (ticket 5's dips), the ash pan and the leach keep
 // output of their own (PROCESS_STORE_KINDS, hauled to storage); the others' goes into fluids or the pit's bin.
-const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach", "wash"]);
-const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach"]);
+const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach", "wash", "cell", "bank"]);
+const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach", "cell"]);
 const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
@@ -222,6 +231,9 @@ const INDUSTRY = Object.freeze({
   ash: { label: "Ash pan", cost: ASH_PAN_COST, input: "Ash", output: "Ash", fuel: 0, work: 240, yield: 1, buffer: ASH_PAN },
   leach: { label: "Leach", cost: LEACH_COST, input: "Ash", output: "Grit", fuel: 0, work: 240, batch: LEACH_ASH, yield: LEACH_GRIT },
   wash: { label: "Wash house", cost: WASH_HOUSE_COST, input: "Lamp oil", output: "Soap", fuel: 0, work: 240, batch: SOAP_OIL, yield: SOAP_BATCH, buffer: WASH_SOAP },
+  // The bank takes no batch: it stores power (frontier/storage-cells.js); its cells are its bill.
+  cell: { label: "Cell bench", cost: CELL_BENCH_COST, input: "Alloy", output: "Cells", fuel: 0, work: 240, batch: CELL_ALLOY, yield: 1, buffer: BANK_CELLS },
+  bank: { label: "Battery bank", cost: BATTERY_BANK_COST, input: "Cells", output: "Cells", fuel: 0, work: 240, yield: 1, buffer: 0 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;
@@ -297,6 +309,12 @@ const GENERATOR_REFILL = 1;
 const PIT_BATCH_WOOD = 3;
 const FURNACE_CHARCOAL_RESERVE = 2;
 const POWER_WARN_JOULES = 6000;
+// I1 Process ticket 9: the battery bank holds BANK_WT watt-ticks (BANK_CELLS charcoal's worth), gives at most BANK_WATTS to a
+// shortfall and takes at most BANK_CHARGE_WATTS of spare watts, charging only while the generator holds BANK_CHARGE_FUEL charcoal.
+const BANK_WT = BANK_CELLS * CHARCOAL_WT;
+const BANK_WATTS = 80;
+const BANK_CHARGE_WATTS = 40;
+const BANK_CHARGE_FUEL = 2;
 const POLE_REACH = 7;
 const POLE_SUPPLY = 2;
 const MAX_POLES = 4;

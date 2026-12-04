@@ -31,6 +31,8 @@ function industryMotion(site) {
   if (site?.status !== "commissioned") return "idle";
   // M6 Research ticket 4: the field lab's wind gauge always turns once it stands.
   if (site.kind === "lab") return "running";
+  // I1 Process ticket 9: the battery bank lights up while it charges or gives (frontier/storage-cells.js).
+  if (site.kind === "bank") return colony.power?.reading?.chargeW || colony.power?.reading?.bankW ? "running" : "idle";
   if (colony.industryOperator(site.kind)?.job.started) return "running";
   // An auto-fed pit cooks on pole power; advanceCharcoalPit (frontier/belts.js) holds it for the same reasons.
   if (site.kind === "charcoal" && site.autoFed) {
@@ -255,7 +257,9 @@ function industryLook(site) {
   const lit = site.kind === "lab" && nightDepth() > 0.5 ? "|lit" : "";
   // I1 Process ticket 8: the wash house's lit windows, soap bars and suds (station-art.js).
   const wash = site.kind === "wash" ? `|${nightDepth() > 0.5 ? 1 : 0}${Math.min(Math.ceil(site.output / 2), 3)}${washed() ? 1 : 0}` : "";
-  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}${wash}`, site.kind, motion);
+  // Ticket 9: the cell bench's plates and jars, the battery bank's fill.
+  const cells = site.kind === "cell" ? `|${site.input}${site.output}${nightDepth() > 0.5 ? 1 : 0}` : site.kind === "bank" ? `|${colony.bankPercent()}` : "";
+  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}${wash}${cells}`, site.kind, motion);
 }
 
 // Its paint also draws the camp's cables, so their ends and liveness are part of the look. The cable

@@ -132,25 +132,34 @@ frontierMixin(FrontierColony, class {
     let burned = this.power.burned;
     // M4 brownout: a new charcoal goes in once the burn remainder cannot cover this tick's load
     // (capped at the rating), so a generator that still holds fuel never browns out for a tick.
-    if (apply && demand > 0 && burnWt < Math.min(demand, GENERATOR_WATTS) && fuel > 0) {
+    // I1 Process ticket 9: a battery bank with room asks for spare watts while the generator holds fuel to spare.
+    const chargeAskW = this.bankChargeW(fuel);
+    if (apply && demand + chargeAskW > 0 && burnWt < Math.min(demand + chargeAskW, GENERATOR_WATTS) && fuel > 0) {
       fuel--;
       burned++;
       burnWt += CHARCOAL_WT;
     }
-    const supplyW = Math.min(GENERATOR_WATTS, burnWt);
+    const generatorW = Math.min(GENERATOR_WATTS, burnWt);
+    // The bank gives what the generator cannot (a brownout, or an empty hopper).
+    const bankGiveW = this.bankGiveW(demand - generatorW);
+    const supplyW = generatorW + bankGiveW;
     const pumpAllocatedW = pumpDemand && pumpDemand <= supplyW - Math.min(supplyW, legDemand + splitterDemand) ? pumpDemand : 0;
     const { legAllocatedW, splitterAllocatedW, allocatedW, pitAllocatedW } = this.allocatePower(supplyW - pumpAllocatedW,
       { leg: legDemand, splitter: splitterDemand, workshop: workshopDemand, pit: pitDemand });
     const drawnW = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW + pumpAllocatedW;
-    if (apply && drawnW > 0) burnWt -= drawnW;
+    // The generator's watts go first; the rest of the load came out of the bank. Spare generator watts charge the bank.
+    const bankDrawnW = Math.max(0, drawnW - generatorW);
+    const bankChargedW = bankGiveW ? 0 : Math.max(0, Math.min(chargeAskW, generatorW - drawnW, BANK_WT - this.cellBank.charge));
+    if (apply && drawnW - bankDrawnW + bankChargedW > 0) burnWt -= drawnW - bankDrawnW + bankChargedW;
     if (apply) {
+      this.settleBank(bankDrawnW, bankChargedW);
       // I1 Process ticket 7: what burned leaves ash in the pan (frontier/leaching.js).
       this.catchAsh(burned - this.power.burned);
       this.power.burnWt = burnWt;
       this.power.burned = burned;
       if (generator) generator.fuel = fuel;
     }
-    const energyWt = burnWt + fuel * CHARCOAL_WT;
+    const energyWt = burnWt + fuel * CHARCOAL_WT + this.cellBank.charge;
     const linked = electrified || Boolean(legDemand) || Boolean(pitDemand) || Boolean(splitterDemand) || Boolean(pumpDemand);
     const delivered = drawnW;
     const connection = !linked ? "disconnected"
@@ -164,7 +173,7 @@ frontierMixin(FrontierColony, class {
     const throttle = productionW > 0 ? Math.floor((allocatedW + pitAllocatedW) * 100 / productionW)
       : demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
     return {
-      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle,
+      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle, bankW: bankDrawnW, chargeW: bankChargedW, bankCharge: this.cellBank.charge,
       loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand, pump: pumpDemand },
       spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
       fuel, fuelBuffer: GENERATOR_FUEL, burnWt, burned, joules: energyWt / 60,

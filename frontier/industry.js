@@ -16,7 +16,7 @@ frontierMixin(FrontierColony, class {
   // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed. A station research has not unlocked never is.
   proposeIndustry(worker, kind, plan = null) {
     if (!this.available(kind) || !plan && this.buildVetoed(kind)) return;
-    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : kind === "retort" ? this.retortSite() : kind === "tar" ? this.tarTankSite() : kind === "ash" ? this.ashPanSite() : kind === "leach" ? this.leachSite() : kind === "wash" ? this.washHouseSite() : this.chooseFootprint(kind));
+    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : kind === "retort" ? this.retortSite() : kind === "tar" ? this.tarTankSite() : kind === "ash" ? this.ashPanSite() : kind === "leach" ? this.leachSite() : kind === "wash" ? this.washHouseSite() : kind === "cell" || kind === "bank" ? this.cellSite(kind) : this.chooseFootprint(kind));
     // 2026-11-29: with early research a station can unlock after the camp has filled its ground (v8 9001's salvage on
     // day 4), and a search that finds nothing cost 5 s a tick when every worker asked. Such runs hold the kind off for
     // SITE_RETRY_DAYS, as a saved veto, so a loaded save asks again on the same tick.
@@ -42,6 +42,8 @@ frontierMixin(FrontierColony, class {
         : kind === "ash" ? this.ashPanReason()
         : kind === "leach" ? this.leachReason()
         : kind === "wash" ? this.washHouseReason()
+        : kind === "cell" ? this.cellBenchReason()
+        : kind === "bank" ? this.bankReason()
         : "The future workshop needs alloy for its metal fittings.",
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
       work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}),
@@ -161,16 +163,19 @@ frontierMixin(FrontierColony, class {
     if (kind === "loom") return this.loomBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
     if (kind === "kitchen") return this.kitchenBatchTarget();
-    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "ash") return 0;
+    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "ash" || kind === "bank") return 0;
     if (kind === "tar") return this.tarBatchTarget();
     if (kind === "mast") return this.mastBatchTarget();
     if (kind === "retort") return this.retortBatchTarget();
     if (kind === "leach") return this.leachBatchTarget();
     if (kind === "wash") return this.soapBatchTarget();
+    if (kind === "cell") return this.cellBatchTarget();
     const spareAlloy = this.spareProductionNeeded() ? FABRICATION.replacement.inputs.Alloy : 0;
     let alloyNeed = this.workshop ? WORKSHOP_ALLOY_TARGET + spareAlloy : ALLOY_GOAL;
     // The generator's alloy stays in the furnace target after it is staged, or the drive's pair gets used and never replaced.
     if (this.power.generator && !this.power.skipped) alloyNeed += GENERATOR_COST.Alloy;
+    // I1 Process ticket 9: the cell bench's plates (frontier/storage-cells.js).
+    alloyNeed += this.cellAlloyTotal();
     const alloyBatches = Math.ceil(alloyNeed / 2);
     if (kind !== "charcoal") return alloyBatches;
     let batches = Math.ceil(alloyBatches / 2);
@@ -231,6 +236,9 @@ frontierMixin(FrontierColony, class {
     if (this.leachWanted()) this.proposeIndustry(worker, "leach");
     // I1 Process ticket 8: the wash house near the tank, once the leach makes lye (frontier/wash-house.js).
     if (this.washHouseWanted()) this.proposeIndustry(worker, "wash");
+    // I1 Process ticket 9: the cell bench and the battery bank beside the generator (frontier/storage-cells.js).
+    if (this.cellBenchWanted()) this.proposeIndustry(worker, "cell");
+    if (this.bankWanted()) this.proposeIndustry(worker, "bank");
     if (this.blueprints.length) this.takeStationOrder(worker);
     // Households ticket 3: the kitchen and jetty feed the crew, so they come before every other station. I1 Process
     // ticket 3: so do the process stations while their bills are open (busy stations took every hand), and ticket 4's
@@ -267,7 +275,7 @@ frontierMixin(FrontierColony, class {
       // I1 Process ticket 7: a kiln batch with grit loaded takes less clay (frontier/leaching.js).
       const per = this.industryBatchNeed(kind);
       // M6 Research ticket 8: the mast keeps its next call's part loaded and calls only when it helps (frontier/radio-mast.js).
-      if (!operator && !pitPaused && (kind !== "mast" || this.mastCallWanted()) && (kind !== "retort" || this.retortReady()) && (kind !== "leach" || this.leachReady()) && (kind !== "wash" || this.soapReady()) && site.input >= per && site.fuel >= recipe.fuel && site.output + industryBatchOut(kind) <= industryOutputCap(kind)
+      if (!operator && !pitPaused && (kind !== "mast" || this.mastCallWanted()) && (kind !== "retort" || this.retortReady()) && (kind !== "leach" || this.leachReady()) && (kind !== "wash" || this.soapReady()) && (kind !== "cell" || this.cellReady()) && site.input >= per && site.fuel >= recipe.fuel && site.output + industryBatchOut(kind) <= industryOutputCap(kind)
         && worker.cargo.Tools) {
         worker.job = { stage: "process", purpose: "industry", machine: kind, started: false, work: 0 };
         return true;
@@ -321,6 +329,7 @@ frontierMixin(FrontierColony, class {
       : kind === "retort" || kind === "tar" ? this.retortWaiting(kind)
       : kind === "ash" || kind === "leach" ? this.leachingWaiting(kind)
       : kind === "wash" ? this.washWaiting()
+      : kind === "cell" || kind === "bank" ? this.cellsWaiting(kind)
       : !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
       : this.stored("Boards") < BOARD_GOAL ? "Store six boards for the future workshop first."
         : !food.ready || !this.industryFoodReady(food) ? "Build a reliable food reserve first."
@@ -341,6 +350,8 @@ frontierMixin(FrontierColony, class {
     else if (kind === "ash") waiting = this.ashPanStatus();
     else if (kind === "leach" && !operator) waiting = this.leachStatus();
     else if (kind === "wash" && !operator) waiting = this.washStatus();
+    else if (kind === "cell" && !operator) waiting = this.cellBenchStatus();
+    else if (kind === "bank") waiting = this.bankStatus();
     else if (kind === "charcoal" && !operator && this.pitHeld()) waiting = "The retort makes the charcoal now.";
     else if (operator) waiting = `${operator.name} holds the operator slot.`;
     else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS

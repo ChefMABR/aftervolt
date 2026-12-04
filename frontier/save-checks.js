@@ -175,7 +175,7 @@ function saveMaterials(ctx) {
   // Glass: every pane fired is in the glassworks' output, a stockpile, a cart, or staged for a cabin's windows or the field lab.
   valid(!harvested.Glass && (glassworks?.batches ?? 0) * 2 === (glassworks?.output ?? 0) + run.stored("Glass") + inCargo("Glass")
     + run.campSites().reduce((sum, site) => sum + (site.staged.Glass ?? 0), 0) + run.comforts.lamps * LAMP_GLASS
-    + (run.workshop?.input.Glass ?? 0) + fabricatedInputs("Glass") + (run.industry.lab?.staged.Glass ?? 0) + run.labSamples("Glass"), "glass accounting");
+    + (run.workshop?.input.Glass ?? 0) + fabricatedInputs("Glass") + (run.industry.bank?.staged.Glass ?? 0) + (run.industry.lab?.staged.Glass ?? 0) + run.labSamples("Glass"), "glass accounting");
   // Radio parts: every part made is in the bench's output, a stockpile, a cart, used by a research project, or the
   // radio mast's (staged for its bill, waiting for a call, or spent on calls).
   const mast = run.industry.mast;
@@ -198,7 +198,7 @@ function saveMaterials(ctx) {
   const driveStock = run.stored("Drive assemblies") + inCargo("Drive assemblies") + (run.workshop?.output["Drive assemblies"] ?? 0);
   valid(!harvested.Alloy && (furnace?.batches ?? 0) * 2 === (furnace?.output ?? 0) + run.stored("Alloy") + inCargo("Alloy")
     + run.fabrication.input.Alloy + (run.workshop?.input.Alloy ?? 0) + fabricatedInputs("Alloy") + run.powerStaged("Alloy")
-    + run.marketHeld("Alloy"), "alloy accounting");
+    + run.marketHeld("Alloy") + (run.industry.cell?.input ?? 0) + batchesUsed("cell") * CELL_ALLOY, "alloy accounting");
   // M6 Research ticket 10: fittings carried in from a cache (frontier/finds.js) count as made.
   valid(harvested.Fittings === run.nodes.reduce((sum, node) => sum + (node.item === "Fittings" ? node.gathered : 0), 0)
     && run.fabrication.batches.fittings * FABRICATION.fittings.count + harvested.Fittings === run.stored("Fittings")

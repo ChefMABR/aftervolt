@@ -49,6 +49,8 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Grit", tier: 1, source: "recipe", why: "Washed ash from the leach; a kiln batch with grit needs a third less clay." },
   // I1 Process ticket 8: soap, boiled and used at the wash house (frontier/wash-house.js).
   { id: "Soap", tier: 2, source: "recipe", why: "Lamp oil boiled with lye; a bar and warm water after a shift lift a worker's spirits." },
+  // I1 Process ticket 9: cells, made at the cell bench for the battery bank (frontier/storage-cells.js).
+  { id: "Cells", tier: 4, source: "recipe", why: "Alloy plates in lye: four make a battery bank that stores spare watts." },
 ]);
 
 // station: the building or station kind that makes it; `fluids`, what a batch takes from a tank. Amounts come from the
@@ -79,6 +81,8 @@ const CONTENT_RECIPES = Object.freeze([
   { id: "grit-bricks", station: "kiln", learned: "leaching", inputs: { Clay: GRIT_BRICK_CLAY, Grit: 1 }, output: "Bricks", count: industryBatchOut("kiln"), why: "Grit tempers the clay, so a batch of bricks takes 2 clay, not 3." },
   // I1 Process ticket 8 (frontier/wash-house.js): the lye comes from the leach's vat.
   { id: "soap", station: "wash-house", learned: "wash-house", inputs: { "Lamp oil": SOAP_OIL }, fluids: { Lye: SOAP_LYE }, output: "Soap", count: SOAP_BATCH, why: "Lamp oil boiled with lye from the vat: soap for the wash house shelf." },
+  // I1 Process ticket 9 (frontier/storage-cells.js): the lye comes from the leach's vat.
+  { id: "cell", station: "cell-bench", learned: "storage-cells", inputs: { Alloy: CELL_ALLOY }, fluids: { Lye: CELL_LYE }, output: "Cells", count: 1, why: "An alloy plate steeped in lye from the vat: one cell for the battery bank." },
 ]);
 
 // Items grown or planted rather than gathered are listed as crops of the farm; "crops" below says
@@ -130,6 +134,9 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "leach", label: INDUSTRY.leach.label, tier: 4, cost: LEACH_COST, learned: "leaching", makes: ["Grit"], why: "Near the tank: 2 ash and 1 water make 2 grit and 1 lye; it stops when its vat or bin backs up." },
   // I1 Process ticket 8 (frontier/wash-house.js; process runs only).
   { id: "wash-house", label: INDUSTRY.wash.label, tier: 4, cost: WASH_HOUSE_COST, learned: "wash-house", makes: ["Soap"], why: "Near the tank: soap from lye and lamp oil, a warm wash after a shift, and where the crew meets after dark." },
+  // I1 Process ticket 9 (frontier/storage-cells.js; process runs only).
+  { id: "cell-bench", label: INDUSTRY.cell.label, tier: 4, cost: CELL_BENCH_COST, learned: "storage-cells", makes: ["Cells"], why: "Beside the generator: an alloy plate and 1 lye from the vat make one cell; four are ever needed." },
+  { id: "battery-bank", label: INDUSTRY.bank.label, tier: 4, cost: BATTERY_BANK_COST, learned: "storage-cells", why: "Beside the generator: stores spare watts and carries the workshop and pump through a brownout; the generator idles when it is full." },
 ]);
 
 // I1 Process ticket 2: fluids. Whole units that are never carried by hand, so they are not items (not in CONTENT_ITEMS or

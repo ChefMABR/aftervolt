@@ -423,6 +423,23 @@ const ITEM_ART = {
     for (const [x, y, r] of [[15, 10.6, 1.8], [18, 9.8, 1.4], [20.5, 11, 1.6], [12.5, 11, 1.1]]) itemEllipse(g, x, y, r, r * 0.75, "#fbfaf4");
     itemGlint(g, 11.5, 12.5, 1.4, "#fff6dc");
   },
+  Cells(g) {
+    // I1 Process ticket 9: a tall teal glass cell of glowing lime lye, a copper cap and a brass terminal, a grimy label.
+    itemEllipse(g, 16, 29, 9, 2.6, "#00000040", false);
+    itemPoly(g, [[9, 10], [23, 10], [24, 27], [8, 27]], "#2d7f78");
+    itemPoly(g, [[9, 10], [16, 10], [16, 28], [8, 27]], "#9be8d9");
+    itemPoly(g, [[16, 10], [23, 10], [24, 27], [16, 28]], "#4fb3a6");
+    itemPoly(g, [[10.5, 15], [21.5, 15], [22.5, 26], [9.5, 26]], "#a6e22e");
+    itemPoly(g, [[10.5, 15], [16, 15], [16, 26.4], [9.5, 26]], "#e4ff7a");
+    itemPoly(g, [[16, 15], [21.5, 15], [22.5, 26], [16, 26.4]], "#5fa81a");
+    itemPoly(g, [[8, 7], [24, 7], [23, 10.5], [9, 10.5]], "#d9a468");
+    itemPoly(g, [[9, 10.5], [23, 10.5], [23, 12], [9, 12]], "#80492a", false);
+    itemPoly(g, [[14, 3], [18, 3], [18, 7], [14, 7]], "#e8c25a");
+    itemPoly(g, [[16, 3], [18, 3], [18, 7], [16, 7]], "#a8832a", false);
+    itemPoly(g, [[11, 19], [21, 19], [21, 23], [11, 23]], "#f2ead0", false);
+    itemLine(g, [[12.5, 21], [19.5, 21]], "#5a4a3a", 1);
+    itemGlint(g, 12, 13.5, 1.6, "#ffffff");
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.

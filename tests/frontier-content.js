@@ -69,5 +69,5 @@ for (const recipe of CONTENT_RECIPES.filter(row => row.fluids)) {
 }
 
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 33, recipes: 23, buildings: 39, fluids: 3, technologies: 25 });
+assert.deepEqual(contentCounts(), { items: 34, recipes: 24, buildings: 41, fluids: 3, technologies: 25 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));
