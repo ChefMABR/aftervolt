@@ -17,7 +17,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 | 4 Signal | 8 or more people | 30 W while lit; a keeper on shift each quarter day | The relay has held 3 days lit and kept (a dark or unkept relay pauses, it never loses progress) |
 
 - **Research:** two tier 5 techs behind `relay`: Relay survey (needs Radio repair, Field survey; `relay: true` counts only with `process: true`; samples Radio parts 2, Boards 4; about 3 lab days) and Signal work (needs Relay survey, Storage cells, Line work; samples Radio parts 4, Glass 4, Fittings 2 (the lab fetches no wire); about 6 lab days).
-- **Trade:** Signal valves are sold only by the caravan (12 credits each, offered from the visit after Signal work is learned); contracts are the way to earn them.
+- **Trade:** Signal valves are sold only by the caravan (12 credits each, from the visit after Signal work is learned).
 - **Growth:** the keepers' shifts need a camp of 8 or more people, so a small camp grows first.
 - **Ending:** when stage 4 holds, the relay answers: a finish screen (day reached, people, techs, contracts filled, the colony charts) with Keep playing. Endless play: the lit relay calls the caravan 2 days sooner and contracts pay a quarter more; one keeper shift a day keeps it lit. O1 Off-world later hears the outpost on it. The ending shows once (`relay.endedTick`).
 - **Pace target:** Signal work learned about day 45 to 55, the ending about day 55 to 75 on v8 197 (tier 4 Water works lands about day 26 to 36). Tune bills, not the stage list.
@@ -32,9 +32,9 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 
 1. Done. `milestones`: 14 firsts (3 more in relay runs), saved in every save; Goals panel list and a toast.
 2. Done. `relay-registry`: the `relay` flag, two tier 5 techs, content rows, `RELAY_STAGES` in constants.
-3. Done. `relay-site` (`frontier/relay.js`, `tests/relay-site.js`): the ruin on a clear 3 x 3 pad 30 to 45 tiles out in the fog; the mast hears and reveals it; stage 1 Footing is an industry station (`industry.relay`), then 8 shifts of 480 work; the last leaves a 6-scrap cache (`relay-rubble`). `save.relay` (schema 28). Art in `finds-art.js`.
-4. Done. `relay-power` (`frontier/relay-grid.js`, `tests/relay-grid.js`): with the footing done and Line work and Storage cells known, a cell rack (`industry.rack`, beside the footing's door, stage 2's bill; the bench makes 4 more cells) and relay pylons (tier `relay`, reach 24, at most 4, outside the line poles' cap) from the grid to within 3 of the door. The rack takes 40 W of spare watts (after the bank) to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29). Fittings for owed wire are now made.
-5. `relay-parts`: stage 3, Signal valves at the caravan, the transmitter bill.
+3. Done. `relay-site` (`frontier/relay.js`, `tests/relay-site.js`): the ruin on a clear 3 x 3 pad 30 to 45 tiles out in the fog, revealed by the mast; stage 1 Footing is an industry station (`industry.relay`), then 8 shifts; the last leaves a 6-scrap cache. `save.relay` (schema 28). Art in `finds-art.js`.
+4. Done. `relay-power` (`frontier/relay-grid.js`, `tests/relay-power.js`): a cell rack (`industry.rack`, stage 2's bill) beside the footing's door and up to 4 relay pylons (own tier, outside the line poles' cap) from the grid; the rack charges from spare watts to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29).
+5. Done. `relay-parts` (`frontier/relay-parts.js`, `tests/relay-parts.js`): with stage 2 done and Signal work known, a transmitter (`industry.transmitter`, beside the door like the rack, stage 3's bill); its makers make its share; the trade goal buys its 2 Signal valves (half-credits budget); built, stage 3 is done (schema 30).
 6. `relay-signal`: stage 4, keepers' shifts, the relay's draw and hold.
 7. `colony-charts`: `save.chronicle` and the Charts view.
 8. `relay-ending`: finish screen, Keep playing, the lit relay's lasting effects.

@@ -10,7 +10,8 @@
 // Tiers: 0 raw or start stock, 1 first crafts, 2 workshop and drive. Later chains add higher tiers.
 
 // source: how the item enters the colony. "start" (a worker's pack), "node" (gathered from a
-// deposit), "shore" (a sand bar on the water's edge, glass runs only), "ruin" (a scrap pile in the foundry ruins, salvage runs only), "farm" (grown), "recipe" (made at a station, named in RECIPES).
+// deposit), "shore" (a sand bar on the water's edge, glass runs only), "ruin" (a scrap pile in the foundry ruins, salvage runs only), "farm" (grown), "recipe" (made at a station, named in RECIPES),
+// "caravan" (bought only, at `price`).
 const CONTENT_ITEMS = Object.freeze([
   { id: "Tools", tier: 0, source: "start", why: "Each worker's tool: needed to cut wood and work ore; wears out." },
   { id: "Rations", tier: 0, source: "start", why: "Starting meals that carry the crew until the farm and berries feed it." },
@@ -31,7 +32,7 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Sand", tier: 0, source: "shore", why: "Dug from sand bars on the shore; melts into glass." },
   { id: "Glass", tier: 1, source: "recipe", why: "Panes for a cabin's windows, so a cabin costs sand as well as clay." },
   { id: "Scrap", tier: 0, source: "ruin", why: "Stripped from piles in the foundry ruins; finite, it never grows back." },
-  { id: "Radio parts", tier: 1, source: "recipe", why: "Made from scrap at the salvage bench; the relay arc will spend them." },
+  { id: "Radio parts", tier: 1, source: "recipe", why: "Made from scrap at the salvage bench; the radio mast, research and the relay's transmitter spend them." },
   { id: "Reeds", tier: 0, source: "shore", why: "Cut from reed beds on the shore (they grow back); woven into clothing." },
   { id: "Furniture", tier: 1, source: "recipe", why: "A bed and a chair for each worker, once: furnished workers rest better." },
   { id: "Clothing", tier: 1, source: "recipe", why: "A set lasts three days and wears out, so the loom always has work." },
@@ -51,6 +52,8 @@ const CONTENT_ITEMS = Object.freeze([
   { id: "Soap", tier: 2, source: "recipe", why: "Lamp oil boiled with lye; a bar and warm water after a shift lift a worker's spirits." },
   // I1 Process ticket 9: cells, made at the cell bench for the battery bank (frontier/storage-cells.js).
   { id: "Cells", tier: 4, source: "recipe", why: "Alloy plates in lye: four make a battery bank that stores spare watts." },
+  // M6.5 Relay ticket 5: bought, never made (frontier/relay-parts.js).
+  { id: "Signal valves", tier: 5, source: "caravan", price: SIGNAL_VALVE_PRICE, why: "Sold only by the caravan once Signal work is learned; the relay's transmitter takes two." },
 ]);
 
 // station: the building or station kind that makes it; `fluids`, what a batch takes from a tank. Amounts come from the
@@ -148,14 +151,15 @@ const CONTENT_FLUIDS = Object.freeze([
   { id: "Lye", tier: 2, fluid: true, madeAt: "leach", why: "Leached from generator ash with water; soap and storage cells use it." },
 ]);
 
-// M6.5 Relay ticket 2: content the relay arc will add, planned (no rules yet; relay runs only). The relay is a 3 x 3 site,
-// not a crew building; Signal valves is an item the caravan sells, so it joins CONTENT_ITEMS (and the save) in ticket 5.
+// M6.5 Relay: the relay's own sites (relay runs only), built by the crew on its own, not from the build menu. The relay is
+// a 3 x 3 site, not a crew building; its Signal valves are an item (CONTENT_ITEMS, source "caravan").
 const CONTENT_RELAY = Object.freeze([
   { id: "relay", kind: "site", tier: 5, why: "An old relay tower in the fog that the radio mast hears; the crew restores it in four stages (RELAY_STAGES)." },
   // M6.5 Relay ticket 4 (frontier/relay-grid.js): the crew builds both for stage 2 on its own (not in the build menu).
   { id: "relay-pylon", kind: "site", tier: 5, why: "A pylon on the relay line: wire reach 24 like any pylon, outside the line poles' cap, from the grid out to the relay." },
   { id: "cell-rack", kind: "site", tier: 5, why: "Beside the relay: 4 cells and 2 glass that store the relay's charge from the line; charged, the relay is powered." },
-  { id: "Signal valves", kind: "item", tier: 5, source: "caravan", price: 12, why: "Sold only by the caravan once Signal work is learned; the relay's transmitter takes two." },
+  // Ticket 5 (frontier/relay-parts.js).
+  { id: "transmitter", kind: "site", tier: 5, why: "Beside the relay: radio parts, instruments, glass, fittings and two Signal valves; built, the relay can send." },
 ]);
 
 // technologies come from frontier/research.js (loaded later; read when the counts are asked for).

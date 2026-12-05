@@ -4,7 +4,7 @@
 // built from reachable items, every row says why it exists, and the counts are pinned so a new
 // chain has to add its rows here. No behaviour change: the registry only reads the rule constants.
 const assert = require("node:assert/strict");
-const { FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, SCRAP_PILES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, CONTENT_FLUIDS, CONTENT_RELAY, RELAY_STAGES, RESEARCH_PLANNED, RESEARCH_TECHS,
+const { RELAY_VALVE_OFFER, FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, SCRAP_PILES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, CONTENT_FLUIDS, CONTENT_RELAY, RELAY_STAGES, RESEARCH_PLANNED, RESEARCH_TECHS,
   contentCounts } = require("../frontier");
 
 const unique = (rows, label) => assert.equal(new Set(rows.map(row => row.id)).size, rows.length, `${label} ids repeat`);
@@ -26,7 +26,9 @@ for (const item of CONTENT_ITEMS) {
   if (item.source === "shore") { assert.ok(SAND_BARS > 0, `${item.id} has no shore bars`); reachable.add(item.id); }
   if (item.source === "ruin") { assert.ok(SCRAP_PILES > 0, `${item.id} has no ruin piles`); reachable.add(item.id); }
   if (item.source === "farm") { assert.ok(farmYields.has(item.id), `${item.id} has no farm`); reachable.add(item.id); }
-  assert.ok(["start", "node", "shore", "ruin", "farm", "recipe"].includes(item.source), `${item.id} source`);
+  // M6.5 Relay ticket 5: a caravan item is one the caravan sells, at its registered price.
+  if (item.source === "caravan") { assert.ok(RELAY_VALVE_OFFER.item === item.id && RELAY_VALVE_OFFER.price === item.price, `${item.id} is sold`); reachable.add(item.id); }
+  assert.ok(["start", "node", "shore", "ruin", "farm", "recipe", "caravan"].includes(item.source), `${item.id} source`);
 }
 for (let changed = true; changed;) {
   changed = false;
@@ -68,19 +70,17 @@ for (const recipe of CONTENT_RECIPES.filter(row => row.fluids)) {
   assert.ok(Object.entries(recipe.fluids).every(([fluid, count]) => fluidIds.has(fluid) && count > 0), `${recipe.id} fluids`);
 }
 
-// M6.5 Relay ticket 2: planned relay content and the stage bills. Signal valves is a planned item, so no bill spends it as stock yet.
+// M6.5 Relay: the relay's sites and the stage bills (ticket 5 made Signal valves an item).
 unique(CONTENT_RELAY, "relay row");
-const planned = new Set(CONTENT_RELAY.filter(row => row.kind === "item").map(row => row.id));
-for (const row of CONTENT_RELAY) assert.ok(row.why.length > 10 && row.tier === 5, `${row.id} says why and is tier 5`);
-assert.ok(CONTENT_RELAY.every(row => row.kind !== "item" || !FRONTIER_ITEMS.includes(row.id)), "a planned item is not an item yet");
+for (const row of CONTENT_RELAY) assert.ok(row.why.length > 10 && row.tier === 5 && row.kind === "site", `${row.id} is a tier 5 site that says why`);
 assert.deepEqual(RELAY_STAGES.map(stage => stage.id), ["footing", "power", "parts", "signal"]);
 const techIds = new Set(RESEARCH_TECHS.map(row => row.id));
 for (const stage of RELAY_STAGES) {
   for (const need of stage.needs) assert.ok(techIds.has(need), `${stage.id} needs a known tech ${need}`);
-  for (const item of Object.keys(stage.bill)) assert.ok(FRONTIER_ITEMS.includes(item) || planned.has(item), `${stage.id} bill item ${item} exists or is planned`);
+  for (const item of Object.keys(stage.bill)) assert.ok(FRONTIER_ITEMS.includes(item), `${stage.id} bill item ${item} exists`);
 }
-assert.ok(RELAY_STAGES.some(stage => "Signal valves" in stage.bill), "a stage takes the planned Signal valves");
+assert.equal(RELAY_STAGES[2].bill["Signal valves"], RELAY_VALVE_OFFER.quantity, "the caravan offers the transmitter's valves");
 
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 34, recipes: 24, buildings: 41, fluids: 3, relay: 4, technologies: 27 });
+assert.deepEqual(contentCounts(), { items: 35, recipes: 24, buildings: 41, fluids: 3, relay: 4, technologies: 27 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));

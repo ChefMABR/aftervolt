@@ -25,7 +25,7 @@ for (const off of [config({ relay: false }), config({ process: false })]) {
   const colony = new Colony(off);
   assert.equal(colony.relaySite(), null, "no relay without the flag");
   const save = JSON.parse(colony.exportSave());
-  assert.equal(save.schemaVersion, 29);
+  assert.equal(save.schemaVersion, 30);
   assert.equal(save.relay, undefined, "no relay block");
   assert.equal(save.industry.relay, null, "an empty footing slot");
   assert.throws(() => Colony.fromSave(JSON.stringify({ ...save, relay: { heard: null, done: [], charge: 0 } })), /relay/, "a relay block in a run without it is refused");

@@ -103,6 +103,7 @@ frontierMixin(FrontierColony, class {
   // End of every step: once the mast stands, it hears the beacon and the site comes into sight.
   advanceRelay() {
     this.advanceRelayPower();
+    this.advanceRelayParts();
     if (this.tick % 60 !== 0 || !this.relayOn() || this.relayHeard() || !this.mastLive()) return;
     const site = this.relaySite();
     if (!site) return;
@@ -201,7 +202,7 @@ function saveRelayBlock(ctx) {
   const block = save.schemaVersion >= 29 ? save.relay : save.schemaVersion === 28 && record(save.relay) ? { ...save.relay, charge: 0 } : { heard: null, done: [], charge: 0 };
   valid(record(block) && Object.keys(block).join() === RELAY_KEYS && whole(block.charge) && block.charge <= RACK_WT && (block.heard === null || whole(block.heard) && block.heard > 0
     && block.heard <= tick && block.heard % 60 === 0 && run.relaySite() !== null)
-    && Array.isArray(block.done) && block.done.length <= 2 && (block.heard !== null || !block.done.length)
+    && Array.isArray(block.done) && block.done.length <= 3 && (block.heard !== null || !block.done.length)
     && block.done.every((at, index) => whole(at) && at >= (block.done[index - 1] ?? block.heard) && at <= tick), "relay");
   run.relay = { heard: block.heard, done: [...block.done], charge: block.charge };
 }

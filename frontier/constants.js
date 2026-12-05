@@ -1,7 +1,7 @@
 "use strict";
 
 // Frontier rules: shared constants, recipes, power table and tile geometry helpers.
-const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit", "Soap", "Cells"];
+const FRONTIER_ITEMS = ["Tools", "Rations", "Wood", "Stone", "Clay", "Ore", "Berries", "Boards", "Seed", "Crops", "Charcoal", "Alloy", "Fittings", "Tool kits", "Drive assemblies", "Bricks", "Sand", "Glass", "Scrap", "Radio parts", "Reeds", "Furniture", "Clothing", "Lamp oil", "Fish", "Stew", "Paper", "Instruments", "Roofing felt", "Insulated wire", "Ash", "Grit", "Soap", "Cells", "Signal valves"];
 const FRONTIER_CAPACITY = 8;
 const STOCKPILE_CAPACITY = 24;
 const STOCKPILE_SIZE = 2;
@@ -166,9 +166,9 @@ const BANK_REACH = 5;
 // output of their own (PROCESS_STORE_KINDS, hauled to storage); the others' goes into fluids or the pit's bin.
 const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach", "wash", "cell", "bank"]);
 const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach", "cell"]);
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS, "relay", "rack"]);
-// M6.5 Relay: the relay's own stations (frontier/relay.js, relay-grid.js): the footing and the cell rack beside it.
-const RELAY_KINDS = Object.freeze(["relay", "rack"]);
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS, "relay", "rack", "transmitter"]);
+// M6.5 Relay: the relay's own stations (frontier/relay.js, relay-grid.js, relay-parts.js): the footing, the cell rack and the transmitter beside it.
+const RELAY_KINDS = Object.freeze(["relay", "rack", "transmitter"]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -209,7 +209,7 @@ const PRIMARY_PILE = "stockpile-1";
 const INTO_PILE = ["storage", "cache", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in", "trade-return"];
 const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "industry-sample", "fabrication-input", "workshop-supply", "tool-kit", "district-supply", "post-supply", "camp-supply"];
 // M6.5 Relay ticket 2: the four stages of the relay's restoration (docs/context/relay.md). Ticket 3 builds stage 1 (frontier/relay.js),
-// tickets 4 to 6 the rest: `needs` are techs, `bill` is what the site takes (Signal valves is a planned caravan item), `work` crew-days, `people`
+// tickets 4 to 6 the rest: `needs` are techs, `bill` is what the site takes (Signal valves come only from the caravan), `work` crew-days, `people`
 // the camp size a stage asks for, `hold` days lit.
 const RELAY_STAGES = Object.freeze([
   Object.freeze({ id: "footing", label: "Footing", needs: Object.freeze(["relay-survey"]), bill: Object.freeze({ Bricks: 8, Boards: 8, Stone: 6 }), work: 2, scrap: 6 }),
@@ -217,6 +217,8 @@ const RELAY_STAGES = Object.freeze([
   Object.freeze({ id: "parts", label: "Parts", needs: Object.freeze(["signal-work"]), bill: Object.freeze({ "Radio parts": 10, Instruments: 2, Glass: 4, Fittings: 6, "Signal valves": 2 }) }),
   Object.freeze({ id: "signal", label: "Signal", needs: Object.freeze(["signal-work"]), bill: Object.freeze({}), people: 8, watts: 30, hold: 3 }),
 ]);
+// M6.5 Relay ticket 5: the caravan's price for a Signal valve (frontier/relay-parts.js).
+const SIGNAL_VALVE_PRICE = 12;
 const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
@@ -249,6 +251,8 @@ const INDUSTRY = Object.freeze({
   relay: { label: "Relay tower", cost: RELAY_STAGES[0].bill, input: "Stone", output: "Stone", fuel: 0, work: 480, batch: 0, yield: 0, buffer: 0 },
   // M6.5 Relay ticket 4: the cell rack takes no batch: it stores the relay's charge (frontier/relay-grid.js); stage 2's bill is its bill.
   rack: { label: "Cell rack", cost: RELAY_STAGES[1].bill, input: "Cells", output: "Cells", fuel: 0, work: 240, yield: 1, buffer: 0 },
+  // M6.5 Relay ticket 5: the transmitter takes no batch either: built from stage 3's bill, it finishes the stage (frontier/relay-parts.js).
+  transmitter: { label: "Transmitter", cost: RELAY_STAGES[2].bill, input: "Radio parts", output: "Radio parts", fuel: 0, work: 360, batch: 0, yield: 0, buffer: 0 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;

@@ -55,7 +55,7 @@ frontierMixin(FrontierColony, class {
   salvageBatchTarget() {
     if (!this.salvageOn()) return 0;
     const scrap = this.nodes.reduce((sum, node) => sum + (node.item === "Scrap" ? node.capacity : 0), 0);
-    // M6 Research ticket 8: the radio mast's bill and calls add batches (frontier/radio-mast.js).
-    return Math.min(SALVAGE_BATCHES + this.mastSalvageBatches(), Math.floor(scrap / 3));
+    // M6 Research ticket 8: the radio mast's bill and calls add batches (frontier/radio-mast.js); M6.5 Relay ticket 5 the transmitter's parts.
+    return Math.min(SALVAGE_BATCHES + this.mastSalvageBatches() + this.relaySalvageBatches(), Math.floor(scrap / 3));
   }
 });

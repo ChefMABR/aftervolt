@@ -86,14 +86,17 @@ frontierMixin(FrontierColony, class {
 
   rackWanted() { return !this.industry.rack && this.relayPowerOn(); }
 
-  // 2 x 2 known land beside the footing's door, off the relay's pad, in view if it can be (`relayInView`).
-  rackSite() {
+  rackSite() { return this.relayBesideSite("rack"); }
+
+  // A relay station's spot (the rack, ticket 5's transmitter): 2 x 2 known land within RACK_REACH of the footing's door,
+  // off the relay's pad, in view if it can be (`relayInView`).
+  relayBesideSite(kind) {
     const door = this.industry.relay.entrance;
     const pad = new Set(frontierFootprint(this.relaySite().pad, 3, 3, 0).map(frontierKey));
     const candidates = this.processCandidates(door, RACK_REACH, tile => frontierFootprint(tile, 2, 2, 0).every(point => !pad.has(frontierKey(point))));
     const seen = candidates.filter(tile => this.relayInView(tile));
-    const site = seen.length ? this.chooseFootprint("rack", [door], seen) : null;
-    return site ?? (candidates.length ? this.chooseFootprint("rack", [door], candidates) : null);
+    const site = seen.length ? this.chooseFootprint(kind, [door], seen) : null;
+    return site ?? (candidates.length ? this.chooseFootprint(kind, [door], candidates) : null);
   }
 
   rackLive() { return this.industry.rack?.status === "commissioned"; }
@@ -128,7 +131,7 @@ frontierMixin(FrontierColony, class {
 
   // The footing's words once stage 1 is done (relayStatus).
   relayPowerStatus() {
-    if (this.relayStage() >= 2) return "Powered: the cell rack is charged. Next the transmitter needs Signal work.";
+    if (this.relayStage() >= 2) return this.relayPartsStatus();
     if (!this.relayPowerOn()) return "The footing is shored up. Power needs Line work and Storage cells.";
     const up = this.relayPylons().filter(pole => pole.status === "commissioned").length;
     const line = this.relayPowered() ? "the line is live" : `${up} relay pylon${up === 1 ? "" : "s"} up, the line is not live yet`;
