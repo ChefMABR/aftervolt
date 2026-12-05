@@ -33,6 +33,8 @@ const MAPGEN_PRESETS = Object.freeze({
     set: { start: 9, trees: 60, patches: { frequency: 50, size: 75, richness: 60 } } }),
   islands: Object.freeze({ label: "Islands", why: "Lots of water, small lakes joined into seas, tight land.",
     set: { water: 45, lakeSize: 200, roughness: 150 } }),
+  // M6.5 Relay ticket 9: the Dry valley scenario's world (frontier/scenarios.js).
+  dry: Object.freeze({ label: "Dry valley", why: "Little open water: the camp must win its water.", set: { water: 6 } }),
 });
 
 function mapgenSettings(input) {

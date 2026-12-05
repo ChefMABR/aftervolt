@@ -427,7 +427,7 @@ async function checkSaveControls() {
   generator.value = "8";
   generator.onchange();
   assert.equal(elements.get("setup-world").hidden, false);
-  assert.equal(elements.get("setup-presets").children.length, 4);
+  assert.equal(elements.get("setup-presets").children.length, 5);
   assert.match(elements.get("setup-code").value, /^AV8-/);
   assert.equal(evaluate("previewColony.configuration.generatorVersion"), 8);
   const sparse = elements.get("setup-presets").children.find(button => button.textContent === "Sparse and long");

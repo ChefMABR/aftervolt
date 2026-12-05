@@ -22,7 +22,7 @@ const COOP_COMMANDS = Object.freeze({
   placeBlueprint: "result", cancelBuild: "result", pickResearch: "result", setPace: "pace",
   cancelBlueprint: "flag", moveBlueprint: "flag", answerQuestion: "flag", pinPriority: "flag", setFocus: "flag",
   acceptContract: "flag", declineContract: "flag", approveDistrict: "flag", declineDistrict: "flag",
-  cancelOrder: "flag", requestSpareTool: "flag", keepPlaying: "flag",
+  cancelOrder: "flag", requestSpareTool: "flag", keepPlaying: "flag", closeScenario: "flag",
 });
 
 // The active session ({ colony, command(name, args, run) }) or null when playing alone.

@@ -52,7 +52,9 @@ frontierMixin(FrontierColony, class {
       // M6.5 Relay ticket 1: milestones reached, in every save (frontier/milestones.js).
       milestones: this.milestoneState(),
       // M6.5 Relay ticket 7: one row a day for the colony charts, in every save (frontier/chronicle.js).
-      chronicle: this.chronicleState() }, null, 2);
+      chronicle: this.chronicleState(),
+      // M6.5 Relay ticket 9: the scenario's contracts and result, only in a scenario run (frontier/scenarios.js).
+      ...(this.scenario() ? { scenarioRun: this.scenarioState() } : {}) }, null, 2);
   }
 
   static fromSave(save) {
@@ -133,6 +135,8 @@ frontierMixin(FrontierColony, class {
     saveMilestones(ctx);
     // Ticket 7: the colony charts (frontier/chronicle.js).
     saveChronicle(ctx);
+    // Ticket 9: after the milestones (Dry valley's target) and the market (frontier/scenarios.js).
+    saveScenario(ctx);
     return ctx.run;
   }
 });

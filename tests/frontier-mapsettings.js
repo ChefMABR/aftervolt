@@ -30,7 +30,7 @@ assert.equal(mapgenSettings({ patchSettings: { Ore: { richness: 300 } } }).patch
 
 // Presets are valid, different from one another, and keep the seed.
 const presets = Object.keys(MAPGEN_PRESETS);
-assert.deepEqual(presets, ["standard", "rich", "sparse", "islands"]);
+assert.deepEqual(presets, ["standard", "rich", "sparse", "islands", "dry"]);
 assert.deepEqual(mapgenPreset("standard"), defaults);
 const seen = new Set();
 for (const name of presets) {
@@ -43,6 +43,7 @@ assert.equal(seen.size, presets.length);
 assert(mapgenPreset("rich").patchSettings.Ore.richness > mapgenPreset("sparse").patchSettings.Ore.richness);
 assert(mapgenPreset("rich").start > mapgenPreset("sparse").start);
 assert(mapgenPreset("islands").water > defaults.water);
+assert(mapgenPreset("dry").water < defaults.water);
 assert.throws(() => mapgenPreset("flat"), /Unknown preset/);
 
 // The map code round-trips every preset and an odd mix, and rejects damage.

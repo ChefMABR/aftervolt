@@ -203,6 +203,8 @@ frontierMixin(FrontierColony, class {
     this.advanceRelay();
     // M6.5 Relay ticket 1: firsts and the tick each was reached; reads only (frontier/milestones.js).
     this.advanceMilestones();
+    // M6.5 Relay ticket 9: the scenario's target or day limit; reads the milestones (frontier/scenarios.js).
+    this.advanceScenario();
     // M6.5 Relay ticket 7: one row a day for the colony charts; reads only (frontier/chronicle.js).
     this.advanceChronicle();
     this.reassessColony();

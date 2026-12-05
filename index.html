@@ -238,6 +238,7 @@
 <div class="seed-controls"><input id="setup-seed" type="number" min="0" max="4294967295" step="1" required><button id="reroll-seed" type="button">Reroll</button></div>
 <p id="setup-seed-help"></p>
 <label>Map size <select id="setup-size"><option value="compact">Compact · 40 × 30</option><option value="standard" selected>Standard · 64 × 44</option><option value="expansive">Expansive · 88 × 60</option><option id="setup-size-large" value="large" disabled>Large · 128 × 88 (new world only)</option><option id="setup-size-huge" value="huge" disabled>Huge · 192 × 132 (new world only)</option></select></label>
+<label>Scenario <select id="colony-scenario"></select></label>
 <label>World generator <select id="setup-generator"><option value="7">Classic · version 7</option><option value="8" selected>New world · version 8</option></select></label>
 <section id="setup-world" hidden aria-label="New world settings">
 <div id="setup-presets" class="setup-presets" role="group" aria-label="Presets"></div>
@@ -271,6 +272,14 @@
 <ul id="relay-ending-perks" class="relay-ending-perks" aria-label="While the relay is lit"></ul>
 <div id="relay-ending-charts" class="colony-charts"></div>
 <button type="button" id="relay-ending-keep" class="relay-ending-keep" autofocus>Keep playing</button>
+</dialog>
+<dialog id="scenario-result" class="relay-ending scenario-result" aria-labelledby="scenario-result-title">
+<p id="scenario-result-day" class="relay-ending-day"></p>
+<h2 id="scenario-result-title"></h2>
+<p id="scenario-result-target" class="scenario-result-target"></p>
+<dl id="scenario-result-stats" class="relay-ending-stats"></dl>
+<div id="scenario-result-charts" class="colony-charts"></div>
+<button type="button" id="scenario-result-keep" class="relay-ending-keep" autofocus>Keep playing</button>
 </dialog>
 <script src="simulation.js"></script>
 <script src="frontier/constants.js"></script>
@@ -351,6 +360,7 @@
 <script src="frontier/relay-signal.js"></script>
 <script src="frontier/chronicle.js"></script>
 <script src="frontier/relay-ending.js"></script>
+<script src="frontier/scenarios.js"></script>
 <script src="anim-clock.js"></script>
 <script src="sprite-sheets.js"></script>
 <script src="item-art.js"></script>
@@ -378,6 +388,7 @@
 <script src="milestones-pane.js"></script>
 <script src="charts-pane.js"></script>
 <script src="relay-ending-pane.js"></script>
+<script src="scenario-pane.js"></script>
 <script src="build-menu.js"></script>
 <script src="build-queue.js"></script>
 <script src="research-pane.js"></script>

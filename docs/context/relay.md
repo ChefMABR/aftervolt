@@ -26,19 +26,19 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 
 - **Milestones** (every game, ticket 1): a fixed list of firsts with the day each was reached, saved as `save.milestones`, shown in the Goals panel.
 - **Colony charts** (every game): one row a day (people, food days, power made in kJ, credits, techs known, average morale), saved as `save.chronicle`. A Charts view in the Goals panel; the finish and result screens reuse them.
-- **Scenarios:** New Colony gets a short scenario list: a start (map, flags, starting kit), a target and a day limit; reaching it or running out shows a result screen (passed or not, the day, the charts) and play goes on. First three: Relay run (the main game, no limit: the ending), Dry valley (sparse map: Water works by day 35), Caravan camp (fill 4 contracts by day 20). Saved in `configuration.scenario`.
+- **Scenarios** (ticket 9, `frontier/scenarios.js`): a Scenario list in New Colony (Free play first): Relay run (`relay: true`, no limit: its result is the ending), Dry valley (the `dry` world, water 6: Water flows by day 35), Caravan camp (the Rich start: 3 contracts filled by day 30). A result screen (passed or out of time, the day, the charts) shows once and play goes on. The pick is `configuration.scenarioId` (`scenario` is the ruleset). Changed from the plan: sparse stalls at 4 people by day 35 and the first caravans come every other visit, so 4 contracts by day 20 is out of reach; a hands-off crew misses each limit by 1 or 2 days.
 
 ## Tickets (one PR each; each stage and screen gets its art in its own ticket)
 
 1. Done. `milestones`: 14 firsts (3 more in relay runs), saved in every save; Goals panel list and a toast.
 2. Done. `relay-registry`: the `relay` flag, two tier 5 techs, content rows, `RELAY_STAGES` in constants.
 3. Done. `relay-site` (`frontier/relay.js`): the ruin 30 to 45 tiles out in the fog, revealed by the mast; stage 1 Footing is an industry station (`industry.relay`), then 8 shifts; the last leaves a 6-scrap cache (schema 28).
-4. Done. `relay-power` (`frontier/relay-grid.js`): a cell rack (`industry.rack`, stage 2's bill) beside the footing's door and up to 4 relay pylons (own tier, outside the line poles' cap) from the grid; the rack charges from spare watts to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29).
-5. Done. `relay-parts` (`frontier/relay-parts.js`): with stage 2 done and Signal work known, a transmitter (`industry.transmitter`, beside the door like the rack, stage 3's bill); its makers make its share; the trade goal buys its 2 Signal valves (half-credits budget); built, stage 3 is done (schema 30).
+4. Done. `relay-power` (`frontier/relay-grid.js`): a cell rack (`industry.rack`) by the footing and up to 4 relay pylons (own tier, outside the line poles' cap); full at 2 charcoal's worth (schema 29).
+5. Done. `relay-parts` (`frontier/relay-parts.js`): a transmitter (`industry.transmitter`) by the door; the trade goal buys its 2 Signal valves (schema 30).
 6. Done. `relay-signal` (`frontier/relay-signal.js`): with 8 people the relay draws 30 W after the pump (lit); a keeper's shift (a transmitter batch) keeps it a quarter day; 3 days lit and kept (`relay.held`) finish stage 4 (schema 31).
 7. Done. `colony-charts` (`frontier/chronicle.js`, `charts-pane.js`).
-8. Done. `relay-ending` (`frontier/relay-ending.js`, `relay-ending-pane.js`): the finish screen (paused, shows once until Keep playing, `relay.ended`); after stage 4 the draw goes on and a keeper shift keeps it a day; answering (lit and kept) the caravan comes 2 days sooner and contracts pay a quarter more (`bonus`); `relay.filled` counts contracts (schema 32).
-9. `scenarios`: the scenario list, targets, result screen.
+8. Done. `relay-ending` (`frontier/relay-ending.js`, `relay-ending-pane.js`): the finish screen, then endless play with lasting perks (schema 32).
+9. Done. `scenarios` (`frontier/scenarios.js`, `scenario-pane.js`; `save.scenarioRun`, no bump).
 10. `relay-gate`: `relay: true` for New Colony; `tests/relay-gate.js`: v8 197 reaches the ending by day 90 and plays 3 more days; v8 4242 and v7 197 run 90 days (stage reached recorded); a copy taught on day 20 checks every stage, a mid-stage save replays.
 
 ## Gotchas for the builder

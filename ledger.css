@@ -395,3 +395,7 @@ body.notebook-open .menu-bar{z-index:31}
 .relay-ending-keep{min-width:180px;min-height:44px;padding:10px 22px;background:linear-gradient(180deg,var(--brass-light),var(--brass));border:1px solid var(--brass-dark);border-radius:6px;box-shadow:0 2px 0 #150e09;color:#241910;font-size:15px;font-weight:700}
 .relay-ending-keep:hover{background:linear-gradient(180deg,#f6dc9c,var(--brass-light))}
 .relay-ending-keep:focus-visible{outline:2px solid var(--brass-light);outline-offset:3px}
+/* A scenario's result screen (scenario-pane.js): the finish screen's look without the sky; a missed target in rust. */
+.scenario-result{padding-top:4px}
+.scenario-result-target{margin-block:-6px 12px;color:var(--muted);font-size:13px}
+.scenario-missed .relay-ending-stats dd{color:#e08a5a}
