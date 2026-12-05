@@ -41,8 +41,10 @@ function drawFindRuin(ruin, searched) {
 
 // The map entries for finds in sight: caches with something left, and every ruin (pinned until searched).
 function findObjects() {
-  if (typeof colony.findSites !== "function" || !fogShows()) return [];
-  const objects = [];
+  if (typeof colony.findSites !== "function") return [];
+  // The relay shows with fog off too (frontier/relay.js).
+  const objects = relayObjects();
+  if (!fogShows()) return objects;
   for (const node of colony.nodes) {
     // The relay footing's rubble is drawn with the relay (drawRelaySite).
     if (!node.cache || node.id === "relay-rubble" || !node.remaining || !fogSeen(node.tile)) continue;
@@ -58,7 +60,6 @@ function findObjects() {
     objects.push({ bounds: { x: x + 0.12, y: y + 0.16, w: 0.76, d: 0.66 }, paint: () => drawFindRuin(ruin, done), height: done ? 16 : 30,
       key: `ruin:${ruin.id}`, live: "still", watch: done });
   }
-  objects.push(...relayObjects());
   return objects;
 }
 

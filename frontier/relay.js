@@ -60,7 +60,8 @@ frontierMixin(FrontierColony, class {
     for (const { pad } of [...inReach, ...farthest]) {
       const tile = [pad[0] + 1, pad[1]];
       const entrance = frontierEntrance(tile, 2, 2, 0);
-      if (this.route(camp, entrance) !== null) return { tile, entrance, orientation: 0, pad };
+      // Reached round the footing itself, so marking it never cuts its own way in.
+      if (this.route(camp, entrance, [tile, 2, 2, 0], false) !== null) return { tile, entrance, orientation: 0, pad };
     }
     return null;
   }
@@ -91,12 +92,19 @@ frontierMixin(FrontierColony, class {
     return !this.industry.relay && this.relayHeard() && this.knows("relay-survey") && this.relayFootingSite() !== null;
   }
 
+  // The footing's spot while its pad is clear and the way in goes round it; looked up at most once a 60-tick check (an
+  // uncached route), so a blocked pad costs nothing per worker.
   relayFootingSite() {
     const site = this.relaySite();
     if (!site) return null;
-    const blocked = this.blockedTiles();
-    const open = frontierFootprint(site.tile, 2, 2, 0).every(point => this.walkable(point, undefined, blocked)) && this.walkable(site.entrance, undefined, blocked);
-    return open && this.route(this.map.camp, site.entrance) !== null ? { tile: [...site.tile], entrance: [...site.entrance], orientation: 0 } : null;
+    const check = this.tick - this.tick % 60;
+    if (this.relayFootingCheck?.tick !== check) {
+      const blocked = this.blockedTiles();
+      const open = frontierFootprint(site.tile, 2, 2, 0).every(point => this.walkable(point, undefined, blocked)) && this.walkable(site.entrance, undefined, blocked)
+        && this.route(this.map.camp, site.entrance, [site.tile, 2, 2, 0], false) !== null;
+      Object.defineProperty(this, "relayFootingCheck", { value: { tick: check, open }, writable: true, configurable: true, enumerable: false });
+    }
+    return this.relayFootingCheck.open ? { tile: [...site.tile], entrance: [...site.entrance], orientation: 0 } : null;
   }
 
   // What the footing's bill still needs of an item while it is supplied (the bench and kiln make it, the caravan keeps it).

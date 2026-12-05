@@ -44,6 +44,12 @@ for (let x = site.pad[0]; x < site.pad[0] + 3; x++) for (let y = site.pad[1]; y 
   assert.ok(colony.walkable([x, y]) && !colony.nodes.some(node => node.tile[0] === x && node.tile[1] === y), `pad tile ${x},${y} is open land`);
 }
 assert.match(colony.industryView("relay").waiting, /radio mast would hear/);
+// The way in goes round the footing itself (v8 Islands 19's first open spot was reached only across it).
+{
+  const islands = new Colony(frontierConfig({ version: 8, seed: 19, preset: "islands", flags }));
+  const spot = islands.relaySite();
+  assert.notEqual(islands.route(islands.map.camp, spot.entrance, [spot.tile, 2, 2, 0], false), null, "the footing does not cut off its own door");
+}
 
 // A relay save from before this ticket (schema 27: no block, no footing slot) loads as nothing heard.
 colony.step();
