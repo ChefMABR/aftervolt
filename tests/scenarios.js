@@ -92,7 +92,9 @@ assert.throws(forge(camp, save => { delete save.scenarioRun; }), /scenario/, "a 
   const nodes = {};
   const preset = element("button");
   const page = { getElementById: id => (nodes[id] ??= element("div")), createElement: element, createElementNS: (ns, tag) => element(tag),
-    querySelector: selector => (selector === '#setup-presets [data-preset="dry"]' ? preset : null) };
+    querySelector: selector => (selector === '#setup-presets [data-preset="dry"]' ? preset : null),
+    querySelectorAll: () => [preset, nodes["setup-code"], nodes["setup-code-copy"], nodes["setup-patch-size"]] };
+  for (const id of ["setup-code", "setup-code-copy", "setup-patch-size"]) Object.assign(page.getElementById(id), { id });
   const pane = new Function("SCENARIOS", `${fs.readFileSync(path.join(root, "charts-pane.js"), "utf8")}
 ${fs.readFileSync(path.join(root, "relay-ending-pane.js"), "utf8")}
 ${fs.readFileSync(path.join(root, "scenario-pane.js"), "utf8")}; return { refreshScenarioResult, wireScenarioPicker, finishScreenHolds };`)(SCENARIOS);
@@ -165,6 +167,13 @@ ${fs.readFileSync(path.join(root, "scenario-pane.js"), "utf8")}; return { refres
   assert.equal(generatorChanged, 1);
   assert.equal(preset.clicked, true);
   assert.equal(changed, 1);
+  assert.deepEqual([generator.disabled, preset.disabled, nodes["setup-patch-size"].disabled, nodes["setup-code"].readOnly], [true, true, true, true],
+    "the scenario's world is locked");
+  assert.equal(nodes["setup-code-copy"].disabled, undefined, "its map code can still be copied");
+  picker.value = "relay";
+  picker.onchange();
+  assert.deepEqual([generator.disabled, preset.disabled, nodes["setup-patch-size"].disabled, nodes["setup-code"].readOnly], [false, false, false, false],
+    "a scenario on any world unlocks it");
 }
 
 // The Relay run's result is the relay's ending: no result screen of its own and no limit.

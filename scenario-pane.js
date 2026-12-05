@@ -2,7 +2,7 @@
 
 // M6.5 Relay ticket 9: scenarios on screen (display only; the rules are in frontier/scenarios.js).
 // - The New Colony dialog's Scenario list (`wireScenarioPicker`): Free play, then SCENARIOS. Picking one with a map
-//   preset shows that world in the setup controls; world.js passes the pick through scenarioConfiguration.
+//   preset shows that world in the setup controls and locks them; world.js passes the pick through scenarioConfiguration.
 // - The result screen (`refreshScenarioResult`, from refreshColonyGoals like the relay's finish screen): passed or out
 //   of time, the day, the target and the colony charts (charts-pane.js). Keep playing (or Escape) closes it for good
 //   (`closeScenario`, a co-op command).
@@ -14,6 +14,17 @@ function finishScreenHolds(document) {
     && (typeof coopHook === "undefined" || coopHook === null);
 }
 
+// A scenario with its own world fixes the map: its generator, presets, sliders, map code and patch controls are
+// locked to it (seed and size stay free), so what the dialog shows is the world that starts.
+function lockScenarioWorld(document, locked) {
+  document.getElementById("setup-generator").disabled = locked;
+  document.getElementById("setup-code").readOnly = locked;
+  for (const control of document.querySelectorAll("#setup-world button, #setup-world input, #setup-generated input, #setup-generated select")) {
+    if (control.id !== "setup-code" && control.id !== "setup-code-copy") control.disabled = locked;
+  }
+}
+
+// The pick's onchange runs again when the dialog opens (world.js openSetup), which resets the world controls.
 function wireScenarioPicker(document, changed) {
   const picker = document.getElementById("colony-scenario");
   if (!picker) return;
@@ -21,6 +32,7 @@ function wireScenarioPicker(document, changed) {
   picker.replaceChildren(option("", "Free play"), ...SCENARIOS.map(row => option(row.id, row.label)));
   picker.onchange = () => {
     const row = SCENARIOS.find(entry => entry.id === picker.value);
+    lockScenarioWorld(document, false);
     if (row?.map) {
       // Show the scenario's world: the New world generator and its preset (which refreshes the setup itself).
       const generator = document.getElementById("setup-generator");
@@ -29,6 +41,7 @@ function wireScenarioPicker(document, changed) {
         generator.onchange();
       }
       document.querySelector(`#setup-presets [data-preset="${row.map}"]`)?.click();
+      lockScenarioWorld(document, true);
     }
     changed();
   };

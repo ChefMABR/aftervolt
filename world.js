@@ -1960,7 +1960,7 @@ function openSetup(action) {
   byId("setup-title").textContent = title;
   byId("setup-confirm").textContent = restart ? title : "Start colony";
   setupStatus.textContent = "";
-  refreshSetup();
+  (byId("colony-scenario").onchange ?? refreshSetup)(); // a picked scenario re-applies its world (scenario-pane.js)
   setupDialog.showModal();
   resetFrameTiming();
 }
