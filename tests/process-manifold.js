@@ -42,7 +42,9 @@ assert.ok(runUntil(colony, run => run.retortLive(), colony.tick + 20 * day), "th
 assert.ok(runUntil(colony, run => run.workers.some(({ job }) => job?.purpose === "manifold-build"), colony.tick + 10 * day), "a worker goes to build the manifold");
 const builder = colony.workers.find(({ job }) => job?.purpose === "manifold-build");
 assert.deepEqual(colony.jobTile(builder), colony.logistics.leg.tiles[colony.manifold.tileIndex], "the builder walks to the belt tap");
-roundTrip(colony, "a manifold under construction round-trips");
+colony.manifold.work = 0.8338805333333403;
+roundTrip(colony, "a manifold under construction round-trips with fractional work");
+colony.manifold.work = 0;
 assert.ok(runUntil(colony, run => run.manifoldLive(), colony.tick + 10 * day), "the crew fits the manifold");
 roundTrip(colony, "the manifold round-trips");
 assert.ok(runUntil(colony, run => run.manifold.fed > 0, colony.tick + 10 * day), "the tap lays charcoal in the fire box");

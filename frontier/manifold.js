@@ -121,7 +121,7 @@ frontierMixin(FrontierColony, class {
     const saved = save.manifold ?? frontierManifold();
     const keys = Object.keys(frontierManifold());
     valid(record(saved) && Object.keys(saved).join() === keys.join() && ["none", "building", "commissioned"].includes(saved.status)
-      && whole(saved.work) && whole(saved.fire) && whole(saved.burned) && whole(saved.fed) && typeof saved.burning === "boolean"
+      && Number.isFinite(saved.work) && saved.work >= 0 && whole(saved.fire) && whole(saved.burned) && whole(saved.fed) && typeof saved.burning === "boolean"
       && saved.fire <= RETORT_FIRE_CAP && saved.fed === saved.fire + saved.burned && saved.armWork >= 0 && saved.armWork < MANIFOLD_ARM_TICKS, "manifold record");
     const leg = this.logistics.leg;
     const placed = saved.status !== "none";
