@@ -70,8 +70,13 @@ frontierMixin(FrontierColony, class {
     const footing = this.industry.relay;
     const stone = footing?.status === "supplying"
       ? Math.max(0, RELAY_STAGES[0].bill.Stone - footing.staged.Stone - this.industryClaims("relay", "industry-supply", "Stone")) : 0;
-    const alloy = Math.ceil(this.fittingsShort() / FABRICATION.fittings.count) * FABRICATION.fittings.inputs.Alloy + this.cellAlloyShort();
-    const ore = Math.ceil(Math.max(0, alloy) / industryBatchOut("furnace")) * industryBatchIn("furnace");
+    // Alloy the fittings and cells still take, less what is stored, carried or in the furnace's bin; then ore for the rest,
+    // less what is stored or loaded in the furnace.
+    const cell = this.processOn() && this.industry.cell ? Math.max(0, this.cellsOwed() * CELL_ALLOY - this.industry.cell.input) : 0;
+    const furnace = this.industry.furnace;
+    const alloy = Math.ceil(this.fittingsShort() / FABRICATION.fittings.count) * FABRICATION.fittings.inputs.Alloy + cell
+      - this.stored("Alloy") - this.carriedItem("Alloy") - (furnace?.output ?? 0);
+    const ore = Math.max(0, Math.ceil(Math.max(0, alloy) / industryBatchOut("furnace")) * industryBatchIn("furnace") - this.freeStock("Ore") - (furnace?.input ?? 0));
     const wants = [[SIGNAL_VALVES, this.relayAsks(SIGNAL_VALVES), "the relay's transmitter"],
       ["Stone", stone && this.relayOutOfReach("Stone") ? stone : 0, "the relay's footing"],
       ["Ore", ore && this.relayOutOfReach("Ore") ? ore : 0, "the relay's fittings and cells"]];

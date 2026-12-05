@@ -8,7 +8,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20): field lab, four-stage projects, fog, scouts, finds. [research.md](research.md)
 - Early research (2026-11-29): New Colony knows only Hand work and Farming and tries tiers 1 and 2 out at camp by day 4 to 7. [research.md](research.md)
 - I1 Process done (gate 2026-12-05): New Colony plays with process (schema 27); Water works about day 26 to 36. [process.md](process.md)
-- M6.5 Relay done (gate 2026-12-05): New Colony plays with the relay (schema 32); hands-off v8 197 answers it on day 76. [relay.md](relay.md)
+- M6.5 Relay done (gate 2026-12-05): New Colony plays with the relay (schema 32); hands-off v8 197 answers it on day 84. [relay.md](relay.md)
 - Then, in order: I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
 
 ## In flight

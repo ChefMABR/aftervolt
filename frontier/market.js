@@ -639,8 +639,6 @@ frontierMixin(FrontierColony, class {
     const market = this.market;
     const live = market.post?.status === "commissioned";
     const prices = short.map(entry => ({ ...entry, offer: CARAVAN_OFFERS.find(offer => offer.side === "sell" && offer.item === entry.item) }));
-    // M6.5 Relay ticket 10: a visit's stock short of the need still covers it, the rest on later visits (a mined-out map
-    // otherwise waited on ore forever: the caravan sells 9 a visit and the alloy owed can be more).
     const sold = prices.every(entry => entry.offer);
     const cost = prices.reduce((sum, entry) => sum + (entry.offer ? entry.offer.price * Math.min(entry.missing, entry.offer.quantity) : 0), 0);
     const budget = this.tradeBudget();

@@ -2,7 +2,7 @@
 
 // M6.5 Relay ticket 10, the gate, part 1 (part 2, two more maps: relay-gate-maps.js; part 3, taught early:
 // relay-gate-taught.js). v8 seed 197 (Standard, the New Colony default), New Colony flags with the relay on, nobody at
-// the controls. The hands-off ending lands about day 76 (stage days 39, 64, 73, 76).
+// the controls. The hands-off ending lands about day 84 (stage days 39, 64, 81, 84).
 // - The crew hears the beacon and finishes all four stages through research, trade and growth by day 90.
 // - The finish screen is due; Keep playing closes it and play goes on 3 more days: the answered relay stays lit and
 //   kept, and the caravan comes sooner.

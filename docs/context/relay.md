@@ -20,7 +20,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 - **Trade:** Signal valves are sold only by the caravan (12 credits each, from the visit after Signal work is learned).
 - **Growth:** the keepers' shifts need a camp of 8 or more people, so a small camp grows first.
 - **Ending:** when stage 4 holds, the relay answers: a finish screen (day reached, people, techs, contracts filled, the colony charts) with Keep playing. Endless play: the lit relay calls the caravan 2 days sooner and contracts pay a quarter more; one keeper shift a day keeps it lit. O1 Off-world later hears the outpost on it. The ending shows once (`relay.endedTick`).
-- **Pace (gate, v8 197 hands-off):** beacon day 23, stages on days 39, 64, 73, 76 (the plan's target was 55 to 75). Taught on day 20: days 27, 40, 45, 48.
+- **Pace (gate, v8 197 hands-off):** beacon day 23, stages on days 39, 64, 81, 84 (the plan's target was 55 to 75). Taught on day 20: days 27, 40, 45, 48.
 
 ## Milestones, charts and scenarios
 
