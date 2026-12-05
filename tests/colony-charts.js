@@ -46,10 +46,23 @@ assert.equal(Colony.fromSave(old.exportSave()).exportSave(), old.exportSave(), "
 
 // Forged blocks are refused.
 assert.throws(forge(colony, save => { save.chronicle = []; }), /chronicle/, "a list is refused");
-assert.throws(forge(colony, save => { save.chronicle.rows.pop(); }), /chronicle/, "a missing day is refused");
+assert.throws(forge(colony, save => { save.chronicle.rows.reverse(); }), /chronicle/, "rows out of order are refused");
+assert.throws(forge(colony, save => { save.chronicle.rows.at(-1)[0] = 9999; }), /chronicle/, "a day past the clock is refused");
 assert.throws(forge(colony, save => { save.chronicle.rows[0].push(1); }), /chronicle/, "a long row is refused");
-assert.throws(forge(colony, save => { save.chronicle.rows[0][5] = 101; }), /chronicle/, "morale over 100 is refused");
+assert.throws(forge(colony, save => { save.chronicle.rows[0][6] = 101; }), /chronicle/, "morale over 100 is refused");
 assert.throws(forge(colony, save => { save.chronicle.burned += 1; }), /chronicle/, "more charcoal than burned is refused");
+
+// A Day length change keeps the rows: longer days wait for the next later day, and the save still loads.
+const paced = roundTrip(colony, "day 5 save before a pace change");
+paced.setPace({ dayLength: 2 });
+roundTrip(paced, "a save after a longer Day length loads");
+runTo(paced, paced.tick + 3 * day);
+assert.deepEqual(paced.chronicleDays().days.map(entry => entry.day), [1, 2, 3, 4, 5], "longer days record nothing until day 6");
+roundTrip(paced, "a later save loads");
+paced.setPace({ dayLength: 0.5 });
+runTo(paced, paced.tick + day / 2);
+assert.equal(paced.chronicleDays().days.at(-1).day, Math.floor(paced.tick / (day / 2)), "shorter days skip ahead to the current day");
+roundTrip(paced, "a save after a shorter Day length loads");
 
 // Display: the Goals panel draws a chart per number on a stand-in document.
 const root = path.join(__dirname, "..");
@@ -83,5 +96,7 @@ assert.ok(svg.children.some(node => node.tag === "rect" && node.children[0].text
 drawn.length = 0;
 refreshCharts(fakeDocument, colony);
 assert.equal(nodes["frontier-charts-grid"].children.length, 0, "no redraw until a new row lands");
+refreshCharts(fakeDocument, copy);
+assert.equal(nodes["frontier-charts-grid"].children.length, 7, "another colony with as many rows redraws");
 
 console.log("Colony charts checks passed.", days.map(entry => `day ${entry.day}: ${fields.map(field => `${field.id} ${entry.values[field.id]}`).join(", ")}`).join("; "));

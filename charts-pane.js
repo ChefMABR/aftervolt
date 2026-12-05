@@ -4,7 +4,7 @@
 // colony keeps each day (frontier/chronicle.js), with the latest value beside its name. Hovering a day shows
 // its value; a folded table lists the last days. world.js calls refreshCharts(document, colony) from
 // refreshColonyGoals(); drawColonyCharts(document, host, chronicle) draws into any element, so the finish and
-// result screens can reuse it. Redraws only when a new row lands.
+// result screens can reuse it. Redraws only for a new row or another colony.
 const CHART_W = 160;
 const CHART_H = 40;
 const CHART_HOVER_CAP = 90;
@@ -92,11 +92,12 @@ function drawColonyCharts(document, host, { fields, days }) {
 function refreshCharts(document, colony) {
   const section = document.getElementById("frontier-charts");
   if (!section || !colony.chronicleState) return;
-  const { from, rows } = colony.chronicleState();
-  section.hidden = !rows.length;
+  const state = colony.chronicleState();
+  section.hidden = !state.rows.length;
   const host = document.getElementById("frontier-charts-grid");
-  const key = `${from}:${rows.length}`;
-  if (host.dataset.drawn === key) return;
-  host.dataset.drawn = key;
+  // The state object is new for each colony or loaded save, so a replaced colony always redraws.
+  if (host.chartsFor === state && host.chartsRows === state.rows.length) return;
+  host.chartsFor = state;
+  host.chartsRows = state.rows.length;
   drawColonyCharts(document, host, colony.chronicleDays());
 }
