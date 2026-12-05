@@ -117,6 +117,7 @@ frontierMixin(FrontierColony, class {
     if (job.purpose === "power-fuel" && job.stage === "pickup") return this.industry.charcoal.entrance;
     if (job.purpose === "logistics-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "logistics-supply" || job.purpose === "logistics-build") return this.logistics.leg.tile;
+    if (job.purpose === "manifold-build") return this.logistics.leg.tiles[this.manifold.tileIndex];
     if (job.purpose === "wood-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "wood-supply" || job.purpose === "wood-build") return this.logistics.wood.tile;
     if (job.purpose === "power-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;

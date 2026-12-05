@@ -104,6 +104,11 @@ frontierMixin(FrontierColony, class {
     return burning ? " Fired by the belt: a short batch." : ` Fire box ${fire} of ${RETORT_FIRE_CAP}.`;
   }
 
+  // Early load (save.js, before the crew): the saved record, shape-checked only by saveManifold later.
+  restoreManifold({ record, save }) {
+    if (this.processOn() && record(save.manifold)) this.manifold = { ...frontierManifold(), ...save.manifold };
+  }
+
   // Save check, after the fluids and the retort: the record exists only with process on; the manifold stands only beside
   // the splitter and the retort; every charcoal fed is in the box or burned, and each burned one fired one retort batch.
   loadManifold(ctx) {

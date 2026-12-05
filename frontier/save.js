@@ -69,6 +69,8 @@ frontierMixin(FrontierColony, class {
     saveRoutes(ctx);
     savePower(ctx);
     saveFuelLine(ctx);
+    // Before the crew: a build job and its tile read the manifold (checked in full by saveManifold).
+    ctx.run.restoreManifold(ctx);
     saveDistrict(ctx);
     saveFields(ctx);
     saveShelters(ctx);
