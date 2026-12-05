@@ -1284,19 +1284,6 @@ function refreshFuelLine() {
   byId("fuel-line").title = byId("fuel-line-title").title = byId("fuel-line-moved").textContent;
 }
 
-// M6.5 Relay ticket 1: milestones reached, newest first, "Day 12 · Field lab" (frontier/milestones.js).
-function refreshMilestones() {
-  const rows = colony.milestoneList?.() ?? [];
-  const reached = rows.filter(row => row.reached).sort((a, b) => (b.tick ?? -1) - (a.tick ?? -1));
-  byId("frontier-milestones").hidden = !reached.length;
-  byId("frontier-milestones-count").textContent = `${reached.length} of ${rows.length}`;
-  byId("frontier-milestones-rows").replaceChildren(...reached.map(row => {
-    const item = document.createElement("li");
-    item.textContent = `${row.tick === null ? "Before records" : `Day ${dayClock(row.tick).day}`} · ${row.label}`;
-    return item;
-  }));
-}
-
 function refreshPressure() {
   byId("frontier-pressure-rows").replaceChildren(...colony.pressureLedger().map(row => {
     const item = document.createElement("li");
@@ -1480,7 +1467,7 @@ function refreshPin() {
 function refreshColonyGoals() {
   refreshPin();
   refreshQuestion();
-  refreshMilestones();
+  if (typeof refreshMilestones === "function") refreshMilestones(document, colony, tick => dayClock(tick).day);
   refreshPressure();
   refreshMarket();
   refreshSpace();

@@ -62,7 +62,21 @@ const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 assert.match(html, /id="frontier-milestones"/, "the Goals panel has a Milestones section");
 const world = fs.readFileSync(path.join(root, "world.js"), "utf8");
-assert.match(world, /refreshMilestones\(\)/, "world.js refreshes the Milestones list");
+assert.match(world, /refreshMilestones\(document, colony,/, "world.js refreshes the Milestones list");
+assert.match(html, /<script src="milestones-pane.js"><\/script>/, "the page loads the Milestones list");
+// The list, newest first, on a stand-in document.
+const nodes = {};
+const fakeDocument = {
+  getElementById: id => (nodes[id] ??= { hidden: false, textContent: "", children: [], replaceChildren(...list) { this.children = list; } }),
+  createElement: () => ({ textContent: "" }),
+};
+const { refreshMilestones } = new Function(`${fs.readFileSync(path.join(root, "milestones-pane.js"), "utf8")}; return { refreshMilestones };`)();
+refreshMilestones(fakeDocument, colony, tick => Math.floor(tick / day) + 1);
+const shown = nodes["frontier-milestones-rows"].children.map(item => item.textContent);
+const newest = Object.entries(state).sort((a, b) => b[1] - a[1])[0];
+assert.equal(shown.length, Object.keys(state).length, "one row per milestone reached");
+assert.equal(shown[0], `Day ${Math.floor(newest[1] / day) + 1} · ${list.find(row => row.id === newest[0]).label}`, "newest first");
+assert.equal(nodes["frontier-milestones-count"].textContent, `${shown.length} of 14`, "count of the list");
 const alerts = fs.readFileSync(path.join(root, "alerts.js"), "utf8");
 assert.match(alerts, /scanMilestones/, "alerts raise new milestones");
 
