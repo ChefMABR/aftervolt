@@ -472,3 +472,13 @@ const FRONTIER_STARTER_FLOORS = Object.freeze({
   Wood: FRONTIER_WORKSHOP_BUDGET.Wood, Stone: FRONTIER_WORKSHOP_BUDGET.Stone,
   Clay: FRONTIER_WORKSHOP_BUDGET.Clay, Ore: FRONTIER_WORKSHOP_BUDGET.Ore, Forage: 4,
 });
+
+// M6.5 Relay ticket 2: the four stages of the relay's restoration (docs/context/relay.md). Read only until tickets 3 to 6 build
+// them: `needs` are techs, `bill` is what the site takes (Signal valves is a planned caravan item), `work` crew-days, `people`
+// the camp size a stage asks for, `hold` days lit.
+const RELAY_STAGES = Object.freeze([
+  Object.freeze({ id: "footing", label: "Footing", needs: Object.freeze(["relay-survey"]), bill: Object.freeze({ Bricks: 8, Boards: 8, Stone: 6 }), work: 2, scrap: 6 }),
+  Object.freeze({ id: "power", label: "Power", needs: Object.freeze(["line-work", "storage-cells"]), bill: Object.freeze({ Cells: 4, Glass: 2 }) }),
+  Object.freeze({ id: "parts", label: "Parts", needs: Object.freeze(["signal-work"]), bill: Object.freeze({ "Radio parts": 10, Instruments: 2, Glass: 4, Fittings: 6, "Signal valves": 2 }) }),
+  Object.freeze({ id: "signal", label: "Signal", needs: Object.freeze(["signal-work"]), bill: Object.freeze({}), people: 8, watts: 30, hold: 3 }),
+]);

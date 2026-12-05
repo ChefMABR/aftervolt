@@ -148,8 +148,15 @@ const CONTENT_FLUIDS = Object.freeze([
   { id: "Lye", tier: 2, fluid: true, madeAt: "leach", why: "Leached from generator ash with water; soap and storage cells use it." },
 ]);
 
+// M6.5 Relay ticket 2: content the relay arc will add, planned (no rules yet; relay runs only). The relay is a 3 x 3 site,
+// not a crew building; Signal valves is an item the caravan sells, so it joins CONTENT_ITEMS (and the save) in ticket 5.
+const CONTENT_RELAY = Object.freeze([
+  { id: "relay", kind: "site", tier: 5, why: "An old relay tower in the fog that the radio mast hears; the crew restores it in four stages (RELAY_STAGES)." },
+  { id: "Signal valves", kind: "item", tier: 5, source: "caravan", price: 12, why: "Sold only by the caravan once Signal work is learned; the relay's transmitter takes two." },
+]);
+
 // technologies come from frontier/research.js (loaded later; read when the counts are asked for).
 const contentCounts = () => ({
   items: CONTENT_ITEMS.length, recipes: CONTENT_RECIPES.length, buildings: CONTENT_BUILDINGS.length,
-  fluids: CONTENT_FLUIDS.length, technologies: RESEARCH_TECHS.length,
+  fluids: CONTENT_FLUIDS.length, relay: CONTENT_RELAY.length, technologies: RESEARCH_TECHS.length,
 });

@@ -123,6 +123,8 @@ class FrontierColony {
       ...(configuration.crewPicks === false ? { crewPicks: false } : {}),
       // I1 Process ticket 2: process true adds the tier 4 techs (frontier/research.js); later tickets add their content. Off unless asked for.
       ...(configuration.process === true ? { process: true } : {}),
+      // M6.5 Relay ticket 2: relay true adds the tier 5 techs (frontier/research.js; needs process); later tickets add the relay. Off unless asked for.
+      ...(configuration.relay === true ? { relay: true } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
       ...(configuration.mapSettings ? { mapSettings: mapgenSettings(configuration.mapSettings) } : {}),
     });

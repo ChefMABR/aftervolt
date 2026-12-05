@@ -15,6 +15,8 @@
 const RESEARCH_ABILITIES = Object.freeze([
   { id: "drain", why: "Drain marsh and level sand beside camp into field ground (v8 5150 stops at 4 people for want of it)." },
   { id: "coppice", why: "Planted stands regrow faster and give more wood for goods (not for the pit: the wood-feed save bug)." },
+  { id: "relay-survey", why: "The crew can read the relay's beacon and shore up its footing (M6.5 Relay, `relay-survey`)." },
+  { id: "signal-work", why: "The crew can buy Signal valves and build the relay's transmitter (M6.5 Relay, `signal-work`)." },
   { id: "irrigate", why: "A field beside a pipe end yields more (I1 Process, `water-works`)." },
 ]);
 
@@ -32,6 +34,9 @@ const tech = (id, label, tier, needs, unlocks, why, samples = {}, work = 0) =>
 // today's tree, saves and picks. Its samples are items that exist today until its chain's ticket swaps them, and only
 // items the lab can fetch and the save checks count (raw deposits, Boards, Fittings, Glass, Radio parts).
 const processTech = (...args) => Object.freeze({ ...tech(...args), flag: "process" });
+// M6.5 Relay tier 5 (`relay: true`, which needs `process: true`): a relay tech may need process techs, never the reverse.
+const relayTech = (...args) => Object.freeze({ ...tech(...args), flag: "relay" });
+const RESEARCH_FLAG_RANK = Object.freeze({ process: 1, relay: 2 });
 
 const RESEARCH_TECHS = Object.freeze([
   tech("hand-work", "Hand work", 0, [], { buildings: ["stockpile"] }, "Gather by hand and keep it in a stockpile."),
@@ -74,10 +79,16 @@ const RESEARCH_TECHS = Object.freeze([
     "Warm water and soap after a shift, and a place to meet in the evening.", { Boards: 6, Glass: 2 }, 3),
   processTech("storage-cells", "Storage cells", 4, ["radio-repair", "leaching"], { buildings: ["cell-bench", "battery-bank"], recipes: ["cell"] },
     "Cells store spare watts so the workshop and pump ride out a brownout.", { Glass: 4, "Radio parts": 2, Fittings: 2 }, 5),
+  // M6.5 Relay tier 5 (`relay: true`): the lab fetches only raw deposits and stockpiled crafts, so Signal work's wire sample is Fittings.
+  relayTech("relay-survey", "Relay survey", 5, ["radio-repair", "field-survey"], { abilities: ["relay-survey"] },
+    "Read the relay's beacon and shore up its footing.", { "Radio parts": 2, Boards: 4 }, 3),
+  relayTech("signal-work", "Signal work", 5, ["relay-survey", "storage-cells", "line-work"], { abilities: ["signal-work"] },
+    "Buy Signal valves from the caravan and build the relay's transmitter.", { "Radio parts": 4, Glass: 4, Fittings: 2 }, 6),
 ]);
 
-// The tree of runs with no run flag on (process is the only flag so far).
+// The tree by run flags: none, process, then process with relay (the full list).
 const RESEARCH_TECHS_UNFLAGGED = Object.freeze(RESEARCH_TECHS.filter(row => !row.flag));
+const RESEARCH_TECHS_PROCESS = Object.freeze(RESEARCH_TECHS.filter(row => row.flag !== "relay"));
 
 const researchKnownTech = row => row.tier <= RESEARCH_KNOWN_TIER;
 // A tier 1 or 2 tech: known in runs without `earlyResearch`, tried out at camp in runs with it.
@@ -125,8 +136,11 @@ function researchProblems(techs = RESEARCH_TECHS, content = {}) {
     for (const id of b) if (!buildings.has(id) && !plannedBuildings.has(id)) problems.push(`${row.id}: unknown building ${id}`);
     for (const id of r) if (!recipes.has(id) && !plannedRecipes.has(id)) problems.push(`${row.id}: unknown recipe ${id}`);
     // A flagged tech is left out of runs without its flag, so nothing else may need it, and known tiers are never flagged.
-    if (row.flag !== undefined && (known || row.flag !== "process")) problems.push(`${row.id}: only a tier 3+ tech takes a run flag, and only process`);
-    for (const need of row.needs) if (byId.get(need)?.flag && byId.get(need).flag !== row.flag) problems.push(`${row.id}: needs ${need}, which only ${byId.get(need).flag} runs have`);
+    if (row.flag !== undefined && (known || !(row.flag in RESEARCH_FLAG_RANK))) problems.push(`${row.id}: only a tier 3+ tech takes a run flag, and only process or relay`);
+    for (const need of row.needs) {
+      const flag = byId.get(need)?.flag;
+      if (flag && !(RESEARCH_FLAG_RANK[flag] <= (RESEARCH_FLAG_RANK[row.flag] ?? 0))) problems.push(`${row.id}: needs ${need}, which only ${flag} runs have`);
+    }
     for (const id of a) if (!abilities.has(id)) problems.push(`${row.id}: unknown ability ${id}`);
     // Keys carry the kind: the charcoal pit and the charcoal recipe share an id.
     for (const id of [...b.map(id => "building " + id), ...r.map(id => "recipe " + id), ...a.map(id => "ability " + id)]) {
@@ -172,9 +186,12 @@ frontierMixin(FrontierColony, class {
   // I1 Process ticket 2: `process: true` adds the tier 4 techs (docs/context/process.md).
   processOn() { return this.configuration.process === true; }
 
+  // M6.5 Relay ticket 2: `relay: true` adds the tier 5 techs; it counts only with process on (they need tier 4 techs).
+  relayOn() { return this.processOn() && this.configuration.relay === true; }
+
   // The registry the locks read; one place, so a test can forge a lock on today's content. A flagged tech joins only
-  // runs with its flag on (only "process" so far, checked by researchProblems).
-  researchTechs() { return this.processOn() ? RESEARCH_TECHS : RESEARCH_TECHS_UNFLAGGED; }
+  // runs with its flag on ("process", then "relay", checked by researchProblems).
+  researchTechs() { return this.relayOn() ? RESEARCH_TECHS : this.processOn() ? RESEARCH_TECHS_PROCESS : RESEARCH_TECHS_UNFLAGGED; }
 
   // 2026-11-29: `earlyResearch: true` starts a colony with only tier 0 (hand work and farming); tiers 1 and 2 are camp
   // trials (frontier/projects.js). Runs and saves without it know every tier up to 2, as before.
