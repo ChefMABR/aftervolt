@@ -106,9 +106,13 @@ frontierMixin(FrontierColony, class {
 
   relayRackGlass() { return this.industry.rack ? INDUSTRY.rack.cost.Glass : 0; }
 
+  // The rack stands on a live line and has room (ticket 10: the pit then keeps the generator at BANK_CHARGE_FUEL,
+  // generatorRefillBatches; with no other load v8 197's rack sat at 12% for 40 days).
+  rackWantsCharge() { return this.rackLive() && this.relayState().charge < RACK_WT && this.relayPowered(); }
+
   // What the rack asks of spare watts this tick (describePower): while the line is live and it has room.
   rackChargeW(fuel) {
-    return this.rackLive() && this.relayState().charge < RACK_WT && fuel >= BANK_CHARGE_FUEL && this.relayPowered() ? Math.min(RACK_CHARGE_WATTS, RACK_WT - this.relayState().charge) : 0;
+    return this.rackWantsCharge() && fuel >= BANK_CHARGE_FUEL ? Math.min(RACK_CHARGE_WATTS, RACK_WT - this.relayState().charge) : 0;
   }
 
   rackRoom() { return this.rackLive() ? RACK_WT - this.relayState().charge : 0; }

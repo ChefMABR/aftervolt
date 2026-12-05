@@ -47,21 +47,47 @@ frontierMixin(FrontierColony, class {
     return Math.max(0, owed - this.freeStock("Fittings") - made);
   }
 
+  // Glass the cell rack's and transmitter's bills still ask for (ticket 10: labShort adds it, so the glassworks fires it
+  // even after its running total went on samples and wash houses; v8 197's rack waited 38 days for two panes).
+  relayGlassOwed() {
+    return ["rack", "transmitter"].reduce((sum, kind) => {
+      const site = this.industry[kind];
+      return sum + (site?.status === "supplying" ? Math.max(0, INDUSTRY[kind].cost.Glass - site.staged.Glass - this.industryClaims(kind, "industry-supply", "Glass")) : 0);
+    }, 0);
+  }
+
   // The save's bound on those fittings batches (fittingsCap).
   relayFittingsCap() { return this.relayOn() ? Math.ceil(RELAY_PARTS_BILL.Fittings / FABRICATION.fittings.count) : 0; }
 
   // The caravan's extra offer on a visit: Signal valves, once Signal work is known.
   relayValveOffers() { return this.relayOn() && this.knows("signal-work") ? [RELAY_VALVE_OFFER] : []; }
 
-  // Valves the marked transmitter still lacks after what is in hand or on its way from the post (tradePlan).
+  // What the relay's climb lacks that only the caravan can supply (tradePlan, within its usual budget), after what is in
+  // hand or on its way from the post: the marked transmitter's Signal valves and (ticket 10, once none is left in reach)
+  // the footing's stone and the ore for the fittings and cells still owed (v7 197 runs out of stone, v8 4242 of ore).
   relayTradeShort() {
-    const owed = this.relayAsks(SIGNAL_VALVES);
-    if (!owed) return [];
+    if (!this.relayHeard()) return [];
+    const footing = this.industry.relay;
+    const stone = footing?.status === "supplying"
+      ? Math.max(0, RELAY_STAGES[0].bill.Stone - footing.staged.Stone - this.industryClaims("relay", "industry-supply", "Stone")) : 0;
+    const alloy = Math.ceil(this.fittingsShort() / FABRICATION.fittings.count) * FABRICATION.fittings.inputs.Alloy + this.cellAlloyShort();
+    const ore = Math.ceil(Math.max(0, alloy) / industryBatchOut("furnace")) * industryBatchIn("furnace");
+    const wants = [[SIGNAL_VALVES, this.relayAsks(SIGNAL_VALVES), "the relay's transmitter"],
+      ["Stone", stone && this.relayOutOfReach("Stone") ? stone : 0, "the relay's footing"],
+      ["Ore", ore && this.relayOutOfReach("Ore") ? ore : 0, "the relay's fittings and cells"]];
     const market = this.market;
-    const coming = (market.received[SIGNAL_VALVES] ?? 0) + market.shipments.reduce((sum, entry) =>
-      sum + (entry.direction === "in" && entry.item === SIGNAL_VALVES && entry.status === "accepted" ? entry.quantity : 0), 0);
-    const missing = owed - this.stored(SIGNAL_VALVES) - this.carriedItem(SIGNAL_VALVES) - coming;
-    return missing > 0 ? [{ item: SIGNAL_VALVES, missing, why: "the relay's transmitter" }] : [];
+    return wants.flatMap(([item, owed, why]) => {
+      if (!owed) return [];
+      const coming = (market.received[item] ?? 0) + market.shipments.reduce((sum, entry) =>
+        sum + (entry.direction === "in" && entry.item === item && entry.status === "accepted" ? entry.quantity : 0), 0);
+      const missing = owed - this.stored(item) - this.carriedItem(item) - coming;
+      return missing > 0 ? [{ item, missing, why }] : [];
+    });
+  }
+
+  // No known deposit of the item with anything left is in reach of camp.
+  relayOutOfReach(item) {
+    return !this.nodes.some(node => node.item === item && node.remaining > 0 && this.tileKnown(node.tile) && this.route(this.map.camp, node.tile) !== null);
   }
 
   // From advanceRelay, every step: the transmitter built finishes stage 3.

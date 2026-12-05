@@ -19,7 +19,9 @@
 // wood, stone, ore and clay is spoken for, and samples stalled whole camps for days.
 // A stage's work is the tech's lab days: two thirds bench test, the rest write-up. Everything reads saved state.
 const LAB_PAPER = 2;
-const LAB_SHIFT = 600;
+// A shift is long enough that the walk out is a small share of it (M6.5 Relay ticket 10: at 600 ticks, writers spent as
+// long walking as writing).
+const LAB_SHIFT = 1800;
 const LAB_DAY_WORK = 151 * 60;
 const LAB_BENCH_SHARE = 2 / 3;
 const LAB_REVIEW_DAYS = 0.25;

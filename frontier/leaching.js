@@ -1,7 +1,7 @@
 "use strict";
 
 // I1 Process ticket 7 `leaching` (with `process: true`; plan in docs/context/process.md). Once Leaching is known:
-// - The ash pan: the crew builds it beside the generator (door within ASH_REACH of the generator's). From then on each
+// - The ash pan: the crew builds it beside the generator (door within ASH_REACH of the generator's, twice that if crowded). Then each
 //   charcoal the generator burns leaves ASH_PER_CHARCOAL ash in the pan (`site.output`; `site.batches` counts the ash
 //   caught), up to ASH_PAN; a full pan catches nothing more (the ash falls under the grate) until a worker empties it
 //   into storage. The generator burns slowly (about 1 charcoal in 2 or 3 days on v8 197), so a charcoal leaves a panful.
@@ -34,12 +34,16 @@ frontierMixin(FrontierColony, class {
 
   leachWanted() { return !this.industry.leach && this.ashPanLive() && this.pipeLaid() && this.available("leach"); }
 
-  // 2 x 2 land beside the generator (door within ASH_REACH of its door).
+  // 2 x 2 land beside the generator (door within ASH_REACH of its door), or (M6.5 Relay ticket 10: v8 4242 had built
+  // all round its generator by day 55, so its leach and cells never came) within twice that.
   ashPanSite() {
     const generator = this.power.generator;
-    const candidates = this.processCandidates(generator.tile, ASH_REACH, () => true);
-    const site = candidates.length ? this.chooseFootprint("ash", [generator.entrance], candidates) : null;
-    return site && this.kingDistance(site.entrance, generator.entrance) <= ASH_REACH ? site : null;
+    for (const reach of [ASH_REACH, ASH_REACH * 2]) {
+      const candidates = this.processCandidates(generator.tile, reach, () => true);
+      const site = candidates.length ? this.chooseFootprint("ash", [generator.entrance], candidates) : null;
+      if (site && this.kingDistance(site.entrance, generator.entrance) <= reach) return site;
+    }
+    return null;
   }
 
   // 2 x 2 land near the water tank that a spur of the pipe can reach, nearest the ash pan.

@@ -240,9 +240,11 @@ frontierMixin(FrontierColony, class {
     const spare = Math.max(0, pit.output - this.industryClaims("furnace", "industry-fuel", "Charcoal", "pickup")
       - this.furnaceCharcoalReserve());
     const coming = generator.fuel + this.legCharcoal() + held + burning * 2 + spare;
-    if (coming >= GENERATOR_REFILL) return 0;
-    // Only while something wants power: a load on the grid, or owed kits the workshop would make.
-    if (!((this.power.reading?.demandW ?? 0) > 0 || this.kitDemand() > 0)) return 0;
+    // M6.5 Relay ticket 10: a cell rack still charging keeps BANK_CHARGE_FUEL in the hopper, the least it charges on.
+    const rack = this.relayOn() && this.rackWantsCharge();
+    if (coming >= (rack ? BANK_CHARGE_FUEL : GENERATOR_REFILL)) return 0;
+    // Only while something wants power: a load on the grid, owed kits the workshop would make, or the rack.
+    if (!((this.power.reading?.demandW ?? 0) > 0 || this.kitDemand() > 0 || rack)) return 0;
     const wood = this.freeStock("Wood") + pit.input + this.pressureDeposits("Wood");
     return wood >= PIT_BATCH_WOOD ? 1 : 0;
   }

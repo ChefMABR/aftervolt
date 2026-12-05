@@ -297,6 +297,13 @@ class FrontierColony {
     // I1 ticket 1: sand bars the camp still reaches stay in reach (v8 5150's stations boxed its shore in, so it never
     // fired glass for the field lab or gathered Drainage's sand).
     const sand = this.glassOn() ? this.nodes.filter(node => node.item === "Sand" && this.route(this.map.camp, node.tile) !== null).map(node => node.tile) : [];
+    // M6.5 Relay ticket 10: a site never cuts a worker off from the job under way (v8 197's leach walled in a fisher, and
+    // the save refused the stranded job). Only a route the footprint crosses is searched again.
+    const jobs = this.workers.filter(worker => worker.job).map(worker => {
+      const from = worker.nextTile || worker.tile;
+      const to = this.jobTile(worker);
+      return { from, to, path: new Set(this.route(from, to)?.map(frontierKey) ?? []) };
+    }).filter(job => job.path.size);
     const score = (tile, orientation) => {
       const entrance = frontierEntrance(tile, width, depth, orientation);
       const footprint = frontierFootprint(tile, width, depth, orientation);
@@ -306,6 +313,7 @@ class FrontierColony {
         || footprint.some(point => frontierSameTile(point, this.map.camp)
           || sites.some(site => frontierSameTile(point, site.entrance))
           || this.nodes.some(node => frontierSameTile(node.tile, point)) || reserved?.has(frontierKey(point)))) return null;
+      if (jobs.some(job => footprint.some(point => job.path.has(frontierKey(point))) && this.route(job.from, job.to, draft, false) === null)) return null;
       const approach = this.workers.map(worker => this.route(worker.nextTile || worker.tile, entrance, draft, false));
       const delivery = kind !== "stockpile" ? this.route(this.project.entrance, entrance, draft, false) : [];
       if (kind === "farm" && !(options.drained ? this.fieldWaterAccess(entrance) : this.farmWaterAccess(entrance))) return null;
