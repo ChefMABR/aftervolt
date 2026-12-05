@@ -199,6 +199,8 @@ frontierMixin(FrontierColony, class {
     this.advanceHouseholds();
     this.advanceHousing();
     this.advanceStakes();
+    // M6.5 Relay ticket 1: firsts and the tick each was reached; reads only (frontier/milestones.js).
+    this.advanceMilestones();
     this.reassessColony();
     for (const worker of this.workers) {
       // A set worn out before the drive was stored gives out at the worker's next idle moment.

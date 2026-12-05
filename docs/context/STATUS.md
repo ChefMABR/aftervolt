@@ -5,9 +5,9 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## Milestones
 
 - Done: M0 to M4, growth pitch, camp growth, forestry, M5 trade, Operator voice, M5.5 Stakes, M5.6 More to build, M5.7 Contracts, map generator v8 (New Colony default), P1 Player tools, Renderer R1 to R6 (WebGL default), M5.8 Households (New Colony plays with `households: true`), Look 2 except the D2 sprite pilot.
-- M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20). The crew builds a field lab, picks its worst bottleneck and runs four stages (samples, bench test, write-up, radio review) to learn Drainage, Coppicing, Radio repair and Field survey; the fog hides the map, caches and ruins; scouts and survey charts reveal it. [research.md](research.md)
-- Early research (2026-11-29): New Colony starts with Hand work and Farming only; the crew tries the 12 tier 1 and 2 techs out at the stockpile and knows them by day 4 to 7. Old saves keep theirs. [research.md](research.md)
-- I1 Process done (gate 2026-12-05, `process-gate` and `process-gate-chains`): New Colony plays with process (schema 27). Tier 4 keeps its pace (Water works about day 26 to 36), so the 40-day gate checks normal play, and a copy taught on day 10 checks the chains: pump, tank, retort, leach, wash house, cells, battery bank; a full grit bin is tipped on a spoil heap; the bank carries an outage. [process.md](process.md)
+- M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20): field lab, four-stage projects, fog, scouts, finds. [research.md](research.md)
+- Early research (2026-11-29): New Colony knows only Hand work and Farming and tries tiers 1 and 2 out at camp by day 4 to 7. [research.md](research.md)
+- I1 Process done (gate 2026-12-05): New Colony plays with process (schema 27); Water works about day 26 to 36. [process.md](process.md)
 - Then, in order: M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
 
 ## In flight
@@ -33,6 +33,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Early research (30 days, before #170): people match research off on 5 of 8 maps; v8 4242 8 (12), 5150 4 (7), 9001 4 (12: its layout boxes in the field ground). Gate maps keep 12 people and 3 or 4 lab techs; only v8 197 buys survey charts. Runs are chaotic (4242 swings 5 to 12).
 - v7 197 idle days 21-30 is 20% with process on (36.9% off), measured 2026-12-05.
 - Lye is ash-limited: the leach mostly waits for ash (the generator burns slowly); soap leaves owed cells their lye only while the shelf holds soap.
+- v8 197 (New Colony, process on) fills no caravan contract and builds no battery bank in 40 days (milestones probe, 2026-12-05); relay stages 2 and 3 lean on both, so ticket 3 on measures them first.
 - Line poles and pylons are built only when no camp stake (or a relay stake) can power the pump, which no measured run hits. Felt waits for a cabin or bunkhouse.
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - View-only figure moves (campfire walk, `campfire-art.js`) follow `colony.route`; crew are never drawn on water or cliff (`tests/frontier-campfire.js`).
@@ -43,6 +44,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Ticket 1 `milestones` is next.
+- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Ticket 1 done: every game records 14 milestones with the day reached (Goals panel, a toast each). Next: ticket 2 `relay-registry`.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

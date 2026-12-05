@@ -1467,6 +1467,7 @@ function refreshPin() {
 function refreshColonyGoals() {
   refreshPin();
   refreshQuestion();
+  if (typeof refreshMilestones === "function") refreshMilestones(document, colony, tick => dayClock(tick).day);
   refreshPressure();
   refreshMarket();
   refreshSpace();
