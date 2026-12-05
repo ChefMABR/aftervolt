@@ -45,6 +45,8 @@ assert.throws(forge(colony, save => { save.industry.rack = { ...save.industry.re
   const legacy = JSON.parse(colony.exportSave());
   legacy.schemaVersion = 28;
   delete legacy.relay.charge;
+  delete legacy.relay.held;
+  delete legacy.relay.kept;
   delete legacy.industry.rack;
   const loaded = Colony.fromSave(JSON.stringify(legacy));
   assert.equal(loaded.relayState().charge, 0);
