@@ -101,10 +101,16 @@ frontierMixin(FrontierColony, class {
   }
 
   // The batch goes on (crew.js): the water is taken, or the job is dropped before any wood is spent.
-  startRetort() { return this.retortReady() && this.fluidUse("Water", RETORT_WATER, "retort"); }
+  startRetort() {
+    if (!this.retortReady() || !this.fluidUse("Water", RETORT_WATER, "retort")) return false;
+    // Ticket 10: a charcoal in the fire box from the belt manifold burns and makes the batch short.
+    this.lightRetort();
+    return true;
+  }
 
   // The batch comes off (crew.js): charcoal into the pit's bin, tar into the tank.
   pourRetort(worker) {
+    this.douseRetort();
     this.industry.charcoal.output += RETORT_CHARCOAL;
     this.fluidMake("Tar", RETORT_TAR);
     if (this.fluidHeld("Tar") < TAR_CAPACITY) return;
@@ -118,7 +124,7 @@ frontierMixin(FrontierColony, class {
     if (this.fluidHeld("Tar") >= TAR_CAPACITY) return "The tar tank is full. Stopped; the pit burns instead.";
     if (!this.waterReach(this.industry.retort)) return "Waiting for a spur of the water pipe.";
     if (!this.retortRunning() && this.fluidHeld("Water") < RETORT_WATER) return "Waiting for water in the tank. The pit burns meanwhile.";
-    if (this.retortRunning()) return `Distilling: ${RETORT_CHARCOAL} charcoal and ${RETORT_TAR} tar from ${RETORT_WOOD} wood.`;
+    if (this.retortRunning()) return `Distilling: ${RETORT_CHARCOAL} charcoal and ${RETORT_TAR} tar from ${RETORT_WOOD} wood.${this.manifoldStatus()}`;
     if (pit && pit.output + RETORT_CHARCOAL > INDUSTRY_OUTPUT) return "No room in the pit's bin yet. The pit burns meanwhile.";
     if (this.industry.retort.batches >= this.retortBatchTarget()) return "Enough charcoal for now.";
     return this.industry.retort.input < RETORT_WOOD ? "Waiting for wood." : "Waiting for an available operator.";

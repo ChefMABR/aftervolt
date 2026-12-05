@@ -166,6 +166,7 @@ frontierMixin(FrontierColony, class {
     this.settlePower();
     this.advanceFuelLeg();
     this.advanceSplitter();
+    this.advanceManifold();
     this.advanceWoodFeed();
     this.advanceCharcoalPit();
     // I1 Process ticket 3: the shore pump and the pond (frontier/water-works.js).
@@ -451,7 +452,7 @@ frontierMixin(FrontierColony, class {
         job.started = true;
       }
       job.work += effort;
-      if (job.work < this.workTicks(recipe.work)) return;
+      if (job.work < this.workTicks(job.machine === "retort" ? this.retortWork() : recipe.work)) return;
       // I1 Process ticket 3: a pot that took water gives one more stew (frontier/water-works.js). Ticket 4: the retort
       // pours into the pit's bin and the tar tank (frontier/retort.js).
       if (job.machine === "retort") this.pourRetort(worker);
@@ -497,6 +498,10 @@ frontierMixin(FrontierColony, class {
         this.note("logistics-commissioned", worker, { site: "fuel-leg" });
         this.say(worker.name, "The fuel belt is in. It moves charcoal only while its tiles sit in a live stake square.");
         worker.job = null;
+        return;
+      }
+      if (job.purpose === "manifold-build") {
+        this.workManifold(worker, effort);
         return;
       }
       if (job.purpose === "splitter-build") {

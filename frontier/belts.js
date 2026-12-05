@@ -168,7 +168,7 @@ frontierMixin(FrontierColony, class {
     const splitter = this.logistics.splitter;
     const leg = this.logistics.leg;
     if (!leg || leg.status !== "commissioned") return false;
-    if (splitter) return this.advanceSplitterBuild(worker);
+    if (splitter) return this.advanceSplitterBuild(worker) || this.chooseManifoldWork(worker);
     // The pit must be covered and have run a batch before a splitter is worth placing.
     if (!this.pitCovered() || (this.industry.charcoal?.batches ?? 0) < 1) return false;
     const furnace = this.industry.furnace;

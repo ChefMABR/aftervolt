@@ -163,7 +163,7 @@ function saveMaterials(ctx) {
   const inCargo = item => run.workers.reduce((sum, worker) => sum + worker.cargo[item], 0);
   valid(!harvested.Charcoal && !run.stored("Charcoal")
     && (charcoal?.batches ?? 0) * 2 + (run.industry.retort?.batches ?? 0) * RETORT_CHARCOAL === (charcoal?.output ?? 0) + (furnace?.fuel ?? 0) + inCargo("Charcoal") + batchesUsed("furnace")
-      + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal() + (run.stakesOn() ? save.stakes?.burned ?? 0 : 0),
+      + (run.power.generator?.fuel ?? 0) + run.power.burned + run.legCharcoal() + (save.manifold ? save.manifold.fire + save.manifold.burned : 0) + (run.stakesOn() ? save.stakes?.burned ?? 0 : 0),
     "charcoal accounting");
   // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin or the field lab.
   valid(!harvested.Bricks && (kiln?.batches ?? 0) * 2 === (kiln?.output ?? 0) + run.stored("Bricks") + inCargo("Bricks")
@@ -239,7 +239,7 @@ function saveEvents(ctx) {
         "industry-proposed", "industry-pickup", "industry-delivered", "industry-commissioned", "industry-processed", "operator-released", "workshop-proposed", "workshop-commissioned", "fabricated", "fabrication-pickup", "fabrication-delivered", "stock-haul-rerouted",
         "power-proposed", "power-delivered", "power-refueled", "power-commissioned",
         "logistics-proposed", "logistics-delivered", "logistics-commissioned",
-        "splitter-commissioned", "splitter-diverted",
+        "splitter-commissioned", "splitter-diverted", "manifold-commissioned",
         "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",

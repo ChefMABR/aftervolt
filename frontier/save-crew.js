@@ -154,6 +154,7 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
       || (job.purpose === "power-build" && run.powerSite(job.powerSite)?.status === "building")
       || (job.purpose === "logistics-build" && run.logistics.leg?.status === "building")
       || (job.purpose === "splitter-build" && run.logistics.splitter?.status === "building")
+      || (job.purpose === "manifold-build" && run.manifold.status === "building")
       || (job.purpose === "waystation-build" && run.district?.status === "approved" && run.district.site.status === "building")
       || (job.purpose === "post-build" && run.market.post?.status === "building"), "building job");
     return true;
