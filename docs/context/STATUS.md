@@ -43,6 +43,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- M6.5 Relay is next: it needs a plan (roadmap.md; uses cells, insulated wire and pylons).
+- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Ticket 1 `milestones` is next.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
