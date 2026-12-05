@@ -7,6 +7,8 @@
 // workers drop the job, and a crew proposal is not made again for a day (`buildVetoes`, saved only while one
 // is active, so a run that never cancels saves as before). Plan: docs/context/player-tools.md.
 const VETO_KINDS = Object.freeze(["stockpile", "field", "shelter", "cabin", "bunkhouse", ...STATION_KINDS]);
+// Kinds a hold can name in a save: the cancellable ones, and the process stations a failed site search holds off (industry.js).
+const HOLD_KINDS = Object.freeze([...VETO_KINDS, ...PROCESS_KINDS]);
 const ORDERED_PREFIX = "You ordered";
 
 frontierMixin(FrontierColony, class {
@@ -24,7 +26,7 @@ frontierMixin(FrontierColony, class {
   // Save check for `save.buildVetoes`.
   validVetoes(block, tick) {
     return Boolean(block) && typeof block === "object" && !Array.isArray(block) && Object.keys(block).length > 0
-      && Object.entries(block).every(([kind, until]) => VETO_KINDS.includes(kind) && Number.isSafeInteger(until) && until > tick
+      && Object.entries(block).every(([kind, until]) => HOLD_KINDS.includes(kind) && Number.isSafeInteger(until) && until > tick
         && until <= tick + this.dayTicks() * 60);
   }
 

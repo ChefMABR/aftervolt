@@ -79,3 +79,6 @@ The user named these while the pit work was in flight. They are not tickets. Do 
 **Own engine.** The live game is plain JS and Canvas, opened by double-clicking `index.html`, with Node for tests. Aftervolt on an engine it owns is a later goal. Superseded 2026-11-25: stay on JavaScript and allow a build step after the module split. Reconsider an engine only if the M4 performance check fails. See the 2026-11-25 and 2026-11-27 renderer lines in [DECISIONS.md](DECISIONS.md).
 - Camp layout keeps field ground reachable: with early research v8 9001 boxes its field ground in (4 people) and 5150 loses its one early field site.
 - `landSite` searches that find nothing cost about 5 s on cramped camps (v8 9001 salvage); early research runs retry a quarter day later, other runs still search every tick.
+- v7 197 has one stone patch (70 stone), spent by about day 20: process stations, the bank and later builds wait on stone (caravan stone needs a trade post it never builds).
+- Process chains taught early cost people (v8 4242 5 of 12 by day 40): process bills compete with housing for stone and hands.
+- Spoil heap art beside the leach (grit tipped, `leaching.gritTipped`).

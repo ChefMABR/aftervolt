@@ -10,6 +10,9 @@
 // and the pit burns again (ticket 5, frontier/tar-goods.js, dips the tar into felt and wire and asks about a full tank).
 // The retort holds no output of its own: the charcoal is in the pit's bin, the tar in `colony.fluids` (frontier/fluids.js).
 // The retort's batch and the pit's never run together, so the bin (INDUSTRY_OUTPUT) always has room for the one running.
+// I1 gate: how far the tar tank may stand from the retort when no ground touches it.
+const TAR_DRAIN = 3;
+
 frontierMixin(FrontierColony, class {
   retortOn() { return this.processOn() && this.researchOn() && this.available("retort"); }
 
@@ -22,11 +25,23 @@ frontierMixin(FrontierColony, class {
 
   tarTankWanted() { return !this.industry.tar && this.retortLive() && this.available("tar-tank"); }
 
+  // I1 ticket 11 `process-gate`: the fuel belt's tiles, or those a belt not yet laid would take (belts.js chooseFuelLeg),
+  // count as blocked for process sites, so a retort or ash pan raised first leaves the belt its site (it was skipped for
+  // good otherwise) and none stands on a belt.
+  processBlocked() {
+    const blocked = this.blockedTiles();
+    const plan = this.logistics.leg ?? (this.logistics.skipped || !this.available("fuel-belt") ? null : this.chooseFuelLeg());
+    if (!plan) return blocked;
+    const reserved = new Set(blocked);
+    for (const tile of [plan.tile, ...plan.tiles]) reserved.add(frontierKey(tile));
+    return reserved;
+  }
+
   // 2 x 2 land near camp beside the pit (door within RETORT_REACH of the pit's) that a spur of the pipe can reach.
   retortSite() {
     const pit = this.industry.charcoal;
     const pipes = this.fluids.pipes.map(pipe => pipe.tile);
-    const blocked = this.blockedTiles();
+    const blocked = this.processBlocked();
     const candidates = [];
     for (let y = pit.tile[1] - RETORT_REACH; y <= pit.tile[1] + RETORT_REACH; y++) {
       for (let x = pit.tile[0] - RETORT_REACH; x <= pit.tile[0] + RETORT_REACH; x++) {
@@ -39,20 +54,25 @@ frontierMixin(FrontierColony, class {
     return site && this.kingDistance(site.entrance, pit.entrance) <= RETORT_REACH ? site : null;
   }
 
-  // 2 x 2 land touching the retort, so it drains straight in.
+  // 2 x 2 land touching the retort, so it drains straight in. I1 gate: where deposits and doors crowd the retort (v8 197
+  // never found one), within TAR_DRAIN tiles of it, down a short clay trough.
   tarTankSite() {
     const retort = this.industry.retort;
     const tiles = this.siteTiles(retort);
-    const blocked = this.blockedTiles();
-    const candidates = [];
-    for (let y = retort.tile[1] - 3; y <= retort.tile[1] + 3; y++) {
-      for (let x = retort.tile[0] - 3; x <= retort.tile[0] + 3; x++) {
-        const footprint = frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0);
-        if (footprint.every(point => this.walkable(point, undefined, blocked))
-          && footprint.some(point => tiles.some(tile => this.kingDistance(tile, point) === 1))) candidates.push([x, y]);
+    const blocked = this.processBlocked();
+    for (const gap of [1, TAR_DRAIN]) {
+      const candidates = [];
+      for (let y = retort.tile[1] - 2 - gap; y <= retort.tile[1] + 2 + gap; y++) {
+        for (let x = retort.tile[0] - 2 - gap; x <= retort.tile[0] + 2 + gap; x++) {
+          const footprint = frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0);
+          if (footprint.every(point => this.walkable(point, undefined, blocked))
+            && footprint.some(point => tiles.some(tile => this.kingDistance(tile, point) <= gap))) candidates.push([x, y]);
+        }
       }
+      const site = candidates.length ? this.chooseFootprint("tar", [retort.entrance], candidates) : null;
+      if (site) return site;
     }
-    return candidates.length ? this.chooseFootprint("tar", [retort.entrance], candidates) : null;
+    return null;
   }
 
   retortReason() { return "Wood distilling is known. A retort beside the pit gets 3 charcoal from 4 wood, with tar on the side."; }

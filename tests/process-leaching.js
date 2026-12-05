@@ -37,7 +37,7 @@ assert.match(colony.industryView("ash").waiting, /Needs Leaching/);
   for (const entry of [legacy.harvested, legacy.storage, ...legacy.workers.map(worker => worker.cargo)]) { delete entry.Ash; delete entry.Grit; }
   const loaded = Colony.fromSave(JSON.stringify(legacy));
   assert.equal(loaded.industry.ash, null);
-  assert.deepEqual(loaded.leaching, { kilnGrit: 0, gritFired: 0 });
+  assert.deepEqual(loaded.leaching, { kilnGrit: 0, gritFired: 0, gritTipped: 0 });
   roundTrip(loaded, "a schema 23 process save loads");
 }
 
@@ -107,6 +107,24 @@ console.log(`leaching: pan ${pan.tile} by generator ${colony.power.generator.til
   assert.equal(probe.industry.ash.output, ASH_PAN);
   assert.equal(probe.industry.ash.batches, caught);
   assert.match(probe.ashPanStatus(), /Full/);
+}
+
+// I1 ticket 11: a grit bin nothing takes stops the leach (and its lye); the crew tips it on the spoil heap and says so.
+{
+  const probe = Colony.fromSave(colony.exportSave());
+  const storeCount = probe.processStoreCount.bind(probe);
+  probe.processStoreCount = kind => kind === "leach" ? 0 : storeCount(kind);
+  probe.kilnBatchTarget = () => probe.industry.kiln?.batches ?? 0;
+  assert.ok(runUntil(probe, run => run.gritBlocked(), probe.tick + 10 * day), "the grit bin fills and stops the leach");
+  assert.match(probe.leachStatus(), /nothing takes grit/);
+  const held = probe.industry.leach.output;
+  assert.ok(runUntil(probe, run => run.leaching.gritTipped > 0, probe.tick + day), "the crew tips the grit");
+  assert.equal(probe.leaching.gritTipped, held);
+  assert.ok(probe.events.some(event => event.type === "grit-tipped") && probe.messages.some(({ message }) => /spoil heap/.test(message)), "a worker says so");
+  delete probe.processStoreCount;
+  delete probe.kilnBatchTarget;
+  roundTrip(probe, "tipped grit is counted");
+  assert.throws(forge(probe, save => { save.leaching.gritTipped++; }), /leaching/, "grit tipped was made");
 }
 
 // Process off: nothing to build, no leaching record.

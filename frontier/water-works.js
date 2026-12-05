@@ -17,6 +17,8 @@ const TANK_CAPACITY = 40;
 const PIPE_RUN = 16;
 const SPUR_RUN = 10;
 const PIPE_TILES = 40;
+// I1 gate: shore sites the pump weighs, nearest the campfire first (each is a route search per worker).
+const PUMP_CANDIDATES = 24;
 const WATER_REACH = 1;
 const IRRIGATE_WATER = 3;
 const IRRIGATED_YIELD = 2;
@@ -46,42 +48,98 @@ frontierMixin(FrontierColony, class {
     return tiles.length > 0 && this.livePoles().some(pole => tiles.some(tile => this.poleCovers(pole, tile)));
   }
 
-  // A pole could reach a footprint: one already covers it, or a free camp stake could stand within POLE_SUPPLY of it and
-  // POLE_REACH of a live pole. Never a line pole: its wire needs tar, and tar needs this pump's water.
+  // A pole could reach a footprint: one already covers it, or a free camp stake could stand on open land (not water, a
+  // door or a deposit) within POLE_SUPPLY of it and POLE_REACH of a live pole. Never a line pole: its wire needs tar, and
+  // tar needs this pump's water (I1 gate: v8 4242's pump took a shore whose stake would stand in the water, then waited
+  // for a line pole for good).
   pumpPoleReach(footprint) {
     const live = this.livePoles();
     if (live.some(pole => footprint.some(tile => this.poleCovers(pole, tile)))) return true;
-    return this.stakesLeft() > 0 && live.some(pole => footprint.some(tile => this.kingDistance(pole.tile, tile) <= POLE_REACH + POLE_SUPPLY));
+    if (this.stakesLeft() <= 0) return false;
+    return this.pumpStakeTiles(footprint).some(tile => live.some(pole => this.polesLink(pole, { tile, tier: "short" })))
+      || this.pumpRelay(footprint) !== null;
   }
 
-  // 2 x 2 land near camp beside water that a pole can power, on a lake when one is in reach.
-  pumpSite() {
-    const [cx, cy] = this.map.camp;
-    const blocked = this.blockedTiles();
-    const shore = { lake: [], pond: [] };
-    for (let y = cy - KILN_RADIUS; y <= cy + KILN_RADIUS; y++) {
-      for (let x = cx - KILN_RADIUS; x <= cx + KILN_RADIUS; x++) {
-        const footprint = frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0);
-        if (!footprint.every(point => this.walkable(point, undefined, blocked))) continue;
-        const body = this.waterBody(footprint);
-        if (body && this.pumpPoleReach(footprint)) shore[body.pond ? "pond" : "lake"].push([x, y]);
+  // Open land (not water, a door, a deposit or the fuel belt's tiles) a stake could stand on to power a pump footprint.
+  pumpStakeTiles(footprint, reserved = this.blockedTiles()) {
+    const tiles = [];
+    for (const [px, py] of footprint) {
+      for (let y = py - POLE_SUPPLY; y <= py + POLE_SUPPLY; y++) {
+        for (let x = px - POLE_SUPPLY; x <= px + POLE_SUPPLY; x++) {
+          const tile = [x, y];
+          if (this.stakeOpen(tile, footprint, reserved) && !tiles.some(seen => frontierSameTile(seen, tile))) tiles.push(tile);
+        }
       }
     }
-    const candidates = shore.lake.length ? shore.lake : shore.pond;
-    return candidates.length ? this.chooseFootprint("pump", [this.map.camp], candidates) : null;
+    return tiles;
   }
 
-  // 2 x 2 land near camp whose door a pipe from the pump's door reaches in PIPE_RUN tiles, nearest the kitchen and fields.
+  stakeOpen(tile, footprint, reserved) {
+    return !footprint.some(foot => frontierSameTile(foot, tile)) && !reserved.has(frontierKey(tile)) && this.walkable(tile)
+      && !this.powerDoor(tile) && !this.nodes.some(node => frontierSameTile(node.tile, tile));
+  }
+
+  // I1 gate: a camp stake between the grid and a pump out of one stake's reach (v7 197's water lies 14 to 16 tiles from
+  // its pole), when two stakes are left: the open tile a live pole reaches, nearest the pump, from which a last stake over
+  // the pump would link. With `raise` the stake the crew would build (poleSpot's route checks); without, open land will do.
+  pumpRelay(footprint, raise = false) {
+    const live = this.livePoles();
+    if (this.stakesLeft() < 2 || !live.length) return null;
+    const reserved = raise ? this.processBlocked() : this.blockedTiles();
+    const lasts = this.pumpStakeTiles(footprint, reserved);
+    if (!lasts.length) return null;
+    const seen = new Set();
+    let best = null;
+    for (const pole of live) {
+      for (let y = pole.tile[1] - POLE_REACH; y <= pole.tile[1] + POLE_REACH; y++) {
+        for (let x = pole.tile[0] - POLE_REACH; x <= pole.tile[0] + POLE_REACH; x++) {
+          const tile = [x, y];
+          const key = frontierKey(tile);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (!this.stakeOpen(tile, footprint, reserved) || !this.polesLink(pole, { tile, tier: "short" })
+            || !lasts.some(last => this.kingDistance(last, tile) <= POLE_REACH)) continue;
+          const score = Math.min(...footprint.map(foot => this.kingDistance(foot, tile)));
+          if (best && score >= best.score) continue;
+          const found = raise ? this.poleSpot(tile, live) : { tile };
+          if (found) best = { ...found, score };
+        }
+      }
+    }
+    return best;
+  }
+
+  // 2 x 2 land near camp beside water that a pole can power, on a lake when one is in reach. I1 gate: near the camp or
+  // anything it has built (growth.js campReachTiles), the PUMP_CANDIDATES nearest the campfire (v8 197's camp had
+  // covered every shore within KILN_RADIUS of the campfire by day 20).
+  pumpSite() {
+    const blocked = this.blockedTiles();
+    const shore = { lake: [], pond: [] };
+    for (const [x, y] of this.campReachTiles(KILN_RADIUS)) {
+      const footprint = frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0);
+      if (!footprint.every(point => this.walkable(point, undefined, blocked))) continue;
+      const body = this.waterBody(footprint);
+      if (body && this.pumpPoleReach(footprint)) shore[body.pond ? "pond" : "lake"].push([x, y]);
+    }
+    const nearest = list => list.sort((a, b) => this.kingDistance(a, this.map.camp) - this.kingDistance(b, this.map.camp)).slice(0, PUMP_CANDIDATES);
+    const site = shore.lake.length ? this.chooseFootprint("pump", [this.map.camp], nearest(shore.lake)) : null;
+    return site ?? (shore.pond.length ? this.chooseFootprint("pump", [this.map.camp], nearest(shore.pond)) : null);
+  }
+
+  // 2 x 2 land near camp (or what it has built) whose door a pipe from the pump's door reaches in PIPE_RUN tiles, nearest
+  // the kitchen and fields.
   tankSite() {
     const pump = this.industry.pump;
-    const [cx, cy] = this.map.camp;
     const blocked = this.blockedTiles();
+    // I1 gate: only where some door of the tank is a pipe run from the pump (v8 4242 chose a site across a bay, as the
+    // crow flies, and never asked again).
+    const piped = new Set();
+    this.pipePath([pump.entrance], tile => { piped.add(frontierKey(tile)); return false; }, PIPE_RUN);
     const candidates = [];
-    for (let y = cy - KILN_RADIUS; y <= cy + KILN_RADIUS; y++) {
-      for (let x = cx - KILN_RADIUS; x <= cx + KILN_RADIUS; x++) {
-        if (this.kingDistance([x, y], pump.entrance) > PIPE_RUN) continue;
-        if (frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked))) candidates.push([x, y]);
-      }
+    for (const [x, y] of this.campReachTiles(KILN_RADIUS)) {
+      if (this.kingDistance([x, y], pump.entrance) > PIPE_RUN
+        || ![0, 1, 2, 3].some(turn => piped.has(frontierKey(frontierEntrance([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, turn))))) continue;
+      if (frontierFootprint([x, y], STOCKPILE_SIZE, STOCKPILE_SIZE, 0).every(point => this.walkable(point, undefined, blocked))) candidates.push([x, y]);
     }
     const users = this.waterUsers().map(site => site.entrance);
     const site = candidates.length ? this.chooseFootprint("tank", [pump.entrance, ...users], candidates) : null;
@@ -156,6 +214,7 @@ frontierMixin(FrontierColony, class {
   advanceFluids() {
     if (!this.processOn() || !this.pumpLive()) return;
     if (this.fluids.pond) this.refillPond(this.pumpSource());
+    this.tipGrit();
     if (this.tankLive() && this.tick % 60 === 0) {
       if (!this.pipeLaid()) this.layTankPipe();
       else this.layWaterSpurs();
@@ -255,18 +314,21 @@ frontierMixin(FrontierColony, class {
     if (!this.processOn() || !this.industry.pump || this.pumpPowered()) return false;
     const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
     if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
-    const best = this.stakesLeft() > 0 ? this.pumpStakeSpot() : null;
+    const best = this.stakesLeft() > 0 ? this.pumpStakeSpot() ?? this.pumpRelay(this.pumpFootprint(), true) : null;
     if (!best) return this.chooseLinePole(worker, this.pumpFootprint());
     const pole = this.makePole(worker, best.tile, best.entrance);
     return this.advancePowerBuild(worker, pole, pole.id);
   }
 
+  // I1 gate: never on the fuel belt's tiles, laid or to come (retort.js processBlocked).
   pumpStakeSpot() {
     const live = this.livePoles();
+    const reserved = this.processBlocked();
     let best = null;
     for (const [px, py] of this.pumpFootprint()) {
       for (let y = py - POLE_SUPPLY; y <= py + POLE_SUPPLY; y++) {
         for (let x = px - POLE_SUPPLY; x <= px + POLE_SUPPLY; x++) {
+          if (reserved.has(frontierKey([x, y]))) continue;
           const spot = this.poleSpot([x, y], live);
           if (!spot) continue;
           const score = Math.min(...live.map(pole => this.kingDistance(pole.tile, spot.tile)));
