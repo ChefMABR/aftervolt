@@ -16,13 +16,13 @@ frontierMixin(FrontierColony, class {
   // `plan` is an operator order for this station ({ site, reason }, frontier/blueprints.js); without one, a station the operator vetoed is not proposed. A station research has not unlocked never is.
   proposeIndustry(worker, kind, plan = null) {
     if (!this.available(kind) || !plan && this.buildVetoed(kind)) return;
-    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : kind === "retort" ? this.retortSite() : kind === "tar" ? this.tarTankSite() : kind === "ash" ? this.ashPanSite() : kind === "leach" ? this.leachSite() : kind === "wash" ? this.washHouseSite() : kind === "cell" || kind === "bank" ? this.cellSite(kind) : kind === "relay" ? this.relayFootingSite() : this.chooseFootprint(kind));
+    const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : kind === "retort" ? this.retortSite() : kind === "tar" ? this.tarTankSite() : kind === "ash" ? this.ashPanSite() : kind === "leach" ? this.leachSite() : kind === "wash" ? this.washHouseSite() : kind === "cell" || kind === "bank" ? this.cellSite(kind) : kind === "relay" ? this.relayFootingSite() : kind === "rack" ? this.rackSite() : this.chooseFootprint(kind));
     // 2026-11-29: with early research a station can unlock after the camp has filled its ground (v8 9001's salvage on
     // day 4), and a search that finds nothing cost 5 s a tick when every worker asked. Such runs hold the kind off for
     // SITE_RETRY_DAYS, as a saved veto, so a loaded save asks again on the same tick. I1 gate: so are process stations
     // (v8 4242's pump search found no shore every tick once Water works was learned: 300 ms a tick).
     if (!site) {
-      if (!plan && (this.earlyResearchOn() && VETO_KINDS.includes(kind) || PROCESS_KINDS.includes(kind))) this.buildVetoes[kind] = this.tick + Math.round(SITE_RETRY_DAYS * this.dayTicks() * 60);
+      if (!plan && (this.earlyResearchOn() && VETO_KINDS.includes(kind) || PROCESS_KINDS.includes(kind) || kind === "rack")) this.buildVetoes[kind] = this.tick + Math.round(SITE_RETRY_DAYS * this.dayTicks() * 60);
       return;
     }
     const recipe = INDUSTRY[kind];
@@ -46,6 +46,7 @@ frontierMixin(FrontierColony, class {
         : kind === "cell" ? this.cellBenchReason()
         : kind === "bank" ? this.bankReason()
         : kind === "relay" ? this.relayReason()
+        : kind === "rack" ? this.rackReason()
         : "The future workshop needs alloy for its metal fittings.",
       status: "supplying", proposedTick: this.tick, staged: Object.fromEntries(Object.keys(recipe.cost).map(item => [item, 0])),
       work: 0, trips: 0, input: 0, fuel: 0, output: 0, batches: 0, ...(kind === "charcoal" ? { autoWork: 0, autoFed: false } : {}),
@@ -165,7 +166,7 @@ frontierMixin(FrontierColony, class {
     if (kind === "loom") return this.loomBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
     if (kind === "kitchen") return this.kitchenBatchTarget();
-    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "ash" || kind === "bank") return 0;
+    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "ash" || kind === "bank" || kind === "rack") return 0;
     if (kind === "tar") return this.tarBatchTarget();
     if (kind === "mast") return this.mastBatchTarget();
     if (kind === "retort") return this.retortBatchTarget();
@@ -250,6 +251,8 @@ frontierMixin(FrontierColony, class {
     if (this.bankWanted()) this.proposeIndustry(worker, "bank");
     // M6.5 Relay ticket 3: the relay's footing, once its beacon is heard and Relay survey is known (frontier/relay.js).
     if (this.relayWanted()) this.proposeIndustry(worker, "relay");
+    // M6.5 Relay ticket 4: the cell rack beside it for stage 2 (frontier/relay-grid.js).
+    if (this.rackWanted()) this.proposeIndustry(worker, "rack");
     if (this.blueprints.length) this.takeStationOrder(worker);
     // Households ticket 3: the kitchen and jetty feed the crew, so they come before every other station. I1 Process
     // ticket 3: so do the process stations while their bills are open (busy stations took every hand), and ticket 4's
@@ -342,6 +345,7 @@ frontierMixin(FrontierColony, class {
       : kind === "wash" ? this.washWaiting()
       : kind === "cell" || kind === "bank" ? this.cellsWaiting(kind)
       : kind === "relay" ? this.relayWaiting()
+      : kind === "rack" ? this.rackWaiting()
       : !this.map.sites[kind] ? "This fixed replay has no industrial build sites."
       : this.stored("Boards") < BOARD_GOAL ? "Store six boards for the future workshop first."
         : !food.ready || !this.industryFoodReady(food) ? "Build a reliable food reserve first."
@@ -365,6 +369,7 @@ frontierMixin(FrontierColony, class {
     else if (kind === "cell" && !operator) waiting = this.cellBenchStatus();
     else if (kind === "bank") waiting = this.bankStatus();
     else if (kind === "relay") waiting = this.relayStatus();
+    else if (kind === "rack") waiting = this.rackStatus();
     else if (kind === "charcoal" && !operator && this.pitHeld()) waiting = "The retort makes the charcoal now.";
     else if (operator) waiting = `${operator.name} holds the operator slot.`;
     else if (kind === "charcoal" && site.autoFed) waiting = (this.power.reading?.pitAllocatedW ?? 0) >= PIT_MIN_WATTS

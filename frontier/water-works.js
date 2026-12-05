@@ -312,7 +312,8 @@ frontierMixin(FrontierColony, class {
   // left or none in reach, a line pole or a pylon once Line work is known (frontier/pole-tiers.js).
   choosePumpPole(worker) {
     if (!this.processOn() || !this.industry.pump || this.pumpPowered()) return false;
-    const unfinished = this.power.poles.find(pole => pole.status !== "commissioned");
+    // M6.5 Relay ticket 4: never a relay pylon, whose wire may wait on the tar this pump's water makes.
+    const unfinished = this.power.poles.find(pole => pole.status !== "commissioned" && pole.tier !== "relay");
     if (unfinished) return this.advancePowerBuild(worker, unfinished, unfinished.id);
     const best = this.stakesLeft() > 0 ? this.pumpStakeSpot() ?? this.pumpRelay(this.pumpFootprint(), true) : null;
     if (!best) return this.chooseLinePole(worker, this.pumpFootprint());

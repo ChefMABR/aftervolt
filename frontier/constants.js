@@ -166,7 +166,9 @@ const BANK_REACH = 5;
 // output of their own (PROCESS_STORE_KINDS, hauled to storage); the others' goes into fluids or the pit's bin.
 const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach", "wash", "cell", "bank"]);
 const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach", "cell"]);
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS, "relay"]);
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS, "relay", "rack"]);
+// M6.5 Relay: the relay's own stations (frontier/relay.js, relay-grid.js): the footing and the cell rack beside it.
+const RELAY_KINDS = Object.freeze(["relay", "rack"]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -245,6 +247,8 @@ const INDUSTRY = Object.freeze({
   bank: { label: "Battery bank", cost: BATTERY_BANK_COST, input: "Cells", output: "Cells", fuel: 0, work: 240, yield: 1, buffer: 0 },
   // M6.5 Relay ticket 3: the relay's footing takes no input and makes nothing: each batch is a shift of shoring (frontier/relay.js).
   relay: { label: "Relay tower", cost: RELAY_STAGES[0].bill, input: "Stone", output: "Stone", fuel: 0, work: 480, batch: 0, yield: 0, buffer: 0 },
+  // M6.5 Relay ticket 4: the cell rack takes no batch: it stores the relay's charge (frontier/relay-grid.js); stage 2's bill is its bill.
+  rack: { label: "Cell rack", cost: RELAY_STAGES[1].bill, input: "Cells", output: "Cells", fuel: 0, work: 240, yield: 1, buffer: 0 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;
@@ -340,6 +344,8 @@ const POLE_TIERS = Object.freeze({
   short: Object.freeze({ label: "Power pole", supply: POLE_SUPPLY, reach: POLE_REACH, cost: POLE_COST }),
   line: Object.freeze({ label: "Line pole", supply: POLE_SUPPLY, reach: 12, cost: LINE_POLE_COST }),
   pylon: Object.freeze({ label: "Pylon", supply: -1, reach: 24, cost: PYLON_COST }),
+  // M6.5 Relay ticket 4: the relay line's pylons, outside MAX_LINE_POLES (frontier/relay-grid.js).
+  relay: Object.freeze({ label: "Relay pylon", supply: -1, reach: 24, cost: PYLON_COST }),
 });
 const MAX_LINE_POLES = 3;
 const LEG_WATTS = 20;

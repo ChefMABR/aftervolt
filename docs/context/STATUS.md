@@ -13,7 +13,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## In flight
 
 - Web UI rehaul (Frontier Ledger, DECISIONS): done: HUD, menus, notebook research tree, hands-on first play, and a phone pass (pinch zoom, slim top bar, thumb Build button). Next: chef's look on a real iPhone.
-- Camp reach (2026-11-29): the build radius grows with the camp (measured from the campfire or any finished building), fixing "too far from camp" blocking player and crew builds. Crew station sites (kiln, water works) still use the campfire box.
+- Camp reach (2026-11-29): the build radius grows with the camp (from the campfire or any finished building). Crew station sites (kiln, water works) still use the campfire box.
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
 - Live co-op (2026-11-29): Co-op, Host gives an invite link; a friend who opens it plays the host's colony live, with each player's cursor and selection in their colour. Two players for now; free (PeerJS public broker, STUN, no TURN). [coop.md](coop.md)
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
@@ -30,20 +30,21 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Goods are wood-limited on v7 197: about 17 ore unused because charcoal needs wood.
 - v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
 - Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
-- Early research (30 days, before #170): people match research off on 5 of 8 maps; v8 4242 8 (12), 5150 4 (7), 9001 4 (12: its layout boxes in the field ground). Gate maps keep 12 people and 3 or 4 lab techs; only v8 197 buys survey charts. Runs are chaotic (4242 swings 5 to 12).
+- Early research (30 days, before #170): people match research off on 5 of 8 maps (v8 5150 and 9001 fewer); runs are chaotic.
 - v7 197 idle days 21-30 is 20% with process on (36.9% off), measured 2026-12-05.
 - Lye is ash-limited: the leach mostly waits for ash (the generator burns slowly); soap leaves owed cells their lye only while the shelf holds soap.
-- v8 197 (New Colony, process on) fills no caravan contract and builds no battery bank in 40 days (2026-12-05); relay stages 2 and 3 lean on both: measure them in ticket 4.
+- Relay pace (v8 197 New Colony, `relay: true`, 70 days): beacon day 20, Water works 31, Tar works 42, Line work 49; no Relay survey or Storage cells by day 70. Taught early (fog off) stage 2 is done by day 44.
+- Found in ticket 4 (on main too): with fog, v8 197's tank search can take minutes (slow `chooseFootprint`); a v8 197 fog save on day 12 (water techs taught day 10) fails to load ("camp field entrance").
 - Relay footing (taught early in `tests/relay-site.js`): the 8 shifts take about 2 to 7 days, since a worker walks 30+ tiles out for most shifts; the rubble cache waits for the field lab like any find. Tune in the gate.
-- Line poles and pylons are built only when no camp stake (or a relay stake) can power the pump, which no measured run hits. Felt waits for a cabin or bunkhouse.
+- Line poles and pylons for the pump are built only when no camp stake can reach it (no measured run hits it). Felt waits for a cabin or bunkhouse.
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - Co-op: players both behind strict networks (some mobile carriers) cannot connect (no TURN relay); the host's tab must stay visible or the game pauses for both.
-- `frontier-sprite-sheets` can fail under `run-all` load; it passes alone. Not looked into.
+- `frontier-sprite-sheets` can fail under `run-all` load; it passes alone.
 
 ## Next
 
 Nothing starts without chef.
 
-- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 3 done (milestones, registry, `relay-site`: the ruin in the fog, the mast hears it, stage 1 Footing, schema 28). Next: ticket 4 `relay-power`.
+- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 4 done (milestones, registry, `relay-site` stage 1 Footing, `relay-power` stage 2: relay pylons and a charged cell rack, schema 29). Next: ticket 5 `relay-parts`.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

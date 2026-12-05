@@ -12,8 +12,9 @@
 //   (its batches, INDUSTRY.relay.work each, four a crew-day); a worker still standing on the pad keeps at it. The last shift
 //   finishes the stage: the rubble left over is a cache of scrap at the loading tile (`relay-rubble`), carried in like
 //   any cache, for the salvage bench.
-// Saved as `save.relay` (schema 28, relay runs only): `{ heard, done }`, the tick the beacon was heard (or null) and the
-// tick each stage finished, in order. Art: finds-art.js (`relayObjects`, `drawRelaySite`).
+// Saved as `save.relay` (schema 28, relay runs only): `{ heard, done, charge }`, the tick the beacon was heard (or null), the
+// tick each stage finished, in order, and the cell rack's charge (schema 29, frontier/relay-grid.js). Art: finds-art.js
+// (`relayObjects`, `drawRelaySite`).
 const RELAY_NEAR = 30;
 const RELAY_FAR = 45;
 // How far round the relay the beacon shows the ground.
@@ -21,7 +22,7 @@ const RELAY_SIGHT = 4;
 const RELAY_SHIFTS_A_DAY = 4;
 const RELAY_FOOTING_SHIFTS = RELAY_STAGES[0].work * RELAY_SHIFTS_A_DAY;
 const RELAY_RUBBLE = "relay-rubble";
-const RELAY_KEYS = "heard,done";
+const RELAY_KEYS = "heard,done,charge";
 
 frontierMixin(FrontierColony, class {
   // Where the relay lies: { tile, entrance, orientation: 0, pad } (`tile` is the station's 2 x 2 corner, `pad` the 3 x 3
@@ -90,7 +91,7 @@ frontierMixin(FrontierColony, class {
   }
 
   relayState() {
-    this.relay ??= { heard: null, done: [] };
+    this.relay ??= { heard: null, done: [], charge: 0 };
     return this.relay;
   }
 
@@ -101,6 +102,7 @@ frontierMixin(FrontierColony, class {
 
   // End of every step: once the mast stands, it hears the beacon and the site comes into sight.
   advanceRelay() {
+    this.advanceRelayPower();
     if (this.tick % 60 !== 0 || !this.relayOn() || this.relayHeard() || !this.mastLive()) return;
     const site = this.relaySite();
     if (!site) return;
@@ -133,12 +135,14 @@ frontierMixin(FrontierColony, class {
     return this.relayFootingCheck.open ? { tile: [...site.tile], entrance: [...site.entrance], orientation: 0 } : null;
   }
 
-  // What the footing's bill still needs of an item while it is supplied (the bench and kiln make it, the caravan keeps it).
+  // What the footing's and the cell rack's bills still need of an item while supplied (the bench and kiln make it, the
+  // caravan keeps it).
   relayBillOwed(item) {
-    const site = this.industry.relay;
-    const need = INDUSTRY.relay.cost[item];
-    if (!need || site?.status !== "supplying") return 0;
-    return Math.max(0, need - site.staged[item] - this.industryClaims("relay", "industry-supply", item));
+    return RELAY_KINDS.reduce((sum, kind) => {
+      const site = this.industry[kind];
+      const need = INDUSTRY[kind].cost[item];
+      return !need || site?.status !== "supplying" ? sum : sum + Math.max(0, need - site.staged[item] - this.industryClaims(kind, "industry-supply", item));
+    }, 0);
   }
 
   relayReason() { return "The relay's beacon is heard and Relay survey is known. Its footing must be shored up before anything stands on it."; }
@@ -178,14 +182,15 @@ frontierMixin(FrontierColony, class {
 
   relayStatus() {
     const site = this.industry.relay;
-    if (this.relayStage() > 0) return "The footing is shored up. Next it needs power.";
+    if (this.relayStage() > 0) return this.relayPowerStatus();
     const operator = this.industryOperator("relay");
     const shift = `shift ${site.batches + (operator ? 1 : 0)} of ${RELAY_FOOTING_SHIFTS}`;
     return operator ? `${operator.name} is shoring the footing: ${shift}.` : `Shoring the footing: ${site.batches} of ${RELAY_FOOTING_SHIFTS} shifts. Waiting for a hand with tools.`;
   }
 });
 
-// Early, before the industry: a relay run's block. A relay save from before schema 28 has none and loads as nothing heard.
+// Early, before the industry: a relay run's block. A relay save from before schema 28 has none and loads as nothing heard;
+// one from before 29 has no charge.
 function saveRelayBlock(ctx) {
   const { record, run, save, tick, valid, whole } = ctx;
   if (!run.relayOn()) {
@@ -193,12 +198,12 @@ function saveRelayBlock(ctx) {
     return;
   }
   if (save.schemaVersion < 28) valid(save.relay === undefined, "legacy relay");
-  const block = save.schemaVersion >= 28 ? save.relay : { heard: null, done: [] };
-  valid(record(block) && Object.keys(block).join() === RELAY_KEYS && (block.heard === null || whole(block.heard) && block.heard > 0
+  const block = save.schemaVersion >= 29 ? save.relay : save.schemaVersion === 28 && record(save.relay) ? { ...save.relay, charge: 0 } : { heard: null, done: [], charge: 0 };
+  valid(record(block) && Object.keys(block).join() === RELAY_KEYS && whole(block.charge) && block.charge <= RACK_WT && (block.heard === null || whole(block.heard) && block.heard > 0
     && block.heard <= tick && block.heard % 60 === 0 && run.relaySite() !== null)
-    && Array.isArray(block.done) && block.done.length <= 1 && (block.heard !== null || !block.done.length)
+    && Array.isArray(block.done) && block.done.length <= 2 && (block.heard !== null || !block.done.length)
     && block.done.every((at, index) => whole(at) && at >= (block.done[index - 1] ?? block.heard) && at <= tick), "relay");
-  run.relay = { heard: block.heard, done: [...block.done] };
+  run.relay = { heard: block.heard, done: [...block.done], charge: block.charge };
 }
 
 // Save check for the footing (saveIndustry): a relay run that heard the beacon and knows Relay survey, on the relay's own
@@ -208,7 +213,7 @@ function validRelaySite(run, site, save) {
   const { heard, done } = run.relayState();
   return run.relayOn() && heard !== null && Boolean(save.research?.known?.includes?.("relay-survey")) && frontierSameTile(site.tile, relay.tile)
     && site.orientation === 0 && site.input === 0 && site.output === 0 && site.fuel === 0 && site.batches <= RELAY_FOOTING_SHIFTS
-    && site.proposedTick >= heard && done.length === Number(site.batches === RELAY_FOOTING_SHIFTS)
+    && site.proposedTick >= heard && (done.length > 0) === (site.batches === RELAY_FOOTING_SHIFTS)
     && (!done.length || done[0] >= site.commissionedTick);
 }
 

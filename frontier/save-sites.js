@@ -95,7 +95,7 @@ function saveIndustry(ctx) {
       if (site === null) continue;
       // The kiln and glassworks have no fixed map site: they stand on open land near camp (frontier/bricks.js, glass.js).
       const roaming = ROAMING_INDUSTRY.includes(kind);
-      valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : KITCHEN_KINDS.includes(kind) ? run.kitchenOn() : kind === "lab" ? validLab(run, site) : kind === "mast" ? validMast(run, site, save) : kind === "scout" ? validScout(run, site, save) : kind === "pump" || kind === "tank" ? validWaterSite(run, site, save) : kind === "retort" || kind === "tar" ? validRetortSite(run, site, save) : kind === "ash" || kind === "leach" ? validLeachingSite(run, site, save) : kind === "wash" ? validWashSite(run, site, save) : kind === "cell" || kind === "bank" ? validCellSite(run, site, save) : kind === "relay" ? validRelaySite(run, site, save) : run.map.sites[kind])
+      valid(record(site) && site.kind === kind && (kind === "kiln" ? run.brickOn() : kind === "glassworks" ? run.glassOn() : kind === "salvage" ? run.salvageOn() : COMFORT_KINDS.includes(kind) ? run.comfortsOn() : KITCHEN_KINDS.includes(kind) ? run.kitchenOn() : kind === "lab" ? validLab(run, site) : kind === "mast" ? validMast(run, site, save) : kind === "scout" ? validScout(run, site, save) : kind === "pump" || kind === "tank" ? validWaterSite(run, site, save) : kind === "retort" || kind === "tar" ? validRetortSite(run, site, save) : kind === "ash" || kind === "leach" ? validLeachingSite(run, site, save) : kind === "wash" ? validWashSite(run, site, save) : kind === "cell" || kind === "bank" ? validCellSite(run, site, save) : kind === "relay" ? validRelaySite(run, site, save) : kind === "rack" ? validRackSite(run, site, save) : run.map.sites[kind])
         && project?.status === "commissioned" && bench?.status === "commissioned", "industry site");
       validateSite(site, roaming ? [site.tile] : run.map.sites[kind], recipe.cost, 2, 2, recipe.label);
       const [x, y] = site.tile;
@@ -203,8 +203,8 @@ function savePower(ctx) {
     const lineWork = run.processOn() && run.researchOn() && Boolean(save.research?.known?.includes?.("line-work"));
     const tiers = Array.isArray(power?.poles) ? power.poles.map(pole => pole?.tier) : [];
     valid(record(power) && Array.isArray(power.poles) && tiers.filter(tier => tier === "short").length <= MAX_POLES
-      && tiers.every(tier => tier === "short" || (tier === "line" || tier === "pylon") && lineWork)
-      && tiers.filter(tier => tier !== "short").length <= MAX_LINE_POLES
+      && tiers.every(tier => tier === "short" || (tier === "line" || tier === "pylon" || tier === "relay") && lineWork)
+      && tiers.filter(tier => tier === "line" || tier === "pylon").length <= MAX_LINE_POLES && validRelayPylons(run, save, tiers)
       && whole(power.burnWt) && power.burnWt <= CHARCOAL_WT && whole(power.burned) && typeof power.skipped === "boolean", "power record");
     const generator = power.generator;
     if (generator === null) valid(!power.poles.length && !power.burnWt && !power.burned, "empty power");

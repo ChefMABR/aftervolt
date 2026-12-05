@@ -30,10 +30,10 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 
 ## Tickets (one PR each; each stage and screen gets its art in its own ticket)
 
-1. Done. `milestones`: 14 firsts (2 more in relay runs), saved in every save; Goals panel list and a toast. v8 197 (New Colony, 40 days): lab day 17, 12 people 27, water 32.6; no contract filled and no battery bank by day 40.
+1. Done. `milestones`: 14 firsts (3 more in relay runs), saved in every save; Goals panel list and a toast.
 2. Done. `relay-registry`: the `relay` flag, two tier 5 techs, content rows, `RELAY_STAGES` in constants.
-3. Done. `relay-site` (`frontier/relay.js`, `tests/relay-site.js`): the ruin is placed once per map on a clear 3 x 3 pad 30 to 45 tiles out (else the farthest), outside the start sight; the mast hears it (`heard`) and reveals it. With Relay survey the footing is an industry station (`industry.relay`, 2 x 2 on the pad, stage bill), then 8 shifts of 480 work (4 a crew-day); the last leaves a 6-scrap cache (`relay-rubble`) at its door. `save.relay` `{ heard, done }` (schema 28). Art in `finds-art.js`.
-4. `relay-power`: stage 2, a pylon line to the site and the cell rack (the cell bench makes 4 more).
+3. Done. `relay-site` (`frontier/relay.js`, `tests/relay-site.js`): the ruin on a clear 3 x 3 pad 30 to 45 tiles out in the fog; the mast hears and reveals it; stage 1 Footing is an industry station (`industry.relay`), then 8 shifts of 480 work; the last leaves a 6-scrap cache (`relay-rubble`). `save.relay` (schema 28). Art in `finds-art.js`.
+4. Done. `relay-power` (`frontier/relay-grid.js`, `tests/relay-grid.js`): with the footing done and Line work and Storage cells known, a cell rack (`industry.rack`, beside the footing's door, stage 2's bill; the bench makes 4 more cells) and relay pylons (tier `relay`, reach 24, at most 4, outside the line poles' cap) from the grid to within 3 of the door. The rack takes 40 W of spare watts (after the bank) to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29). Fittings for owed wire are now made.
 5. `relay-parts`: stage 3, Signal valves at the caravan, the transmitter bill.
 6. `relay-signal`: stage 4, keepers' shifts, the relay's draw and hold.
 7. `colony-charts`: `save.chronicle` and the Charts view.

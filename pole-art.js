@@ -5,7 +5,7 @@
 // below it). Display only. Loads before frontier-art.js, which lists the poles and draws the overlays.
 
 // Where each tier's wire hangs (the crossarm), in pixels above the ground.
-const POLE_TOPS = Object.freeze({ short: 36, line: 46, pylon: 58 });
+const POLE_TOPS = Object.freeze({ short: 36, line: 46, pylon: 58, relay: 64 });
 const TARRED = ["#5e4a36", "#40321f", "#2c2216"];
 const INSULATOR = ["#cfe8df", "#93b8ac", "#6a8c82"];
 
@@ -28,7 +28,19 @@ function frontierCables() {
     for (let j = i + 1; j < poles.length; j++) {
       if (!colony.polesLink(poles[i], poles[j])) continue;
       const tiles = colony.kingDistance(poles[i].tile, poles[j].tile);
-      cables.push({ from: poles[i], to: poles[j], a: top(poles[i]), b: top(poles[j]), tiles, live: live.has(poles[i].id) && live.has(poles[j].id) });
+      cables.push({ from: poles[i], to: poles[j], a: top(poles[i]), b: top(poles[j]), tiles, live: live.has(poles[i].id) && live.has(poles[j].id),
+        relay: poles[i].tier === "relay" || poles[j].tier === "relay" });
+    }
+  }
+  // M6.5 Relay ticket 4: the relay line's last pylon drops a wire to the tower's top and one to the cell rack's lead post.
+  const hookup = colony.relayHookup?.();
+  if (hookup) {
+    const [tx, ty] = colony.industry.relay.tile;
+    cables.push({ from: hookup, to: colony.industry.relay, a: top(hookup), b: iso(tx + 0.9, ty + 0.95, 57), tiles: 2, live: true, relay: true });
+    const rack = colony.industry.rack;
+    if (rack?.status === "commissioned") {
+      const post = structureFrame(rack, 2, 2).rect(1.89, 0.95, 0.001, 0.001);
+      cables.push({ from: hookup, to: rack, a: top(hookup), b: iso(post.x, post.y, 47), tiles: 2, live: true, relay: true });
     }
   }
   const generator = colony.power?.generator;
@@ -42,8 +54,21 @@ function frontierCables() {
   return cables;
 }
 
+// The generator's paint draws the camp's cables; the relay line's are their own map entries (`relayCableObjects`), since
+// its long spans run far past the generator's sprite.
 function drawFrontierWires() {
-  for (const { a, b, live } of frontierCables()) cable(a, b, live ? "#2a2723" : "#4a4440", 1.6);
+  for (const { a, b, live, relay } of frontierCables()) if (!relay) cable(a, b, live ? "#2a2723" : "#4a4440", 1.6);
+}
+
+// M6.5 Relay ticket 4: one map entry per relay line cable, its box spanning both ends (finds-art.js `relayObjects`).
+function relayCableObjects() {
+  return frontierCables().filter(entry => entry.relay).map(({ from, to, a, b, live }) => {
+    const x = Math.min(from.tile[0], to.tile[0]);
+    const y = Math.min(from.tile[1], to.tile[1]);
+    const bounds = { x, y, w: Math.max(from.tile[0], to.tile[0]) - x + 1, d: Math.max(from.tile[1], to.tile[1]) - y + 1 };
+    return { bounds, paint: () => cable(a, b, live ? "#2a2723" : "#4a4440", 1.6), height: POLE_TOPS.relay + 4,
+      key: `cable:${from.id ?? from.kind}:${to.id ?? to.kind}`, live: "still", watch: live };
+  });
 }
 
 // The lamp at the top: warm while the pole is on the live network, dark when it is not.
@@ -68,6 +93,7 @@ function drawFrontierPole(pole) {
   }
   if (pole.tier === "line") return drawLinePole(x, y, live);
   if (pole.tier === "pylon") return drawPylon(x, y, live);
+  if (pole.tier === "relay") return drawRelayPylon(x, y, live);
   floor(x + 0.3, y + 0.3, 0.4, 0.4, 1, "#00000030");
   block(x + 0.44, y + 0.44, 0.12, 0.12, 0, 36, ["#a07a52", "#6e5034", "#4c3624"]);
   block(x + 0.16, y + 0.42, 0.68, 0.1, 31, 3, ["#a07a52", "#6e5034", "#4c3624"]);
@@ -100,6 +126,35 @@ function drawPylon(x, y, live) {
   block(x + 0.02, y + 0.42, 0.96, 0.12, 54, 4, TARRED);
   for (const u of [0.04, 0.46, 0.88]) block(x + u, y + 0.44, 0.08, 0.08, 58, 3, INSULATOR);
   poleLamp(x, y, 58, live);
+}
+
+// M6.5 Relay ticket 4: a relay pylon. A tapered rust-red steel lattice on a cracked concrete footing, banded white near
+// the top like the old tower, a wide steel crossarm with glass insulators and a red marker lamp that burns while live.
+function drawRelayPylon(x, y, live) {
+  floor(x + 0.06, y + 0.06, 0.88, 0.88, 1, "#00000048");
+  block(x + 0.1, y + 0.1, 0.8, 0.8, 0, 5, RELAY_CONCRETE);
+  floor(x + 0.14, y + 0.5, 0.34, 0.32, 5, RELAY_GRIME);
+  const legs = [[0.16, 0.16], [0.72, 0.16], [0.16, 0.72], [0.72, 0.72]];
+  const lean = ([u, v]) => [0.44 + (u - 0.44) * 0.35, 0.44 + (v - 0.44) * 0.35];
+  for (const [u, v] of legs) {
+    const [tu, tv] = lean([u, v]);
+    line([iso(x + u + 0.06, y + v + 0.06, 5), iso(x + tu + 0.06, y + tv + 0.06, 58)], RELAY_RUST[2], 3.2);
+    line([iso(x + u + 0.05, y + v + 0.05, 5), iso(x + tu + 0.05, y + tv + 0.05, 58)], RELAY_RUST[0], 1.6);
+  }
+  // Cross bracing on the two near faces, then white bands high up.
+  for (const [a, b] of [[2, 3], [1, 3]]) {
+    for (const [z0, z1] of [[5, 22], [22, 40], [40, 58]]) {
+      const at = (leg, z) => { const [u, v] = legs[leg]; const k = (z - 5) / 53; return iso(x + u + 0.06 + (lean(legs[leg])[0] - u) * k, y + v + 0.06 + (lean(legs[leg])[1] - v) * k, z); };
+      line([at(a, z0), at(b, z1)], RELAY_RUST[1], 1.1);
+      line([at(b, z0), at(a, z1)], RELAY_RUST[1], 1.1);
+    }
+  }
+  block(x + 0.36, y + 0.36, 0.2, 0.2, 44, 4, ["#f4f1ea", "#cfcac0", "#a49e92"]);
+  block(x + 0.36, y + 0.36, 0.2, 0.2, 52, 4, ["#f4f1ea", "#cfcac0", "#a49e92"]);
+  block(x + 0.0, y + 0.4, 1.0, 0.14, 58, 4, LOOK.metal);
+  for (const u of [0.04, 0.46, 0.88]) block(x + u, y + 0.43, 0.08, 0.08, 62, 3, INSULATOR);
+  block(x + 0.42, y + 0.42, 0.1, 0.1, 62, 4, live ? RELAY_BEACON : RELAY_BEACON_DARK);
+  poleLamp(x, y, 66, live);
 }
 
 // Why a commissioned pole is dead, in the player's words. Null when it is live or unbuilt.

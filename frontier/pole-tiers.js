@@ -13,7 +13,7 @@ const POLE_WIRE = "Insulated wire";
 frontierMixin(FrontierColony, class {
   lineWorkOn() { return this.processOn() && this.researchOn() && this.available("line-pole"); }
 
-  linePolesLeft() { return MAX_LINE_POLES - this.power.poles.filter(pole => pole.tier !== "short").length; }
+  linePolesLeft() { return MAX_LINE_POLES - this.power.poles.filter(pole => pole.tier === "line" || pole.tier === "pylon").length; }
 
   // A line pole over the footprint, or a pylon toward it (choosePumpPole once no camp stake can).
   chooseLinePole(worker, footprint) {
@@ -73,7 +73,7 @@ frontierMixin(FrontierColony, class {
 
   // Why the pump has no power yet (pumpStatus).
   poleWaiting() {
-    const pending = this.power.poles.find(pole => pole.status !== "commissioned" && pole.tier !== "short");
+    const pending = this.power.poles.find(pole => pole.status !== "commissioned" && (pole.tier === "line" || pole.tier === "pylon"));
     if (pending) {
       const label = POLE_TIERS[pending.tier].label.toLowerCase();
       return pending.status === "supplying" && pending.staged[POLE_WIRE] < POLE_TIERS[pending.tier].cost[POLE_WIRE]
@@ -81,6 +81,24 @@ frontierMixin(FrontierColony, class {
     }
     if (this.stakesLeft() > 0) return "Waiting for a camp stake over it.";
     return this.lineWorkOn() ? "Waiting for a line pole over it." : "No pole covers it and the grid has no stake left.";
+  }
+
+  // M6.5 Relay ticket 4: fittings the owed wire dips need, less fittings loaded, in stock or made (fittingsShort,
+  // frontier/lab-supplies.js). Before it, nothing made fittings for wire: a pole waited on whatever fittings were spare.
+  wireFittingsShort() {
+    const dips = this.processOn() ? this.tarOwes(POLE_WIRE) : 0;
+    if (!dips) return 0;
+    const tar = this.industry.tar;
+    const loaded = tar?.weave === POLE_WIRE ? tar.input + this.industryClaims("tar", "industry-input", "Fittings") : 0;
+    const made = this.fabrication.output.Fittings + this.fabricationRunning("fittings") * FABRICATION.fittings.count;
+    return Math.max(0, dips * TAR_DIP_IN - loaded - this.freeStock("Fittings") - made);
+  }
+
+  // The save's bound on those batches: every line pole, pylon and relay pylon's wire.
+  wireFittingsCap() {
+    if (!this.processOn()) return 0;
+    const wire = (MAX_LINE_POLES + (this.relayOn() ? RELAY_PYLONS : 0)) * PYLON_COST[POLE_WIRE];
+    return Math.ceil(Math.ceil(wire / TAR_DIP_OUT) * TAR_DIP_IN / FABRICATION.fittings.count);
   }
 
   // Wire the unfinished poles' bills still lack, less what is in hand (tarOwes, frontier/tar-goods.js). Tests patch it.
