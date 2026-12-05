@@ -225,7 +225,7 @@ function saveJobStage(ctx, saved, fabricationJob, industrial) {
     };
     const nodeJob = Boolean(job.node);
     // A fuel haul fills the furnace or kitchen fuel slot in one trip, up to FURNACE_FUEL (4); other hauls carry at most 3.
-    valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= (job.purpose === "industry-fuel" ? FURNACE_FUEL : 3)
+    valid(allowed[job.purpose] && whole(job.count) && job.count > 0 && job.count <= (job.purpose === "industry-fuel" ? FURNACE_FUEL : cartLoad(run, saved, job))
       && (nodeJob ? (["industry-supply", "industry-input", "industry-sample"].includes(job.purpose) || job.purpose === "industry-fuel" && site.kind === "kitchen")
         && run.nodes.some(node => node.id === job.node && node.item === job.item)
         && ["gather", "deliver"].includes(job.stage) : ["pickup", "deliver"].includes(job.stage))
@@ -351,6 +351,11 @@ function saveJobOther(ctx, saved) {
     valid(validRoadJob(run, job, ctx), "road job");
     return true;
   }
+  // Ticket 3: building a paid handcart (frontier/handcarts.js).
+  if (job.stage === "cart") {
+    valid(validCartJob(run, job, ctx), "cart job");
+    return true;
+  }
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)
@@ -421,7 +426,7 @@ function saveJobGather(ctx, saved) {
   const { job } = saved;
   const node = run.nodes.find(source => source.id === job.node);
   valid(node && node.item === job.item && ["gather", "deliver"].includes(job.stage)
-    && whole(job.count) && job.count > 0 && job.count <= 3
+    && whole(job.count) && job.count > 0 && job.count <= cartLoad(run, saved, job)
     && between(job.work, 0, gatherWork(job)) && (job.stage === "gather" ? job.work < gatherWork(job)
       && countSlots(saved.cargo) + job.count <= FRONTIER_CAPACITY : job.work === 0 && saved.cargo[job.item] === job.count)
     && (job.purpose === "project" ? project?.status === "supplying" && materials.includes(job.item)

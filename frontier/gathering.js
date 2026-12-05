@@ -37,9 +37,11 @@ frontierMixin(FrontierColony, class {
         + (this.extraPiles.length && pile ? this.route(node.tile, pile.entrance).length : 0) }];
     }).sort((a, b) => a.distance - b.distance)[0]?.node;
     if (!node || this.homebodySkips(worker, node, purpose)) return false;
-    const count = Math.min(max, free, node.remaining - this.nodeClaims(node), purpose === "forage" ? 2 : 3);
+    // I2 Freight ticket 3: a far trip with a free handcart carries more (frontier/handcarts.js).
+    const count = Math.min(max, free, node.remaining - this.nodeClaims(node), purpose === "forage" ? 2 : this.tripLoad(worker, node, purpose));
     if (count <= 0) return false;
     worker.job = { stage: "gather", purpose, item, count, node: node.id, work: 0, ...this.pileRef(pile), ...(target?.pileTarget ? { targetPile: target.id } : target?.campSite ? { targetSite: target.id } : target?.stationKey ? { station: target.stationKey } : target ? { machine: target.kind } : {}) };
+    if (count > 3) this.takeCart(worker);
     return true;
   }
 

@@ -12,6 +12,8 @@ class FrontierColony {
   fluids = frontierFluids();
   // I2 Freight ticket 2: gravel roads (frontier/roads.js), saved only with freight on.
   roads = frontierRoads();
+  // I2 Freight ticket 3: handcarts (frontier/handcarts.js), saved only with freight on.
+  carts = frontierCarts();
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
