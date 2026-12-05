@@ -57,13 +57,36 @@ frontierMixin(FrontierColony, class {
     }
     const inReach = spots.filter(spot => spot.distance >= RELAY_NEAR && spot.distance <= RELAY_FAR).sort((a, b) => a.order - b.order);
     const farthest = spots.filter(spot => spot.distance < RELAY_NEAR).sort((a, b) => b.distance - a.distance || a.order - b.order);
+    // The footing may not cut the camp off from any ground it reaches now (its own door, deposits, finds): with its 2 x 2
+    // blocked, the camp still reaches every tile it did but those four.
+    const reach = this.relayReach();
     for (const { pad } of [...inReach, ...farthest]) {
       const tile = [pad[0] + 1, pad[1]];
       const entrance = frontierEntrance(tile, 2, 2, 0);
-      // Reached round the footing itself, so marking it never cuts its own way in.
-      if (this.route(camp, entrance, [tile, 2, 2, 0], false) !== null) return { tile, entrance, orientation: 0, pad };
+      const footprint = frontierFootprint(tile, 2, 2, 0);
+      if (footprint.every(point => reach.has(frontierKey(point))) && this.relayReach([tile, 2, 2, 0]).size === reach.size - footprint.length) {
+        return { tile, entrance, orientation: 0, pad };
+      }
     }
     return null;
+  }
+
+  // Tiles the camp reaches on foot (with `footprint` blocked), as keys.
+  relayReach(footprint) {
+    const blocked = this.blockedTiles();
+    const seen = new Set([frontierKey(this.map.camp)]);
+    const queue = [this.map.camp];
+    for (let i = 0; i < queue.length; i++) {
+      for (const [dx, dy] of frontierSteps) {
+        const next = [queue[i][0] + dx, queue[i][1] + dy];
+        const id = frontierKey(next);
+        if (!seen.has(id) && this.walkable(next, footprint, blocked)) {
+          seen.add(id);
+          queue.push(next);
+        }
+      }
+    }
+    return seen;
   }
 
   relayState() {
