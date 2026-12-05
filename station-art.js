@@ -229,7 +229,7 @@ function stillMachineState(key) {
   if (key === "cell" && !colony.industryOperator?.("cell")) return ["idle", colony.cellBenchStatus()];
   if (key === "bank") return [colony.power?.reading?.chargeW || colony.power?.reading?.bankW ? "running" : "idle", colony.bankStatus()];
   if (key === "rack") return [colony.power?.reading?.rackW ? "running" : "idle", colony.rackStatus()];
-  if (key === "transmitter") return [colony.relayStage() >= 3 && colony.relayPowered() ? "running" : "idle", colony.transmitterStatus()];
+  if (key === "transmitter") return [colony.relayLit() ? "running" : "idle", colony.transmitterStatus()];
   return null;
 }
 

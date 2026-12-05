@@ -265,14 +265,14 @@ function drawCellRack(frame, site) {
 
 // M6.5 Relay ticket 5 art (frontier/relay-parts.js): the relay's transmitter. A grimy concrete plinth under a rust-red
 // steel cabinet; its smoked glass front shows the two Signal valves glowing hot orange (they pulse while the relay is
-// built and powered), a brass dial and a row of green telltales; a copper lattice mast on its roof carries a dipole and
+// lit, ticket 6, frontier/relay-signal.js), a brass dial and a row of green telltales; a copper lattice mast on its roof carries a dipole and
 // a red tip lamp, and a tarred cable runs to the cell rack's side. False for any other kind (the end of station-art.js's
 // chain).
 const VALVE_GLOW = ["#ffe08a", "#ff8a2a", "#b0461a"];
 const VALVE_COLD = ["#8a6a52", "#5a4436", "#3a2c24"];
 function drawTransmitter(frame, site) {
   if (site.kind !== "transmitter") return false;
-  const live = colony.relayStage?.() >= 3 && colony.relayPowered?.();
+  const live = colony.relayLit?.() || colony.relayStage?.() >= 4;
   const beat = machineBeat("transmitter", live ? "running" : "idle");
   frameFloor(frame, 0.02, 0.08, 1.96, 1.86, 0, RELAY_SHADOW);
   frameBlock(frame, 0.1, 0.12, 1.8, 1.72, 0, 4, RELAY_CONCRETE);

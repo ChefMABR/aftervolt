@@ -167,7 +167,9 @@ frontierMixin(FrontierColony, class {
     if (kind === "loom") return this.loomBatchTarget();
     if (COMFORT_KINDS.includes(kind)) return this.comfortBatchTarget(kind);
     if (kind === "kitchen") return this.kitchenBatchTarget();
-    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "ash" || kind === "bank" || kind === "rack" || kind === "transmitter") return 0;
+    if (kind === "jetty" || kind === "lab" || kind === "scout" || kind === "pump" || kind === "tank" || kind === "ash" || kind === "bank" || kind === "rack") return 0;
+    // M6.5 Relay ticket 6: the transmitter's batches are the keepers' shifts (frontier/relay-signal.js).
+    if (kind === "transmitter") return this.keeperBatchTarget();
     if (kind === "tar") return this.tarBatchTarget();
     if (kind === "mast") return this.mastBatchTarget();
     if (kind === "retort") return this.retortBatchTarget();
@@ -262,7 +264,8 @@ frontierMixin(FrontierColony, class {
     // retort while it carries the pit's work (the pit leads the list).
     const stations = Object.entries(this.industry);
     const first = ([kind, site]) => KITCHEN_KINDS.includes(kind) || PROCESS_KINDS.includes(kind) && site?.status === "supplying"
-      || kind === "retort" && this.retortCarries() || kind === "relay" && this.relayHolds(worker);
+      || kind === "retort" && this.retortCarries() || kind === "relay" && this.relayHolds(worker)
+      || kind === "transmitter" && this.keeperWanted();
     for (const [kind, site] of [...stations.filter(first), ...stations.filter(entry => !first(entry))]) {
       if (!site || this.route(worker.tile, site.entrance) === null) continue;
       const recipe = INDUSTRY[kind];

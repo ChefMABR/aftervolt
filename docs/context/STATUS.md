@@ -17,7 +17,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
 - Live co-op (2026-11-29): Co-op, Host gives an invite link; a friend who opens it plays the host's colony live, with each player's cursor and selection in their colour. Two players for now; free (PeerJS public broker, STUN, no TURN). [coop.md](coop.md)
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
-- GitHub Actions has not run since 2026-11-27; use the local-check merge rule in `AGENTS.md`.
+- GitHub Actions `run-all` hits its 30 min limit; use the local-check merge rule in `AGENTS.md`.
 
 ## Known bugs and gaps
 
@@ -34,7 +34,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Lye is ash-limited: the leach mostly waits for ash (the generator burns slowly); soap leaves owed cells their lye only while the shelf holds soap.
 - Relay pace (v8 197 New Colony, `relay: true`, 70 days): beacon day 20, Water works 31, Tar works 42, Line work 49; no Relay survey or Storage cells by day 70. Taught early (fog off) stage 2 is done by day 44.
 - Found in ticket 4 (on main too): with fog, v8 197's tank search can take minutes (slow `chooseFootprint`); a v8 197 fog save on day 12 (water techs taught day 10) fails to load ("camp field entrance").
-- Relay footing (taught early in `tests/relay-site.js`): the 8 shifts take about 2 to 7 days (a 30+ tile walk per shift). Transmitter (taught early, 60 credits given in `tests/relay-parts.js`): built 6 days after marking. Valves need 24 credits within the half-credits budget, and v8 197 fills no contract by day 40: measure in the gate.
+- Relay, taught early (`tests/relay-*.js`): footing shifts 2 to 7 days; transmitter 6 days after marking (60 credits given: v8 197 fills no contract by day 40, measure in the gate); stage 4 held in about 4.5 days (11 keeper shifts, about 1 day unkept while keepers walk out).
 - Line poles and pylons for the pump are built only when no camp stake can reach it (no measured run hits it). Felt waits for a cabin or bunkhouse.
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - Co-op: players both behind strict networks (some mobile carriers) cannot connect (no TURN relay); the host's tab must stay visible or the game pauses for both.
@@ -44,6 +44,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 5 done (milestones, registry, stage 1 Footing, stage 2 Power, `relay-parts` stage 3: the transmitter and caravan Signal valves, schema 30). Next: ticket 6 `relay-signal`.
+- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 6 done (all four stages; schema 31). Next: ticket 7 `colony-charts`.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

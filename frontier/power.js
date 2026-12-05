@@ -127,7 +127,9 @@ frontierMixin(FrontierColony, class {
     const splitterDemand = this.splitterPowerDemand();
     // I1 Process ticket 3: the shore pump (frontier/water-works.js) runs only on its full draw, after the belt and splitter.
     const pumpDemand = this.pumpPowerDemand();
-    const demand = workshopDemand + legDemand + pitDemand + splitterDemand + pumpDemand;
+    // M6.5 Relay ticket 6: the lit relay's draw, whole or none, after the pump (frontier/relay-signal.js).
+    const relayDemand = this.relayDrawW();
+    const demand = workshopDemand + legDemand + pitDemand + splitterDemand + pumpDemand + relayDemand;
     let burnWt = this.power.burnWt;
     let fuel = generator?.fuel ?? 0;
     let burned = this.power.burned;
@@ -147,9 +149,10 @@ frontierMixin(FrontierColony, class {
     const bankGiveW = this.bankGiveW(demand - generatorW);
     const supplyW = generatorW + bankGiveW;
     const pumpAllocatedW = pumpDemand && pumpDemand <= supplyW - Math.min(supplyW, legDemand + splitterDemand) ? pumpDemand : 0;
-    const { legAllocatedW, splitterAllocatedW, allocatedW, pitAllocatedW } = this.allocatePower(supplyW - pumpAllocatedW,
+    const relayAllocatedW = relayDemand && relayDemand <= supplyW - Math.min(supplyW, legDemand + splitterDemand) - pumpAllocatedW ? relayDemand : 0;
+    const { legAllocatedW, splitterAllocatedW, allocatedW, pitAllocatedW } = this.allocatePower(supplyW - pumpAllocatedW - relayAllocatedW,
       { leg: legDemand, splitter: splitterDemand, workshop: workshopDemand, pit: pitDemand });
-    const drawnW = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW + pumpAllocatedW;
+    const drawnW = allocatedW + legAllocatedW + pitAllocatedW + splitterAllocatedW + pumpAllocatedW + relayAllocatedW;
     // The generator's watts go first; the rest of the load came out of the bank. Spare generator watts charge the bank.
     const bankDrawnW = Math.max(0, drawnW - generatorW);
     const bankChargedW = bankGiveW ? 0 : Math.max(0, Math.min(chargeAskW, generatorW - drawnW, BANK_WT - this.cellBank.charge));
@@ -166,7 +169,7 @@ frontierMixin(FrontierColony, class {
       if (generator) generator.fuel = fuel;
     }
     const energyWt = burnWt + fuel * CHARCOAL_WT + this.cellBank.charge;
-    const linked = electrified || Boolean(legDemand) || Boolean(pitDemand) || Boolean(splitterDemand) || Boolean(pumpDemand);
+    const linked = electrified || Boolean(legDemand) || Boolean(pitDemand) || Boolean(splitterDemand) || Boolean(pumpDemand) || Boolean(relayDemand);
     const delivered = drawnW;
     const connection = !linked ? "disconnected"
       : demand === 0 ? "idle"
@@ -179,8 +182,8 @@ frontierMixin(FrontierColony, class {
     const throttle = productionW > 0 ? Math.floor((allocatedW + pitAllocatedW) * 100 / productionW)
       : demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
     return {
-      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle, bankW: bankDrawnW, chargeW: bankChargedW, bankCharge: this.cellBank.charge, rackW: rackChargedW,
-      loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand, pump: pumpDemand },
+      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle, bankW: bankDrawnW, chargeW: bankChargedW, bankCharge: this.cellBank.charge, rackW: rackChargedW, relayW: relayAllocatedW,
+      loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand, pump: pumpDemand, relay: relayDemand },
       spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
       fuel, fuelBuffer: GENERATOR_FUEL, burnWt, burned, joules: energyWt / 60,
       runwaySeconds: energyWt / WORKSHOP_WATTS / 60,

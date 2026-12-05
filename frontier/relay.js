@@ -13,7 +13,8 @@
 //   finishes the stage: the rubble left over is a cache of scrap at the loading tile (`relay-rubble`), carried in like
 //   any cache, for the salvage bench.
 // Saved as `save.relay` (schema 28, relay runs only): `{ heard, done, charge }`, the tick the beacon was heard (or null), the
-// tick each stage finished, in order, and the cell rack's charge (schema 29, frontier/relay-grid.js). Art: finds-art.js
+// tick each stage finished, in order, the cell rack's charge (schema 29, frontier/relay-grid.js) and stage 4's hold and
+// last keeper's shift (schema 31, frontier/relay-signal.js). Art: finds-art.js
 // (`relayObjects`, `drawRelaySite`).
 const RELAY_NEAR = 30;
 const RELAY_FAR = 45;
@@ -22,7 +23,7 @@ const RELAY_SIGHT = 4;
 const RELAY_SHIFTS_A_DAY = 4;
 const RELAY_FOOTING_SHIFTS = RELAY_STAGES[0].work * RELAY_SHIFTS_A_DAY;
 const RELAY_RUBBLE = "relay-rubble";
-const RELAY_KEYS = "heard,done,charge";
+const RELAY_KEYS = "heard,done,charge,held,kept";
 
 frontierMixin(FrontierColony, class {
   // Where the relay lies: { tile, entrance, orientation: 0, pad } (`tile` is the station's 2 x 2 corner, `pad` the 3 x 3
@@ -91,7 +92,7 @@ frontierMixin(FrontierColony, class {
   }
 
   relayState() {
-    this.relay ??= { heard: null, done: [], charge: 0 };
+    this.relay ??= { heard: null, done: [], charge: 0, held: 0, kept: null };
     return this.relay;
   }
 
@@ -104,6 +105,7 @@ frontierMixin(FrontierColony, class {
   advanceRelay() {
     this.advanceRelayPower();
     this.advanceRelayParts();
+    this.advanceRelaySignal();
     if (this.tick % 60 !== 0 || !this.relayOn() || this.relayHeard() || !this.mastLive()) return;
     const site = this.relaySite();
     if (!site) return;
@@ -191,7 +193,7 @@ frontierMixin(FrontierColony, class {
 });
 
 // Early, before the industry: a relay run's block. A relay save from before schema 28 has none and loads as nothing heard;
-// one from before 29 has no charge.
+// one from before 29 has no charge, one from before 31 no hold or keeper (ticket 6 checks those, saveRelaySignal).
 function saveRelayBlock(ctx) {
   const { record, run, save, tick, valid, whole } = ctx;
   if (!run.relayOn()) {
@@ -199,12 +201,14 @@ function saveRelayBlock(ctx) {
     return;
   }
   if (save.schemaVersion < 28) valid(save.relay === undefined, "legacy relay");
-  const block = save.schemaVersion >= 29 ? save.relay : save.schemaVersion === 28 && record(save.relay) ? { ...save.relay, charge: 0 } : { heard: null, done: [], charge: 0 };
+  const fresh = { heard: null, done: [], charge: 0, held: 0, kept: null };
+  const block = save.schemaVersion < 28 ? fresh : save.schemaVersion >= 31 || !record(save.relay) ? save.relay
+    : { ...save.relay, ...(save.schemaVersion === 28 ? { charge: 0 } : {}), held: 0, kept: null };
   valid(record(block) && Object.keys(block).join() === RELAY_KEYS && whole(block.charge) && block.charge <= RACK_WT && (block.heard === null || whole(block.heard) && block.heard > 0
     && block.heard <= tick && block.heard % 60 === 0 && run.relaySite() !== null)
-    && Array.isArray(block.done) && block.done.length <= 3 && (block.heard !== null || !block.done.length)
+    && Array.isArray(block.done) && block.done.length <= 4 && (block.heard !== null || !block.done.length)
     && block.done.every((at, index) => whole(at) && at >= (block.done[index - 1] ?? block.heard) && at <= tick), "relay");
-  run.relay = { heard: block.heard, done: [...block.done], charge: block.charge };
+  run.relay = { heard: block.heard, done: [...block.done], charge: block.charge, held: block.held, kept: block.kept };
 }
 
 // Save check for the footing (saveIndustry): a relay run that heard the beacon and knows Relay survey, on the relay's own
