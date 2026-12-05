@@ -5,9 +5,9 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 ## Milestones
 
 - Done: M0 to M4, growth pitch, camp growth, forestry, M5 trade, Operator voice, M5.5 Stakes, M5.6 More to build, M5.7 Contracts, map generator v8 (New Colony default), P1 Player tools, Renderer R1 to R6 (WebGL default), M5.8 Households (New Colony plays with `households: true`), Look 2 except the D2 sprite pilot.
-- M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20). The crew builds a field lab, picks its worst bottleneck and runs four stages (samples, bench test, write-up, radio review) to learn Drainage, Coppicing, Radio repair and Field survey; the fog hides the map, caches and ruins; scouts and survey charts reveal it. [research.md](research.md)
-- Early research (2026-11-29): New Colony starts with Hand work and Farming only; the crew tries the 12 tier 1 and 2 techs out at the stockpile and knows them by day 4 to 7. Old saves keep theirs. [research.md](research.md)
-- I1 Process done (gate 2026-12-05, `process-gate` and `process-gate-chains`): New Colony plays with process (schema 27). Tier 4 keeps its pace (Water works about day 26 to 36), so the 40-day gate checks normal play, and a copy taught on day 10 checks the chains: pump, tank, retort, leach, wash house, cells, battery bank; a full grit bin is tipped on a spoil heap; the bank carries an outage. [process.md](process.md)
+- M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20): field lab, four-stage projects, fog, scouts, finds. [research.md](research.md)
+- Early research (2026-11-29): New Colony knows only Hand work and Farming and tries tiers 1 and 2 out at camp by day 4 to 7. [research.md](research.md)
+- I1 Process done (gate 2026-12-05): New Colony plays with process (schema 27); Water works about day 26 to 36. [process.md](process.md)
 - Then, in order: M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
 
 ## In flight
