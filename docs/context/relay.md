@@ -25,7 +25,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 ## Milestones, charts and scenarios
 
 - **Milestones** (every game, ticket 1): a fixed list of firsts with the day each was reached, saved as `save.milestones`, shown in the Goals panel.
-- **Colony charts** (every game): one row a day (people, food days, power made, credits, techs known, average morale), saved as optional `save.chronicle` (about 10 numbers a day). A Charts view in the Goals panel; the finish and result screens reuse them.
+- **Colony charts** (every game): one row a day (people, food days, power made in kJ, credits, techs known, average morale), saved as `save.chronicle`. A Charts view in the Goals panel; the finish and result screens reuse them.
 - **Scenarios:** New Colony gets a short scenario list: a start (map, flags, starting kit), a target and a day limit; reaching it or running out shows a result screen (passed or not, the day, the charts) and play goes on. First three: Relay run (the main game, no limit: the ending), Dry valley (sparse map: Water works by day 35), Caravan camp (fill 4 contracts by day 20). Saved in `configuration.scenario`.
 
 ## Tickets (one PR each; each stage and screen gets its art in its own ticket)
@@ -36,7 +36,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 4. Done. `relay-power` (`frontier/relay-grid.js`): a cell rack (`industry.rack`, stage 2's bill) beside the footing's door and up to 4 relay pylons (own tier, outside the line poles' cap) from the grid; the rack charges from spare watts to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29).
 5. Done. `relay-parts` (`frontier/relay-parts.js`): with stage 2 done and Signal work known, a transmitter (`industry.transmitter`, beside the door like the rack, stage 3's bill); its makers make its share; the trade goal buys its 2 Signal valves (half-credits budget); built, stage 3 is done (schema 30).
 6. Done. `relay-signal` (`frontier/relay-signal.js`): with 8 people the relay draws 30 W after the pump (lit); a keeper's shift (a transmitter batch) keeps it a quarter day; 3 days lit and kept (`relay.held`) finish stage 4 (schema 31).
-7. `colony-charts`: `save.chronicle` and the Charts view.
+7. Done. `colony-charts` (`frontier/chronicle.js`, `charts-pane.js`).
 8. `relay-ending`: finish screen, Keep playing, the lit relay's lasting effects.
 9. `scenarios`: the scenario list, targets, result screen.
 10. `relay-gate`: `relay: true` for New Colony; `tests/relay-gate.js`: v8 197 reaches the ending by day 90 and plays 3 more days; v8 4242 and v7 197 run 90 days (stage reached recorded); a copy taught on day 20 checks every stage, a mid-stage save replays.

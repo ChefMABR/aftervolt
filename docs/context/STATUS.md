@@ -34,16 +34,15 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Lye is ash-limited: the leach mostly waits for ash (the generator burns slowly); soap leaves owed cells their lye only while the shelf holds soap.
 - Relay pace (v8 197 New Colony, `relay: true`, 70 days): beacon day 20, Water works 31, Tar works 42, Line work 49; no Relay survey or Storage cells by day 70. Taught early (fog off) stage 2 is done by day 44.
 - Found in ticket 4 (on main too): with fog, v8 197's tank search can take minutes (slow `chooseFootprint`); a v8 197 fog save on day 12 (water techs taught day 10) fails to load ("camp field entrance").
-- Relay, taught early (`tests/relay-*.js`): footing shifts 2 to 7 days; transmitter 6 days after marking (60 credits given: v8 197 fills no contract by day 40, measure in the gate); stage 4 held in about 4.5 days (11 keeper shifts, about 1 day unkept while keepers walk out).
+- Relay, taught early (`tests/relay-*.js`): stage 4 held in about 4.5 days (about 1 day unkept while keepers walk out); v8 197 fills no contract by day 40 (tests give 60 credits).
 - Line poles and pylons for the pump are built only when no camp stake can reach it (no measured run hits it). Felt waits for a cabin or bunkhouse.
 - Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
 - Co-op: players both behind strict networks (some mobile carriers) cannot connect (no TURN relay); the host's tab must stay visible or the game pauses for both.
-- `frontier-sprite-sheets` can fail under `run-all` load; it passes alone.
 
 ## Next
 
 Nothing starts without chef.
 
-- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 6 done (all four stages; schema 31). Next: ticket 7 `colony-charts`.
+- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 7 done (all four stages, schema 31; colony charts in the Goals panel). Next: ticket 8 `relay-ending`.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
