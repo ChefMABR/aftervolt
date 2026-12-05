@@ -152,7 +152,7 @@ function saveMaterials(ctx) {
       + (item === "Scrap" ? (salvage?.input ?? 0) + batchesUsed("salvage") * 3 : 0)
       + (item === "Reeds" ? (run.industry.loom?.input ?? 0) + batchesUsed("loom") * 3 + run.dipInputs("Reeds") : 0)
       + (item === "Wood" ? (run.industry.joinery?.input ?? 0) + batchesUsed("joinery") * 3 + (run.industry.press?.input ?? 0) + batchesUsed("press") * 3 : 0)
-      + (item === "Berries" ? berryMeals : 0)
+      + (item === "Berries" ? berryMeals : 0) + (item === "Stone" ? run.roads.stone : 0)
       + (item === "Fish" ? potted("Fish") : 0) + (item === "Wood" ? (kitchen?.fuel ?? 0) + pots * KITCHEN_WOOD : 0)
       + (item === "Seed" && farm ? farm.seed + Number(farm.plantedTick !== null) : 0) + run.labSamples(item)
       + (item === "Wood" && bench ? bench.input + bench.batches * WOOD_PER_BATCH
@@ -244,9 +244,9 @@ function saveEvents(ctx) {
         "wood-proposed", "wood-delivered", "wood-commissioned", "tools-worn", "tool-kit-fitted", "tools-patched", "land-cleared", "district-proposed", "district-staged", "district-ready",
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
-        "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "roof-mended", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
+        "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "roof-mended", "roads-begun", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
         "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "felt-laid", "lye-full", "first-wash", "grit-tipped", "relay-heard", "relay-footing", "relay-power", "relay-parts", "relay-signal"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
-        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "lye-full", "grit-tipped", "relay-heard", "relay-power", "relay-parts", "relay-signal"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
+        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "lye-full", "grit-tipped", "roads-begun", "relay-heard", "relay-power", "relay-parts", "relay-signal"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
         || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
 }
