@@ -52,6 +52,16 @@ for (const seed of [19, 8]) {
   assert.notEqual(islands.route(islands.map.camp, spot.entrance, [spot.tile, 2, 2, 0], false), null, `islands ${seed}: the footing does not cut off its own door`);
   assert.equal(islands.relayReach([spot.tile, 2, 2, 0]).size, islands.relayReach().size - 4, `islands ${seed}: the footing cuts off no ground`);
 }
+// A worker crossing the pad holds the footing off until they step clear (v8 Standard 6's clay route crosses it).
+{
+  const crossing = new Colony(frontierConfig({ version: 8, seed: 6, preset: "standard", flags }));
+  const spot = crossing.relaySite();
+  const [worker] = crossing.workers;
+  worker.tile = [...spot.tile];
+  assert.equal(crossing.relayFootingSite(), null, "not while someone stands on it");
+  worker.tile = [...spot.entrance];
+  assert.notEqual(crossing.relayFootingSite(), null, "free once they step off");
+}
 
 // A relay save from before this ticket (schema 27: no block, no footing slot) loads as nothing heard.
 colony.step();

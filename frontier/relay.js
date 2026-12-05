@@ -127,6 +127,9 @@ frontierMixin(FrontierColony, class {
         && this.route(this.map.camp, site.entrance, [site.tile, 2, 2, 0], false) !== null;
       Object.defineProperty(this, "relayFootingCheck", { value: { tick: check, open }, writable: true, configurable: true, enumerable: false });
     }
+    // Nobody may be standing on or stepping onto it (checked every call: workers move each tick).
+    const draft = [site.tile, 2, 2, 0];
+    if (this.workers.some(worker => !this.walkable(worker.tile, draft) || worker.nextTile && !this.walkable(worker.nextTile, draft))) return null;
     return this.relayFootingCheck.open ? { tile: [...site.tile], entrance: [...site.entrance], orientation: 0 } : null;
   }
 
