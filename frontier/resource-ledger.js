@@ -41,6 +41,7 @@ frontierMixin(FrontierColony, class {
     }
     if (this.power.generator?.status === "commissioned") add("Charcoal", this.power.generator.fuel);
     add("Charcoal", this.legCharcoal());
+    add("Charcoal", this.manifold.fire);
     // Workshop and fabrication buffers hold real stock: kits and fittings wait there to be hauled.
     for (const store of [this.fabrication, this.workshop]) {
       for (const buffer of [store?.input, store?.output]) for (const [item, count] of Object.entries(buffer ?? {})) add(item, count);

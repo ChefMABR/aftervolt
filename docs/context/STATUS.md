@@ -1,4 +1,4 @@
-# Status, updated 2026-12-03
+# Status, updated 2026-12-05
 
 The one source of truth for state. Replace stale lines; history goes in [LOG.md](LOG.md). Plan and gates: `docs/aftervolt/roadmap.md`.
 
@@ -20,6 +20,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 ## Known bugs and gaps
 
+- Fuel belt on process runs: teaching Wood distilling early (retort beside the pit) leaves the belt no site on the v8 and v5 maps tried (`chooseFuelLeg` null, so the leg is skipped for good), so no manifold there; the belt and splitter stand first only if the retort comes later. Needs its own ticket (the gate must cover it).
 - Saves with the pit's wood feed fail to load (`logistics.wood` has no save check), so planted stands stay out of the wood feed. Fix in `frontier/save.js` first.
 - Ambition goal never closes with 8 workers (waits for every worker to be jobless). A quick fix broke four suites; needs its own ticket.
 - Crew idles often: lack of demand, not machine slots. Nothing wears once Tools and spare kits are stocked.
@@ -41,6 +42,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 9 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, ash pan, leach and grit bricks, wash house and soap, cell bench and battery bank, schema 26); ticket 10 `fuel-manifold` (held pitch) is next, then the gate.
+- I1 Process: plan in [process.md](process.md), 11 tickets. Tickets 1 to 9 done (`process: true`: tier 4 techs, water works, retort and tar tank, tar goods, line poles and pylons, ash pan, leach and grit bricks, wash house and soap, cell bench and battery bank, schema 26); ticket 10 `fuel-manifold` done (a belt tap lights the retort's fire box: fired batches run 160 ticks; schema 27); ticket 11 `process-gate` is next.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

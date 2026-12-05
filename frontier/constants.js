@@ -340,6 +340,14 @@ const SPLITTER_WATTS = 5;
 const SPLITTER_MIN_WATTS = 0;
 const SPLITTER_COST = Object.freeze({});
 const SPLITTER_DIVERT_TICKS = 30;
+// I1 Process ticket 10 `fuel-manifold` (frontier/manifold.js): a second tap on the fuel belt feeds the retort's fire box
+// (RETORT_FIRE_CAP charcoal) with a MANIFOLD_ARM_TICKS inserter, only while the generator holds MANIFOLD_GENERATOR_FLOOR; a
+// batch that burns one runs RETORT_FIRED_WORK ticks instead of 240.
+const MANIFOLD_BUILD_WORK = 120;
+const MANIFOLD_ARM_TICKS = 60;
+const MANIFOLD_GENERATOR_FLOOR = 2;
+const RETORT_FIRE_CAP = 2;
+const RETORT_FIRED_WORK = 160;
 const PIT_WATTS = 40;
 const PIT_MIN_WATTS = 30;
 const WOOD_FEED_COST = Object.freeze({ Wood: 2 });

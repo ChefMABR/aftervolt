@@ -48,6 +48,8 @@ class FrontierColony {
   washHouse = frontierWashHouse();
   // I1 Process ticket 9: the battery bank's charge and its totals in and out (frontier/storage-cells.js).
   cellBank = frontierCellBank();
+  // I1 Process ticket 10: the belt manifold and the retort's fire box (frontier/manifold.js).
+  manifold = frontierManifold();
   district = null;
   // M5: treasury, order book and trade crate (frontier/market.js).
   market = frontierMarket();

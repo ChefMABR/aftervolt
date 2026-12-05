@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 26, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 27, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -37,6 +37,8 @@ frontierMixin(FrontierColony, class {
       ...(this.processOn() ? { washHouse: this.washHouse } : {}),
       // I1 Process ticket 9: the battery bank's charge, only with process on (frontier/storage-cells.js).
       ...(this.processOn() ? { cellBank: this.cellBank } : {}),
+      // I1 Process ticket 10: the belt manifold, only with process on (frontier/manifold.js).
+      ...(this.processOn() ? { manifold: this.manifold } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -67,6 +69,8 @@ frontierMixin(FrontierColony, class {
     saveRoutes(ctx);
     savePower(ctx);
     saveFuelLine(ctx);
+    // Before the crew: a build job and its tile read the manifold (checked in full by saveManifold).
+    ctx.run.restoreManifold(ctx);
     saveDistrict(ctx);
     saveFields(ctx);
     saveShelters(ctx);
@@ -93,6 +97,8 @@ frontierMixin(FrontierColony, class {
     saveWashHouse(ctx);
     // After the fluids (the lye the cells used) and the stockpiles and cargo (the cells made).
     saveCells(ctx);
+    // After the retort (its batches) and the crew (a batch running).
+    saveManifold(ctx);
     saveClaims(ctx);
     saveStationClaims(ctx);
     saveSurveyMeals(ctx);
@@ -122,7 +128,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
