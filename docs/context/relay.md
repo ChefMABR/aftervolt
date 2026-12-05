@@ -2,7 +2,7 @@
 
 - **Status:** done 2026-12-05 (gate, ticket 10): New Colony plays with `relay: true`; milestones and charts run in every game. State in [STATUS.md](STATUS.md).
 - **Why:** the colony has no ending and no way to tell how well a run went. The relay gives the long climb a goal the whole crew works toward, built from what research, trade and growth already make, with a finish screen and play that goes on after it.
-- **Roadmap gate:** the default map (v8 197, New Colony) reaches the ending through research, trade and growth by day 120 (chef's grindy pace; the plan said 90), and play continues after it.
+- **Roadmap gate:** the default map (v8 197, New Colony) reaches the ending through research, trade and growth by day 90, and play continues after it.
 - **Original design only.** Our own story, names, numbers and art.
 
 ## The story in play
@@ -20,7 +20,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 - **Trade:** Signal valves are sold only by the caravan (12 credits each, from the visit after Signal work is learned).
 - **Growth:** the keepers' shifts need a camp of 8 or more people, so a small camp grows first.
 - **Ending:** when stage 4 holds, the relay answers: a finish screen (day reached, people, techs, contracts filled, the colony charts) with Keep playing. Endless play: the lit relay calls the caravan 2 days sooner and contracts pay a quarter more; one keeper shift a day keeps it lit. O1 Off-world later hears the outpost on it. The ending shows once (`relay.endedTick`).
-- **Pace (gate, v8 197 hands-off):** beacon day 23, stages on days 39, 64, 73, 76 (inside the plan's 55 to 75 target, so the day 120 gate has room). Taught on day 20: days 27, 40, 45, 48.
+- **Pace (gate, v8 197 hands-off):** beacon day 23, stages on days 39, 64, 73, 76 (the plan's target was 55 to 75). Taught on day 20: days 27, 40, 45, 48.
 
 ## Milestones, charts and scenarios
 
@@ -37,7 +37,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 6. Done. `relay-signal` (`frontier/relay-signal.js`): with 8 people the relay draws 30 W after the pump (lit); a keeper's shift (a transmitter batch) keeps it a quarter day; 3 days lit and kept (`relay.held`) finish stage 4 (schema 31).
 7 to 8. Done. `colony-charts` (`chronicle.js`, `charts-pane.js`); `relay-ending` (`frontier/relay-ending.js`, `relay-ending-pane.js`): the finish screen, then endless play with lasting perks (schema 32).
 9. Done. `scenarios` (`frontier/scenarios.js`, `scenario-pane.js`; `save.scenarioRun`, no bump).
-10. Done. `relay-gate`: New Colony `relay: true`; `relay-gate.js` (v8 197 by day 120, then 3 days), `relay-gate-maps.js` (v8 4242, v7 197), `relay-gate-taught.js`. Fixes: lab samples and the relay's bills call their stations, relay techs first once heard, the mast saves radio parts, lab shifts 3x longer, the caravan covers mined-out ore and stone (part loads too), the rack keeps the generator fuelled, the kits goal yields to the relay's buys, no site strands a job.
+10. Done. `relay-gate`: New Colony `relay: true`; `relay-gate.js` (v8 197 by day 90, then 3 days), `relay-gate-maps.js` (v8 4242, v7 197), `relay-gate-taught.js`. Fixes: lab samples and the relay's bills call their stations, relay techs first once heard, the mast saves radio parts, lab shifts 3x longer, the caravan covers mined-out ore and stone (part loads too), the rack keeps the generator fuelled, the kits goal yields to the relay's buys, no site strands a job.
 
 ## Gotchas for the builder
 

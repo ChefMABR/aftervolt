@@ -2,7 +2,7 @@
 
 // M6.5 Relay ticket 10, the gate, part 3 (part 1: relay-gate.js). v8 197 with New Colony flags and the relay on plays
 // its first 20 days, is taught every tech, and plays on with nobody at the controls:
-// - every stage finishes, in order (footing, power, transmitter, signal), well inside the hands-off day 120;
+// - every stage finishes, in order (footing, power, transmitter, signal), well well before the hands-off ending;
 // - a save taken mid-stage (the cell rack marked, the relay not yet powered) loads to the same state a day later;
 // - nobody leaves.
 const assert = require("node:assert/strict");

@@ -1,14 +1,14 @@
 "use strict";
 
 // M6.5 Relay ticket 10, the gate, part 2 (part 1: relay-gate.js). v8 4242 (Standard) and v7 197, New Colony flags with
-// the relay on, 120 sim days, nobody at the controls. Neither map is held to the ending; the stage each reaches is
+// the relay on, 90 sim days, nobody at the controls. Neither map is held to the ending; the stage each reaches is
 // recorded (v7 197 spends its stone by about day 20 and v8 4242 its ore by about day 80: the crew buys the relay's
 // stone and ore from the caravan, frontier/relay-parts.js `relayTradeShort`).
-// On each map: the beacon is heard and the footing shored up; nobody leaves; the day 120 save round-trips.
+// On each map: the beacon is heard and the footing shored up; nobody leaves; the day 90 save round-trips.
 const assert = require("node:assert/strict");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, roundTrip } = require("./helpers");
 
-const DAYS = 120;
+const DAYS = 90;
 const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true };
 
 for (const [version, seed] of [[8, 4242], [7, 197]]) {

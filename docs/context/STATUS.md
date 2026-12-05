@@ -28,7 +28,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Households: v7 197 idle rises with 12 people (40 to 65%). Waiting on chef: gate idle on v8 only, or clear land for goods wood. Growth stops at 4 on v8 5150 and 8 on 4242 and v7 9001. [households.md](households.md)
 - v8 maps, 16 days: 197 Standard 8 people, Rich 8, Islands 7, Sparse 3, 9001 5, 4242 4. Goods are wood-limited on v7 197.
 - v5 197 with goods on: a save at tick 58,000 fails ("splitter record"). Lye is ash-limited.
-- Relay (gate, 120 days): v8 4242 and v7 197 stop after stage 1. Tool wear eats the ore (about 95 replacement kits by day 95 on v8 197); the caravan covers the relay's ore and stone.
+- Relay (gate, 90 days): v8 4242 and v7 197 stop after stage 1. Tool wear eats the ore (about 95 replacement kits by day 95 on v8 197); the caravan covers the relay's ore and stone.
 - With fog, v8 197's tank search can take minutes; a v8 197 fog save on day 12 (water techs taught day 10) fails to load ("camp field entrance").
 - Co-op: strict networks on both ends cannot connect (no TURN); the host's tab must stay visible.
 

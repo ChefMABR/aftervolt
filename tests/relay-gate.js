@@ -2,8 +2,8 @@
 
 // M6.5 Relay ticket 10, the gate, part 1 (part 2, two more maps: relay-gate-maps.js; part 3, taught early:
 // relay-gate-taught.js). v8 seed 197 (Standard, the New Colony default), New Colony flags with the relay on, nobody at
-// the controls. Progression stays grindy (chef, 2026-12-05: the hands-off ending lands by day 120, not the plan's 90).
-// - The crew hears the beacon and finishes all four stages through research, trade and growth by day 120.
+// the controls. The hands-off ending lands about day 76 (stage days 39, 64, 73, 76).
+// - The crew hears the beacon and finishes all four stages through research, trade and growth by day 90.
 // - The finish screen is due; Keep playing closes it and play goes on 3 more days: the answered relay stays lit and
 //   kept, and the caravan comes sooner.
 // - Nobody leaves; the save round-trips at the ending and 3 days after it. New Colony (world.js) plays with the relay on.
@@ -13,7 +13,7 @@ const path = require("node:path");
 const { RELAY_ENDING } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, roundTrip } = require("./helpers");
 
-const DAYS = 120;
+const DAYS = 90;
 const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true };
 
 const world = fs.readFileSync(path.join(__dirname, "..", "world.js"), "utf8");
