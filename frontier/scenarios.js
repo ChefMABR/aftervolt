@@ -3,7 +3,7 @@
 // M6.5 Relay ticket 9 `scenarios` (docs/context/relay.md). New Colony offers a short list of scenarios: a start
 // (map and flags), a target and a day limit. The run's pick is `configuration.scenarioId` (`configuration.scenario`
 // is the ruleset, always "frontier"). advanceScenario checks the target with the milestones (every MILESTONE_EVERY
-// ticks, reads only): met, the run has passed; still unmet once the limit's day is over, it has not. Either way the
+// ticks and when the last day ends, reads only): met, the run has passed; still unmet once the limit's day is over, it has not. Either way the
 // result screen (scenario-pane.js) shows once, until Keep playing (`closeScenario`), and play goes on.
 // The Relay run has no limit: its result is the relay's ending and its finish screen (relay-ending.js).
 // No starting kit beyond the map and flags: free goods or credits would break the meal and market books.
@@ -15,7 +15,7 @@ const SCENARIOS = Object.freeze([
   { id: "relay", label: "Relay run", target: "The relay answers", days: null, flags: { relay: true },
     met: c => c.relayStage() >= 4 },
   { id: "dry-valley", label: "Dry valley", target: "Water flows", days: 35, map: "dry",
-    met: c => Object.hasOwn(c.milestoneState(), "water") },
+    met: c => (c.fluids.made.Water ?? 0) > 0 },
   { id: "caravan-camp", label: "Caravan camp", target: "3 contracts filled", days: 30, map: "rich", contracts: 3,
     met: c => c.scenarioState().filled >= 3 },
 ].map(Object.freeze));
@@ -43,14 +43,16 @@ frontierMixin(FrontierColony, class {
     return this.scenarioRun;
   }
 
-  // From step(), right after the milestones: the result once the target is met or the last day is over.
+  // From step(), right after the milestones: the result once the target is met or the last day is over. Checked every
+  // MILESTONE_EVERY ticks and on the tick the last day ends, so a target met after the deadline never passes.
   advanceScenario() {
     const row = this.scenario();
-    if (!row || this.tick % MILESTONE_EVERY !== 0) return;
-    const state = this.scenarioState();
-    if (state.result) return;
-    if (row.met(this)) state.result = { passed: true, tick: this.tick };
-    else if (row.days !== null && Math.floor(this.tick / (this.dayTicks() * 60)) >= row.days) state.result = { passed: false, tick: this.tick };
+    if (!row || this.scenarioState().result) return;
+    const end = row.days === null ? null : Math.ceil(row.days * this.dayTicks() * 60);
+    if (this.tick % MILESTONE_EVERY !== 0 && this.tick !== end) return;
+    // Past the end without a result (a longer Day length moved the end behind the clock): out of time.
+    const passed = (end === null || this.tick <= end) && row.met(this);
+    if (passed || end !== null && this.tick >= end) this.scenarioState().result = { passed, tick: this.tick };
   }
 
   // The result screen is due: a result in a run with a limit (the Relay run's screen is the finish screen), not yet closed.
@@ -91,7 +93,7 @@ function saveScenario(ctx) {
   }
   const block = save.scenarioRun;
   const contracts = run.market.contracts;
-  const stamp = value => whole(value) && value > 0 && value <= tick && value % MILESTONE_EVERY === 0;
+  const stamp = value => whole(value) && value > 0 && value <= tick;
   valid(record(block) && whole(block.filled) && block.filled < (contracts?.nextId ?? 1)
     && block.filled >= (contracts?.log ?? []).filter(entry => entry.status === "filled").length
     && (block.result === null || record(block.result) && typeof block.result.passed === "boolean" && stamp(block.result.tick))

@@ -63,7 +63,7 @@ assert.equal(camp.scenarioState().result.tick, passedTick, "a result stays as it
 camp.scenarioState().filled = 3;
 
 // Saved checks: a forged block is refused.
-assert.throws(forge(camp, save => { save.scenarioRun.result.tick += 1; }), /scenario/, "results land on check ticks");
+assert.throws(forge(camp, save => { save.scenarioRun.result.tick = save.tick + 1; }), /scenario/, "no result from the future");
 assert.throws(forge(camp, save => { save.scenarioRun.result.passed = "yes"; }), /scenario/);
 assert.throws(forge(camp, save => { save.scenarioRun.filled = 1.5; }), /scenario/);
 assert.throws(forge(camp, save => { save.scenarioRun.filled = save.market.contracts.nextId; }), /scenario/, "no more filled than offered");
@@ -116,14 +116,20 @@ ${fs.readFileSync(path.join(root, "scenario-pane.js"), "utf8")}; return { refres
   assert.equal(shown.closeScenario(), false, "the result shows once");
   roundTrip(shown, "a closed result round-trips");
 
-  // Dry valley out of time: day 35 over, no water.
+  // Dry valley out of time: day 35 over, no water. The end of day 35 is checked on its own tick, between milestone checks.
+  const end = 35 * day;
+  assert.notEqual(end % 600, 0, "the deadline falls between checks");
   const valley = new Colony(scenarioConfiguration(base, "dry-valley"));
-  valley.tick = 35 * day - 600;
-  check(valley);
+  valley.tick = end - (end % 600);
+  valley.advanceScenario();
   assert.equal(valley.scenarioState().result, null, "day 35 still counts");
-  valley.tick = 35 * day;
+  valley.tick = end;
+  valley.advanceScenario();
+  assert.deepEqual(valley.scenarioState().result, { passed: false, tick: end }, "out of time the tick day 35 ends");
+  roundTrip(valley, "a result off a check tick round-trips");
+  valley.fluids.made.Water = 1;
   check(valley);
-  assert.equal(valley.scenarioState().result.passed, false, "out of time once day 35 is over");
+  assert.equal(valley.scenarioState().result.passed, false, "water after the deadline does not pass");
   assert.equal(valley.scenarioResult().progress, null);
   pane.refreshScenarioResult(page, valley, tick => Math.floor(tick / day) + 1);
   assert.equal(nodes["scenario-result-title"].textContent, "Out of time");
@@ -132,9 +138,16 @@ ${fs.readFileSync(path.join(root, "scenario-pane.js"), "utf8")}; return { refres
 
   // Water flowing in time passes Dry valley.
   const wet = new Colony(scenarioConfiguration(base, "dry-valley"));
-  wet.milestoneState().water = 600;
-  check(wet);
-  assert.equal(wet.scenarioState().result.passed, true);
+  wet.tick = end;
+  wet.fluids.made.Water = 1;
+  wet.advanceScenario();
+  assert.deepEqual(wet.scenarioState().result, { passed: true, tick: end }, "water on the last tick passes");
+  // A longer Day length that leaves the end behind the clock: out of time, even with water.
+  const late = new Colony(scenarioConfiguration(base, "dry-valley"));
+  late.tick = end + 600 - (end % 600);
+  late.fluids.made.Water = 1;
+  late.advanceScenario();
+  assert.equal(late.scenarioState().result.passed, false, "past the end is out of time");
 
   // The picker: Free play, then the list; Dry valley shows the New world dry preset.
   const generator = page.getElementById("setup-generator");
