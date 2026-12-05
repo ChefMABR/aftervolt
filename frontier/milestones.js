@@ -16,7 +16,8 @@ const MILESTONES = Object.freeze([
   { id: "workshop", label: "Workshop", met: c => commissioned(c.workshop) },
   { id: "power", site: "generator", label: "Power on", met: c => commissioned(c.power.generator) },
   { id: "trade-post", label: "Trade post", met: c => commissioned(c.market.post) },
-  { id: "first-trade", label: "First trade", met: c => c.market.nextFill > 1 },
+  // Credits move only when goods change hands (a fill settled, or a shipment picked up or delivered at the post).
+  { id: "first-trade", label: "First trade", met: c => c.market.earned + c.market.spent > 0 },
   { id: "contract", label: "First contract", met: c => (c.market.contracts?.log ?? []).some(entry => entry.status === "filled") },
   { id: "lab", site: "lab", label: "Field lab", met: c => commissioned(c.industry.lab) },
   { id: "lab-tech", site: "lab", label: "First lab tech", met: c => c.labTechsKnown() > 0 },
