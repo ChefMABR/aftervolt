@@ -21,7 +21,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 ## Known bugs and gaps
 
-- v7 197 spends its one stone patch by about day 20 (pump and bank wait). Process chains taught on day 10 cost people by day 40.
+- v7 197 spends its one stone patch by about day 20; caravan stone (part loads) now covers its bank and the relay footing, slowly. Process chains taught on day 10 cost people by day 40 (v8 4242 7).
 - Saves with the pit's wood feed fail to load (`logistics.wood` has no save check). Fix in `frontier/save.js` first.
 - Ambition goal never closes with 8 workers (waits for every worker to be jobless); needs its own ticket.
 - Crew idles often: lack of demand, not machine slots.
