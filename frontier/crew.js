@@ -469,6 +469,8 @@ frontierMixin(FrontierColony, class {
       if (job.machine === "mast") this.mastCalled(worker);
       // M6.5 Relay ticket 3: the footing's last shift finishes stage 1 (frontier/relay.js).
       if (job.machine === "relay") this.relayShift(worker);
+      // Ticket 6: a keeper's shift at the transmitter keeps the relay (frontier/relay-signal.js).
+      if (job.machine === "transmitter") this.keeperShift(worker);
       // M6 Research ticket 3: the loom counts its batches by weave (frontier/lab-supplies.js), the tar tank by dip.
       if (site.woven) site.woven[site.weave]++;
       this.note("industry-processed", worker, { machine: job.machine, item: this.industryOutput(job.machine), count: industryBatchOut(job.machine) });

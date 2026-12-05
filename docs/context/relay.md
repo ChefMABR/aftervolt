@@ -32,10 +32,10 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 
 1. Done. `milestones`: 14 firsts (3 more in relay runs), saved in every save; Goals panel list and a toast.
 2. Done. `relay-registry`: the `relay` flag, two tier 5 techs, content rows, `RELAY_STAGES` in constants.
-3. Done. `relay-site` (`frontier/relay.js`, `tests/relay-site.js`): the ruin on a clear 3 x 3 pad 30 to 45 tiles out in the fog, revealed by the mast; stage 1 Footing is an industry station (`industry.relay`), then 8 shifts; the last leaves a 6-scrap cache. `save.relay` (schema 28). Art in `finds-art.js`.
-4. Done. `relay-power` (`frontier/relay-grid.js`, `tests/relay-power.js`): a cell rack (`industry.rack`, stage 2's bill) beside the footing's door and up to 4 relay pylons (own tier, outside the line poles' cap) from the grid; the rack charges from spare watts to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29).
-5. Done. `relay-parts` (`frontier/relay-parts.js`, `tests/relay-parts.js`): with stage 2 done and Signal work known, a transmitter (`industry.transmitter`, beside the door like the rack, stage 3's bill); its makers make its share; the trade goal buys its 2 Signal valves (half-credits budget); built, stage 3 is done (schema 30).
-6. `relay-signal`: stage 4, keepers' shifts, the relay's draw and hold.
+3. Done. `relay-site` (`frontier/relay.js`): the ruin 30 to 45 tiles out in the fog, revealed by the mast; stage 1 Footing is an industry station (`industry.relay`), then 8 shifts; the last leaves a 6-scrap cache (schema 28).
+4. Done. `relay-power` (`frontier/relay-grid.js`): a cell rack (`industry.rack`, stage 2's bill) beside the footing's door and up to 4 relay pylons (own tier, outside the line poles' cap) from the grid; the rack charges from spare watts to 2 charcoal's worth; full, stage 2 is done (`save.relay.charge`, schema 29).
+5. Done. `relay-parts` (`frontier/relay-parts.js`): with stage 2 done and Signal work known, a transmitter (`industry.transmitter`, beside the door like the rack, stage 3's bill); its makers make its share; the trade goal buys its 2 Signal valves (half-credits budget); built, stage 3 is done (schema 30).
+6. Done. `relay-signal` (`frontier/relay-signal.js`): with 8 people the relay draws 30 W after the pump (lit); a keeper's shift (a transmitter batch) keeps it a quarter day; 3 days lit and kept (`relay.held`) finish stage 4 (schema 31).
 7. `colony-charts`: `save.chronicle` and the Charts view.
 8. `relay-ending`: finish screen, Keep playing, the lit relay's lasting effects.
 9. `scenarios`: the scenario list, targets, result screen.

@@ -76,14 +76,14 @@ frontierMixin(FrontierColony, class {
 
   // The footing's words once stage 2 is done (relayPowerStatus).
   relayPartsStatus() {
-    if (this.relayStage() >= 3) return "The transmitter is built. Next the relay needs keepers.";
+    if (this.relayStage() >= 3) return this.relaySignalStatus();
     if (!this.relayPartsOn()) return "Powered: the cell rack is charged. Next the transmitter needs Signal work.";
     return !this.industry.transmitter ? "Parts: the transmitter is not marked yet." : `Parts: ${this.transmitterStatus()}`;
   }
 
   transmitterStatus() {
     const site = this.industry.transmitter;
-    if (site.status !== "supplying") return site.status === "commissioned" ? "Built: the transmitter is ready for its keepers." : "The crew is assembling the transmitter.";
+    if (site.status !== "supplying") return site.status === "commissioned" ? this.relaySignalStatus() : "The crew is assembling the transmitter.";
     const lacking = Object.keys(RELAY_PARTS_BILL).filter(item => site.staged[item] < RELAY_PARTS_BILL[item]);
     return lacking.includes(SIGNAL_VALVES) && !this.stored(SIGNAL_VALVES) ? "Waiting for Signal valves from the caravan." : `Waiting for ${lacking.map(item => item.toLowerCase()).join(", ")}.`;
   }
@@ -96,10 +96,11 @@ frontierMixin(FrontierColony, class {
   }
 });
 
-// Save check for the transmitter (saveIndustry): a relay run past stage 2 that knows Signal work; it takes no batch.
+// Save check for the transmitter (saveIndustry): a relay run past stage 2 that knows Signal work; its batches are the
+// keepers' shifts, from stage 4 on (saveRelaySignal).
 function validTransmitterSite(run, site, save) {
   return run.relayOn() && run.relayStage() >= 2 && RELAY_STAGES[2].needs.every(id => Boolean(save.research?.known?.includes?.(id)))
-    && site.fuel === 0 && site.input === 0 && site.output === 0 && site.batches === 0 && site.proposedTick >= run.relayState().done[1];
+    && site.fuel === 0 && site.input === 0 && site.output === 0 && (site.batches === 0 || run.relayStage() >= 3) && site.proposedTick >= run.relayState().done[1];
 }
 
 // After the industry: stage 3 is done exactly when the transmitter stands; every Signal valve bought is in storage, a

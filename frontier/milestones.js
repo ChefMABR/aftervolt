@@ -33,6 +33,8 @@ const MILESTONES = Object.freeze([
   { id: "relay-power", site: "rack", relay: true, label: "Relay powered", met: c => c.relayStage() >= 2 },
   // Ticket 5 (frontier/relay-parts.js).
   { id: "relay-parts", site: "transmitter", relay: true, label: "Relay transmitter", met: c => c.relayStage() >= 3 },
+  // Ticket 6 (frontier/relay-signal.js).
+  { id: "relay-signal", site: "transmitter", relay: true, label: "Relay signal held", met: c => c.relayStage() >= 4 },
 ].map(Object.freeze));
 
 frontierMixin(FrontierColony, class {

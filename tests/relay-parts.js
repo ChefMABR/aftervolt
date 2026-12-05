@@ -86,7 +86,7 @@ assert.ok(colony.relayStage() >= 3, "the transmitter is built");
 stamp("stage 3");
 assert.deepEqual(colony.industry.transmitter.staged, bill);
 assert.ok(colony.events.some(event => event.type === "relay-parts"));
-assert.match(colony.industryView("relay").waiting, /transmitter is built/);
+assert.match(colony.industryView("relay").waiting, /Signal: /);
 roundTrip(colony, "stage 3 round-trips");
 assert.throws(forge(colony, save => { save.relay.done.pop(); }), /relay parts/, "a built transmitter finished the stage");
 assert.ok(runUntil(colony, run => run.milestoneState()["relay-parts"] !== undefined, colony.tick + 601), "the milestone is recorded");
