@@ -259,7 +259,9 @@ function industryLook(site) {
   const wash = site.kind === "wash" ? `|${nightDepth() > 0.5 ? 1 : 0}${Math.min(Math.ceil(site.output / 2), 3)}${washed() ? 1 : 0}` : "";
   // Ticket 9: the cell bench's plates and jars, the battery bank's fill.
   const cells = site.kind === "cell" ? `|${site.input}${site.output}${nightDepth() > 0.5 ? 1 : 0}` : site.kind === "bank" ? `|${colony.bankPercent()}` : "";
-  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}${wash}${cells}`, site.kind, motion);
+  // M6.5 Relay ticket 3: the footing's shifts, its rubble and the beacon (finds-art.js).
+  const relay = site.kind === "relay" ? `|${site.batches}|${colony.nodes.find(node => node.id === "relay-rubble")?.remaining ?? 0}|${relayBeaconLit() ? 1 : 0}` : "";
+  return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}${wash}${cells}${relay}`, site.kind, motion);
 }
 
 // Its paint also draws the camp's cables, so their ends and liveness are part of the look. The cable

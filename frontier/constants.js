@@ -166,7 +166,7 @@ const BANK_REACH = 5;
 // output of their own (PROCESS_STORE_KINDS, hauled to storage); the others' goes into fluids or the pit's bin.
 const PROCESS_KINDS = Object.freeze(["pump", "tank", "retort", "tar", "ash", "leach", "wash", "cell", "bank"]);
 const PROCESS_STORE_KINDS = Object.freeze(["tar", "ash", "leach", "cell"]);
-const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS]);
+const ROAMING_INDUSTRY = Object.freeze(["kiln", "glassworks", "salvage", ...COMFORT_KINDS, ...KITCHEN_KINDS, "lab", "mast", "scout", ...PROCESS_KINDS, "relay"]);
 const REED_BEDS = 3;
 const REED_CAPACITY = 12;
 const REED_RECOVERY = 4000;
@@ -206,6 +206,15 @@ const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
 const PRIMARY_PILE = "stockpile-1";
 const INTO_PILE = ["storage", "cache", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in", "trade-return"];
 const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "industry-sample", "fabrication-input", "workshop-supply", "tool-kit", "district-supply", "post-supply", "camp-supply"];
+// M6.5 Relay ticket 2: the four stages of the relay's restoration (docs/context/relay.md). Ticket 3 builds stage 1 (frontier/relay.js),
+// tickets 4 to 6 the rest: `needs` are techs, `bill` is what the site takes (Signal valves is a planned caravan item), `work` crew-days, `people`
+// the camp size a stage asks for, `hold` days lit.
+const RELAY_STAGES = Object.freeze([
+  Object.freeze({ id: "footing", label: "Footing", needs: Object.freeze(["relay-survey"]), bill: Object.freeze({ Bricks: 8, Boards: 8, Stone: 6 }), work: 2, scrap: 6 }),
+  Object.freeze({ id: "power", label: "Power", needs: Object.freeze(["line-work", "storage-cells"]), bill: Object.freeze({ Cells: 4, Glass: 2 }) }),
+  Object.freeze({ id: "parts", label: "Parts", needs: Object.freeze(["signal-work"]), bill: Object.freeze({ "Radio parts": 10, Instruments: 2, Glass: 4, Fittings: 6, "Signal valves": 2 }) }),
+  Object.freeze({ id: "signal", label: "Signal", needs: Object.freeze(["signal-work"]), bill: Object.freeze({}), people: 8, watts: 30, hold: 3 }),
+]);
 const INDUSTRY = Object.freeze({
   charcoal: { label: "Charcoal pit", cost: { Stone: 4, Clay: 2 }, input: "Wood", output: "Charcoal", fuel: 0, work: 240 },
   furnace: { label: "Stone furnace", cost: { Stone: 6, Clay: 4 }, input: "Ore", output: "Alloy", fuel: 1, work: 240 },
@@ -234,6 +243,8 @@ const INDUSTRY = Object.freeze({
   // The bank takes no batch: it stores power (frontier/storage-cells.js); its cells are its bill.
   cell: { label: "Cell bench", cost: CELL_BENCH_COST, input: "Alloy", output: "Cells", fuel: 0, work: 240, batch: CELL_ALLOY, yield: 1, buffer: BANK_CELLS },
   bank: { label: "Battery bank", cost: BATTERY_BANK_COST, input: "Cells", output: "Cells", fuel: 0, work: 240, yield: 1, buffer: 0 },
+  // M6.5 Relay ticket 3: the relay's footing takes no input and makes nothing: each batch is a shift of shoring (frontier/relay.js).
+  relay: { label: "Relay tower", cost: RELAY_STAGES[0].bill, input: "Stone", output: "Stone", fuel: 0, work: 480, batch: 0, yield: 0, buffer: 0 },
 });
 const industryBatchIn = kind => INDUSTRY[kind].batch ?? 3;
 const industryBatchOut = kind => INDUSTRY[kind].yield ?? 2;
@@ -472,13 +483,3 @@ const FRONTIER_STARTER_FLOORS = Object.freeze({
   Wood: FRONTIER_WORKSHOP_BUDGET.Wood, Stone: FRONTIER_WORKSHOP_BUDGET.Stone,
   Clay: FRONTIER_WORKSHOP_BUDGET.Clay, Ore: FRONTIER_WORKSHOP_BUDGET.Ore, Forage: 4,
 });
-
-// M6.5 Relay ticket 2: the four stages of the relay's restoration (docs/context/relay.md). Read only until tickets 3 to 6 build
-// them: `needs` are techs, `bill` is what the site takes (Signal valves is a planned caravan item), `work` crew-days, `people`
-// the camp size a stage asks for, `hold` days lit.
-const RELAY_STAGES = Object.freeze([
-  Object.freeze({ id: "footing", label: "Footing", needs: Object.freeze(["relay-survey"]), bill: Object.freeze({ Bricks: 8, Boards: 8, Stone: 6 }), work: 2, scrap: 6 }),
-  Object.freeze({ id: "power", label: "Power", needs: Object.freeze(["line-work", "storage-cells"]), bill: Object.freeze({ Cells: 4, Glass: 2 }) }),
-  Object.freeze({ id: "parts", label: "Parts", needs: Object.freeze(["signal-work"]), bill: Object.freeze({ "Radio parts": 10, Instruments: 2, Glass: 4, Fittings: 6, "Signal valves": 2 }) }),
-  Object.freeze({ id: "signal", label: "Signal", needs: Object.freeze(["signal-work"]), bill: Object.freeze({}), people: 8, watts: 30, hold: 3 }),
-]);

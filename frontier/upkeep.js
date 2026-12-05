@@ -14,8 +14,8 @@ frontierMixin(FrontierColony, class {
   wornBatches(kind) { return (this.industry[kind]?.batches ?? 0) - (this.upkeep.repaired[kind] ?? 0); }
 
   stationWorn(kind) {
-    // The ash pan (frontier/leaching.js) has no working parts: its batches are the ash it caught.
-    return this.upkeepOn() && ROAMING_INDUSTRY.includes(kind) && kind !== "ash" && this.industry[kind]?.status === "commissioned"
+    // The ash pan (frontier/leaching.js) has no working parts: its batches are the ash it caught. The relay's are shifts of shoring.
+    return this.upkeepOn() && ROAMING_INDUSTRY.includes(kind) && kind !== "ash" && kind !== "relay" && this.industry[kind]?.status === "commissioned"
       && this.wornBatches(kind) >= WEAR_BATCHES;
   }
 

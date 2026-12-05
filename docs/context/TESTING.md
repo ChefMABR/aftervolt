@@ -12,7 +12,7 @@ Grep this file; read only the part you need. The rules on when to run what are i
 
 ## Slow suites (two at a time, 2026-11-27)
 
-`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; `households-gate` about 5 min; `research-gate` about 4 min; `research-early-techs` about 30 s; `process-water-works` about 100 s; `process-retort` about 65 s; `process-tar-goods` about 100 s; `process-pole-tiers` about 65 s; `process-leaching` about 70 s; `process-wash-house` about 100 s; `process-storage-cells` about 90 s; `process-gate` about 6 min; `process-gate-chains` about 4 min; most others under 30 s. `frontier-sprite-sheets` can fail under `run-all` load and pass alone (see STATUS).
+`frontier-trade-goal` about 98 s; `households-beds`, `frontier-district`, `frontier-questions`, `frontier-contracts` and `m01` 65 to 75 s; `frontier-v8-saves` about 60 s; `households-gate` about 5 min; `research-gate` about 4 min; `research-early-techs` about 30 s; `process-water-works` about 100 s; `process-retort` about 65 s; `process-tar-goods` about 100 s; `process-pole-tiers` about 65 s; `process-leaching` about 70 s; `process-wash-house` about 100 s; `process-storage-cells` about 90 s; `process-gate` about 6 min; `process-gate-chains` about 4 min; `relay-site` about 80 s; most others under 30 s. `frontier-sprite-sheets` can fail under `run-all` load and pass alone (see STATUS).
 
 ## Sets by area
 

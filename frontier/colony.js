@@ -7,7 +7,7 @@ class FrontierColony {
   project = null;
   bench = null;
   farm = null;
-  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null, ash: null, leach: null, wash: null, cell: null, bank: null };
+  industry = { charcoal: null, furnace: null, kiln: null, glassworks: null, salvage: null, joinery: null, loom: null, press: null, kitchen: null, jetty: null, lab: null, mast: null, scout: null, pump: null, tank: null, retort: null, tar: null, ash: null, leach: null, wash: null, cell: null, bank: null, relay: null };
   // I1 Process ticket 3: pipes, tanks and the pond (frontier/fluids.js), saved only with process on.
   fluids = frontierFluids();
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
@@ -155,6 +155,8 @@ class FrontierColony {
     this.nodes.push(...this.fishNodes());
     // M6 Research ticket 10: a fog run's caches come last (frontier/finds.js).
     this.nodes.push(...this.cacheNodes());
+    // M6.5 Relay ticket 3: the relay's place, found once from the fresh map (frontier/relay.js).
+    this.relaySite();
     this.say("Camp", "Four workers arrived with hand tools and four rations each.");
     this.power.reading = this.previewPower();
   }

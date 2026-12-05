@@ -248,5 +248,6 @@ function saveFindsChecks(ctx) {
   const known = save.research?.known;
   valid(notes.every(id => project?.tech === id ? ["write-up", "review"].includes(project.stage) : Array.isArray(known) && known.includes(id)), "field notes");
   valid(charts.every(visit => visit <= run.market.caravan.visits) && charts.length * CHART_PRICE <= run.market.spent, "survey charts");
-  valid(run.nodes.every(node => !node.cache || run.findSites().caches.some(cache => cache.id === node.id)), "caches");
+  // M6.5 Relay ticket 3: the relay footing's rubble is a cache too (frontier/relay.js).
+  valid(run.nodes.every(node => !node.cache || node.id === RELAY_RUBBLE || run.findSites().caches.some(cache => cache.id === node.id)), "caches");
 }
