@@ -60,6 +60,11 @@ function saveNodes(ctx) {
         ...(saved.coppiced === undefined ? {} : { coppiced }), ...(saved.sprouts === undefined ? {} : { sprouts }) });
       continue;
     }
+    // M6.5 Relay ticket 3: the rubble left by the relay's footing (frontier/relay.js).
+    if (record(saved) && saved.id === RELAY_RUBBLE) {
+      validRelayRubble(run, saved, valid, whole);
+      continue;
+    }
     const biome = record(saved) && pair(saved.tile) && !run.nodes.some(node => frontierSameTile(node.tile, saved.tile))
       ? run.spaceClearBiome(saved.tile) : null;
     const [item, count] = biome ? Object.entries(SPACE_CLEAR_YIELD[biome])[0] : [];
@@ -72,6 +77,7 @@ function saveNodes(ctx) {
       recovery: 0, recoveryTick: null, gathered: saved.gathered, biome, cleared: saved.cleared });
   }
   valid(districtNodes.every(entry => run.nodes.some(node => node.id === entry.id)), "district deposits");
+  valid(run.relayStage() === 0 || run.nodes.some(node => node.id === RELAY_RUBBLE), "relay rubble");
 }
 
 // The crew: one record per worker, then the shipments on the road.

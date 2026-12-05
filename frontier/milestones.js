@@ -26,6 +26,9 @@ const MILESTONES = Object.freeze([
   { id: "water", site: "pump", label: "Water flows", met: c => (c.fluids.made.Water ?? 0) > 0 },
   { id: "people-12", label: "12 people", met: c => c.peopleCount() >= 12 },
   { id: "battery", site: "bank", label: "Battery bank", met: c => commissioned(c.industry.bank) },
+  // M6.5 Relay ticket 3: listed only in relay runs (frontier/relay.js).
+  { id: "relay-heard", relay: true, label: "Relay beacon heard", met: c => c.relayHeard() },
+  { id: "relay-footing", site: "relay", relay: true, label: "Relay footing", met: c => c.relayStage() >= 1 },
 ].map(Object.freeze));
 
 frontierMixin(FrontierColony, class {
@@ -51,7 +54,7 @@ frontierMixin(FrontierColony, class {
   // Display rows in list order: { id, label, site (to locate, or null), reached, tick } (tick null: reached before records), and the ones still ahead.
   milestoneList() {
     const state = this.milestoneState();
-    return MILESTONES.map(row => ({ id: row.id, label: row.label, site: row.site ?? null, reached: Object.hasOwn(state, row.id), tick: state[row.id] ?? null }));
+    return MILESTONES.filter(row => !row.relay || this.relayOn()).map(row => ({ id: row.id, label: row.label, site: row.site ?? null, reached: Object.hasOwn(state, row.id), tick: state[row.id] ?? null }));
   }
 });
 

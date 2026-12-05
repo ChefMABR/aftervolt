@@ -24,15 +24,15 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 
 ## Milestones, charts and scenarios
 
-- **Milestones** (every game, no flag): a fixed list of firsts, each with the day it was reached (first shelter, first harvest, power, trade post, first contract, field lab, first lab tech, 8 and 12 people, first child, water flows, battery bank, each relay stage, relay restored). Checked from state every 600 ticks, saved as optional `save.milestones` `{ id: tick }`; an older save marks the ones already met as `null` ("before records"). Shown in the Goals panel, newest first.
+- **Milestones** (every game, ticket 1): a fixed list of firsts with the day each was reached, saved as `save.milestones`, shown in the Goals panel.
 - **Colony charts** (every game): one row a day (people, food days, power made, credits, techs known, average morale), saved as optional `save.chronicle` (about 10 numbers a day). A Charts view in the Goals panel; the finish and result screens reuse them.
 - **Scenarios:** New Colony gets a short scenario list: a start (map, flags, starting kit), a target and a day limit; reaching it or running out shows a result screen (passed or not, the day, the charts) and play goes on. First three: Relay run (the main game, no limit: the ending), Dry valley (sparse map: Water works by day 35), Caravan camp (fill 4 contracts by day 20). Saved in `configuration.scenario`.
 
 ## Tickets (one PR each; each stage and screen gets its art in its own ticket)
 
-1. Done. `milestones` (`frontier/milestones.js`, `tests/milestones.js`): 14 firsts, saved in every save; Goals panel list and a toast. v8 197 (New Colony flags, 40 days): workshop day 2, power 2.5, harvest 3, trade post 7, first trade 8, shelter 9.5, 8 people 14.7, lab 17, first lab tech 19.7, 12 people 27, first child 27.7, water 32.6; no contract filled and no battery bank by day 40.
-2. Done. `relay-registry`: the `relay` flag, the two tier 5 techs, content rows (relay, Signal valves, stage bills), `RELAY_STAGES` in constants; no rules.
-3. `relay-site`: the relay placed once per map in the fog (beyond the finds, 30 to 45 tiles out), the mast hears its beacon, stage 1 Footing; `save.relay` (schema 28).
+1. Done. `milestones`: 14 firsts (2 more in relay runs), saved in every save; Goals panel list and a toast. v8 197 (New Colony, 40 days): lab day 17, 12 people 27, water 32.6; no contract filled and no battery bank by day 40.
+2. Done. `relay-registry`: the `relay` flag, two tier 5 techs, content rows, `RELAY_STAGES` in constants.
+3. Done. `relay-site` (`frontier/relay.js`, `tests/relay-site.js`): the ruin is placed once per map on a clear 3 x 3 pad 30 to 45 tiles out (else the farthest), outside the start sight; the mast hears it (`heard`) and reveals it. With Relay survey the footing is an industry station (`industry.relay`, 2 x 2 on the pad, stage bill), then 8 shifts of 480 work (4 a crew-day); the last leaves a 6-scrap cache (`relay-rubble`) at its door. `save.relay` `{ heard, done }` (schema 28). Art in `finds-art.js`.
 4. `relay-power`: stage 2, a pylon line to the site and the cell rack (the cell bench makes 4 more).
 5. `relay-parts`: stage 3, Signal valves at the caravan, the transmitter bill.
 6. `relay-signal`: stage 4, keepers' shifts, the relay's draw and hold.

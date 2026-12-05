@@ -7,7 +7,7 @@ frontierMixin(FrontierColony, class {
       harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, district, market, fields, shelters, cabins, forestry } = this;
     const power = { generator: this.power.generator, poles: this.power.poles, burnWt: this.power.burnWt, burned: this.power.burned, skipped: this.power.skipped };
     const logistics = { skipped: this.logistics.skipped, leg: this.logistics.leg, wood: this.logistics.wood, splitter: this.logistics.splitter };
-    return JSON.stringify({ kind: "frontier", schemaVersion: 27, configuration, tick, project, bench, farm, storage, workers,
+    return JSON.stringify({ kind: "frontier", schemaVersion: 28, configuration, tick, project, bench, farm, storage, workers,
       nodes, messages, events, sequence, harvested, rationMeals, berryMeals, cropMeals, surveys, extraPiles, pressureSince, lastExpansionCheck, industry, workshop, fabrication, continuity, power, logistics, district, market, fields, shelters, cabins, forestry,
       // Stakes ticket 2: morale is saved only with stakes on, so other saves are unchanged.
       ...(this.stakesOn() ? { morale: this.moraleRecords(), stakes: this.stakesState() } : {}),
@@ -39,6 +39,8 @@ frontierMixin(FrontierColony, class {
       ...(this.processOn() ? { cellBank: this.cellBank } : {}),
       // I1 Process ticket 10: the belt manifold, only with process on (frontier/manifold.js).
       ...(this.processOn() ? { manifold: this.manifold } : {}),
+      // M6.5 Relay ticket 3: the beacon heard and the stages done, only with the relay on (frontier/relay.js).
+      ...(this.relayOn() ? { relay: this.relayState() } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -61,6 +63,8 @@ frontierMixin(FrontierColony, class {
     saveFogBlock(ctx);
     // M6 Research ticket 10: the finds block; an older fog save drops the caches before the nodes load (frontier/finds.js).
     saveFindsBlock(ctx);
+    // M6.5 Relay ticket 3: the beacon and stages, before the footing's site check reads them (frontier/relay.js).
+    saveRelayBlock(ctx);
     saveBasics(ctx);
     saveExtraPiles(ctx);
     saveIndustry(ctx);
@@ -132,7 +136,7 @@ function saveContext(save) {
   const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
   const inventory = (value, keys) => record(value) && Object.keys(value).length === keys.length
     && keys.every(key => Object.hasOwn(value, key) && whole(value[key]));
-  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
+  valid([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28].includes(save.schemaVersion) && whole(save.tick) && save.tick < Number.MAX_SAFE_INTEGER, "version or clock");
   const run = new FrontierColony(save.configuration);
   valid(save.schemaVersion >= 4 || run.configuration.terrain === "frontier-fixed", "legacy map");
   const { tick, workers, storage, nodes, harvested, rationMeals, berryMeals, messages, events, sequence } = save;
@@ -408,6 +412,12 @@ function saveLegacy(ctx) {
       }
     }
   }
+  // Schema 28 (M6.5 Relay ticket 3) adds the relay footing's slot.
+  if (save.schemaVersion < 28 && record(save.industry)) {
+    valid(!Object.hasOwn(save.industry, "relay") || save.industry.relay === null, "legacy relay");
+    delete save.industry.relay;
+    save.industry.relay = null;
+  }
   // Schema 18 changed Coppicing's and Radio repair's samples: a project under way keeps what the lab was given.
   if (save.schemaVersion < 18 && run.researchOn() && record(save.research)) migrateFirstTechSamples(save, run.researchTechs());
   ctx.bench = bench;
@@ -434,9 +444,12 @@ function saveLimits(ctx) {
   const bunkBills = save.configuration?.households === true ? Math.min(BUNKHOUSE_CAP, (Array.isArray(save.bunkhouses) ? save.bunkhouses.length : 0) + 1) : 0;
   // M6 Research ticket 4: a research run adds one field lab's boards, bricks and glass (its own and its instruments').
   const labBill = save.configuration?.research === true ? 1 : 0;
+  // M6.5 Relay ticket 3: a relay run adds the footing's boards and bricks.
+  const relayBill = save.configuration?.relay === true ? 1 : 0;
   const housing = kind => bunkBills * Math.ceil((kind === "bench" ? BUNKHOUSE_COST.Boards / BOARDS_PER_BATCH : kind === "kiln" ? BUNKHOUSE_COST.Bricks / 2
     : kind === "glassworks" ? BUNKHOUSE_COST.Glass / 2 : 0)) + labBill * Math.ceil(kind === "bench" ? LAB_COST.Boards / BOARDS_PER_BATCH
-    : kind === "kiln" ? LAB_COST.Bricks / 2 : kind === "glassworks" ? (LAB_COST.Glass + LAB_COST.Instruments * FABRICATION.instruments.inputs.Glass) / 2 : 0);
+    : kind === "kiln" ? LAB_COST.Bricks / 2 : kind === "glassworks" ? (LAB_COST.Glass + LAB_COST.Instruments * FABRICATION.instruments.inputs.Glass) / 2 : 0)
+    + relayBill * Math.ceil(kind === "bench" ? INDUSTRY.relay.cost.Boards / BOARDS_PER_BATCH : kind === "kiln" ? INDUSTRY.relay.cost.Bricks / 2 : 0);
   const boardCap = spare => kits + goodsMade("bench") + housing("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
   // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
   const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;
@@ -448,7 +461,7 @@ function saveLimits(ctx) {
     : ["kitchen", "retort", "tar", "ash", "leach", "wash", "cell", "bank"].includes(kind) ? Math.ceil(save.tick / (INDUSTRY[kind].work * 0.25)) : 0;
   // M6 Research ticket 8: the radio mast's calls, and the salvage batches for their parts, run as long as the caravan comes.
   const mastCap = kind => save.configuration?.research === true && ["mast", "salvage"].includes(kind) ? Math.ceil(save.tick / 2265) + 4 : 0;
-  const industryCap = (usesFuel, workshopOpen, spare, kind) => mastCap(kind) + comfortCap(kind) + housing(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
+  const industryCap = (usesFuel, workshopOpen, spare, kind) => (kind === "relay" ? RELAY_FOOTING_SHIFTS : 0) + mastCap(kind) + comfortCap(kind) + housing(kind) + kits + goodsMade(kind) + (usesFuel ? 0 : Math.ceil(burned / 2)) + (powerEra ? 8
     : usesFuel ? (workshopOpen ? 3 + Number(spare) : INDUSTRY_BATCHES) : (workshopOpen ? 2 : 1));
   // Work targets scale with the batch duration (0.25 to 3, see setPace), which the operator can
   // change mid-task, so work in progress is checked against the longest target it could have and a

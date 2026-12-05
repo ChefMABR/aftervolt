@@ -752,7 +752,7 @@ function frontierObjectList() {
     const view = { ...field, crop: field.status === "commissioned" ? colony.farm.crop : "fallow", readyTick: colony.farm.readyTick, plantedTick: colony.farm.plantedTick };
     objects.push({ bounds: box, paint: () => drawFrontierFarm(view), key: `field:${field.id}`, live: "state", look: () => farmLook(view) });
   }
-  for (const site of Object.values(colony.industry).filter(Boolean)) {
+  for (const site of Object.values(colony.industry).filter(site => site && site.kind !== "relay")) {
     const box = structureFrame(site, 2, 2).box;
     objects.push({ bounds: box, paint: () => drawFrontierMachine(site), height: 40,
       far: site.status === "commissioned" ? { colors: FAR_COLORS.industry, height: 40 } : null, key: `machine:${site.kind}`, live: "anim", look: () => industryLook(site) });

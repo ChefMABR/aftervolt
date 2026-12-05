@@ -199,6 +199,8 @@ frontierMixin(FrontierColony, class {
     this.advanceHouseholds();
     this.advanceHousing();
     this.advanceStakes();
+    // M6.5 Relay ticket 3: the mast hears the relay's beacon (frontier/relay.js).
+    this.advanceRelay();
     // M6.5 Relay ticket 1: firsts and the tick each was reached; reads only (frontier/milestones.js).
     this.advanceMilestones();
     this.reassessColony();
@@ -465,6 +467,8 @@ frontierMixin(FrontierColony, class {
       site.batches++;
       // M6 Research ticket 8: the mast's batch is a call to the caravan (frontier/radio-mast.js).
       if (job.machine === "mast") this.mastCalled(worker);
+      // M6.5 Relay ticket 3: the footing's last shift finishes stage 1 (frontier/relay.js).
+      if (job.machine === "relay") this.relayShift(worker);
       // M6 Research ticket 3: the loom counts its batches by weave (frontier/lab-supplies.js), the tar tank by dip.
       if (site.woven) site.woven[site.weave]++;
       this.note("industry-processed", worker, { machine: job.machine, item: this.industryOutput(job.machine), count: industryBatchOut(job.machine) });

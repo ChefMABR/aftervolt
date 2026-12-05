@@ -44,7 +44,8 @@ function findObjects() {
   if (typeof colony.findSites !== "function" || !fogShows()) return [];
   const objects = [];
   for (const node of colony.nodes) {
-    if (!node.cache || !node.remaining || !fogSeen(node.tile)) continue;
+    // The relay footing's rubble is drawn with the relay (drawRelaySite).
+    if (!node.cache || node.id === "relay-rubble" || !node.remaining || !fogSeen(node.tile)) continue;
     const [x, y] = node.tile;
     objects.push({ bounds: { x: x + 0.22, y: y + 0.3, w: 0.56, d: 0.46 }, paint: () => drawFindCache(node), height: 30,
       key: `cache:${node.id}`, live: "anim" });
@@ -57,5 +58,158 @@ function findObjects() {
     objects.push({ bounds: { x: x + 0.12, y: y + 0.16, w: 0.76, d: 0.66 }, paint: () => drawFindRuin(ruin, done), height: done ? 16 : 30,
       key: `ruin:${ruin.id}`, live: "still", watch: done });
   }
+  objects.push(...relayObjects());
   return objects;
+}
+
+// M6.5 Relay ticket 3 art (frontier/relay.js): the relay tower's 3 x 3 pad, in world tiles from the pad's corner. Before
+// the footing is marked it is a map entry (`relayObjects`) once in sight; after, it is the relay station's own paint
+// (`drawRelaySite`, from frontier-art.js `drawFrontierMachine`), on the same pad.
+// - The ruin: a cracked, grimy concrete plinth, a rust-red lattice tower snapped off at different heights with its top
+//   section lying across the pad, a roofless equipment hut with a fallen dish, rubble and scrap. Once the mast hears it,
+//   a red beacon on the tallest leg blinks (it is still calling).
+// - The footing's bill staged on the pad's east side (bricks, boards, stone) with orange survey stakes; then shoring:
+//   a timber crib under the tower and a fresh brick footing that rises with each shift.
+// - Done: the tower stands on a clean brick-and-stone footing, the fallen section is cleared and the scrap heap by the
+//   loading tile shrinks as the crew carries it in.
+const RELAY_CONCRETE = ["#b3ab9b", "#837b6d", "#5a554c"];
+const RELAY_RUST = ["#e07a3e", "#a84a1c", "#6c2e10"];
+const RELAY_BEACON = ["#ff5a3c", "#e02a1a", "#9c1a10"];
+const RELAY_BEACON_DARK = ["#8a2a22", "#641b15", "#45110d"];
+const RELAY_STAKE = ["#ff9a2e", "#e0701a", "#a84e10"];
+const RELAY_GRIME = "#231d1666";
+const RELAY_MOSS = "#5e7d3a99";
+const RELAY_SHADOW = "#1a140f59";
+
+// The beacon blinks once the mast hears it (machine-art.js `industryLook` keys the footing's paint on it too).
+const relayBeaconLit = () => Boolean(colony.relayHeard?.()) && animPhase("relay-beacon", 1.6, 0) <= 0.5;
+
+function relayBeacon(x, y, z) {
+  const lit = relayBeaconLit();
+  block(x - 0.1, y - 0.1, 0.2, 0.2, z, 2, LOOK.metal);
+  block(x - 0.07, y - 0.07, 0.14, 0.14, z + 2, 4, lit ? RELAY_BEACON : RELAY_BEACON_DARK);
+  if (!lit || farView()) return;
+  const [gx, gy] = iso(x, y, z + 4);
+  pen.save();
+  for (const [radius, alpha] of [[14, 0.16], [8, 0.32]]) {
+    pen.globalAlpha = alpha;
+    pen.beginPath();
+    pen.arc(gx, gy, radius, 0, Math.PI * 2);
+    pen.fillStyle = RELAY_BEACON[0];
+    pen.fill();
+  }
+  pen.restore();
+}
+
+// The tower's four legs at the middle-north 2 x 2: broken at `heights` (whole legs while standing), braced with
+// rails and cross bracing below the shortest break, and the beacon on the tallest.
+function relayTower(px, py, heights, z = 3) {
+  const legs = [[px + 1.3, py + 0.35], [px + 2.5, py + 0.35], [px + 1.3, py + 1.55], [px + 2.5, py + 1.55]];
+  // Its long shadow falls north-east across the pad (light from the upper left).
+  const tall = Math.max(...heights) / 40;
+  polygon([iso(px + 1.3, py + 1.65, z), iso(px + 2.6, py + 1.65, z), iso(px + 2.6 + tall * 0.9, py + 0.35 - tall * 0.25, z), iso(px + 1.3 + tall * 0.9, py + 0.35 - tall * 0.25, z)], RELAY_SHADOW);
+  // Each face is braced and railed up to its lower broken leg.
+  for (const [a, b] of [[0, 1], [2, 3], [0, 2], [1, 3]]) {
+    const [ax, ay] = legs[a], [bx, by] = legs[b];
+    const reach = Math.min(heights[a], heights[b]);
+    for (let level = 0; level + 10 <= reach; level += 10) {
+      line([iso(ax + 0.05, ay + 0.05, z + level), iso(bx + 0.05, by + 0.05, z + level + 10)], RELAY_RUST[2], 1.3);
+      line([iso(bx + 0.05, by + 0.05, z + level), iso(ax + 0.05, ay + 0.05, z + level + 10)], RELAY_RUST[1], 1.3);
+      block(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax) + 0.08, Math.abs(by - ay) + 0.08, z + level + 10, 1.5, RELAY_RUST);
+    }
+  }
+  legs.forEach(([x, y], index) => block(x, y, 0.1, 0.1, z, heights[index], RELAY_RUST));
+  const top = heights.indexOf(Math.max(...heights));
+  relayBeacon(legs[top][0] + 0.05, legs[top][1] + 0.05, z + heights[top]);
+}
+
+// A lattice section lying on the pad: two rails with cross ties.
+function relayFallenSection(x, y, z) {
+  block(x, y, 1.6, 0.1, z, 2, RELAY_RUST);
+  block(x, y + 0.42, 1.6, 0.1, z, 2, RELAY_RUST);
+  for (let u = 0.1; u < 1.6; u += 0.36) line([iso(x + u, y + 0.05, z + 2), iso(x + u + 0.3, y + 0.47, z + 2)], RELAY_RUST[1], 1.2);
+}
+
+function drawRelayPad(px, py, { stage, staged = null, shifts = 0, of = 1, rubble = 0 }) {
+  floor(px - 0.05, py + 0.1, 3.1, 3.1, 0, RELAY_SHADOW);
+  const done = stage > 0;
+  block(px + 0.15, py + 0.15, 2.7, 2.7, 0, 3, done ? LOOK.rock : RELAY_CONCRETE);
+  if (!done) {
+    // Cracks, oil-black grime and moss on the old plinth.
+    line([iso(px + 0.3, py + 2.7, 3), iso(px + 0.9, py + 2.0, 3), iso(px + 0.85, py + 1.35, 3), iso(px + 1.2, py + 1.0, 3)], "#2e2922", 1.4);
+    line([iso(px + 2.8, py + 2.1, 3), iso(px + 2.2, py + 2.45, 3), iso(px + 2.0, py + 2.8, 3)], "#2e2922", 1.1);
+    floor(px + 0.25, py + 1.65, 1.0, 0.9, 3, RELAY_GRIME);
+    floor(px + 1.85, py + 0.2, 0.95, 0.55, 3, RELAY_GRIME);
+    floor(px + 2.3, py + 2.35, 0.5, 0.45, 3, RELAY_MOSS);
+    floor(px + 0.2, py + 0.2, 0.35, 0.9, 3, RELAY_MOSS);
+  }
+  // The roofless equipment hut, soot-streaked, and its fallen dish on the west side.
+  block(px + 0.25, py + 0.3, 0.85, 0.95, 3, 13, RELAY_CONCRETE);
+  floor(px + 0.33, py + 0.38, 0.69, 0.79, 16, "#2a241d");
+  floor(px + 0.25, py + 1.25, 0.85, 0.02, 9, "#2a241d88");
+  if (!done) {
+    block(px + 0.25, py + 0.3, 0.85, 0.12, 16, 3, LOOK.metal);
+    const rim = [[0.15, 1.35, 3], [0.55, 1.22, 12], [1.0, 1.32, 13], [1.2, 1.6, 6], [0.8, 1.78, 3]].map(([u, v, h]) => iso(px + u, py + v, h));
+    polygon(rim, LOOK.metal[0], "#3c3832");
+    polygon([rim[1], rim[2], rim[3], iso(px + 0.7, py + 1.5, 5)], LOOK.metal[2]);
+  }
+  if (staged) {
+    // The bill staged on the east side, and survey stakes with orange flags at the pad's corners.
+    if (staged.Bricks) block(px + 2.05, py + 2.0, 0.7, 0.4, 3, 2 + staged.Bricks, LOOK.brick);
+    if (staged.Boards) block(px + 1.2, py + 2.3, 0.75, 0.4, 3, 2 + staged.Boards, frontierItemColor.Boards);
+    if (staged.Stone) block(px + 0.25, py + 2.2, 0.7, 0.5, 3, 2 + staged.Stone, frontierItemColor.Stone);
+    for (const [x, y] of [[px + 0.08, py + 0.08], [px + 2.86, py + 0.08], [px + 0.08, py + 2.86], [px + 2.86, py + 2.86]]) {
+      block(x, y, 0.06, 0.06, 0, 14, LOOK.plank);
+      block(x, y, 0.16, 0.05, 10, 4, RELAY_STAKE);
+    }
+  }
+  if (done) {
+    // The new footing: brick courses capped in stone under the legs, the tower straight on it.
+    block(px + 1.15, py + 0.2, 1.62, 1.62, 3, 5, LOOK.brick);
+    block(px + 1.1, py + 0.15, 1.72, 1.72, 8, 1.5, LOOK.rock);
+    relayTower(px, py, [48, 48, 48, 48], 9.5);
+  } else {
+    const rise = Math.round(5 * shifts / of);
+    if (rise) block(px + 1.15, py + 0.2, 1.62, 1.62, 3, rise, LOOK.brick);
+    if (shifts > 0) {
+      // Timber cribbing under the broken legs.
+      for (const [x, y] of [[px + 2.3, py + 0.2], [px + 1.15, py + 1.4], [px + 2.3, py + 1.4]]) {
+        for (let course = 0; course < 3; course++) block(x + (course % 2) * 0.05, y, 0.42, 0.42, 3 + rise + course * 2.5, 2, frontierItemColor.Boards);
+      }
+    }
+    relayTower(px, py, [42, 21, 31, 12], 3 + rise);
+    // The snapped top section lying across the south of the pad, then rubble and rusted scrap.
+    if (!staged) relayFallenSection(px + 0.35, py + 2.2, 3);
+    for (const [x, y, w, h] of [[px + 2.25, py + 2.25, 0.32, 5], [px + 2.55, py + 2.6, 0.22, 3], [px + 0.2, py + 1.95, 0.3, 4], [px + 1.6, py + 2.6, 0.2, 2]]) {
+      block(x, y, w, w * 0.8, 3, h, LOOK.rock);
+    }
+    for (const [x, y] of [[px + 1.95, py + 2.1], [px + 0.65, py + 1.45]]) block(x, y, 0.22, 0.1, 3, 1.5, RELAY_RUST);
+  }
+  if (rubble > 0) {
+    // The scrap cleared off the footing, heaped at the loading tile.
+    block(px + 1.75, py + 2.3, 0.55, 0.5, 0, 2 + rubble, frontierItemColor.Scrap);
+    block(px + 1.95, py + 2.4, 0.3, 0.3, 2 + rubble, 2, RELAY_RUST);
+  }
+}
+
+// The relay station's paint (frontier-art.js): the pad round the footing's 2 x 2.
+function drawRelaySite(site) {
+  const [x, y] = site.tile;
+  const rubble = colony.nodes.find(node => node.id === RELAY_RUBBLE)?.remaining ?? 0;
+  drawRelayPad(x - 1, y, { stage: colony.relayStage(), staged: site.status === "supplying" ? site.staged : null,
+    shifts: site.status === "commissioned" ? site.batches : 0, of: RELAY_FOOTING_SHIFTS, rubble });
+}
+
+// The relay on the map once in sight: the ruin until the footing is marked, then the footing station (frontier-art.js
+// leaves it out of its machines, since it paints the whole pad).
+function relayObjects() {
+  const site = typeof colony.relaySite === "function" ? colony.relaySite() : null;
+  if (!site || !fogSeen(site.tile)) return [];
+  const [px, py] = site.pad;
+  const bounds = { x: px, y: py, w: 3, d: 3 };
+  const footing = colony.industry.relay;
+  if (footing) {
+    return [{ bounds, paint: () => drawRelaySite(footing), height: 60, key: "machine:relay", live: "anim", look: () => industryLook(footing) }];
+  }
+  return [{ bounds, paint: () => drawRelayPad(px, py, { stage: 0, staged: null }), height: 60, key: "relay-ruin", live: "anim" }];
 }

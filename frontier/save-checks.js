@@ -167,7 +167,7 @@ function saveMaterials(ctx) {
     "charcoal accounting");
   // Bricks: every brick fired is in the kiln's output, a stockpile, a cart, or staged for a cabin or the field lab.
   valid(!harvested.Bricks && (kiln?.batches ?? 0) * 2 === (kiln?.output ?? 0) + run.stored("Bricks") + inCargo("Bricks")
-    + run.campSites().reduce((sum, site) => sum + (site.staged.Bricks ?? 0), 0) + (run.industry.lab?.staged.Bricks ?? 0), "brick accounting");
+    + run.campSites().reduce((sum, site) => sum + (site.staged.Bricks ?? 0), 0) + (run.industry.lab?.staged.Bricks ?? 0) + (run.industry.relay?.staged.Bricks ?? 0), "brick accounting");
   const fabricatedInputs = item => Object.entries(FABRICATION).reduce((sum, [key, recipe]) => {
     const started = run.workers.filter(({ job }) => job?.stage === "fabricate" && job.recipe === key && job.started).length;
     return sum + (recipe.inputs[item] ?? 0) * (run.fabrication.batches[key] + started);
@@ -213,7 +213,7 @@ function saveMaterials(ctx) {
   const boards = run.stored("Boards") + (bench?.output || 0) + run.workers.reduce((sum, worker) => sum + worker.cargo.Boards, 0);
   valid(!harvested.Boards && boards + run.fabrication.input.Boards + (run.workshop?.staged.Boards ?? 0) + (run.workshop?.input.Boards ?? 0)
     + fabricatedInputs("Boards") + run.powerStaged("Boards") + run.marketHeld("Boards") + run.upkeep.boards
-    + run.campSites().reduce((sum, site) => sum + (site.staged.Boards ?? 0), 0) + (run.industry.lab?.staged.Boards ?? 0) + run.labSamples("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
+    + run.campSites().reduce((sum, site) => sum + (site.staged.Boards ?? 0), 0) + (run.industry.lab?.staged.Boards ?? 0) + (run.industry.relay?.staged.Boards ?? 0) + run.labSamples("Boards") === (bench?.batches ?? 0) * BOARDS_PER_BATCH, "board accounting");
   // Stew: every pot cooked is in the kitchen's output, a stockpile, a cart, or eaten.
   // I1 Process ticket 3: each pot that took water and is cooked gave one more (frontier/water-works.js).
   valid(!harvested.Stew && (kitchen?.batches ?? 0) * industryBatchOut("kitchen") + run.wateredStew() === (kitchen?.output ?? 0) + run.stored("Stew") + inCargo("Stew")
@@ -244,8 +244,8 @@ function saveEvents(ctx) {
         "district-approved", "district-declined", "district-opened",
         "order-placed", "order-filled", "order-cancelled", "order-expired", "post-proposed", "post-delivered", "post-commissioned",
         "shipment-picked", "shipment-settled", "shipment-failed", "caravan-arrived", "caravan-left", "field-proposed", "field-commissioned", "shelter-proposed", "shelter-commissioned", "settler-arrived", "settler-left", "cabin-proposed", "cabin-commissioned", "bunkhouse-proposed", "bunkhouse-commissioned", "household-formed", "birth-expected", "child-born", "child-fed", "child-grown", "roof-mended", "contract-offered", "contract-accepted", "contract-declined", "contract-lapsed", "contract-failed", "contract-filled", "contract-delivering", "cold-night", "dust-storm", "pit-fire", "pit-fire-out", "blight",
-        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "felt-laid", "lye-full", "first-wash", "grit-tipped"].includes(event.type)
+        "seeds-kept", "tree-planted", "stand-grown", "stand-coppiced", "mast-called", "tech-learned", "scouted", "ruin-searched", "chart-bought", "pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "felt-laid", "lye-full", "first-wash", "grit-tipped", "relay-heard", "relay-footing"].includes(event.type)
       && (event.worker === null && (event.type === "splitter-diverted" || event.type.startsWith("order-") || event.type.startsWith("caravan-") || event.type.startsWith("contract-")
-        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "lye-full", "grit-tipped"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
+        || event.type === "shipment-failed" || event.type === "stand-grown" || event.type === "stand-coppiced" || event.type === "tech-learned" || event.type === "chart-bought" || ["pipe-laid", "pond-dry", "fields-irrigated", "tar-full", "lye-full", "grit-tipped", "relay-heard"].includes(event.type) || ["cold-night", "dust-storm", "pit-fire", "blight"].includes(event.type))
         || FRONTIER_NAMES.some(([name]) => name === event.worker))), "event history");
 }

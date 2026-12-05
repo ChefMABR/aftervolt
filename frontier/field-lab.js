@@ -43,11 +43,12 @@ frontierMixin(FrontierColony, class {
     return Math.max(0, need - site.staged[item] - this.industryClaims("lab", "industry-supply", item));
   }
 
-  // Extra bench and kiln batches for the lab's boards and bricks (its glass is in labShort, with the instruments').
+  // Extra bench and kiln batches for the lab's boards and bricks (its glass is in labShort, with the instruments'), and
+  // for the relay footing's (M6.5 Relay ticket 3, frontier/relay.js).
   labBillBatches(kind) {
     const item = kind === "bench" ? "Boards" : kind === "kiln" ? "Bricks" : null;
     const site = kind === "bench" ? this.bench : this.industry[kind];
-    const owed = item ? this.labBillOwed(item) : 0;
+    const owed = item ? this.labBillOwed(item) + this.relayBillOwed(item) : 0;
     if (!owed || site?.status !== "commissioned") return 0;
     const short = owed - this.freeStock(item) - (site.output ?? 0);
     return short > 0 ? Math.ceil(short / (kind === "bench" ? BOARDS_PER_BATCH : industryBatchOut(kind))) : 0;
