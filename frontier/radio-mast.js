@@ -36,7 +36,10 @@ frontierMixin(FrontierColony, class {
     const site = this.industry.mast;
     const caravan = this.market.caravan;
     return site?.status === "commissioned" && caravan.status === "away" && caravan.nextTick !== null && site.heard !== caravan.visits
-      && caravan.nextTick - this.tick > Math.round(this.dayTicks() * 60 * MAST_EARLY_DAYS / 4);
+      && caravan.nextTick - this.tick > Math.round(this.dayTicks() * 60 * MAST_EARLY_DAYS / 4)
+      // M6.5 Relay ticket 10: once the relay's beacon is heard, the scrap's radio parts go to the relay until its
+      // transmitter stands (scrap is finite, and calls had spent it by day 90 on v8 197).
+      && !(this.relayHeard() && this.relayStage() < 3);
   }
 
   // Extra salvage batches for the mast: its bill's parts and one call ahead, on top of what it has spent.

@@ -481,6 +481,8 @@ function saveLimits(ctx) {
   const bunkBills = save.configuration?.households === true ? Math.min(BUNKHOUSE_CAP, (Array.isArray(save.bunkhouses) ? save.bunkhouses.length : 0) + 1) : 0;
   // M6 Research ticket 4: a research run adds one field lab's boards, bricks and glass (its own and its instruments').
   const labBill = save.configuration?.research === true ? 1 : 0;
+  // M6.5 Relay ticket 10: the glassworks and salvage bench also make every glass and radio parts sample the lab's projects take (frontier/lab-supplies.js).
+  const samples = item => labBill * Math.ceil(RESEARCH_TECHS.reduce((sum, row) => sum + (row.samples?.[item] ?? 0), 0) / 2);
   // M6.5 Relay ticket 3: a relay run adds the footing's boards and bricks; ticket 4 the cell rack's glass; ticket 5 the
   // transmitter's glass (its own and its instruments') and radio parts.
   const relayBill = save.configuration?.relay === true ? 1 : 0;
@@ -489,7 +491,7 @@ function saveLimits(ctx) {
     : kind === "kiln" ? LAB_COST.Bricks / 2 : kind === "glassworks" ? (LAB_COST.Glass + LAB_COST.Instruments * FABRICATION.instruments.inputs.Glass) / 2 : 0)
     + relayBill * Math.ceil(kind === "bench" ? INDUSTRY.relay.cost.Boards / BOARDS_PER_BATCH : kind === "kiln" ? INDUSTRY.relay.cost.Bricks / 2
       : kind === "glassworks" ? (INDUSTRY.rack.cost.Glass + INDUSTRY.transmitter.cost.Glass + INDUSTRY.transmitter.cost.Instruments * FABRICATION.instruments.inputs.Glass) / 2
-      : kind === "salvage" ? INDUSTRY.transmitter.cost["Radio parts"] / 2 : 0);
+      : kind === "salvage" ? INDUSTRY.transmitter.cost["Radio parts"] / 2 : 0) + (kind === "glassworks" ? samples("Glass") : kind === "salvage" ? samples("Radio parts") : 0);
   const boardCap = spare => kits + goodsMade("bench") + housing("bench") + (powerEra ? 6 : BOARD_GOAL / BOARDS_PER_BATCH + Number(spare));
   // Each two charcoal the generator burned can be replaced by one refill pit batch (M4 brownout recovery).
   const burned = Number.isInteger(save.power?.burned) && save.power.burned > 0 ? save.power.burned : 0;

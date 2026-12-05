@@ -115,6 +115,21 @@ frontierMixin(FrontierColony, class {
     this.say("Camp", `The mast picked up a beacon from the fog at ${site.tile.join(",")}: an old relay tower, still calling. Relay survey would tell us how to shore it up.`);
   }
 
+  // M6.5 Relay ticket 10 (the gate): with the beacon heard, the crew puts the relay's techs ahead of side techs (research
+  // picks, researchNeeds): Relay survey answers the beacon (2), and every tech Signal work still waits on is on the way (1).
+  relayResearchNeed(row) {
+    if (!this.relayHeard()) return null;
+    if (row.id === "relay-survey") return { score: 2, why: "The relay's beacon is calling. Relay survey would tell us how to shore up its footing." };
+    const path = new Set();
+    const walk = id => {
+      if (path.has(id) || this.knows(id)) return;
+      path.add(id);
+      this.researchTechs().find(entry => entry.id === id)?.needs.forEach(walk);
+    };
+    walk("signal-work");
+    return path.has(row.id) ? { score: 1, why: `The relay waits on Signal work, and Signal work on this. ${row.why}` } : null;
+  }
+
   // The footing is marked once the beacon is heard and Relay survey is known, while its pad is still clear.
   relayWanted() {
     return !this.industry.relay && this.relayHeard() && this.knows("relay-survey") && this.relayFootingSite() !== null;

@@ -7,8 +7,10 @@ const path = require("path");
 
 const CONCURRENCY = 2;
 const TIMEOUT_MS = 10 * 60 * 1000;
+// The relay gate plays 90-day runs (M6.5 ticket 10): minutes allowed per suite.
+const LONG_MINUTES = { "relay-gate.js": 30, "relay-gate-maps.js": 45, "relay-gate-taught.js": 20 };
 // Known slow suites go first so the two lanes finish at about the same time.
-const SLOW_FIRST = ["m01.js", "frontier-ambition.js", "m3a6.js"];
+const SLOW_FIRST = ["relay-gate-maps.js", "relay-gate.js", "m01.js", "frontier-ambition.js", "m3a6.js"];
 
 const dir = __dirname;
 const root = path.join(dir, "..");
@@ -30,7 +32,7 @@ function runOne(name) {
     let out = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (out += d));
-    const timer = setTimeout(() => { out += "\nTIMEOUT"; child.kill("SIGKILL"); }, TIMEOUT_MS);
+    const timer = setTimeout(() => { out += "\nTIMEOUT"; child.kill("SIGKILL"); }, LONG_MINUTES[name] ? LONG_MINUTES[name] * 60 * 1000 : TIMEOUT_MS);
     child.on("close", (code) => {
       clearTimeout(timer);
       const secs = ((Date.now() - started) / 1000).toFixed(1);

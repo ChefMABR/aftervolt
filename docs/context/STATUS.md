@@ -8,41 +8,34 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - M6 Research done (gate 2026-11-28): New Colony plays with research and fog (schema 20): field lab, four-stage projects, fog, scouts, finds. [research.md](research.md)
 - Early research (2026-11-29): New Colony knows only Hand work and Farming and tries tiers 1 and 2 out at camp by day 4 to 7. [research.md](research.md)
 - I1 Process done (gate 2026-12-05): New Colony plays with process (schema 27); Water works about day 26 to 36. [process.md](process.md)
-- Then, in order: M6.5 Relay, I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
+- M6.5 Relay done (gate 2026-12-05): New Colony plays with the relay (schema 32); hands-off v8 197 answers it on day 84. [relay.md](relay.md)
+- Then, in order: I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
 
 ## In flight
 
-- Web UI rehaul (Frontier Ledger, DECISIONS): done: HUD, menus, notebook research tree, hands-on first play, and a phone pass (pinch zoom, slim top bar, thumb Build button). Next: chef's look on a real iPhone.
-- Camp reach (2026-11-29): the build radius grows with the camp (from the campfire or any finished building). Crew station sites (kiln, water works) still use the campfire box.
-- Code health lane: behaviour-neutral refactors, ranked tickets in [CODE_HEALTH.md](CODE_HEALTH.md).
-- Live co-op (2026-11-29): Co-op, Host gives an invite link; a friend who opens it plays the host's colony live, with each player's cursor and selection in their colour. Two players for now; free (PeerJS public broker, STUN, no TURN). [coop.md](coop.md)
-- Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main; Safari, Share, Add to Home Screen). Loads at 430 px wide with no overflow; saves live in that browser.
+- Web UI rehaul (Frontier Ledger): HUD, menus, research tree, hands-on first play and a phone pass done. Next: chef's look on a real iPhone.
+- Camp reach: the build radius grows with the camp; crew station sites (kiln, water works) still use the campfire box.
+- Code health lane: [CODE_HEALTH.md](CODE_HEALTH.md). Live co-op (two players, PeerJS, no TURN): [coop.md](coop.md).
+- Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main).
 - GitHub Actions `run-all` hits its 30 min limit; use the local-check merge rule in `AGENTS.md`.
 
 ## Known bugs and gaps
 
-- Process (gate runs): v7 197 spends its one stone patch by about day 20, so its pump (and the bank) wait on stone. Chains taught on day 10 cost people by day 40 (v8 197 8, 4242 5, v7 197 8; 12 untaught). Water never runs short on its own (the pump makes about 100 a day, the camp uses about 10).
-- Saves with the pit's wood feed fail to load (`logistics.wood` has no save check), so planted stands stay out of the wood feed. Fix in `frontier/save.js` first.
-- Ambition goal never closes with 8 workers (waits for every worker to be jobless). A quick fix broke four suites; needs its own ticket.
-- Crew idles often: lack of demand, not machine slots. Nothing wears once Tools and spare kits are stocked.
-- Households: v7 197 idle rises with the bigger crew (29.5% to about 40 to 65% with 12 people). Waiting on chef: gate idle on v8 only (current), or build clear land for goods wood now. Growth stops at 4 on v8 5150 (no field ground) and at 8 on 4242 and v7 9001 (bunkhouse bill). [households.md](households.md)
-- v8 maps, 16 days, More to build flags on: 197 Standard 8, Rich 8, Islands 7, Sparse 3, 9001 5, 4242 4. Clay has no patch beyond the pocket on some seeds.
-- Goods are wood-limited on v7 197: about 17 ore unused because charcoal needs wood.
-- v5 seed 197 with goods on: a save at tick 58,000 fails with "splitter record" (suites pin goods off).
-- Without `households` (older saves), an ordered shelter on v7 197 waits long (8 stored crops rule). With it: day 3.9.
-- v7 197 idle days 21-30 is 20% with process on (36.9% off), measured 2026-12-05.
-- Lye is ash-limited: the leach mostly waits for ash (the generator burns slowly); soap leaves owed cells their lye only while the shelf holds soap.
-- Relay pace (v8 197 New Colony, `relay: true`, 70 days): beacon day 20, Water works 31, Tar works 42, Line work 49; no Relay survey or Storage cells by day 70. Taught early (fog off) stage 2 is done by day 44.
-- Found in ticket 4 (on main too): with fog, v8 197's tank search can take minutes (slow `chooseFootprint`); a v8 197 fog save on day 12 (water techs taught day 10) fails to load ("camp field entrance").
-- Relay, taught early: stage 4 held in about 4.5 days. Scenarios hands-off: Dry valley water day 36 to 37, Caravan camp third contract day 31 to 32, just past their limits.
-- Line poles and pylons for the pump are built only when no camp stake can reach it (no measured run hits it). Felt waits for a cabin or bunkhouse.
-- Fog: the pressure ledger still counts deposits in the fog (no measured cost; research and fog keep 12, 8, 12 people on the gate maps).
-- Co-op: players both behind strict networks (some mobile carriers) cannot connect (no TURN relay); the host's tab must stay visible or the game pauses for both.
+- v7 197 spends its one stone patch by about day 20; caravan stone (part loads) now covers its bank and the relay footing, slowly. Process chains taught on day 10 cost people by day 40 (v8 4242 7).
+- Saves with the pit's wood feed fail to load (`logistics.wood` has no save check). Fix in `frontier/save.js` first.
+- Ambition goal never closes with 8 workers (waits for every worker to be jobless); needs its own ticket.
+- Crew idles often: lack of demand, not machine slots.
+- Households: v7 197 idle rises with 12 people (40 to 65%). Waiting on chef: gate idle on v8 only, or clear land for goods wood. Growth stops at 4 on v8 5150 and 8 on 4242 and v7 9001. [households.md](households.md)
+- v8 maps, 16 days: 197 Standard 8 people, Rich 8, Islands 7, Sparse 3, 9001 5, 4242 4. Goods are wood-limited on v7 197.
+- v5 197 with goods on: a save at tick 58,000 fails ("splitter record"). Lye is ash-limited.
+- Relay (gate, 90 days): v8 4242 and v7 197 stop after stage 1. Tool wear eats the ore (about 95 replacement kits by day 95 on v8 197); the caravan covers the relay's ore and stone.
+- With fog, v8 197's tank search can take minutes; a v8 197 fog save on day 12 (water techs taught day 10) fails to load ("camp field entrance").
+- Co-op: strict networks on both ends cannot connect (no TURN); the host's tab must stay visible.
 
 ## Next
 
 Nothing starts without chef.
 
-- M6.5 Relay: plan in [relay.md](relay.md) (10 tickets). Tickets 1 to 9 done (four stages, charts, the finish screen, scenarios; schema 32). Next: ticket 10 `relay-gate`.
+- I2 Freight: plan next (roadmap).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

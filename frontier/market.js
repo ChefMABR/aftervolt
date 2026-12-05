@@ -639,8 +639,8 @@ frontierMixin(FrontierColony, class {
     const market = this.market;
     const live = market.post?.status === "commissioned";
     const prices = short.map(entry => ({ ...entry, offer: CARAVAN_OFFERS.find(offer => offer.side === "sell" && offer.item === entry.item) }));
-    const sold = prices.every(entry => entry.offer && entry.offer.quantity >= entry.missing);
-    const cost = prices.reduce((sum, entry) => sum + (entry.offer ? entry.offer.price * entry.missing : 0), 0);
+    const sold = prices.every(entry => entry.offer);
+    const cost = prices.reduce((sum, entry) => sum + (entry.offer ? entry.offer.price * Math.min(entry.missing, entry.offer.quantity) : 0), 0);
     const budget = this.tradeBudget();
     const covers = short.length > 0 && live && sold && cost <= budget;
     const reason = !live ? "No trade post stands, so no caravan comes to buy from."

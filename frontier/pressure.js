@@ -31,9 +31,12 @@ frontierMixin(FrontierColony, class {
     return Number(this.industryOperator(kind)?.job.started === true || kind === "charcoal" && Boolean(site?.autoFed));
   }
 
+  // M6.5 Relay ticket 10: on open maps (v5 on, no closed tiles) a deposit counts once the camp reaches it (a cached
+  // route); counting every deposit kept v8 197's ore goal "gathering" from a patch its buildings had walled off.
   pressureReachable(tile) {
-    return Boolean(tile) && (this.configuration.generatorVersion >= 5 && !this.closedTiles.size
-      || this.workers.some(worker => this.route(worker.nextTile || worker.tile, tile) !== null));
+    if (!tile) return false;
+    if (this.configuration.generatorVersion >= 5 && !this.closedTiles.size) return this.route(this.map.camp, tile) !== null;
+    return this.workers.some(worker => this.route(worker.nextTile || worker.tile, tile) !== null);
   }
 
   pressureDeposits(item) {

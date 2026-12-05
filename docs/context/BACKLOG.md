@@ -82,3 +82,5 @@ The user named these while the pit work was in flight. They are not tickets. Do 
 - v7 197 has one stone patch (70 stone), spent by about day 20: process stations, the bank and later builds wait on stone (caravan stone needs a trade post it never builds).
 - Process chains taught early cost people (v8 4242 5 of 12 by day 40): process bills compete with housing for stone and hands.
 - Spoil heap art beside the leach (grit tipped, `leaching.gritTipped`).
+- Tool wear eats a map's ore (v8 197: about 95 replacement kits by day 95); a later sink or recycling could leave ore for late tiers.
+- Relay on v8 4242 and v7 197: past stage 1 by day 90 (both stop at power by day 120).

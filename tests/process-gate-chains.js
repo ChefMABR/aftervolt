@@ -6,7 +6,7 @@
 // On v8 197, v8 4242 and v7 197:
 // - the crew builds the whole chain: shore pump, tank, retort, ash pan, leach, wash house, cell bench and battery bank;
 // - a co-product blockage is named and resolved: the leach's grit bin fills with nothing to take it, the crew tips it on
-//   the spoil heap with a line saying why, and the leach makes lye again (v8 4242's full tar tank is named too);
+//   the spoil heap with a line saying why, and the leach makes lye again (a full tar tank is named too);
 // - a save taken while the leach runs loads to the same state a day later; nobody leaves;
 // - in a copy on day 40, with the generator's hopper empty and nobody refuelling, the battery carries the load (the pump
 //   keeps its watts); once the bank is spent the pump stops, and with the tank empty two water users wait on water and
@@ -42,6 +42,8 @@ const play = (version, seed) => {
   return { colony, day, facts };
 };
 
+// A full tar tank is named on some map (v8 4242 named it before the relay gate's changes; now v8 197 does).
+let tarFull = 0;
 for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
   const label = `v${version} ${seed}`;
   const { colony, day, facts } = play(version, seed);
@@ -49,13 +51,15 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
   // v7 197 has one stone patch (70 stone), spent by about day 20: its bank waits on stone (STATUS), so no outage there.
   const banked = label !== "v7 197";
   for (const check of STATIONS) if (banked || check !== "bankLive") assert.ok(facts.built[check], `${label}: ${check} by day ${DAYS} (${JSON.stringify(facts.built)})`);
-  if (!banked) assert.ok(colony.nodes.filter(node => node.item === "Stone").every(node => node.remaining === 0) && !colony.stored("Stone"), `${label}: no stone left`);
+  // Since the relay gate the caravan's partial loads can bring it stone, so either its bank stands or no stone is left.
+  if (!banked) assert.ok(facts.built.bankLive || colony.nodes.filter(node => node.item === "Stone").every(node => node.remaining === 0) && !colony.stored("Stone"),
+    `${label}: no stone left (stored ${colony.stored("Stone")})`);
 
   // The leach's grit blocks it; the crew names it, tips the bin and the leach makes lye again.
   assert.ok(facts.tipped, `${label}: the crew tips a blocked grit bin`);
   assert.ok(facts.lyeAfterTip, `${label}: the leach makes lye again after the tip`);
   assert.ok(colony.messages.some(({ message }) => /spoil heap/.test(message)) || facts.events["grit-tipped"] > 1, `${label}: a worker says why`);
-  if (label === "v8 4242") assert.ok(facts.events["tar-full"] > 0, `${label}: a full tar tank is named`);
+  tarFull += facts.events["tar-full"] ?? 0;
   assert.equal(facts.events["settler-left"] ?? 0, 0, `${label}: nobody leaves`);
 
   // A save taken mid-chain (the leach running, the retort standing) loads to the same state a day later.
@@ -68,7 +72,7 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
 
   // A copy on day 40: the hopper empties and nobody refuels. The bank carries the load, the pump keeps its watts.
   if (!banked) {
-    console.log(`process-gate-chains ${label}: built ${Object.keys(facts.built).join(", ")}; grit tipped ${facts.events["grit-tipped"]}; no stone for the bank; people ${colony.peopleCount()}`);
+    console.log(`process-gate-chains ${label}: built ${Object.keys(facts.built).join(", ")}; grit tipped ${facts.events["grit-tipped"]}; bank ${facts.built.bankLive ? "built" : "waits on stone"}; people ${colony.peopleCount()}`);
     continue;
   }
   const copy = Colony.fromSave(colony.exportSave());
@@ -88,6 +92,8 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
   // The bank is spent (the copy is never saved): the pump stops. With the tank empty, two water users wait on water.
   copy.cellBank.charge = 0;
   copy.fluidUse("Water", copy.fluidHeld("Water"), "spill");
+  // A full lye vat would stop the leach for its own reason (v8 4242 since the relay gate): empty it too.
+  if (copy.fluidHeld("Lye")) copy.fluidUse("Lye", copy.fluidHeld("Lye"), "spill");
   runTo(copy, copy.tick + 600);
   assert.equal(copy.fluidHeld("Water"), 0, `${label}: no power, no water`);
   for (const [user, status] of [["retort", copy.retortStatus()], ["leach", copy.leachStatus()]]) {
@@ -101,4 +107,5 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
     + `grit tipped ${facts.events["grit-tipped"]} times (first day ${(facts.tipped.tick / day).toFixed(1)}), tar full ${facts.events["tar-full"] ?? 0}; `
     + `bank carried ${carried} ticks; people ${colony.peopleCount()}; mid-chain save day ${(facts.mid.tick / day).toFixed(1)}`);
 }
+assert.ok(tarFull > 0, "a full tar tank is named");
 console.log("process-gate-chains passed");

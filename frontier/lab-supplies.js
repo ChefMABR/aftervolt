@@ -86,11 +86,12 @@ frontierMixin(FrontierColony, class {
     return this.loomOwes(loom.weave) > 0;
   }
 
-  // Instruments the lab is owed, and what they still lack in glass and fittings after what is in hand. Glass adds
-  // the panes the lab's own bill still lacks (frontier/field-lab.js), fittings a project's fittings samples
-  // (frontier/projects.js).
+  // Instruments the lab is owed, and what they still lack in glass and fittings after what is in hand, with a project's
+  // samples (frontier/projects.js). Glass adds the panes the lab's own bill (frontier/field-lab.js) and the relay's rack
+  // and transmitter (frontier/relay-parts.js) still lack.
   labShort(item) {
-    const owed = this.labOwed("Instruments") * FABRICATION.instruments.inputs[item] + (item === "Glass" ? this.labBillOwed("Glass") : this.projectOwed("Fittings"));
+    const owed = this.labOwed("Instruments") * FABRICATION.instruments.inputs[item] + (item === "Glass" ? this.labBillOwed("Glass") + this.relayGlassOwed() : 0)
+      + this.projectOwed(item);
     if (!owed) return 0;
     const shop = (this.workshop?.input[item] ?? 0) + this.fabricationClaims("workshop", "fabrication-input", item);
     const made = item === "Glass" ? this.industry.glassworks?.output ?? 0
@@ -122,8 +123,12 @@ frontierMixin(FrontierColony, class {
 
   // Extra station batches the lab's instruments need (industryBatchTarget adds them, like housingBatches).
   labBatches(kind) {
-    if (!this.researchOn() || !["glassworks", "furnace", "charcoal"].includes(kind) || this.industry[kind]?.status !== "commissioned") return 0;
+    if (!this.researchOn() || !["glassworks", "furnace", "charcoal", "salvage"].includes(kind) || this.industry[kind]?.status !== "commissioned") return 0;
     if (kind === "glassworks") return Math.ceil(this.labShort("Glass") / industryBatchOut(kind));
+    // M6.5 Relay ticket 10: radio parts samples (Storage cells, Signal work) and the transmitter's parts still owed call
+    // the salvage bench too (its running target leaves out what samples spent).
+    if (kind === "salvage") return Math.ceil(Math.max(0, this.projectOwed("Radio parts") + this.relayAsks("Radio parts") - this.freeStock("Radio parts")
+      - this.industry.salvage.output) / industryBatchOut(kind));
     const fittings = Math.ceil(this.fittingsShort() / FABRICATION.fittings.count);
     const smelter = this.industry.furnace;
     if (!fittings || smelter?.status !== "commissioned") return 0;

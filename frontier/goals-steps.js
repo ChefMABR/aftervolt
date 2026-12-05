@@ -188,7 +188,9 @@ frontierMixin(FrontierColony, class {
   // closes once no kit is owed, and then rests for a sim day so it opens at most once a day.
   // A shortage with nothing in reach to cover it does not open a goal: the crew needs new land.
   goalsPressure(g) {
-    const { state, owedKits, kitsPress, dry, pressureWhy, canOpen, setDecision, start } = g;
+    const { state, owedKits, kitsPress, dry, pressureWhy, canOpen, setDecision, start, tradeOrders } = g;
+    // M6.5 Relay ticket 10: the relay's buys from a camped caravan go first (goalsTrade sets this goal aside).
+    if (state.active?.kind === "pressure" && tradeOrders.length > 0 && this.relayTradeShort().length > 0) return false;
     if (state.active?.kind === "pressure") {
       if (owedKits > 0 && kitsPress) {
         setDecision("pressure", pressureWhy);
@@ -284,10 +286,13 @@ frontierMixin(FrontierColony, class {
     }
     // Since M5 ticket 5 it ranks above a growth target, like camp growth, so goods made to sell
     // are sold: an open ambition goal steps aside for it.
-    if ((!state.active || state.active.kind === "ambition") && (wantPost || tradeOrders.length > 0) && !pinHeld("trade")
+    // M6.5 Relay ticket 10: a kits goal steps aside for the relay's buys too (tool wear kept v8 197's open for weeks, and
+    // its transmitter waited on valves past day 120).
+    const relayBuys = state.active?.kind === "pressure" && tradeOrders.length > 0 && this.relayTradeShort().length > 0;
+    if ((!state.active || state.active.kind === "ambition" || relayBuys) && (wantPost || tradeOrders.length > 0) && !pinHeld("trade")
       && !yieldTarget && !yieldWait && food.margin >= 5 && !blocked && !urgent) {
       const setAside = () => {
-        if (state.active) this.finishFollowOn("Set aside: there are goods to sell to the caravan first.");
+        if (state.active) this.finishFollowOn(relayBuys ? "Set aside: the relay's parts come from the caravan first." : "Set aside: there are goods to sell to the caravan first.");
       };
       if (wantPost) {
         const why = `${surplusText} above reserves to sell. A trade post at the map edge lets the caravan buy it.`;
