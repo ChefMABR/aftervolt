@@ -30,7 +30,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 
 ## Tickets (one PR each; each stage and screen gets its art in its own ticket)
 
-1. `milestones`: `frontier/milestones.js` (`MILESTONES`, `advanceMilestones`, `milestoneList`, save check), Goals panel list.
+1. Done. `milestones` (`frontier/milestones.js`, `tests/milestones.js`): 14 firsts, saved in every save; Goals panel list and a toast. v8 197 (New Colony flags, 40 days): workshop day 2, power 2.5, harvest 3, trade post 7, first trade 8, shelter 9.5, 8 people 14.7, lab 17, first lab tech 19.7, 12 people 27, first child 27.7, water 32.6; no contract filled and no battery bank by day 40.
 2. `relay-registry`: the `relay` flag, the two tier 5 techs, content rows (relay, Signal valves, stage bills), `RELAY_STAGES` in constants; no rules.
 3. `relay-site`: the relay placed once per map in the fog (beyond the finds, 30 to 45 tiles out), the mast hears its beacon, stage 1 Footing; `save.relay` (schema 28).
 4. `relay-power`: stage 2, a pylon line to the site and the cell rack (the cell bench makes 4 more).

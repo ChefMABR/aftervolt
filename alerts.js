@@ -11,7 +11,7 @@ const ALERT_FEED_MAX = 30;
 const ALERT_TOASTS_MAX = 3;
 const ALERT_TOAST_MS = 16000;
 const ALERT_EVERY = 10;
-const ALERT_KINDS = { question: "Crew question", contract: "Contract", forecast: "Forecast", blocked: "Machine", settler: "Camp", rehousing: "Rehousing", research: "Research" };
+const ALERT_KINDS = { milestone: "Milestone", question: "Crew question", contract: "Contract", forecast: "Forecast", blocked: "Machine", settler: "Camp", rehousing: "Rehousing", research: "Research" };
 // Machine stages that can be located on the map, by fuel line stage id.
 const ALERT_STAGE_SITES = { pit: "charcoal", belt: "charcoal", splitter: "generator", generator: "generator", furnace: "furnace" };
 
@@ -31,6 +31,7 @@ class AlertLog {
     this.blocked = new Set();
     this.lastEvent = null;
     this.researchSeen = null;
+    this.milestonesSeen = null;
     this.researchPaused = null;
     this.sequence = 0;
   }
@@ -56,6 +57,7 @@ class AlertLog {
     this.scanCamp(colony, raise);
     this.scanRehousing(colony, raise);
     this.scanResearch(colony, raise);
+    this.scanMilestones(colony, raise);
     const cleared = [];
     for (const [key, isOpen] of this.live) {
       if (!isOpen(colony)) { this.live.delete(key); cleared.push(key); }
@@ -171,6 +173,15 @@ class AlertLog {
       raise(`event:${event.id}`, "research", `Research done: ${row?.label ?? event.tech}. ${row?.why ?? ""}`, { link: "radio", locate: { site: "lab" } });
     }
     this.researchSeen = (colony.events ?? []).reduce((top, event) => Math.max(top, event.id), -1);
+  }
+
+  // M6.5 Relay ticket 1: a toast for each milestone reached while watching (not for those a loaded save already had).
+  scanMilestones(colony, raise) {
+    const reached = (colony.milestoneList?.() ?? []).filter(row => row.reached);
+    if (this.milestonesSeen) {
+      for (const row of reached) if (!this.milestonesSeen.has(row.id)) raise(`milestone:${row.id}`, "milestone", `Milestone: ${row.label}.`, { link: "goals", locate: row.site ? { site: row.site } : { home: true } });
+    }
+    this.milestonesSeen = new Set(reached.map(row => row.id));
   }
 }
 

@@ -19,4 +19,5 @@
 - **Open gap:** `logistics.wood` has no validation (see STATUS and forestry.md).
 - **Every PR:** save then load at intervals (the suites save every ~2,000 ticks) and compare. "Play unchanged" means saves identical to `main` apart from the new block.
 - **Line endings:** many source files are CRLF. Rewriting with text-mode tools turns every line into a merge conflict.
+- **Milestones** (M6.5 ticket 1, every game, no schema bump): `save.milestones` `{ id: tick or null }` in every save, checked last in `saveMilestones` (known ids, ticks on a 600 boundary, at most the save tick); a save without it marks what it already meets `null`.
 - **Research** (`research: true`): `save.research` is checked in `saveProjects` (after the lab), `saveProjectClaims` and last in `saveResearch`. Fog (`fog: true`, schema 19): `save.fog.known` loads right after `saveLimits` (`saveFogBlock`), so site checks can ask `tileKnown`; scouts and the crew's tiles after the workers (`saveFogChecks`).

@@ -46,7 +46,9 @@ frontierMixin(FrontierColony, class {
       // P1 ticket 3: operator blueprints (frontier/blueprints.js), only once the operator has placed one.
       ...(this.blueprintNext > 1 ? { blueprints: { next: this.blueprintNext, list: this.blueprints } } : {}),
       // P1 ticket 4: crew proposals the operator cancelled, held for a day, only while one holds.
-      ...(Object.keys(this.activeVetoes()).length ? { buildVetoes: this.activeVetoes() } : {}), closedTiles: [...this.closedTiles] }, null, 2);
+      ...(Object.keys(this.activeVetoes()).length ? { buildVetoes: this.activeVetoes() } : {}), closedTiles: [...this.closedTiles],
+      // M6.5 Relay ticket 1: milestones reached, in every save (frontier/milestones.js).
+      milestones: this.milestoneState() }, null, 2);
   }
 
   static fromSave(save) {
@@ -113,6 +115,8 @@ frontierMixin(FrontierColony, class {
     saveFinish(ctx);
     // Last: a tech counts as known when one of its buildings stands (frontier/research.js).
     saveResearch(ctx);
+    // M6.5 Relay ticket 1: after research, whose techs a legacy save's milestones read (frontier/milestones.js).
+    saveMilestones(ctx);
     return ctx.run;
   }
 });
