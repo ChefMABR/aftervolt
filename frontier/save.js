@@ -50,7 +50,9 @@ frontierMixin(FrontierColony, class {
       // P1 ticket 4: crew proposals the operator cancelled, held for a day, only while one holds.
       ...(Object.keys(this.activeVetoes()).length ? { buildVetoes: this.activeVetoes() } : {}), closedTiles: [...this.closedTiles],
       // M6.5 Relay ticket 1: milestones reached, in every save (frontier/milestones.js).
-      milestones: this.milestoneState() }, null, 2);
+      milestones: this.milestoneState(),
+      // M6.5 Relay ticket 7: one row a day for the colony charts, in every save (frontier/chronicle.js).
+      chronicle: this.chronicleState() }, null, 2);
   }
 
   static fromSave(save) {
@@ -127,6 +129,8 @@ frontierMixin(FrontierColony, class {
     saveResearch(ctx);
     // M6.5 Relay ticket 1: after research, whose techs a legacy save's milestones read (frontier/milestones.js).
     saveMilestones(ctx);
+    // Ticket 7: the colony charts (frontier/chronicle.js).
+    saveChronicle(ctx);
     return ctx.run;
   }
 });

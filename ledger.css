@@ -351,3 +351,17 @@ body.notebook-open .menu-bar{z-index:31}
   .notebook-note{left:0;right:0;bottom:0;width:auto;max-height:52%;transform:none;border-radius:12px 12px 0 0;animation:none}
 }
 @media (prefers-reduced-motion:reduce){.notebook,.notebook-note,.seal[data-state=open] .seal-disc,.seal[data-picked=true] .seal-disc::after{animation:none}.notebook.inked .branch-known,.notebook.inked .branch-lit{transition:none}}
+/* M6.5 Relay ticket 7: colony charts (charts-pane.js), two small line charts a row in the Goals panel. */
+.colony-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.colony-chart{margin:0;padding:6px 8px;background:rgba(0,0,0,.2);border:1px solid var(--edge);border-radius:6px}
+.colony-chart figcaption{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted)}
+.colony-chart figcaption strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.colony-chart svg{display:block;width:100%;height:40px;margin-top:4px;overflow:visible}
+.colony-chart-line{fill:none;stroke:var(--brass);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.colony-chart-base{stroke:var(--edge);stroke-width:1;vector-effect:non-scaling-stroke}
+.colony-chart-end{fill:var(--brass-light);stroke:var(--panel);stroke-width:2}
+.colony-chart-hit{fill:transparent}.colony-chart-hit:hover{fill:rgba(236,201,127,.12)}
+.colony-charts details{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.colony-charts table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.colony-charts th,.colony-charts td{padding:2px 4px;text-align:right;border-bottom:1px solid rgba(125,95,44,.35)}
+.colony-charts th{color:var(--brass-light);font-weight:600}
