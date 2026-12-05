@@ -8,7 +8,7 @@
 // is active, so a run that never cancels saves as before). Plan: docs/context/player-tools.md.
 const VETO_KINDS = Object.freeze(["stockpile", "field", "shelter", "cabin", "bunkhouse", ...STATION_KINDS]);
 // Kinds a hold can name in a save: the cancellable ones, and the process stations a failed site search holds off (industry.js).
-const HOLD_KINDS = Object.freeze([...VETO_KINDS, ...PROCESS_KINDS, "rack"]);
+const HOLD_KINDS = Object.freeze([...VETO_KINDS, ...PROCESS_KINDS, "rack", "transmitter"]);
 const ORDERED_PREFIX = "You ordered";
 
 frontierMixin(FrontierColony, class {

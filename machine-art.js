@@ -35,6 +35,8 @@ function industryMotion(site) {
   if (site.kind === "bank") return colony.power?.reading?.chargeW || colony.power?.reading?.bankW ? "running" : "idle";
   // M6.5 Relay ticket 4: so does the relay's cell rack (frontier/relay-grid.js).
   if (site.kind === "rack") return colony.power?.reading?.rackW ? "running" : "idle";
+  // Ticket 5: the transmitter's valves glow once stage 3 is done and the line is live (frontier/relay-parts.js).
+  if (site.kind === "transmitter") return colony.relayStage() >= 3 && colony.relayPowered() ? "running" : "idle";
   if (colony.industryOperator(site.kind)?.job.started) return "running";
   // An auto-fed pit cooks on pole power; advanceCharcoalPit (frontier/belts.js) holds it for the same reasons.
   if (site.kind === "charcoal" && site.autoFed) {

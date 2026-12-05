@@ -20,7 +20,7 @@
 // Cancelling, or reaching the expiry tick, releases what is still escrowed. A filled, cancelled
 // or expired order leaves the book; the fill log keeps the last MARKET_FILL_LOG fills.
 const MARKET_OWNERS = Object.freeze(["colony", "caravan"]);
-const MARKET_ITEMS = Object.freeze(["Wood", "Stone", "Ore", "Boards", "Alloy", "Tool kits"]);
+const MARKET_ITEMS = Object.freeze(["Wood", "Stone", "Ore", "Boards", "Alloy", "Tool kits", "Signal valves"]);
 const MARKET_FILL_LOG = 24;
 const MARKET_DONE_LOG = 24;
 const MARKET_MAX_PRICE = 1000;
@@ -623,7 +623,7 @@ frontierMixin(FrontierColony, class {
     });
     let budget = this.tradeBudget();
     const held = market.treasury + market.escrow;
-    const buys = short.flatMap(({ item, missing, why }) => {
+    const buys = [...short, ...this.relayTradeShort()].flatMap(({ item, missing, why }) => {
       const ask = this.caravanOrder("sell", item);
       const quantity = ask ? Math.min(missing, this.orderLeft(ask), Math.floor(budget / ask.price)) : 0;
       if (quantity <= 0) return [];
@@ -703,7 +703,7 @@ frontierMixin(FrontierColony, class {
       caravan.status = "camped";
       caravan.leaveTick = this.tick + Math.round(CARAVAN_STAY * day);
       caravan.visits++;
-      for (const offer of CARAVAN_OFFERS) {
+      for (const offer of [...CARAVAN_OFFERS, ...this.relayValveOffers()]) {
         this.placeOrder({ owner: "caravan", ...offer, expires: caravan.leaveTick, why: "Caravan standing offer." });
       }
       this.note("caravan-arrived", null, { visit: caravan.visits });

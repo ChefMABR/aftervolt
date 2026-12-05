@@ -224,12 +224,12 @@ function relayObjects() {
 // M6.5 Relay ticket 4 art (frontier/relay-grid.js): the cell rack beside the relay. A grimy concrete plinth under a
 // rust-red steel cabinet frame holding four tall glass cells, each lit with lime lye to its share of the rack's charge,
 // tied by a copper bus bar; a lead post with an insulator takes the drop wire from the relay line (pole-art.js). A
-// signal lamp on the frame blinks amber while it charges and burns green once it is full. False for any other kind (the
-// end of station-art.js's chain).
+// signal lamp on the frame blinks amber while it charges and burns green once it is full. Any other kind goes on to the
+// transmitter (below).
 const RACK_LAMP_GREEN = ["#9dff8a", "#46d23a", "#22861c"];
 const RACK_LAMP_AMBER = ["#ffd56a", "#f29a1e", "#b0620e"];
 function drawCellRack(frame, site) {
-  if (site.kind !== "rack") return false;
+  if (site.kind !== "rack") return drawTransmitter(frame, site);
   const charging = Boolean(colony.power?.reading?.rackW);
   const beat = machineBeat("rack", charging ? "running" : "idle");
   const fill = colony.rackPercent?.() ?? 0;
@@ -260,5 +260,46 @@ function drawCellRack(frame, site) {
   const lamp = full ? RACK_LAMP_GREEN : charging && beat % 4 < 2 ? RACK_LAMP_AMBER : RELAY_BEACON_DARK;
   frameBlock(frame, 0.2, 0.2, 0.16, 0.16, 38, 4, lamp);
   if (charging) drawMachinePuffs(frame, 0.94, 0.84, 38, beat, { count: 2, rise: 9, size: 0.08, colors: ["#ffffff", "#fff6a8", "#e8d24a"], alpha: 0.9 });
+  return true;
+}
+
+// M6.5 Relay ticket 5 art (frontier/relay-parts.js): the relay's transmitter. A grimy concrete plinth under a rust-red
+// steel cabinet; its smoked glass front shows the two Signal valves glowing hot orange (they pulse while the relay is
+// built and powered), a brass dial and a row of green telltales; a copper lattice mast on its roof carries a dipole and
+// a red tip lamp, and a tarred cable runs to the cell rack's side. False for any other kind (the end of station-art.js's
+// chain).
+const VALVE_GLOW = ["#ffe08a", "#ff8a2a", "#b0461a"];
+const VALVE_COLD = ["#8a6a52", "#5a4436", "#3a2c24"];
+function drawTransmitter(frame, site) {
+  if (site.kind !== "transmitter") return false;
+  const live = colony.relayStage?.() >= 3 && colony.relayPowered?.();
+  const beat = machineBeat("transmitter", live ? "running" : "idle");
+  frameFloor(frame, 0.02, 0.08, 1.96, 1.86, 0, RELAY_SHADOW);
+  frameBlock(frame, 0.1, 0.12, 1.8, 1.72, 0, 4, RELAY_CONCRETE);
+  frameFloor(frame, 1.2, 1.24, 0.6, 0.5, 4, RELAY_GRIME);
+  frameFloor(frame, 0.18, 0.2, 0.4, 0.36, 4, RELAY_MOSS);
+  // The cabinet, its smoked glass front (south face) and the two valves behind it.
+  frameBlock(frame, 0.32, 0.3, 1.36, 1.2, 4, 30, RELAY_RUST);
+  frameBlock(frame, 0.4, 1.42, 1.2, 0.08, 8, 20, ["#3c4a4c", "#263234", "#151d1f"]);
+  for (const u of [0.58, 1.12]) {
+    const hot = live && (beat + (u > 1 ? 1 : 0)) % 4 !== 0;
+    frameBlock(frame, u, 1.24, 0.3, 0.2, 10, 14, hot ? VALVE_GLOW : VALVE_COLD);
+    frameBlock(frame, u + 0.08, 1.3, 0.14, 0.1, 24, 2, LOOK.copper);
+  }
+  // The dial and the telltales above the glass.
+  frameBlock(frame, 0.78, 1.46, 0.44, 0.06, 26, 5, ["#f2e6b8", "#c9b77a", "#8a7a4a"]);
+  for (let lamp = 0; lamp < 4; lamp++) {
+    frameBlock(frame, 0.46 + lamp * 0.3, 1.46, 0.08, 0.05, 32, 1, live && (beat + lamp) % 3 ? RACK_LAMP_GREEN : RELAY_BEACON_DARK);
+  }
+  frameBlock(frame, 0.3, 0.28, 1.4, 1.24, 34, 2, RELAY_RUST);
+  // The lattice mast, its dipole and tip lamp.
+  for (const [u, v] of [[0.86, 0.76], [1.08, 0.76], [0.86, 0.98], [1.08, 0.98]]) frameBlock(frame, u, v, 0.06, 0.06, 36, 34, LOOK.copper);
+  for (const z of [46, 58]) frameBlock(frame, 0.86, 0.76, 0.28, 0.28, z, 1, LOOK.copper);
+  frameBlock(frame, 0.5, 0.88, 1.0, 0.04, 66, 2, LOOK.metal);
+  frameBlock(frame, 0.95, 0.85, 0.1, 0.1, 70, 3, live && beat % 2 ? RELAY_BEACON : RELAY_BEACON_DARK);
+  // The cable to the rack: a lead post with its insulator on the cabinet's side.
+  frameBlock(frame, 1.82, 0.6, 0.1, 0.1, 4, 30, TARRED);
+  frameBlock(frame, 1.8, 0.58, 0.14, 0.14, 34, 3, INSULATOR);
+  if (live) drawMachinePuffs(frame, 1.0, 0.9, 70, beat, { count: 2, rise: 8, size: 0.07, colors: ["#ffffff", "#ffd0a0", "#ff8a2a"], alpha: 0.8 });
   return true;
 }

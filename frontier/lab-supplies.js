@@ -17,14 +17,14 @@ const LOOM_WEAVES = Object.freeze(["Clothing", "Paper"]);
 const LAB_FITTINGS_SLACK = 2;
 
 frontierMixin(FrontierColony, class {
-  // What the field lab wants in hand, by item: the instruments its bill still lacks (frontier/field-lab.js) and the
+  // What the field lab wants in hand, by item: the instruments its bill (and M6.5 Relay ticket 5: the transmitter's) still lacks (frontier/field-lab.js) and the
   // paper its project's write-up still lacks (frontier/projects.js). Tests patch this.
   labAsks() {
     const lab = this.industry.lab;
     const project = this.labProject();
     const paper = project ? this.projectNeed(this.projectRow(project), "Paper") : 0;
     return { Paper: paper && project.stage !== "review" ? paper - project.held.Paper : 0,
-      Instruments: lab?.status === "supplying" ? LAB_COST.Instruments - lab.staged.Instruments : 0 };
+      Instruments: (lab?.status === "supplying" ? LAB_COST.Instruments - lab.staged.Instruments : 0) + this.relayAsks("Instruments") };
   }
 
   // A batch running at a station: 1 while its operator has taken the inputs, else 0.
@@ -102,8 +102,8 @@ frontierMixin(FrontierColony, class {
     return Number(this.workers.some(({ job }) => job?.stage === "fabricate" && job.recipe === recipe && job.started === true));
   }
 
-  // Fittings still short: the lab's, and (M6.5 Relay ticket 4) the wire dips owed (frontier/pole-tiers.js).
-  fittingsShort() { return this.labShort("Fittings") + this.wireFittingsShort(); }
+  // Fittings still short: the lab's, (M6.5 Relay ticket 4) the wire dips owed (frontier/pole-tiers.js) and (ticket 5) the transmitter's.
+  fittingsShort() { return this.labShort("Fittings") + this.wireFittingsShort() + this.relayFittingsShort(); }
 
   // Fittings batches the bench makes: the drive's line, plus enough for the lab's instruments and owed wire.
   fittingsBatchTarget() {
@@ -117,7 +117,7 @@ frontierMixin(FrontierColony, class {
   // fittings samples take (saveProjects loads them first).
   fittingsCap(batches) {
     return FITTINGS_BATCH_TARGET + (this.researchOn() ? batches.instruments + LAB_FITTINGS_SLACK
-      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0) + this.wireFittingsCap();
+      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0) + this.wireFittingsCap() + this.relayFittingsCap();
   }
 
   // Extra station batches the lab's instruments need (industryBatchTarget adds them, like housingBatches).
@@ -163,5 +163,6 @@ function saveLabSupplies(ctx) {
     && (loom?.woven?.Paper ?? 0) * industryBatchOut("loom") === paper + run.stored("Paper") + run.carriedItem("Paper") + run.labSamples("Paper")
     && run.fabrication.batches.instruments * FABRICATION.instruments.count
       === (run.workshop?.output.Instruments ?? 0) + run.stored("Instruments") + run.carriedItem("Instruments") + (run.industry.lab?.staged.Instruments ?? 0)
+        + (run.industry.transmitter?.staged.Instruments ?? 0)
     && (run.researchOn() || !run.fabrication.batches.instruments), "lab supplies accounting");
 }

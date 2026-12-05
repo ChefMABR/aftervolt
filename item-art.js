@@ -440,6 +440,22 @@ const ITEM_ART = {
     itemLine(g, [[12.5, 21], [19.5, 21]], "#5a4a3a", 1);
     itemGlint(g, 12, 13.5, 1.6, "#ffffff");
   },
+  "Signal valves"(g) {
+    // M6.5 Relay ticket 5: a caravan-bought radio valve: a smoky glass bulb on a black bakelite base with brass pins, a
+    // copper anode cage inside and a hot orange filament glow.
+    itemEllipse(g, 16, 29.5, 8, 2.2, "#00000040", false);
+    itemPoly(g, [[10, 23], [22, 23], [22, 28], [10, 28]], "#1e1a1a");
+    itemPoly(g, [[16, 23], [22, 23], [22, 28], [16, 28]], "#0c0a0a", false);
+    for (const x of [12, 15, 18]) itemPoly(g, [[x, 28], [x + 1.2, 28], [x + 1.2, 30.5], [x, 30.5]], "#e8c25a", false);
+    itemPoly(g, [[11, 23], [10, 12], [12, 6], [16, 3.5], [20, 6], [22, 12], [21, 23]], "#7fa3a8");
+    itemPoly(g, [[11, 23], [10, 12], [12, 6], [16, 3.5], [16, 23]], "#cfe6e8", false);
+    itemPoly(g, [[13, 21], [13, 11], [19, 11], [19, 21]], "#b06a32", false);
+    itemPoly(g, [[14.5, 21], [14.5, 11], [17.5, 11], [17.5, 21]], "#4a2a18", false);
+    itemEllipse(g, 16, 15.5, 2.2, 3.6, "#ff8a2a", false);
+    itemEllipse(g, 16, 15.5, 1, 2, "#ffe08a", false);
+    itemLine(g, [[13, 11], [19, 11]], "#e8a060", 1);
+    itemGlint(g, 12.6, 9, 1.6, "#ffffff");
+  },
 };
 
 // A plain crate for an item with no row yet, in its palette colour.
