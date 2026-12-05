@@ -9,7 +9,8 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Early research (2026-11-29): New Colony knows only Hand work and Farming and tries tiers 1 and 2 out at camp by day 4 to 7. [research.md](research.md)
 - I1 Process done (gate 2026-12-05): New Colony plays with process (schema 27); Water works about day 26 to 36. [process.md](process.md)
 - M6.5 Relay done (gate 2026-12-05): New Colony plays with the relay (schema 32); hands-off v8 197 answers it on day 84. [relay.md](relay.md)
-- Then, in order: I2 Freight, I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
+- I2 Freight planned (2026-12-05): roads, carts, bridges, a second camp, a fuelled wagon, canal. [freight.md](freight.md)
+- Then, in order: I3 Controls, I4 Advanced fab, O1 Off-world, M7 Polish. Seasons come after I1.
 
 ## In flight
 
@@ -36,6 +37,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I2 Freight: plan next (roadmap).
+- I2 Freight: plan in [freight.md](freight.md); ticket 1 `freight-registry` next.
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
