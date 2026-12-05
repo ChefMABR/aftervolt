@@ -805,7 +805,7 @@ function refreshSound(hour) {
     + Number(Boolean(colony.fabricationOperator?.("workshop")?.job?.started));
   sound.update({
     night: hour < 6 || hour >= 18, machines: running,
-    powered: colony.power?.reading?.connection === "burning", paused: paused || setupDialog.open || Boolean(byId("relay-ending")?.open),
+    powered: colony.power?.reading?.connection === "burning", paused: paused || setupDialog.open || typeof relayEndingHolds === "function" && relayEndingHolds(document),
   });
 }
 
@@ -2215,7 +2215,7 @@ importFile.onchange = async () => {
 function frame(now) {
   // frame's clock counts from page load, autosaveAt is a wall-clock time, so compare wall clock.
   if (Date.now() - autosaveAt > 5000) writeAutosave();
-  if (!paused && !document.hidden && !setupDialog.open && !byId("relay-ending")?.open) {
+  if (!paused && !document.hidden && !setupDialog.open && !(typeof relayEndingHolds === "function" && relayEndingHolds(document))) {
     if (lastFrame !== undefined && frameClock.advance(now - lastFrame, speed)) {
       lagUntil = now + 1500;
     }

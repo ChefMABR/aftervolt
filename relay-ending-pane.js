@@ -1,12 +1,18 @@
 "use strict";
 
 // M6.5 Relay ticket 8: the relay's finish screen (display only; the rules are in frontier/relay-ending.js). Once stage 4
-// holds it opens over the paused map: the day the relay answered, people, techs, contracts filled, what the lit relay
+// holds it opens over the map (paused when playing alone, `relayEndingHolds`): the day the relay answered, people, techs, contracts filled, what the lit relay
 // gives from now on, and the colony charts (charts-pane.js). Keep playing (or Escape) closes it for good
 // (`keepPlaying`, a co-op command). world.js calls refreshRelayEnding(document, colony, dayOf) from refreshColonyGoals().
 function relayEndingPerks() {
   const [up, down] = RELAY_ENDING.bonus;
   return [`Caravan ${RELAY_ENDING.sooner} days sooner`, `Contracts +${Math.round(100 * (up - down) / down)}%`, "1 keeper a day"];
+}
+
+// The open finish screen holds the map still, but only playing alone: in co-op the host keeps the shared colony going
+// and a guest must keep taking the host's ticks and commands (Keep playing among them).
+function relayEndingHolds(document) {
+  return Boolean(document.getElementById("relay-ending")?.open) && (typeof coopHook === "undefined" || coopHook === null);
 }
 
 function refreshRelayEnding(document, colony, dayOf) {
