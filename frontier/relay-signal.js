@@ -9,16 +9,18 @@
 //   keeps it too (`relayKept`).
 // - The hold: every tick lit and kept counts (`relay.held`); a dark or unkept relay pauses, it never loses what it held.
 //   RELAY_SIGNAL.hold days held finishes stage 4.
+// - After stage 4 (ticket 8, frontier/relay-ending.js) the draw and the keepers go on, whatever the camp's size: one
+//   shift a day keeps it.
 // Saved in `save.relay`: `held` (ticks) and `kept` (the tick the last shift ended, or null), schema 31. Art: finds-art.js
 // (`drawTransmitter`: the valves glow while the relay is lit).
 const RELAY_SIGNAL = RELAY_STAGES[3];
 
 frontierMixin(FrontierColony, class {
-  // Stage 4 is under way: the transmitter stands and the camp is big enough to keep it.
-  relaySignalOn() { return this.relayStage() === 3 && this.peopleCount() >= RELAY_SIGNAL.people; }
+  // Stage 4 is under way (the transmitter stands and the camp is big enough to keep it), or done (the relay answers).
+  relaySignalOn() { return this.relayStage() === 3 && this.peopleCount() >= RELAY_SIGNAL.people || this.relayStage() >= 4; }
 
-  // A finished shift keeps the relay this long: a quarter day.
-  relayKeepTicks() { return this.dayTicks() * 15; }
+  // A finished shift keeps the relay this long: a quarter day, a whole day once it has answered.
+  relayKeepTicks() { return this.dayTicks() * (this.relayStage() >= 4 ? 60 : 15); }
 
   relayHoldTicks() { return RELAY_SIGNAL.hold * this.dayTicks() * 60; }
 
@@ -46,7 +48,9 @@ frontierMixin(FrontierColony, class {
 
   keeperWanted() {
     const { kept } = this.relayState();
-    return this.relaySignalOn() && (kept === null || this.tick - kept >= this.relayKeepTicks() / 2);
+    // Half the keeping spent, or (once answered) all but a quarter day of it.
+    const spent = this.relayStage() >= 4 ? this.relayKeepTicks() - this.dayTicks() * 15 : this.relayKeepTicks() / 2;
+    return this.relaySignalOn() && (kept === null || this.tick - kept >= spent);
   }
 
   // A keeper's shift is done (crew.js).
@@ -58,7 +62,7 @@ frontierMixin(FrontierColony, class {
 
   // From advanceRelay, every step: lit and kept, the relay holds; held long enough, stage 4 is done.
   advanceRelaySignal() {
-    if (!this.relaySignalOn() || !this.relayLit() || !this.relayKept()) return;
+    if (this.relayStage() !== 3 || !this.relaySignalOn() || !this.relayLit() || !this.relayKept()) return;
     const state = this.relayState();
     state.held++;
     if (state.held < this.relayHoldTicks()) return;
@@ -71,13 +75,12 @@ frontierMixin(FrontierColony, class {
 
   // The footing's and the transmitter's words once stage 3 is done.
   relaySignalStatus() {
-    if (this.relayStage() >= 4) return `The relay held its signal for ${RELAY_SIGNAL.hold} days.`;
     const held = `held ${this.relayHeldDays().toFixed(1)} of ${RELAY_SIGNAL.hold} days`;
-    if (this.peopleCount() < RELAY_SIGNAL.people) return `Signal: ${held}. Keepers need a camp of ${RELAY_SIGNAL.people} people.`;
+    if (this.relayStage() < 4 && this.peopleCount() < RELAY_SIGNAL.people) return `Signal: ${held}. Keepers need a camp of ${RELAY_SIGNAL.people} people.`;
     const lit = this.relayLit() ? "lit" : this.relayPowered() ? `dark, waiting for ${RELAY_SIGNAL.watts} W` : "dark, the line is down";
     const keeper = this.relayKeeper();
     const kept = keeper ? `${keeper.name} keeping watch` : this.relayKept() ? "kept" : "waiting for a keeper";
-    return `Signal: ${lit}, ${kept}; ${held}.`;
+    return this.relayStage() >= 4 ? `Answered: ${lit}, ${kept}.` : `Signal: ${lit}, ${kept}; ${held}.`;
   }
 });
 

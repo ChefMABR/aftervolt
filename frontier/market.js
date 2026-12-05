@@ -30,7 +30,7 @@ const MARKET_MAX_QUANTITY = 200;
 // The crew builds a trade post on an edge site (the waystation site list) from TRADE_POST_COST,
 // once something asks for one (wantPost: the trade goal in ticket 3, or the operator). With the
 // post commissioned, a caravan camps there CARAVAN_FIRST after it opens and then every
-// CARAVAN_EVERY, for CARAVAN_STAY, and posts its standing orders (CARAVAN_OFFERS) until it
+// CARAVAN_EVERY (sooner while the relay answers, frontier/relay-ending.js), for CARAVAN_STAY, and posts its standing orders (CARAVAN_OFFERS) until it
 // leaves. Orders placed while the post stands deliver there: a fill becomes shipments of at
 // most 3 items that workers haul. A colony sale settles when its cargo is handed over at the
 // post; a colony purchase settles when a worker takes the cargo at the post, then is hauled
@@ -524,7 +524,7 @@ frontierMixin(FrontierColony, class {
     this.settleContracts();
     caravan.status = "away";
     caravan.leaveTick = null;
-    caravan.nextTick = this.tick + Math.round(CARAVAN_EVERY * this.dayTicks() * 60);
+    caravan.nextTick = this.tick + Math.round(this.caravanEvery() * this.dayTicks() * 60);
     this.note("caravan-left", null, { visit: caravan.visits });
   }
 

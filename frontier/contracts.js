@@ -21,14 +21,16 @@
 const CONTRACT_ITEMS = Object.freeze(["Boards", "Alloy"]);
 // Quantity is base + random(spread) from the seed and the visit number.
 const CONTRACT_SIZE = Object.freeze({ Boards: { base: 6, spread: 4 }, Alloy: { base: 4, spread: 4 } });
-// reward = ceil(quantity x standing price x 3/2)
+// reward = ceil(quantity x standing price x 3/2), a quarter more on a contract the answering relay brought (`bonus`,
+// frontier/relay-ending.js)
 const CONTRACT_PREMIUM = Object.freeze([3, 2]);
 const CONTRACT_LOG = 12;
 const CONTRACT_OPEN = Object.freeze(["offered", "accepted"]);
 const CONTRACT_CLOSED = Object.freeze(["filled", "failed", "declined", "lapsed"]);
 
-function contractReward(quantity, unit) {
-  return Math.ceil(quantity * unit * CONTRACT_PREMIUM[0] / CONTRACT_PREMIUM[1]);
+function contractReward(quantity, unit, bonus = false) {
+  const [up, down] = bonus ? RELAY_ENDING.bonus : [1, 1];
+  return Math.ceil(quantity * unit * CONTRACT_PREMIUM[0] * up / (CONTRACT_PREMIUM[1] * down));
 }
 
 // Save check for market.contracts (called from save.js with the colony being rebuilt).
@@ -44,7 +46,7 @@ function validContracts(run, market, tick) {
     && whole(entry.quantity) && entry.quantity >= CONTRACT_SIZE[entry.item]?.base
     && entry.quantity < CONTRACT_SIZE[entry.item].base + CONTRACT_SIZE[entry.item].spread
     && CARAVAN_OFFERS.some(offer => offer.side === "buy" && offer.item === entry.item && offer.price === entry.unit)
-    && entry.reward === contractReward(entry.quantity, entry.unit)
+    && entry.reward === contractReward(entry.quantity, entry.unit, entry.bonus === true) && validContractBonus(run, entry)
     && whole(entry.offeredTick) && entry.offeredTick <= tick && whole(entry.visit) && entry.visit >= 1 && entry.visit <= caravan.visits
     && (open ? CONTRACT_OPEN.includes(entry.status) && live
         && (entry.status === "offered" ? caravan.status === "camped" && entry.visit === caravan.visits
@@ -79,10 +81,12 @@ frontierMixin(FrontierColony, class {
     const size = CONTRACT_SIZE[item];
     const quantity = size.base + random(size.spread);
     const unit = CARAVAN_OFFERS.find(offer => offer.side === "buy" && offer.item === item).price;
-    const contract = { id: state.nextId++, item, quantity, unit, reward: contractReward(quantity, unit), offeredTick: this.tick, visit, status: "offered" };
+    const bonus = this.relayAnswering();
+    const contract = { id: state.nextId++, item, quantity, unit, reward: contractReward(quantity, unit, bonus), offeredTick: this.tick, visit, status: "offered",
+      ...(bonus ? { bonus } : {}) };
     state.current = contract;
     this.note("contract-offered", null, { contract: contract.id, item, quantity, reward: contract.reward });
-    this.say("Camp", `The caravan offers a contract: ${this.tradeUnits(quantity, item)} by its next visit for ${contract.reward} credits (${this.contractPrice(contract)} each). Accept or decline it in the Goals pane.`);
+    this.say("Camp", `The caravan offers a contract: ${this.tradeUnits(quantity, item)} by its next visit for ${contract.reward} credits (${this.contractPrice(contract)} each${bonus ? ", a quarter more for the relay's call" : ""}). Accept or decline it in the Goals pane.`);
     return contract;
   }
 
@@ -95,6 +99,7 @@ frontierMixin(FrontierColony, class {
     const contract = state.current;
     Object.assign(contract, { status, closedTick: this.tick, outcome });
     delete contract.dueVisit;
+    if (status === "filled") this.relayContractFilled();
     state.log.push(contract);
     if (state.log.length > CONTRACT_LOG) state.log.shift();
     state.current = null;

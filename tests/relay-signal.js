@@ -6,8 +6,13 @@
 //   tick lit and kept holds, and 3 days held finish stage 4. A dark or unkept relay pauses and keeps what it held.
 // - Every step round-trips through saves; forged holds and shifts are refused; a schema 30 relay save loads with nothing
 //   held and no keeper yet. Stages 1 to 3 run as in relay-parts (techs taught, the treasury topped up once).
+// - Ticket 8 `relay-ending` (frontier/relay-ending.js): the finish screen is due until Keep playing; the answered relay
+//   keeps drawing, one keeper shift a day keeps it, and answering it calls the caravan sooner and its contracts pay a
+//   quarter more; the finish screen draws its numbers and the charts.
 const assert = require("node:assert/strict");
-const { RELAY_STAGES, RELAY_SIGNAL } = require("../frontier");
+const fs = require("node:fs");
+const path = require("node:path");
+const { RELAY_STAGES, RELAY_SIGNAL, RELAY_ENDING } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, runUntil, roundTrip, forge } = require("./helpers");
 
 const flags = { ...NEW_COLONY, households: true, research: true, process: true, relay: true, crewPicks: false };
@@ -39,11 +44,13 @@ assert.match(colony.industryView("relay").waiting, /Signal: /);
 // A relay save from before this ticket (schema 30: no hold, no keeper) loads with nothing held.
 {
   const legacy = JSON.parse(colony.exportSave());
-  assert.equal(legacy.schemaVersion, 31);
+  assert.equal(legacy.schemaVersion, 32);
   legacy.schemaVersion = 30;
   assert.equal(legacy.industry.transmitter.batches, 0);
   delete legacy.relay.held;
   delete legacy.relay.kept;
+  delete legacy.relay.filled;
+  delete legacy.relay.ended;
   const loaded = Colony.fromSave(JSON.stringify(legacy));
   assert.equal(loaded.relayState().held, 0);
   assert.equal(loaded.relayState().kept, null);
@@ -103,10 +110,98 @@ assert.equal(colony.relayStage(), 4, "the relay holds its signal for 3 days");
 assert.equal(colony.relayState().held, colony.relayHoldTicks());
 assert.ok(colony.industry.transmitter.batches >= 8, "keepers came back each quarter day");
 assert.ok(colony.events.some(event => event.type === "relay-signal"));
-assert.match(colony.industryView("relay").waiting, /held its signal/);
-assert.equal(colony.relayDrawW(), 0, "the draw stops once stage 4 is done (ticket 8 keeps it lit)");
+assert.match(colony.industryView("relay").waiting, /^Answered: /);
+assert.equal(colony.relayDrawW(), RELAY_SIGNAL.watts, "the answered relay still draws its watts");
 roundTrip(colony, "stage 4 round-trips");
 assert.throws(forge(colony, save => { save.relay.done.pop(); }), /relay signal/, "a full hold finished the stage");
 assert.ok(runUntil(colony, run => run.milestoneState()["relay-signal"] !== undefined, colony.tick + 601), "the milestone is recorded");
+
+// Ticket 8: the finish screen waits for Keep playing, once.
+assert.ok(colony.relayFinishDue(), "the finish screen is due");
+const finish = colony.relayFinish();
+assert.equal(finish.tick, colony.relayState().done[3]);
+assert.equal(finish.people, colony.peopleCount());
+assert.equal(finish.techs, colony.research.known.length);
+assert.ok(finish.contracts >= colony.market.contracts.log.filter(entry => entry.status === "filled").length, "every filled contract counted");
+assert.ok(finish.chronicle.days.length > 0, "the charts have days");
+assert.throws(forge(colony, save => { save.relay.ended = save.relay.done[3] - 1; }), /relay ending/, "the ending follows stage 4");
+assert.throws(forge(colony, save => { save.relay.filled = save.market.contracts.nextId; }), /relay ending/, "no more filled than offered");
+{
+  const legacy = JSON.parse(colony.exportSave());
+  legacy.schemaVersion = 31;
+  delete legacy.relay.filled;
+  delete legacy.relay.ended;
+  const loaded = Colony.fromSave(JSON.stringify(legacy));
+  assert.ok(loaded.relayFinishDue(), "a schema 31 save that held stage 4 shows the finish screen");
+  assert.equal(loaded.relayState().filled, legacy.market.contracts.log.filter(entry => entry.status === "filled").length);
+}
+
+// The finish screen on a stand-in document: the day, three numbers, the perks and a chart per number.
+{
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /<dialog id="relay-ending"/);
+  assert.match(html, /<script src="relay-ending-pane.js"><\/script>/);
+  assert.match(fs.readFileSync(path.join(root, "world.js"), "utf8"), /refreshRelayEnding\(document, colony/);
+  const element = tag => ({
+    tag, attributes: {}, children: [], dataset: {}, hidden: false, textContent: "", className: "", open: false,
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    append(...list) { this.children.push(...list); },
+    replaceChildren(...list) { this.children = list; },
+    showModal() { this.open = true; }, close() { this.open = false; },
+  });
+  const nodes = {};
+  const page = { getElementById: id => (nodes[id] ??= element("div")), createElement: element, createElementNS: (ns, tag) => element(tag) };
+  const pane = new Function("RELAY_ENDING", `${fs.readFileSync(path.join(root, "charts-pane.js"), "utf8")}
+${fs.readFileSync(path.join(root, "relay-ending-pane.js"), "utf8")}; return { refreshRelayEnding };`)(RELAY_ENDING);
+  const shown = Colony.fromSave(colony.exportSave());
+  pane.refreshRelayEnding(page, shown, tick => Math.floor(tick / day) + 1);
+  assert.equal(nodes["relay-ending"].open, true, "the finish screen opens");
+  assert.equal(nodes["relay-ending-day"].textContent, `Day ${Math.floor(finish.tick / day) + 1}`);
+  assert.deepEqual(nodes["relay-ending-stats"].children.map(row => row.children.map(cell => cell.textContent)),
+    [["People", String(finish.people)], ["Techs", String(finish.techs)], ["Contracts", String(finish.contracts)]]);
+  assert.deepEqual(nodes["relay-ending-perks"].children.map(item => item.textContent), ["Caravan 2 days sooner", "Contracts +25%", "1 keeper a day"]);
+  assert.equal(nodes["relay-ending-charts"].children.length, 7, "six charts and a table");
+  nodes["relay-ending-keep"].onclick();
+  assert.equal(nodes["relay-ending"].open, false, "Keep playing closes it");
+  assert.equal(shown.relayFinishDue(), false);
+  pane.refreshRelayEnding(page, shown, tick => tick);
+  assert.equal(nodes["relay-ending"].open, false, "and it stays closed");
+}
+
+// Keep playing, then endless play: one keeper shift a day keeps the answered relay lit.
+assert.equal(colony.keepPlaying(), true);
+assert.equal(colony.keepPlaying(), false, "the ending shows once");
+assert.equal(colony.relayState().ended, colony.tick);
+roundTrip(colony, "the ended relay round-trips");
+const shifts = colony.industry.transmitter.batches;
+let answering = 0;
+let bonus = null;
+let sooner = null;
+const endless = colony.tick;
+runTo(colony, colony.tick + 4 * day, run => {
+  if (run.relayAnswering()) answering++;
+  bonus ??= run.market.contracts.current?.bonus ? { ...run.market.contracts.current } : null;
+  if (sooner === null && run.events.some(event => event.type === "caravan-left" && event.tick === run.tick)) sooner = (run.market.caravan.nextTick - run.tick) / day;
+});
+const kept = colony.industry.transmitter.batches - shifts;
+console.log(`  endless: ${kept} shifts in 4 days, answering ${(answering / day).toFixed(2)} days, caravan back in ${sooner} days, bonus contract ${bonus?.reward ?? "none"}`);
+assert.ok(kept >= 3 && kept <= 5, "about one keeper shift a day");
+assert.ok(answering > 3 * day, "the answered relay stays lit and kept");
+assert.equal(colony.relayStage(), 4);
+assert.equal(colony.relayState().held, colony.relayHoldTicks(), "the hold stays full");
+assert.ok(sooner !== null && Math.abs(sooner - (3 - RELAY_ENDING.sooner)) < 0.01, "the lit relay calls the caravan 2 days sooner");
+assert.ok(bonus, "a contract was offered while the relay answered");
+assert.equal(bonus.reward, Math.ceil(bonus.quantity * bonus.unit * 15 / 8), "a quarter more than the usual 3/2");
+assert.ok(bonus.offeredTick >= endless);
+roundTrip(colony, "endless play round-trips");
+const offered = JSON.parse(colony.exportSave()).market.contracts;
+const withBonus = [offered.current, ...offered.log].find(entry => entry?.bonus);
+if (withBonus) {
+  assert.throws(forge(colony, save => {
+    const entry = [save.market.contracts.current, ...save.market.contracts.log].find(row => row?.id === withBonus.id);
+    delete entry.bonus;
+  }), /contracts/, "a bonus contract's reward needs its mark");
+}
 
 console.log(`relay-signal ok: stage 4 day ${(colony.relayState().done[3] / day).toFixed(1)}`);

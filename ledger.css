@@ -365,3 +365,33 @@ body.notebook-open .menu-bar{z-index:31}
 .colony-charts table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .colony-charts th,.colony-charts td{padding:2px 4px;text-align:right;border-bottom:1px solid rgba(125,95,44,.35)}
 .colony-charts th{color:var(--brass-light);font-weight:600}
+
+/* The relay's finish screen (relay-ending-pane.js): a dusk sky over the lit tower, the run's numbers in brass, what the
+   lit relay gives as parchment chips, the colony charts, and Keep playing. */
+.relay-ending{width:min(600px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:0 0 18px;background:linear-gradient(180deg,#3a2a1e,#21160f);border:2px solid #150e09;border-radius:8px;box-shadow:inset 0 0 0 1px var(--brass-dark),0 24px 60px rgba(0,0,0,.7);color:var(--ink);text-align:center}
+.relay-ending::backdrop{background:radial-gradient(ellipse at 50% 30%,rgba(20,12,6,.45),rgba(8,5,2,.82))}
+.relay-ending>:not(.relay-ending-sky){margin-inline:clamp(14px,4vw,26px)}
+.relay-ending-sky{aspect-ratio:4/1;border-bottom:2px solid var(--brass-dark);background:linear-gradient(180deg,#14202b 0%,#3a3550 42%,#b4573a 78%,#f0a54a 100%)}
+.relay-ending-sky svg{display:block;width:100%;height:100%}
+.relay-ending-stars{fill:#f3e7cc;opacity:.8}
+.relay-ending-hills{fill:#150e09}.relay-ending-sky svg{overflow:visible}
+.relay-ending-tower{fill:none;stroke:#150e09;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.relay-ending-lamp{fill:#ff5a3a;filter:drop-shadow(0 0 4px #ff8a5a);animation:relay-lamp 1.6s ease-in-out infinite}
+.relay-ending-waves path{fill:none;stroke:var(--brass-light);stroke-width:2.5;stroke-linecap:round;opacity:0;transform-origin:240px 36px;animation:relay-wave 2.4s ease-out infinite}
+.relay-ending-waves path:nth-child(2){animation-delay:.8s}
+.relay-ending-waves path:nth-child(3){animation-delay:1.6s}
+@keyframes relay-wave{0%{opacity:0;transform:scale(.7)}25%{opacity:.95}100%{opacity:0;transform:scale(1.15)}}
+@keyframes relay-lamp{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.relay-ending-waves path{animation:none;opacity:.7}.relay-ending-lamp{animation:none}}
+.relay-ending-day{margin-top:14px;margin-bottom:0;color:var(--brass-light);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.relay-ending h2{margin-top:2px;margin-bottom:12px;font-family:var(--serif);font-size:clamp(26px,6vw,34px);font-weight:600;color:var(--paper);text-shadow:0 2px 0 #150e09}
+.relay-ending-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:0 12px}
+.relay-ending-stats div{padding:8px 4px;background:rgba(0,0,0,.22);border:1px solid var(--edge);border-radius:6px}
+.relay-ending-stats dt{color:var(--muted);font-size:12px}
+.relay-ending-stats dd{margin:2px 0 0;color:var(--brass-light);font-family:var(--serif);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.relay-ending-perks{height:auto;overflow:visible;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0;margin-block:0 14px;list-style:none}
+.relay-ending-perks li{padding:4px 10px;line-height:1.4;background:var(--paper);border:1px solid var(--paper-dark);border-radius:999px;color:var(--paper-ink);font-size:12px;font-weight:600}
+.relay-ending .colony-charts{text-align:left;margin-bottom:16px}
+.relay-ending-keep{min-width:180px;min-height:44px;padding:10px 22px;background:linear-gradient(180deg,var(--brass-light),var(--brass));border:1px solid var(--brass-dark);border-radius:6px;box-shadow:0 2px 0 #150e09;color:#241910;font-size:15px;font-weight:700}
+.relay-ending-keep:hover{background:linear-gradient(180deg,#f6dc9c,var(--brass-light))}
+.relay-ending-keep:focus-visible{outline:2px solid var(--brass-light);outline-offset:3px}

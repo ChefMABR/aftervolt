@@ -17,7 +17,7 @@ assert.equal(colony.pickResearch("drainage").ok, true);
 // A save from before the lab (no project yet) loads as schema 16.
 runUntil(colony, run => run.tick >= 20000, LIMIT);
 const legacy = JSON.parse(colony.exportSave());
-assert.equal(legacy.schemaVersion, 31);
+assert.equal(legacy.schemaVersion, 32);
 assert.deepEqual(Object.keys(legacy.research), ["known", "pick", "project", "used"]);
 legacy.schemaVersion = 16;
 delete legacy.research.project;

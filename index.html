@@ -263,6 +263,15 @@
 <div class="setup-actions"><button id="setup-export" type="button">Export current save</button><button id="setup-cancel" type="button">Cancel</button><button id="setup-confirm" type="submit"></button></div>
 </form>
 </dialog>
+<dialog id="relay-ending" class="relay-ending" aria-labelledby="relay-ending-title">
+<div class="relay-ending-sky" aria-hidden="true"><svg viewBox="0 0 480 120" preserveAspectRatio="xMidYMax meet"><g class="relay-ending-stars"><circle cx="40" cy="20" r="1.2"/><circle cx="96" cy="42" r=".9"/><circle cx="150" cy="14" r="1.1"/><circle cx="318" cy="22" r="1"/><circle cx="372" cy="10" r="1.3"/><circle cx="436" cy="38" r=".9"/><circle cx="70" cy="62" r=".8"/><circle cx="402" cy="60" r=".8"/><circle cx="206" cy="8" r=".8"/><circle cx="286" cy="48" r=".7"/></g><g class="relay-ending-waves"><path d="M222 30a26 26 0 0 1 36 0"/><path d="M210 20a42 42 0 0 1 60 0"/><path d="M198 10a58 58 0 0 1 84 0"/></g><path class="relay-ending-hills" d="M-60 120V98c50-10 146-4 210-11s70-3 92-4 62 6 96 2 88 2 202 9v26z"/><g class="relay-ending-tower"><path d="M229 96l9-58h4l9 58"/><path d="M231 82l17-14M249 82l-17-14M234 66l12-12M246 66l-12-12M231 82h18M234 66h12M237 52h6"/><path d="M240 38V28M234 33h12"/></g><circle class="relay-ending-lamp" cx="240" cy="27" r="2.6"/></svg></div>
+<p id="relay-ending-day" class="relay-ending-day"></p>
+<h2 id="relay-ending-title">The relay answers</h2>
+<dl id="relay-ending-stats" class="relay-ending-stats"></dl>
+<ul id="relay-ending-perks" class="relay-ending-perks" aria-label="While the relay is lit"></ul>
+<div id="relay-ending-charts" class="colony-charts"></div>
+<button type="button" id="relay-ending-keep" class="relay-ending-keep" autofocus>Keep playing</button>
+</dialog>
 <script src="simulation.js"></script>
 <script src="frontier/constants.js"></script>
 <script src="frontier/map.js"></script>
@@ -341,6 +350,7 @@
 <script src="frontier/relay-parts.js"></script>
 <script src="frontier/relay-signal.js"></script>
 <script src="frontier/chronicle.js"></script>
+<script src="frontier/relay-ending.js"></script>
 <script src="anim-clock.js"></script>
 <script src="sprite-sheets.js"></script>
 <script src="item-art.js"></script>
@@ -367,6 +377,7 @@
 <script src="alerts.js"></script>
 <script src="milestones-pane.js"></script>
 <script src="charts-pane.js"></script>
+<script src="relay-ending-pane.js"></script>
 <script src="build-menu.js"></script>
 <script src="build-queue.js"></script>
 <script src="research-pane.js"></script>

@@ -25,7 +25,7 @@ for (const off of [config({ relay: false }), config({ process: false })]) {
   const colony = new Colony(off);
   assert.equal(colony.relaySite(), null, "no relay without the flag");
   const save = JSON.parse(colony.exportSave());
-  assert.equal(save.schemaVersion, 31);
+  assert.equal(save.schemaVersion, 32);
   assert.equal(save.relay, undefined, "no relay block");
   assert.equal(save.industry.relay, null, "an empty footing slot");
   assert.throws(() => Colony.fromSave(JSON.stringify({ ...save, relay: { heard: null, done: [], charge: 0 } })), /relay/, "a relay block in a run without it is refused");
@@ -71,7 +71,7 @@ colony.step();
   delete legacy.relay;
   delete legacy.industry.relay;
   const loaded = Colony.fromSave(JSON.stringify(legacy));
-  assert.deepEqual(loaded.relayState(), { heard: null, done: [], charge: 0, held: 0, kept: null });
+  assert.deepEqual(loaded.relayState(), { heard: null, done: [], charge: 0, held: 0, kept: null, filled: 0, ended: null });
   assert.equal(loaded.industry.relay, null);
   roundTrip(loaded, "a schema 27 relay save loads");
 }
