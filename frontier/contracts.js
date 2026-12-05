@@ -99,7 +99,7 @@ frontierMixin(FrontierColony, class {
     const contract = state.current;
     Object.assign(contract, { status, closedTick: this.tick, outcome });
     delete contract.dueVisit;
-    if (status === "filled") this.relayContractFilled();
+    if (status === "filled") { this.relayContractFilled(); this.scenarioContractFilled(); }
     state.log.push(contract);
     if (state.log.length > CONTRACT_LOG) state.log.shift();
     state.current = null;

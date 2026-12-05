@@ -805,7 +805,7 @@ function refreshSound(hour) {
     + Number(Boolean(colony.fabricationOperator?.("workshop")?.job?.started));
   sound.update({
     night: hour < 6 || hour >= 18, machines: running,
-    powered: colony.power?.reading?.connection === "burning", paused: paused || setupDialog.open || typeof relayEndingHolds === "function" && relayEndingHolds(document),
+    powered: colony.power?.reading?.connection === "burning", paused: paused || setupDialog.open || typeof finishScreenHolds === "function" && finishScreenHolds(document),
   });
 }
 
@@ -1470,6 +1470,7 @@ function refreshColonyGoals() {
   if (typeof refreshMilestones === "function") refreshMilestones(document, colony, tick => dayClock(tick).day);
   if (typeof refreshCharts === "function") refreshCharts(document, colony);
   if (typeof refreshRelayEnding === "function") refreshRelayEnding(document, colony, tick => dayClock(tick).day);
+  if (typeof refreshScenarioResult === "function") refreshScenarioResult(document, colony, tick => dayClock(tick).day);
   refreshPressure();
   refreshMarket();
   refreshSpace();
@@ -1907,7 +1908,7 @@ function showConfiguration() {
   const code = colony.configuration.mapSettings ? ` / map code ${mapCode(colony.configuration.mapSettings)}` : "";
   const { dayLength, batchDuration, urgency } = colony.pace;
   const paceLabel = [`day ${dayLength}`, `batch ${batchDuration}`, `urgency ${urgency}`].join(", ");
-  activeSetup.value = `Frontier / ${terrainLabel} / seed ${seed} / version ${generatorVersion} / ${SCENARIO_NAMES[scenario]}${abundance}${code} / pace ${paceLabel}`;
+  activeSetup.value = `Frontier / ${terrainLabel} / seed ${seed} / version ${generatorVersion} / ${SCENARIO_NAMES[scenario]}${colony.scenario() ? ` / ${colony.scenario().label}` : ""}${abundance}${code} / pace ${paceLabel}`;
 }
 
 function replaceColony(replacement) {
@@ -2008,7 +2009,7 @@ function refreshSetup() {
   }
   byId("setup-map").textContent = "Frontier";
   byId("setup-seed-help").textContent = "Reroll changes the camp, shoreline, and deposits at the selected size.";
-  const config = draftConfiguration();
+  const config = scenarioConfiguration(draftConfiguration(), byId("colony-scenario").value);
   const key = JSON.stringify(config);
   if (key !== previewKey) {
     previewKey = key;
@@ -2053,6 +2054,7 @@ const updateSetup = () => {
 setupSeed.oninput = updateSetup;
 setupSize.onchange = updateSetup;
 setupGenerator.onchange = () => { showWorldMode(); updateSetup(); };
+if (typeof wireScenarioPicker === "function") wireScenarioPicker(document, updateSetup);
 byId("setup-overlay").onchange = updateSetup;
 setupResource.onchange = syncPatchControls;
 for (const [axis, input] of Object.entries(patchInputs)) input.oninput = () => {
@@ -2215,7 +2217,7 @@ importFile.onchange = async () => {
 function frame(now) {
   // frame's clock counts from page load, autosaveAt is a wall-clock time, so compare wall clock.
   if (Date.now() - autosaveAt > 5000) writeAutosave();
-  if (!paused && !document.hidden && !setupDialog.open && !(typeof relayEndingHolds === "function" && relayEndingHolds(document))) {
+  if (!paused && !document.hidden && !setupDialog.open && !(typeof finishScreenHolds === "function" && finishScreenHolds(document))) {
     if (lastFrame !== undefined && frameClock.advance(now - lastFrame, speed)) {
       lagUntil = now + 1500;
     }
