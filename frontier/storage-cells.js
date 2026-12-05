@@ -87,7 +87,7 @@ frontierMixin(FrontierColony, class {
 
   // What the bank asks of spare watts this tick: only while it has room and the generator holds fuel to spare.
   bankChargeW(fuel) {
-    return this.bankLive() && this.cellBank.charge < BANK_WT && fuel >= BANK_CHARGE_FUEL ? BANK_CHARGE_WATTS : 0;
+    return this.bankLive() && this.cellBank.charge < BANK_WT && fuel >= BANK_CHARGE_FUEL ? Math.min(BANK_CHARGE_WATTS, BANK_WT - this.cellBank.charge) : 0;
   }
 
   // describePower, once it has settled: `drawnW` watts came out of the bank and `chargedW` went in.

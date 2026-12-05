@@ -8,7 +8,7 @@
 // - Every step round-trips through saves (cells, glass and the charge are accounted); forged saves are refused; a schema 28
 //   relay save loads with no charge. The techs are taught directly (`teach`), so the test does not wait on projects.
 const assert = require("node:assert/strict");
-const { RELAY_STAGES, RELAY_HOOKUP, RELAY_PYLONS, RACK_CELLS, RACK_WT, BANK_CELLS, MAX_LINE_POLES, POLE_TIERS } = require("../frontier");
+const { RELAY_STAGES, RELAY_HOOKUP, RELAY_PYLONS, RACK_CELLS, RACK_WT, BANK_CELLS, BANK_WT, MAX_LINE_POLES, POLE_TIERS } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, roundTrip, forge } = require("./helpers");
 
 // Fog off: with it, v8 197's water tank search takes minutes here (STATUS), and relay-site covers the fog.
@@ -91,6 +91,18 @@ assert.ok(colony.power.reading.rackW >= 0);
 roundTrip(colony, "a charging rack round-trips");
 assert.throws(forge(colony, save => { save.relay.charge = RACK_WT + 1; }), /relay/, "the charge fits the rack");
 assert.throws(forge(colony, save => { save.relay.done.push(save.tick); }), /relay power/, "stage 2 is done only when the rack is full");
+// A nearly full rack asks only for its room, so it never feeds a charcoal the burn remainder already covers
+// (the save refuses a remainder over one charcoal). The probe's fuel and burn are set by hand, so it is not saved.
+{
+  const probe = Colony.fromSave(colony.exportSave());
+  probe.relayState().charge = RACK_WT - 5;
+  if (probe.bankLive()) probe.cellBank.charge = BANK_WT;
+  probe.power.burnWt = 20;
+  probe.power.generator.fuel = 2;
+  probe.describePower(true);
+  assert.ok(probe.power.burnWt <= RACK_WT / 2, `burn remainder ${probe.power.burnWt} fits one charcoal`);
+  assert.equal(probe.relayState().charge, RACK_WT, "the last 5 watt-ticks went in");
+}
 assert.ok(runUntil(colony, run => run.relayStage() >= 2, colony.tick + 20 * day), "the charged rack finishes stage 2");
 stamp("stage 2");
 assert.equal(colony.relayState().charge, RACK_WT);

@@ -105,7 +105,7 @@ frontierMixin(FrontierColony, class {
 
   // What the rack asks of spare watts this tick (describePower): while the line is live and it has room.
   rackChargeW(fuel) {
-    return this.rackLive() && this.relayState().charge < RACK_WT && fuel >= BANK_CHARGE_FUEL && this.relayPowered() ? RACK_CHARGE_WATTS : 0;
+    return this.rackLive() && this.relayState().charge < RACK_WT && fuel >= BANK_CHARGE_FUEL && this.relayPowered() ? Math.min(RACK_CHARGE_WATTS, RACK_WT - this.relayState().charge) : 0;
   }
 
   rackRoom() { return this.rackLive() ? RACK_WT - this.relayState().charge : 0; }
