@@ -21,8 +21,8 @@
 const CONTRACT_ITEMS = Object.freeze(["Boards", "Alloy"]);
 // Quantity is base + random(spread) from the seed and the visit number.
 const CONTRACT_SIZE = Object.freeze({ Boards: { base: 6, spread: 4 }, Alloy: { base: 4, spread: 4 } });
-// reward = ceil(quantity x standing price x 3/2), a quarter more on a contract the answering relay brought (`bonus`,
-// frontier/relay-ending.js)
+// reward = quantity x ceil(standing price x 3/2), and a quarter more on that price for a contract the answering relay
+// brought (`bonus`, frontier/relay-ending.js): the delivery is an order at reward / quantity, so whole credits a unit.
 const CONTRACT_PREMIUM = Object.freeze([3, 2]);
 const CONTRACT_LOG = 12;
 const CONTRACT_OPEN = Object.freeze(["offered", "accepted"]);
@@ -30,7 +30,7 @@ const CONTRACT_CLOSED = Object.freeze(["filled", "failed", "declined", "lapsed"]
 
 function contractReward(quantity, unit, bonus = false) {
   const [up, down] = bonus ? RELAY_ENDING.bonus : [1, 1];
-  return Math.ceil(quantity * unit * CONTRACT_PREMIUM[0] * up / (CONTRACT_PREMIUM[1] * down));
+  return quantity * Math.ceil(unit * CONTRACT_PREMIUM[0] * up / (CONTRACT_PREMIUM[1] * down));
 }
 
 // Save check for market.contracts (called from save.js with the colony being rebuilt).

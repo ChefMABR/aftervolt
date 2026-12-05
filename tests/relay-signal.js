@@ -192,9 +192,20 @@ assert.equal(colony.relayStage(), 4);
 assert.equal(colony.relayState().held, colony.relayHoldTicks(), "the hold stays full");
 assert.ok(sooner !== null && Math.abs(sooner - (3 - RELAY_ENDING.sooner)) < 0.01, "the lit relay calls the caravan 2 days sooner");
 assert.ok(bonus, "a contract was offered while the relay answered");
-assert.equal(bonus.reward, Math.ceil(bonus.quantity * bonus.unit * 15 / 8), "a quarter more than the usual 3/2");
+assert.equal(bonus.reward, bonus.quantity * Math.ceil(bonus.unit * 15 / 8), "a quarter more than the usual 3/2, whole credits a unit");
 assert.ok(bonus.offeredTick >= endless);
 roundTrip(colony, "endless play round-trips");
+// A bonus contract, accepted, is handed over at whole credits a unit and counted once filled.
+if (colony.market.contracts.current?.bonus && colony.market.contracts.current.status === "offered") {
+  const id = colony.market.contracts.current.id;
+  const filledBefore = colony.relayState().filled;
+  assert.ok(colony.acceptContract(), "the bonus contract is accepted");
+  assert.ok(runUntil(colony, run => run.market.contracts.current?.id !== id, colony.tick + 3 * day), "the bonus contract closes");
+  const closed = colony.market.contracts.log.find(entry => entry.id === id);
+  console.log(`  bonus contract ${closed.status}: ${closed.outcome}`);
+  if (closed.status === "filled") assert.equal(colony.relayState().filled, filledBefore + 1, "a filled contract is counted");
+  roundTrip(colony, "after the bonus contract");
+}
 const offered = JSON.parse(colony.exportSave()).market.contracts;
 const withBonus = [offered.current, ...offered.log].find(entry => entry?.bonus);
 if (withBonus) {
