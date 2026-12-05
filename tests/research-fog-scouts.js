@@ -39,7 +39,7 @@ const knownCount = colony => colony.fogKnown().reduce((sum, bit) => sum + bit, 0
   const save = JSON.parse(colony.exportSave());
   assert.equal(save.fog, undefined);
   assert.equal(save.industry.scout, null);
-  assert.equal(save.schemaVersion, 31);
+  assert.equal(save.schemaVersion, 32);
   // A schema 18 save (no scout slot) loads with it empty.
   delete save.industry.scout;
   save.schemaVersion = 18;

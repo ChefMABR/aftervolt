@@ -23,7 +23,7 @@ const RELAY_SIGHT = 4;
 const RELAY_SHIFTS_A_DAY = 4;
 const RELAY_FOOTING_SHIFTS = RELAY_STAGES[0].work * RELAY_SHIFTS_A_DAY;
 const RELAY_RUBBLE = "relay-rubble";
-const RELAY_KEYS = "heard,done,charge,held,kept";
+const RELAY_KEYS = "heard,done,charge,held,kept,filled,ended";
 
 frontierMixin(FrontierColony, class {
   // Where the relay lies: { tile, entrance, orientation: 0, pad } (`tile` is the station's 2 x 2 corner, `pad` the 3 x 3
@@ -92,7 +92,7 @@ frontierMixin(FrontierColony, class {
   }
 
   relayState() {
-    this.relay ??= { heard: null, done: [], charge: 0, held: 0, kept: null };
+    this.relay ??= { heard: null, done: [], charge: 0, held: 0, kept: null, filled: 0, ended: null };
     return this.relay;
   }
 
@@ -193,7 +193,8 @@ frontierMixin(FrontierColony, class {
 });
 
 // Early, before the industry: a relay run's block. A relay save from before schema 28 has none and loads as nothing heard;
-// one from before 29 has no charge, one from before 31 no hold or keeper (ticket 6 checks those, saveRelaySignal).
+// one from before 29 has no charge, one from before 31 no hold or keeper (ticket 6 checks those, saveRelaySignal), one from
+// before 32 no contract count or ending (ticket 8, saveRelayEnding): it counts the filled contracts its log still holds.
 function saveRelayBlock(ctx) {
   const { record, run, save, tick, valid, whole } = ctx;
   if (!run.relayOn()) {
@@ -201,14 +202,16 @@ function saveRelayBlock(ctx) {
     return;
   }
   if (save.schemaVersion < 28) valid(save.relay === undefined, "legacy relay");
-  const fresh = { heard: null, done: [], charge: 0, held: 0, kept: null };
-  const block = save.schemaVersion < 28 ? fresh : save.schemaVersion >= 31 || !record(save.relay) ? save.relay
-    : { ...save.relay, ...(save.schemaVersion === 28 ? { charge: 0 } : {}), held: 0, kept: null };
+  const log = save.market?.contracts?.log;
+  const filled = Array.isArray(log) ? log.filter(entry => entry?.status === "filled").length : 0;
+  const fresh = { heard: null, done: [], charge: 0, held: 0, kept: null, filled, ended: null };
+  const block = save.schemaVersion < 28 ? fresh : save.schemaVersion >= 32 || !record(save.relay) ? save.relay
+    : { ...save.relay, ...(save.schemaVersion === 28 ? { charge: 0 } : {}), ...(save.schemaVersion < 31 ? { held: 0, kept: null } : {}), filled, ended: null };
   valid(record(block) && Object.keys(block).join() === RELAY_KEYS && whole(block.charge) && block.charge <= RACK_WT && (block.heard === null || whole(block.heard) && block.heard > 0
     && block.heard <= tick && block.heard % 60 === 0 && run.relaySite() !== null)
     && Array.isArray(block.done) && block.done.length <= 4 && (block.heard !== null || !block.done.length)
     && block.done.every((at, index) => whole(at) && at >= (block.done[index - 1] ?? block.heard) && at <= tick), "relay");
-  run.relay = { heard: block.heard, done: [...block.done], charge: block.charge, held: block.held, kept: block.kept };
+  run.relay = { heard: block.heard, done: [...block.done], charge: block.charge, held: block.held, kept: block.kept, filled: block.filled, ended: block.ended };
 }
 
 // Save check for the footing (saveIndustry): a relay run that heard the beacon and knows Relay survey, on the relay's own

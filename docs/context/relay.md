@@ -37,7 +37,7 @@ An old relay tower stands in ruins somewhere in the fog. Once the crew's radio m
 5. Done. `relay-parts` (`frontier/relay-parts.js`): with stage 2 done and Signal work known, a transmitter (`industry.transmitter`, beside the door like the rack, stage 3's bill); its makers make its share; the trade goal buys its 2 Signal valves (half-credits budget); built, stage 3 is done (schema 30).
 6. Done. `relay-signal` (`frontier/relay-signal.js`): with 8 people the relay draws 30 W after the pump (lit); a keeper's shift (a transmitter batch) keeps it a quarter day; 3 days lit and kept (`relay.held`) finish stage 4 (schema 31).
 7. Done. `colony-charts` (`frontier/chronicle.js`, `charts-pane.js`).
-8. `relay-ending`: finish screen, Keep playing, the lit relay's lasting effects.
+8. Done. `relay-ending` (`frontier/relay-ending.js`, `relay-ending-pane.js`): the finish screen (paused, shows once until Keep playing, `relay.ended`); after stage 4 the draw goes on and a keeper shift keeps it a day; answering (lit and kept) the caravan comes 2 days sooner and contracts pay a quarter more (`bonus`); `relay.filled` counts contracts (schema 32).
 9. `scenarios`: the scenario list, targets, result screen.
 10. `relay-gate`: `relay: true` for New Colony; `tests/relay-gate.js`: v8 197 reaches the ending by day 90 and plays 3 more days; v8 4242 and v7 197 run 90 days (stage reached recorded); a copy taught on day 20 checks every stage, a mid-stage save replays.
 
