@@ -97,5 +97,5 @@ frontierMixin(FrontierColony, class {
   }
 });
 
-const RESEARCH_ABILITY_LABEL = Object.freeze({ drain: "drain marsh and level sand", coppice: "coppice planted stands", irrigate: "irrigate fields" });
+const RESEARCH_ABILITY_LABEL = Object.freeze({ drain: "drain marsh and level sand", coppice: "coppice planted stands", irrigate: "irrigate fields", "relay-survey": "read the relay beacon", "signal-work": "build the relay transmitter" });
 const researchPlannedLabel = (id, kind) => RESEARCH_PLANNED.find(entry => entry.id === id && entry.kind === kind)?.label ?? id;

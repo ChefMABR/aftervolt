@@ -4,7 +4,7 @@
 // built from reachable items, every row says why it exists, and the counts are pinned so a new
 // chain has to add its rows here. No behaviour change: the registry only reads the rule constants.
 const assert = require("node:assert/strict");
-const { FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, SCRAP_PILES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, CONTENT_FLUIDS, RESEARCH_PLANNED,
+const { FRONTIER_ITEMS, FRONTIER_NODES, SAND_BARS, SCRAP_PILES, CONTENT_ITEMS, CONTENT_RECIPES, CONTENT_BUILDINGS, CONTENT_FLUIDS, CONTENT_RELAY, RELAY_STAGES, RESEARCH_PLANNED, RESEARCH_TECHS,
   contentCounts } = require("../frontier");
 
 const unique = (rows, label) => assert.equal(new Set(rows.map(row => row.id)).size, rows.length, `${label} ids repeat`);
@@ -68,6 +68,19 @@ for (const recipe of CONTENT_RECIPES.filter(row => row.fluids)) {
   assert.ok(Object.entries(recipe.fluids).every(([fluid, count]) => fluidIds.has(fluid) && count > 0), `${recipe.id} fluids`);
 }
 
+// M6.5 Relay ticket 2: planned relay content and the stage bills. Signal valves is a planned item, so no bill spends it as stock yet.
+unique(CONTENT_RELAY, "relay row");
+const planned = new Set(CONTENT_RELAY.filter(row => row.kind === "item").map(row => row.id));
+for (const row of CONTENT_RELAY) assert.ok(row.why.length > 10 && row.tier === 5, `${row.id} says why and is tier 5`);
+assert.ok(CONTENT_RELAY.every(row => row.kind !== "item" || !FRONTIER_ITEMS.includes(row.id)), "a planned item is not an item yet");
+assert.deepEqual(RELAY_STAGES.map(stage => stage.id), ["footing", "power", "parts", "signal"]);
+const techIds = new Set(RESEARCH_TECHS.map(row => row.id));
+for (const stage of RELAY_STAGES) {
+  for (const need of stage.needs) assert.ok(techIds.has(need), `${stage.id} needs a known tech ${need}`);
+  for (const item of Object.keys(stage.bill)) assert.ok(FRONTIER_ITEMS.includes(item) || planned.has(item), `${stage.id} bill item ${item} exists or is planned`);
+}
+assert.ok(RELAY_STAGES.some(stage => "Signal valves" in stage.bill), "a stage takes the planned Signal valves");
+
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 34, recipes: 24, buildings: 41, fluids: 3, technologies: 25 });
+assert.deepEqual(contentCounts(), { items: 34, recipes: 24, buildings: 41, fluids: 3, relay: 2, technologies: 27 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));
