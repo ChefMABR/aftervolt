@@ -3,11 +3,11 @@
 - **Status:** plan, written 2026-12-05 under chef's "keep going non-stop". State in [STATUS.md](STATUS.md).
 - **Why:** walking is most of the crew's day. Hands-off New Colony runs (days 11 to 40) spend 60 to 76% of worker time walking, 12 to 25% working: v8 197 at day 30 walks 76% with ore 29 tiles out; v8 4242 68% with ore 25 out. Freight turns that walk into work, and gives the crew a second camp to live in.
 - **Roadmap gate:** a fuelled vehicle moves a physical shipment between districts and recovers from a fuel shortage and a closed route.
-- **Original design only.** Our own names, numbers and art.
+- **Original design only.**
 
 ## How freight works
 
-- **Traffic** (every game, read only): each tile counts the steps walked on it, halved each day. Roads, carts and the wagon plan from it.
+- **Traffic** (every game, read only, `frontier/freight.js`): each tile counts the steps walked on it, halved each day (roads will save it). `FreightLedger` (observer) gives the walking share.
 - **Roads:** the crew lays gravel on the most walked tiles between camp and its far stops (Stone 1 or Grit 2 a tile: a use for the leach's grit). Walking on a road is 1.5 times faster. Sites keep off roads. Belts never block walkers here, so no overpass is needed.
 - **Handcarts:** made at the carpentry bench (Boards 3, Fittings 1), kept at a cart shed. A worker takes one for a haul over 12 tiles: 16 slots, but 0.85 speed off road. A cart wears out after 40 trips; a board mends it.
 - **Bridges:** a timber bridge over 1 to 4 water tiles, only where it cuts a walk the crew makes by 15 tiles or more (Boards 3 and Fittings 1 a tile). Its tiles become walkable; closing one reroutes everyone.
@@ -17,27 +17,27 @@
 - **Recovery:** short of spirit, the wagon waits and carts cover its loads; a wagon stranded mid-route keeps its cargo and a worker walks a can of spirit to it. A closed road or bridge makes it reroute on roads, or wait while the crew lays a bypass. Loads survive a reload.
 - **Canal freight:** landings on two shores of one water body, a barge (Boards 10, Fittings 4, Roofing felt 2) with 48 slots, poled or burning spirit; a short canal cut (up to 6 tiles, crew-days of digging) joins two waters. Built only where the water route beats the road.
 
-## Techs (flag `freight`; tiers 4 and up need `process`)
+## Techs (flag `freight`, which counts only with `process`)
 
 | Tech | Tier | Needs | Unlocks | Samples, lab days |
 | --- | --- | --- | --- | --- |
 | Roads | 3 | Fired clay, Frontier camp | gravel road | Stone 6, Clay 2; 1 |
 | Cartwright | 3 | Carpentry, Smelting | handcart, cart shed | Boards 4, Fittings 2; 1.5 |
 | Bridges | 4 | Roads, Coppicing | timber bridge | Boards 6, Fittings 2; 3 |
-| Second camp | 4 | Roads, Housing, Field survey | outpost depot, shelter | Boards 4, Bricks 4; 3 |
-| Motor works | 5 | Tar works, Workshop, Roads | still, spirit tank, motor depot, motor wagon | Fittings 4, Drive assemblies 1, Instruments 1; 6 |
+| Second camp | 4 | Roads, Housing, Field survey | outpost depot, shelter | Boards 4, Stone 6; 3 |
+| Motor works | 5 | Tar works, Workshop, Roads | still, spirit tank, motor depot, motor wagon | Fittings 4, Radio parts 2, Glass 2; 6 |
 | Canal freight | 6 | Bridges, Motor works, Water works | landing, barge, canal cut | Boards 6, Roofing felt 2; 5 |
 
 **Pace targets (v8 197 hands-off):** roads and carts about day 15 to 25, a bridge (where a river detour exists) 28 to 38, the second camp 40 to 55, the wagon running 50 to 65, canal after the relay (endless play). The relay still answers by day 90.
 
 ## Tickets (one PR each; each building, vehicle and road draws its own art in its ticket)
 
-1. `freight-registry`: flag, the six techs, planned content and items (Spirit as a fluid), the traffic count and a walking share in the idle report.
+1. Done. `freight-registry`: flag, the six techs (planned content in `RESEARCH_PLANNED`), traffic count, `FreightLedger`.
 2. `roads` (`frontier/roads.js`): road plan from traffic, lay job, road speed, sites keep off; saved block `save.roads`.
 3. `handcarts` (`frontier/handcarts.js`): cart shed, cart recipe, taking a cart, wear and mending.
 4. `bridges` (`frontier/bridges.js`): site search by detour saved, bill, build, walkable bridge tiles, a closed bridge reroutes.
 5. `second-camp` (`frontier/outpost.js`): site at a far cluster, depot, shelter, campfire; assigned workers live and gather there.
-6. `spirit` (`frontier/spirit.js`): still and spirit tank on the fluids network.
+6. `spirit` (`frontier/spirit.js`): Spirit fluid row, still and spirit tank on the fluids network.
 7. `motor-wagon` (`frontier/wagon.js`): depot, wagon, road-only drive, fuel budget, dispatch between the camp and the outpost depots.
 8. `freight-recovery`: fuel shortage, stranded wagon and can, closed route reroute or bypass, reload checks.
 9. `freight-panel` (display): Freight tab (wagon, carts, loads, waits with Locate), route overlay, fuel gauge on the wagon.

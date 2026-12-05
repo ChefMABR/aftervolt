@@ -155,6 +155,7 @@ frontierMixin(FrontierColony, class {
     if (dx || dy) worker.facing = dx > 0 ? "east" : dx < 0 ? "west" : dy < 0 ? "north" : "south";
     const length = Math.abs(dx) + Math.abs(dy);
     if (length <= distance) {
+      this.countTraffic(worker.nextTile);
       Object.assign(worker, { x, y, tile: worker.nextTile, nextTile: null });
     } else {
       worker.x += dx * distance / length;
