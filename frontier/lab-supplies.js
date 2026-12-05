@@ -102,9 +102,12 @@ frontierMixin(FrontierColony, class {
     return Number(this.workers.some(({ job }) => job?.stage === "fabricate" && job.recipe === recipe && job.started === true));
   }
 
-  // Fittings batches the bench makes: the drive's line, plus enough for the lab's instruments.
+  // Fittings still short: the lab's, and (M6.5 Relay ticket 4) the wire dips owed (frontier/pole-tiers.js).
+  fittingsShort() { return this.labShort("Fittings") + this.wireFittingsShort(); }
+
+  // Fittings batches the bench makes: the drive's line, plus enough for the lab's instruments and owed wire.
   fittingsBatchTarget() {
-    const short = this.labShort("Fittings");
+    const short = this.fittingsShort();
     if (!short) return FITTINGS_BATCH_TARGET;
     return Math.max(FITTINGS_BATCH_TARGET, this.fabrication.batches.fittings + this.fabricationRunning("fittings")
       + Math.ceil(short / FABRICATION.fittings.count));
@@ -114,14 +117,14 @@ frontierMixin(FrontierColony, class {
   // fittings samples take (saveProjects loads them first).
   fittingsCap(batches) {
     return FITTINGS_BATCH_TARGET + (this.researchOn() ? batches.instruments + LAB_FITTINGS_SLACK
-      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0);
+      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0) + this.wireFittingsCap();
   }
 
   // Extra station batches the lab's instruments need (industryBatchTarget adds them, like housingBatches).
   labBatches(kind) {
     if (!this.researchOn() || !["glassworks", "furnace", "charcoal"].includes(kind) || this.industry[kind]?.status !== "commissioned") return 0;
     if (kind === "glassworks") return Math.ceil(this.labShort("Glass") / industryBatchOut(kind));
-    const fittings = Math.ceil(this.labShort("Fittings") / FABRICATION.fittings.count);
+    const fittings = Math.ceil(this.fittingsShort() / FABRICATION.fittings.count);
     const smelter = this.industry.furnace;
     if (!fittings || smelter?.status !== "commissioned") return 0;
     const alloy = fittings * FABRICATION.fittings.inputs.Alloy - this.freeStock("Alloy") - this.fabrication.input.Alloy

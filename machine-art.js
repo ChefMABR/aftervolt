@@ -33,6 +33,8 @@ function industryMotion(site) {
   if (site.kind === "lab") return "running";
   // I1 Process ticket 9: the battery bank lights up while it charges or gives (frontier/storage-cells.js).
   if (site.kind === "bank") return colony.power?.reading?.chargeW || colony.power?.reading?.bankW ? "running" : "idle";
+  // M6.5 Relay ticket 4: so does the relay's cell rack (frontier/relay-grid.js).
+  if (site.kind === "rack") return colony.power?.reading?.rackW ? "running" : "idle";
   if (colony.industryOperator(site.kind)?.job.started) return "running";
   // An auto-fed pit cooks on pole power; advanceCharcoalPit (frontier/belts.js) holds it for the same reasons.
   if (site.kind === "charcoal" && site.autoFed) {
@@ -258,9 +260,9 @@ function industryLook(site) {
   // I1 Process ticket 8: the wash house's lit windows, soap bars and suds (station-art.js).
   const wash = site.kind === "wash" ? `|${nightDepth() > 0.5 ? 1 : 0}${Math.min(Math.ceil(site.output / 2), 3)}${washed() ? 1 : 0}` : "";
   // Ticket 9: the cell bench's plates and jars, the battery bank's fill.
-  const cells = site.kind === "cell" ? `|${site.input}${site.output}${nightDepth() > 0.5 ? 1 : 0}` : site.kind === "bank" ? `|${colony.bankPercent()}` : "";
-  // M6.5 Relay ticket 3: the footing's shifts, its rubble and the beacon (finds-art.js).
-  const relay = site.kind === "relay" ? `|${site.batches}|${colony.nodes.find(node => node.id === "relay-rubble")?.remaining ?? 0}|${relayBeaconLit() ? 1 : 0}` : "";
+  const cells = site.kind === "cell" ? `|${site.input}${site.output}${nightDepth() > 0.5 ? 1 : 0}` : site.kind === "bank" || site.kind === "rack" ? `|${site.kind === "bank" ? colony.bankPercent() : colony.rackPercent()}` : "";
+  // M6.5 Relay ticket 3: the footing's shifts, its rubble and the beacon; ticket 4: whether its line is live (finds-art.js).
+  const relay = site.kind === "relay" ? `|${site.batches}|${colony.nodes.find(node => node.id === "relay-rubble")?.remaining ?? 0}|${relayBeaconLit() ? 1 : 0}${colony.relayPowered() ? 1 : 0}` : "";
   return machineLook(`${site.status}|${site.orientation}|${JSON.stringify(site.staged)}|${site.output ? 1 : 0}${lit}${wash}${cells}${relay}`, site.kind, motion);
 }
 

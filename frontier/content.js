@@ -152,6 +152,9 @@ const CONTENT_FLUIDS = Object.freeze([
 // not a crew building; Signal valves is an item the caravan sells, so it joins CONTENT_ITEMS (and the save) in ticket 5.
 const CONTENT_RELAY = Object.freeze([
   { id: "relay", kind: "site", tier: 5, why: "An old relay tower in the fog that the radio mast hears; the crew restores it in four stages (RELAY_STAGES)." },
+  // M6.5 Relay ticket 4 (frontier/relay-grid.js): the crew builds both for stage 2 on its own (not in the build menu).
+  { id: "relay-pylon", kind: "site", tier: 5, why: "A pylon on the relay line: wire reach 24 like any pylon, outside the line poles' cap, from the grid out to the relay." },
+  { id: "cell-rack", kind: "site", tier: 5, why: "Beside the relay: 4 cells and 2 glass that store the relay's charge from the line; charged, the relay is powered." },
   { id: "Signal valves", kind: "item", tier: 5, source: "caravan", price: 12, why: "Sold only by the caravan once Signal work is learned; the relay's transmitter takes two." },
 ]);
 

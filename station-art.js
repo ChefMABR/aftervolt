@@ -173,10 +173,10 @@ function drawCellBench(frame, site) {
 }
 
 // The battery bank: a stone-footed oak rack of four tall glass cells, each filled with glowing lime lye to its share of the
-// bank's charge, tied with a copper bus bar and brass terminals. Sparks jump the gap while it charges or gives. False for
-// any other kind (the end of the chain).
+// bank's charge, tied with a copper bus bar and brass terminals. Sparks jump the gap while it charges or gives. Any other
+// kind goes on to the relay's cell rack (finds-art.js).
 function drawBatteryBank(frame, site) {
-  if (site.kind !== "bank") return false;
+  if (site.kind !== "bank") return drawCellRack(frame, site);
   const reading = colony.power?.reading;
   const live = Boolean(reading?.chargeW || reading?.bankW);
   const beat = machineBeat("bank", live ? "running" : "idle");
@@ -228,6 +228,7 @@ function stillMachineState(key) {
   if (key === "wash" && !colony.industryOperator?.("wash")) return ["idle", colony.washStatus()];
   if (key === "cell" && !colony.industryOperator?.("cell")) return ["idle", colony.cellBenchStatus()];
   if (key === "bank") return [colony.power?.reading?.chargeW || colony.power?.reading?.bankW ? "running" : "idle", colony.bankStatus()];
+  if (key === "rack") return [colony.power?.reading?.rackW ? "running" : "idle", colony.rackStatus()];
   return null;
 }
 

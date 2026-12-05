@@ -5,6 +5,7 @@ const POLE_WORDS = Object.freeze({
   short: { reason: "A camp stake powers a 5 by 5 square and links seven king steps.", say: "I marked a camp stake. Its square is five by five, and the wire reaches seven tiles." },
   line: { reason: "A line pole on insulated wire powers a 5 by 5 square and links twelve king steps.", say: "I marked a line pole. Insulated wire carries twelve tiles, and its square is five by five." },
   pylon: { reason: "A pylon carries insulated wire twenty-four king steps between poles; it powers nothing below it.", say: "I marked a pylon. It powers nothing itself, but its wire reaches twenty-four tiles." },
+  relay: { reason: "The relay needs power: pylons carry the line out from the grid to its footing.", say: "I marked a pylon on the line out to the relay." },
 });
 frontierMixin(FrontierColony, class {
   kingDistance(a, b) {
@@ -133,8 +134,10 @@ frontierMixin(FrontierColony, class {
     // M4 brownout: a new charcoal goes in once the burn remainder cannot cover this tick's load
     // (capped at the rating), so a generator that still holds fuel never browns out for a tick.
     // I1 Process ticket 9: a battery bank with room asks for spare watts while the generator holds fuel to spare.
+    // M6.5 Relay ticket 4: so does the relay's cell rack, after it (frontier/relay-grid.js).
     const chargeAskW = this.bankChargeW(fuel);
-    if (apply && demand + chargeAskW > 0 && burnWt < Math.min(demand + chargeAskW, GENERATOR_WATTS) && fuel > 0) {
+    const rackAskW = this.rackChargeW(fuel);
+    if (apply && demand + chargeAskW + rackAskW > 0 && burnWt < Math.min(demand + chargeAskW + rackAskW, GENERATOR_WATTS) && fuel > 0) {
       fuel--;
       burned++;
       burnWt += CHARCOAL_WT;
@@ -150,9 +153,12 @@ frontierMixin(FrontierColony, class {
     // The generator's watts go first; the rest of the load came out of the bank. Spare generator watts charge the bank.
     const bankDrawnW = Math.max(0, drawnW - generatorW);
     const bankChargedW = bankGiveW ? 0 : Math.max(0, Math.min(chargeAskW, generatorW - drawnW, BANK_WT - this.cellBank.charge));
-    if (apply && drawnW - bankDrawnW + bankChargedW > 0) burnWt -= drawnW - bankDrawnW + bankChargedW;
+    const rackChargedW = bankGiveW ? 0 : Math.max(0, Math.min(rackAskW, generatorW - drawnW - bankChargedW, this.rackRoom()));
+    const generatorDrawnW = drawnW - bankDrawnW + bankChargedW + rackChargedW;
+    if (apply && generatorDrawnW > 0) burnWt -= generatorDrawnW;
     if (apply) {
       this.settleBank(bankDrawnW, bankChargedW);
+      this.settleRack(rackChargedW);
       // I1 Process ticket 7: what burned leaves ash in the pan (frontier/leaching.js).
       this.catchAsh(burned - this.power.burned);
       this.power.burnWt = burnWt;
@@ -173,7 +179,7 @@ frontierMixin(FrontierColony, class {
     const throttle = productionW > 0 ? Math.floor((allocatedW + pitAllocatedW) * 100 / productionW)
       : demand > 0 ? Math.floor(delivered * 100 / demand) : 100;
     return {
-      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle, bankW: bankDrawnW, chargeW: bankChargedW, bankCharge: this.cellBank.charge,
+      connection, demandW: demand, supplyW, allocatedW, legAllocatedW, pitAllocatedW, splitterAllocatedW, pumpAllocatedW, throttle, bankW: bankDrawnW, chargeW: bankChargedW, bankCharge: this.cellBank.charge, rackW: rackChargedW,
       loadsW: { workshop: workshopDemand, leg: legDemand, pit: pitDemand, splitter: splitterDemand, pump: pumpDemand },
       spareW: GENERATOR_WATTS - WORKSHOP_WATTS,
       fuel, fuelBuffer: GENERATOR_FUEL, burnWt, burned, joules: energyWt / 60,
@@ -476,6 +482,8 @@ frontierMixin(FrontierColony, class {
     if (this.chooseLogisticsWork(worker)) return true;
     // I1 Process ticket 3: a camp stake over the shore pump (frontier/water-works.js).
     if (this.choosePumpPole(worker)) return true;
+    // M6.5 Relay ticket 4: the relay line's pylons (frontier/relay-grid.js).
+    if (this.chooseRelayPylon(worker)) return true;
     const legLive = this.logistics.leg?.status === "commissioned" && this.legInsideSupply()
       && (this.power.generator.fuel > 0 || this.power.burnWt >= LEG_MIN_WATTS);
     if (legLive) return false;

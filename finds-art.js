@@ -72,7 +72,7 @@ function findObjects() {
 // - The footing's bill staged on the pad's east side (bricks, boards, stone) with orange survey stakes; then shoring:
 //   a timber crib under the tower and a fresh brick footing that rises with each shift.
 // - Done: the tower stands on a clean brick-and-stone footing, the fallen section is cleared and the scrap heap by the
-//   loading tile shrinks as the crew carries it in.
+//   loading tile shrinks as the crew carries it in. Once its line is live (ticket 4) a junction box and the hut's lamp light.
 const RELAY_CONCRETE = ["#b3ab9b", "#837b6d", "#5a554c"];
 const RELAY_RUST = ["#e07a3e", "#a84a1c", "#6c2e10"];
 const RELAY_BEACON = ["#ff5a3c", "#e02a1a", "#9c1a10"];
@@ -131,7 +131,7 @@ function relayFallenSection(x, y, z) {
   for (let u = 0.1; u < 1.6; u += 0.36) line([iso(x + u, y + 0.05, z + 2), iso(x + u + 0.3, y + 0.47, z + 2)], RELAY_RUST[1], 1.2);
 }
 
-function drawRelayPad(px, py, { stage, staged = null, shifts = 0, of = 1, rubble = 0 }) {
+function drawRelayPad(px, py, { stage, staged = null, shifts = 0, of = 1, rubble = 0, powered = false }) {
   floor(px - 0.05, py + 0.1, 3.1, 3.1, 0, RELAY_SHADOW);
   const done = stage > 0;
   block(px + 0.15, py + 0.15, 2.7, 2.7, 0, 3, done ? LOOK.rock : RELAY_CONCRETE);
@@ -169,6 +169,12 @@ function drawRelayPad(px, py, { stage, staged = null, shifts = 0, of = 1, rubble
     block(px + 1.15, py + 0.2, 1.62, 1.62, 3, 5, LOOK.brick);
     block(px + 1.1, py + 0.15, 1.72, 1.72, 8, 1.5, LOOK.rock);
     relayTower(px, py, [48, 48, 48, 48], 9.5);
+    if (powered) {
+      // Ticket 4: the relay line's junction box on the near leg, and a lamp lit in the hut.
+      block(px + 1.16, py + 1.5, 0.24, 0.14, 14, 9, LOOK.metal);
+      block(px + 1.2, py + 1.52, 0.1, 0.06, 19, 3, RACK_LAMP_GREEN);
+      block(px + 0.45, py + 0.55, 0.3, 0.3, 16, 3, SHELTER_LIT);
+    }
   } else {
     const rise = Math.round(5 * shifts / of);
     if (rise) block(px + 1.15, py + 0.2, 1.62, 1.62, 3, rise, LOOK.brick);
@@ -198,7 +204,7 @@ function drawRelaySite(site) {
   const [x, y] = site.tile;
   const rubble = colony.nodes.find(node => node.id === RELAY_RUBBLE)?.remaining ?? 0;
   drawRelayPad(x - 1, y, { stage: colony.relayStage(), staged: site.status === "supplying" ? site.staged : null,
-    shifts: site.status === "commissioned" ? site.batches : 0, of: RELAY_FOOTING_SHIFTS, rubble });
+    shifts: site.status === "commissioned" ? site.batches : 0, of: RELAY_FOOTING_SHIFTS, rubble, powered: colony.relayPowered() });
 }
 
 // The relay on the map once in sight: the ruin until the footing is marked, then the footing station (frontier-art.js
@@ -210,7 +216,49 @@ function relayObjects() {
   const bounds = { x: px, y: py, w: 3, d: 3 };
   const footing = colony.industry.relay;
   if (footing) {
-    return [{ bounds, paint: () => drawRelaySite(footing), height: 60, key: "machine:relay", live: "anim", look: () => industryLook(footing) }];
+    return [{ bounds, paint: () => drawRelaySite(footing), height: 60, key: "machine:relay", live: "anim", look: () => industryLook(footing) }, ...relayCableObjects()];
   }
   return [{ bounds, paint: () => drawRelayPad(px, py, { stage: 0, staged: null }), height: 60, key: "relay-ruin", live: "anim" }];
+}
+
+// M6.5 Relay ticket 4 art (frontier/relay-grid.js): the cell rack beside the relay. A grimy concrete plinth under a
+// rust-red steel cabinet frame holding four tall glass cells, each lit with lime lye to its share of the rack's charge,
+// tied by a copper bus bar; a lead post with an insulator takes the drop wire from the relay line (pole-art.js). A
+// signal lamp on the frame blinks amber while it charges and burns green once it is full. False for any other kind (the
+// end of station-art.js's chain).
+const RACK_LAMP_GREEN = ["#9dff8a", "#46d23a", "#22861c"];
+const RACK_LAMP_AMBER = ["#ffd56a", "#f29a1e", "#b0620e"];
+function drawCellRack(frame, site) {
+  if (site.kind !== "rack") return false;
+  const charging = Boolean(colony.power?.reading?.rackW);
+  const beat = machineBeat("rack", charging ? "running" : "idle");
+  const fill = colony.rackPercent?.() ?? 0;
+  const full = fill >= 100;
+  frameFloor(frame, 0.02, 0.08, 1.96, 1.86, 0, RELAY_SHADOW);
+  frameBlock(frame, 0.08, 0.12, 1.84, 1.72, 0, 4, RELAY_CONCRETE);
+  frameFloor(frame, 0.16, 1.2, 0.7, 0.5, 4, RELAY_GRIME);
+  frameFloor(frame, 1.4, 0.18, 0.42, 0.4, 4, RELAY_MOSS);
+  // The steel frame: four corner posts, a base rail and a top rail.
+  for (const [u, v] of [[0.18, 0.22], [1.7, 0.22], [0.18, 1.6], [1.7, 1.6]]) frameBlock(frame, u, v, 0.1, 0.1, 4, 34, RELAY_RUST);
+  frameBlock(frame, 0.18, 0.22, 1.62, 1.48, 4, 2, RELAY_RUST);
+  frameBlock(frame, 0.18, 0.22, 1.62, 0.1, 36, 2, RELAY_RUST);
+  frameBlock(frame, 0.18, 1.6, 1.62, 0.1, 36, 2, RELAY_RUST);
+  for (let cell = 0; cell < 4; cell++) {
+    const u = 0.32 + (cell % 2) * 0.74;
+    const v = 0.38 + Math.floor(cell / 2) * 0.62;
+    const level = Math.max(0, Math.min(1, (fill - cell * 25) / 25));
+    frameBlock(frame, u, v, 0.6, 0.46, 6, 26, CELL_GLASS);
+    if (level > 0) frameBlock(frame, u + 0.06, v + 0.06, 0.48, 0.34, 7, Math.max(2, Math.round(23 * level)), charging && beat % 2 ? CELL_LIQUOR.map(() => "#f6ffb0") : CELL_LIQUOR);
+    frameBlock(frame, u + 0.04, v + 0.04, 0.52, 0.38, 32, 2, LOOK.copper);
+    frameBlock(frame, u + 0.22, v + 0.16, 0.12, 0.12, 34, 3, LOOK.metal);
+  }
+  frameBlock(frame, 0.5, 0.52, 0.86, 0.08, 37, 2, LOOK.copper);
+  frameBlock(frame, 0.5, 1.14, 0.86, 0.08, 37, 2, LOOK.copper);
+  // The lead post with its insulator, and the signal lamp.
+  frameBlock(frame, 1.84, 0.9, 0.1, 0.1, 4, 40, TARRED);
+  frameBlock(frame, 1.82, 0.88, 0.14, 0.14, 44, 3, INSULATOR);
+  const lamp = full ? RACK_LAMP_GREEN : charging && beat % 4 < 2 ? RACK_LAMP_AMBER : RELAY_BEACON_DARK;
+  frameBlock(frame, 0.2, 0.2, 0.16, 0.16, 38, 4, lamp);
+  if (charging) drawMachinePuffs(frame, 0.94, 0.84, 38, beat, { count: 2, rise: 9, size: 0.08, colors: ["#ffffff", "#fff6a8", "#e8d24a"], alpha: 0.9 });
+  return true;
 }

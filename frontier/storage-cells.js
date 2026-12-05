@@ -4,7 +4,7 @@
 // known:
 // - The cell bench: once the leach stands, the crew builds it beside the generator (door within BANK_REACH of its door).
 //   A batch takes CELL_ALLOY alloy (hauled from storage like any input) and CELL_LYE lye from the leach's vat (taken as
-//   the batch goes on) and makes one cell, hauled to storage. BANK_CELLS cells are made in all; the furnace's alloy
+//   the batch goes on) and makes one cell, hauled to storage. BANK_CELLS cells are made in all (more for the relay, `cellsTotal`); the furnace's alloy
 //   target covers the plates not yet in hand (`cellAlloyShort`), and the glassworks' the bank's glass (`bankGlass`).
 // - The battery bank: built beside the generator once the bench stands, from BANK_CELLS cells, glass and stone. It stores
 //   spare watts (`colony.cellBank.charge`, at most BANK_WT watt-ticks): while the generator holds BANK_CHARGE_FUEL
@@ -46,10 +46,13 @@ frontierMixin(FrontierColony, class {
 
   cellRunning() { return this.industryOperator("cell")?.job.started === true; }
 
-  // Cells are still owed: the bench stands and has not made BANK_CELLS.
+  // Cells ever made: the bank's, and the relay's cell rack's once it is marked (frontier/relay-grid.js).
+  cellsTotal() { return BANK_CELLS + this.relayCells(); }
+
+  // Cells are still owed: the bench stands and has not made them all.
   cellsOwed() {
     const cell = this.industry.cell;
-    return cell ? Math.max(0, BANK_CELLS - cell.batches - Number(this.cellRunning())) : 0;
+    return cell ? Math.max(0, this.cellsTotal() - cell.batches - Number(this.cellRunning())) : 0;
   }
 
   // Plates the bench still needs that no alloy in hand covers (stored, carried, in the furnace's bin or loaded on the bench).
@@ -66,7 +69,7 @@ frontierMixin(FrontierColony, class {
   cellBatchTarget() {
     const cell = this.industry.cell;
     if (!cell) return 0;
-    return this.cellCarries() ? BANK_CELLS : cell.batches + Number(this.cellRunning());
+    return this.cellCarries() ? this.cellsTotal() : cell.batches + Number(this.cellRunning());
   }
 
   // The bench can run: it stands, is not down and the vat holds the lye for a batch.
@@ -98,9 +101,9 @@ frontierMixin(FrontierColony, class {
 
   cellBenchStatus() {
     const cell = this.industry.cell;
-    const made = `Cells ${cell.batches} of ${BANK_CELLS} made.`;
+    const made = `Cells ${cell.batches} of ${this.cellsTotal()} made.`;
     if (this.cellRunning()) return `${made} Steeping a plate in lye.`;
-    if (cell.batches >= BANK_CELLS) return `${made} The bank has all it needs.`;
+    if (cell.batches >= this.cellsTotal()) return `${made} All are made.`;
     if (cell.output + 1 > industryOutputCap("cell")) return `${made} Waiting for a hauler.`;
     if (this.fluidHeld("Lye") < CELL_LYE) return `${made} Waiting for lye from the leach.`;
     if (cell.input < CELL_ALLOY) return `${made} Waiting for alloy.`;
@@ -137,8 +140,8 @@ frontierMixin(FrontierColony, class {
     const known = Boolean(save.research?.known?.includes?.("storage-cells"));
     valid((!cell && !bank || known && this.industry.leach) && (!bank || cell?.status === "commissioned"), "cell sites");
     const started = (cell?.batches ?? 0) + Number(this.cellRunning());
-    valid(!harvested.Cells && (cell?.batches ?? 0) === (cell?.output ?? 0) + this.stored("Cells") + this.carriedItem("Cells") + (bank?.staged.Cells ?? 0)
-      && started <= BANK_CELLS && (this.fluids.used.cell ?? 0) === started * CELL_LYE, "cell accounting");
+    valid(!harvested.Cells && (cell?.batches ?? 0) === (cell?.output ?? 0) + this.stored("Cells") + this.carriedItem("Cells") + (bank?.staged.Cells ?? 0) + (this.industry.rack?.staged.Cells ?? 0)
+      && started <= this.cellsTotal() && (this.fluids.used.cell ?? 0) === started * CELL_LYE, "cell accounting");
   }
 });
 
