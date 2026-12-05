@@ -34,7 +34,12 @@ frontierMixin(FrontierColony, class {
   soapRunning() { return this.industryOperator("wash")?.job.started === true; }
 
   // Soap can be boiled: the wash house stands and is not down, and the vat holds the lye for the next batch.
-  soapCarries() { return this.washOn() && this.washLive() && !this.stationDown("wash") && this.fluidHeld("Lye") >= SOAP_LYE; }
+  // I1 gate: while the shelf holds soap, the lye the cell bench still owes the battery bank is left for it (on v8 4242
+  // soap took every lye and the bank waited past day 40); an empty shelf comes first.
+  soapCarries() {
+    const kept = this.industry.wash?.output > 0 && this.cellBenchLive() ? this.cellsOwed() * CELL_LYE : 0;
+    return this.washOn() && this.washLive() && !this.stationDown("wash") && this.fluidHeld("Lye") >= SOAP_LYE + kept;
+  }
 
   // Batches done (and running), plus enough to fill the shelf while lye waits in the vat.
   soapBatchTarget() {

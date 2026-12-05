@@ -28,12 +28,16 @@ frontierMixin(FrontierColony, class {
 
   bankWanted() { return !this.industry.bank && this.cellsOn() && this.cellBenchLive() && this.generatorLive() && this.available("battery-bank"); }
 
-  // 2 x 2 land beside the generator (door within BANK_REACH of its door).
+  // 2 x 2 land beside the generator (door within BANK_REACH of its door). I1 gate: when the ash pan and the bench have
+  // taken that ground (v8 4242's bank never found a site), within twice that.
   cellSite(kind) {
     const generator = this.power.generator;
-    const candidates = this.processCandidates(generator.tile, BANK_REACH, () => true);
-    const site = candidates.length ? this.chooseFootprint(kind, [generator.entrance], candidates) : null;
-    return site && this.kingDistance(site.entrance, generator.entrance) <= BANK_REACH ? site : null;
+    for (const reach of [BANK_REACH, 2 * BANK_REACH]) {
+      const candidates = this.processCandidates(generator.tile, reach, () => true);
+      const site = candidates.length ? this.chooseFootprint(kind, [generator.entrance], candidates) : null;
+      if (site && this.kingDistance(site.entrance, generator.entrance) <= reach) return site;
+    }
+    return null;
   }
 
   cellBenchReason() { return "Storage cells is known and the leach fills its vat. A bench steeps alloy plates in lye into cells for a battery bank."; }

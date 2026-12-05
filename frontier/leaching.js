@@ -12,9 +12,14 @@
 // - Grit bricks: the crew carries grit into the kiln (KILN_GRIT at most) while it owes bricks; a kiln batch with grit
 //   loaded takes GRIT_BRICK_CLAY clay and 1 grit, not 3 clay, for the same 2 bricks.
 // Ash and grit are kept in the stockpiles only up to PROCESS_STOCK (processStoreCount), so they never fill them.
-// State `colony.leaching`, saved as `save.leaching` only with process on: `kilnGrit` (grit loaded in the kiln) and
-// `gritFired` (kiln batches that took grit, counted as they go on).
-const frontierLeaching = () => ({ kilnGrit: 0, gritFired: 0 });
+// - The spoil heap (I1 ticket 11 `process-gate`): grit is the leach's co-product. When its bin is full, the store holds
+//   its grit and the kiln owes no bricks, the leach is stopped and lye with it; every GRIT_TIP_DAYS the crew tips the
+//   bin's grit on a spoil heap beside the leach and says so, and the leach runs again.
+// State `colony.leaching`, saved as `save.leaching` only with process on: `kilnGrit` (grit loaded in the kiln),
+// `gritFired` (kiln batches that took grit, counted as they go on) and `gritTipped` (grit tipped on the spoil heap; a save
+// from before the gate has none).
+const frontierLeaching = () => ({ kilnGrit: 0, gritFired: 0, gritTipped: 0 });
+const GRIT_TIP_DAYS = 0.5;
 
 frontierMixin(FrontierColony, class {
   leachingOn() { return this.processOn() && this.researchOn() && this.available("ash-pan"); }
@@ -47,7 +52,7 @@ frontierMixin(FrontierColony, class {
 
   // Corner tiles within `reach` of a tile whose 2 x 2 footprint is open land and that pass `keep`.
   processCandidates(center, reach, keep) {
-    const blocked = this.blockedTiles();
+    const blocked = this.processBlocked();
     const candidates = [];
     for (let y = center[1] - reach; y <= center[1] + reach; y++) {
       for (let x = center[0] - reach; x <= center[0] + reach; x++) {
@@ -82,6 +87,28 @@ frontierMixin(FrontierColony, class {
   }
 
   leachRunning() { return this.industryOperator("leach")?.job.started === true; }
+
+  // The leach is stopped by its grit alone: the bin is full, the store has its grit and the kiln owes no bricks to take it.
+  gritBlocked() {
+    const leach = this.industry.leach;
+    if (!this.leachLive() || leach.output + LEACH_GRIT <= industryOutputCap("leach") || this.processStoreCount("leach") > 0) return false;
+    const kiln = this.industry.kiln;
+    const owed = kiln?.status === "commissioned" && this.gritBricksOn()
+      ? this.industryBatchTarget("kiln") - kiln.batches - Number(this.industryOperator("kiln")?.job.started ?? false) : 0;
+    return owed <= 0;
+  }
+
+  // Each tick (advanceFluids): every GRIT_TIP_DAYS, a grit-blocked leach has its bin tipped on the spoil heap.
+  tipGrit() {
+    if (this.tick % Math.round(GRIT_TIP_DAYS * this.dayTicks() * 60) !== 0 || !this.gritBlocked()) return;
+    const leach = this.industry.leach;
+    const tipped = leach.output;
+    leach.output = 0;
+    this.leaching.gritTipped += tipped;
+    const worker = this.workers.slice().sort((a, b) => this.kingDistance(a.tile, leach.entrance) - this.kingDistance(b.tile, leach.entrance))[0];
+    this.note("grit-tipped", worker, { grit: tipped });
+    this.say(worker?.name ?? "Camp", `The leach stopped: its grit bin was full and nothing takes grit. I tipped ${tipped} grit on the spoil heap so it can make lye again.`);
+  }
 
   // The leach can run: it stands, the pipe reaches it and the vat has room for the next batch (and a running one).
   leachCarries() {
@@ -146,7 +173,9 @@ frontierMixin(FrontierColony, class {
     if (this.leachRunning()) return `Leaching: ${LEACH_GRIT} grit and ${LEACH_LYE} lye from ${LEACH_ASH} ash.`;
     if (this.fluidHeld("Lye") + LEACH_LYE > LYE_CAPACITY) return `The lye vat is full (${this.fluidHeld("Lye")} of ${LYE_CAPACITY}). Stopped: nothing uses lye yet.`;
     if (leach.output + LEACH_GRIT > industryOutputCap("leach")) {
-      return this.processStoreCount("leach") ? "The grit bin is full. Waiting for a hauler." : "The grit bin is full and the store has its grit. Stopped until the kiln takes some.";
+      return this.processStoreCount("leach") ? "The grit bin is full. Waiting for a hauler."
+        : this.gritBlocked() ? "The grit bin is full and nothing takes grit. Stopped until the crew tips it on the spoil heap."
+        : "The grit bin is full and the store has its grit. Stopped until the kiln takes some.";
     }
     if (this.fluidHeld("Water") < LEACH_WATER) return "Waiting for water in the tank.";
     if (leach.input < LEACH_ASH) return "Waiting for ash.";
@@ -170,9 +199,11 @@ frontierMixin(FrontierColony, class {
     }
     // A save from before ticket 7 has no record.
     const saved = save.leaching ?? frontierLeaching();
-    valid(record(saved) && Object.keys(saved).join() === "kilnGrit,gritFired"
-      && whole(saved.kilnGrit) && saved.kilnGrit <= KILN_GRIT && whole(saved.gritFired), "leaching record");
-    this.leaching = { kilnGrit: saved.kilnGrit, gritFired: saved.gritFired };
+    const keys = Object.keys(saved).join();
+    const tipped = saved.gritTipped ?? 0;
+    valid(record(saved) && (keys === "kilnGrit,gritFired" || keys === "kilnGrit,gritFired,gritTipped")
+      && whole(saved.kilnGrit) && saved.kilnGrit <= KILN_GRIT && whole(saved.gritFired) && whole(tipped), "leaching record");
+    this.leaching = { kilnGrit: saved.kilnGrit, gritFired: saved.gritFired, gritTipped: tipped };
     const { ash: pan, leach, kiln } = this.industry;
     const known = id => Boolean(save.research?.known?.includes?.(id));
     const started = kind => (this.industry[kind]?.batches ?? 0) + Number(this.industryOperator(kind)?.job.started === true);
@@ -181,7 +212,7 @@ frontierMixin(FrontierColony, class {
       && (known("leaching") || !saved.kilnGrit && !saved.gritFired && !this.carriedItem("Grit")), "leaching sites");
     valid(!harvested.Ash && !harvested.Grit
       && (pan?.batches ?? 0) === (pan?.output ?? 0) + this.stored("Ash") + this.carriedItem("Ash") + (leach?.input ?? 0) + started("leach") * LEACH_ASH
-      && (leach?.batches ?? 0) * LEACH_GRIT === (leach?.output ?? 0) + this.stored("Grit") + this.carriedItem("Grit") + saved.kilnGrit + saved.gritFired
+      && (leach?.batches ?? 0) * LEACH_GRIT === (leach?.output ?? 0) + this.stored("Grit") + this.carriedItem("Grit") + saved.kilnGrit + saved.gritFired + tipped
       && saved.gritFired <= started("kiln") && (kiln || !saved.kilnGrit && !saved.gritFired)
       && (this.fluids.made.Lye ?? 0) === (leach?.batches ?? 0) * LEACH_LYE && this.fluidHeld("Lye") <= LYE_CAPACITY
       && (this.fluids.used.leach ?? 0) === started("leach") * LEACH_WATER, "leaching accounting");

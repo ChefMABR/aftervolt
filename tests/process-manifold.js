@@ -10,8 +10,8 @@ const { RETORT_FIRE_CAP, RETORT_FIRED_WORK, MANIFOLD_GENERATOR_FLOOR, MANIFOLD_A
 const { FRONTIER_PATCH_DEFAULTS } = require("../frontier");
 const { Colony, dayTicks, runUntil, roundTrip, forge } = require("./helpers");
 
-// The fuel belt needs a map with twice the ore (as frontier-splitter) and is placed before the retort's tech is taught: a
-// retort standing beside the pit first leaves the belt no site on the maps tried.
+// The fuel belt needs a map with twice the ore (as frontier-splitter). The first run teaches the retort's tech after the
+// belt stands; the last (I1 gate) before.
 const richOre = { ...FRONTIER_PATCH_DEFAULTS, Ore: { ...FRONTIER_PATCH_DEFAULTS.Ore, richness: 200 } };
 const flags = { research: true, process: true, crewPicks: false };
 const config = { terrain: "frontier-generated", scenario: "frontier", generatorVersion: 5, size: "standard", seed: 197, patchSettings: richOre, ...flags };
@@ -79,5 +79,21 @@ console.log(`manifold: tile ${colony.manifold.tileIndex}, fed ${colony.manifold.
   runUntil(off, () => false, 600);
   assert.equal(JSON.parse(off.exportSave()).manifold, undefined);
   assert.equal(off.manifoldWanted(), false);
+}
+// I1 ticket 11: Wood distilling taught first. The retort, its tar tank and the pump's pole keep off the belt's tiles
+// (retort.js processBlocked), so the belt still finds its site and the manifold follows (it was skipped for good).
+{
+  const early = new Colony(config);
+  teach(early, "drainage", "water-works", "coppicing", "wood-distilling");
+  assert.ok(runUntil(early, run => run.retortLive(), 30 * day), "the retort stands first");
+  assert.equal(early.logistics.leg, null, "before the belt");
+  assert.ok(runUntil(early, run => run.manifoldLive() || run.logistics.skipped, early.tick + 20 * day), "the belt, splitter and manifold follow");
+  assert.equal(early.logistics.skipped, false, "the belt is never skipped");
+  const belt = [early.logistics.leg.tile, ...early.logistics.leg.tiles];
+  const taken = [early.industry.retort, early.industry.tar, early.industry.tank].filter(Boolean).flatMap(site => early.siteTiles(site))
+    .concat(early.power.poles.map(pole => pole.tile));
+  assert.ok(!belt.some(tile => taken.some(other => other[0] === tile[0] && other[1] === tile[1])), "nothing stands on the belt");
+  roundTrip(early, "an early retort with the manifold round-trips");
+  console.log(`manifold after an early retort: day ${(early.tick / day).toFixed(1)}`);
 }
 console.log("process-manifold ok");

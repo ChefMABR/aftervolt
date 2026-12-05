@@ -19,9 +19,10 @@ frontierMixin(FrontierColony, class {
     const site = plan?.site ?? (kind === "kiln" ? this.kilnSite() : kind === "glassworks" ? this.glassworksSite() : kind === "salvage" ? this.salvageSite() : COMFORT_KINDS.includes(kind) ? this.comfortSite(kind) : KITCHEN_KINDS.includes(kind) ? this.kitchenSite(kind) : kind === "lab" ? this.labSite() : kind === "mast" ? this.mastSite() : kind === "scout" ? this.scoutSite() : kind === "pump" ? this.pumpSite() : kind === "tank" ? this.tankSite() : kind === "retort" ? this.retortSite() : kind === "tar" ? this.tarTankSite() : kind === "ash" ? this.ashPanSite() : kind === "leach" ? this.leachSite() : kind === "wash" ? this.washHouseSite() : kind === "cell" || kind === "bank" ? this.cellSite(kind) : this.chooseFootprint(kind));
     // 2026-11-29: with early research a station can unlock after the camp has filled its ground (v8 9001's salvage on
     // day 4), and a search that finds nothing cost 5 s a tick when every worker asked. Such runs hold the kind off for
-    // SITE_RETRY_DAYS, as a saved veto, so a loaded save asks again on the same tick.
+    // SITE_RETRY_DAYS, as a saved veto, so a loaded save asks again on the same tick. I1 gate: so are process stations
+    // (v8 4242's pump search found no shore every tick once Water works was learned: 300 ms a tick).
     if (!site) {
-      if (!plan && this.earlyResearchOn() && VETO_KINDS.includes(kind)) this.buildVetoes[kind] = this.tick + Math.round(SITE_RETRY_DAYS * this.dayTicks() * 60);
+      if (!plan && (this.earlyResearchOn() && VETO_KINDS.includes(kind) || PROCESS_KINDS.includes(kind))) this.buildVetoes[kind] = this.tick + Math.round(SITE_RETRY_DAYS * this.dayTicks() * 60);
       return;
     }
     const recipe = INDUSTRY[kind];
