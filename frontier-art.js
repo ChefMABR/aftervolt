@@ -729,6 +729,11 @@ function frontierObjectList() {
     const box = structureFrame(colony.outpost, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     objects.push({ bounds: box, paint: () => drawOutpost(colony.outpost), height: 26, key: "outpost", live: "state" });
   }
+  // Ticket 6: the motor depot's yard, still, spirit tank and wagon bay (station-art.js).
+  if (colony.motorDepot) {
+    const box = structureFrame(colony.motorDepot, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
+    objects.push({ bounds: box, paint: () => drawMotorDepot(colony.motorDepot), height: 32, key: "motor-depot", live: "state" });
+  }
   // The trade post (M5 ticket 2) is drawn as a yard too: its kit while building, a bare yard once open.
   if (colony.market?.post) {
     const post = colony.market.post;
@@ -1300,6 +1305,7 @@ function frontierLabelEntries() {
     ...(colony.fields ?? []).map(field => [field, `Field ${field.id.split("-")[1]}${field.status === "commissioned" ? "" : " staging"}`, centre(field, FARM_SIZE, FARM_SIZE), 12, true]),
     [null, "Camp", centre({ tile: colony.map.camp }), 12],
     ...(colony.outpost ? [[colony.outpost, colony.outpost.status === "built" ? "Second camp" : "Second camp staging", centre(colony.outpost, STOCKPILE_SIZE, STOCKPILE_SIZE), 30]] : []),
+    ...(colony.motorDepot ? [[colony.motorDepot, colony.motorDepot.status === "built" ? "Motor depot" : "Motor depot staging", centre(colony.motorDepot, STOCKPILE_SIZE, STOCKPILE_SIZE), 34]] : []),
     ...(colony.market?.post ? [[colony.market.post, colony.market.post.status === "commissioned"
       ? colony.market.caravan.status === "camped" ? "Trade post · caravan here" : "Trade post"
       : "Trade post staging", centre(colony.market.post, STOCKPILE_SIZE, STOCKPILE_SIZE), 12]] : []),

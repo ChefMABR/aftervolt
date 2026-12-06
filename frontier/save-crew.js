@@ -318,6 +318,11 @@ function saveJobOther(ctx, saved) {
     valid(validOutpostJob(run, saved, ctx), "outpost job");
     return true;
   }
+  // Ticket 6: building the motor depot, or a still run (frontier/spirit.js).
+  if (job.stage === "depot" || job.stage === "distil") {
+    valid(validMotorJob(run, saved, ctx), "motor depot job");
+    return true;
+  }
   if (job.stage === "replant") {
     valid(job.purpose === "replant" && pair(job.tile) && run.plantGround(job.tile)
       && between(job.work, 0, paced(TREE_PLANT_WORK)) && job.work < paced(TREE_PLANT_WORK)

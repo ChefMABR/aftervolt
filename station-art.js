@@ -311,6 +311,36 @@ function drawOutpost(site) {
   frameFloor(frame, 0.85, 1.43, 0.3, 0.24, 4, nightDepth() > 0.5 ? "#ffb347" : "#e2683a", null);
 }
 
+// I2 Freight ticket 6: the motor depot (frontier/spirit.js): a cobbled yard with a copper pot still and its column, a
+// riveted spirit tank whose sight glass shows the level, and a plank wagon bay under a red roof; while paying, stakes and
+// the timber, stone and fittings set aside.
+function drawMotorDepot(site) {
+  const frame = structureFrame(site, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  const built = site.status === "built";
+  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, built ? "#8d877c" : "#7a684c90", "#c9ad7e");
+  if (!built) {
+    for (const [u, v] of [[0.08, 0.08], [1.82, 0.08], [0.08, 1.82], [1.82, 1.82]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 12, LOOK.plank);
+    if (site.boards) frameBlock(frame, 0.3, 0.45, 0.6, 0.4, 1, 2 + 2 * site.boards, LOOK.plank);
+    if (site.stone) frameBlock(frame, 1.05, 0.45, 0.55, 0.45, 1, 2 + site.stone, LOOK.rock);
+    if (site.fittings) frameBlock(frame, 0.6, 1.15, 0.4, 0.3, 1, 2 + 2 * site.fittings, LOOK.metal);
+    return;
+  }
+  // Wagon bay: posts and a roof over the far half.
+  for (const u of [0.1, 1.8]) for (const v of [0.1, 0.85]) frameBlock(frame, u, v, 0.1, 0.1, 1, 22, LOOK.plank);
+  frameBlock(frame, 0.06, 0.06, 1.88, 0.95, 23, 3, LOOK.roof);
+  frameFloor(frame, 0.2, 0.2, 1.6, 0.7, 2, "#3c383255", null);
+  // Still: a copper pot on a brick firebox, its column and the worm.
+  frameBlock(frame, 0.2, 1.2, 0.55, 0.55, 1, 4, LOOK.brick);
+  frameBlock(frame, 0.25, 1.25, 0.45, 0.45, 5, 10, LOOK.copper);
+  frameBlock(frame, 0.4, 1.4, 0.14, 0.14, 15, 14, LOOK.copper);
+  frameFloor(frame, 0.32, 1.62, 0.3, 0.1, 3, nightDepth() > 0.5 ? "#ffb347" : "#e2683a", null);
+  // Spirit tank: riveted steel with a sight glass that fills with the spirit held.
+  frameBlock(frame, 1.1, 1.15, 0.65, 0.6, 1, 16, LOOK.metal);
+  const level = Math.min(1, colony.fluidHeld("Spirit") / SPIRIT_CAPACITY);
+  frameBlock(frame, 1.12, 1.72, 0.08, 0.04, 2, 14, ["#2c3a3e", "#2c3a3e", "#2c3a3e"]);
+  if (level > 0) frameBlock(frame, 1.12, 1.71, 0.08, 0.05, 2, Math.max(1, Math.round(14 * level)), ["#9fe0ff", "#5cb8e0", "#3a8fb5"]);
+}
+
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).
 function drawFishGround(node) {
   const [nx, ny] = node.tile;

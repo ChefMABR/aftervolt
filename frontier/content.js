@@ -129,6 +129,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "bridge", label: "Timber bridge", tier: 4, cost: Object.freeze({ Boards: 3, Fittings: 1 }), learned: "bridges", why: "A span of 1 to 4 water tiles (cost per tile) where the walk round is 15+ tiles longer; walkable, never built on." },
   // Ticket 5 (frontier/outpost.js): marked by the crew at the best far deposit cluster.
   { id: "outpost", label: "Second camp", tier: 4, cost: Object.freeze({ Boards: 4, Stone: 6 }), learned: "second-camp", why: "A depot 20+ steps out among the far deposits: a hand lives there and fills it, the crew carries it home." },
+  // Ticket 6 (frontier/spirit.js): marked by the crew near the camp stockpile; holds the still and the spirit tank.
+  { id: "motor-depot", label: "Motor depot", tier: 5, cost: Object.freeze({ Boards: 6, Stone: 4, Fittings: 2 }), learned: "motor-works", why: "By the stockpile: a still turns tar into spirit for the motor wagon, which parks here." },
   // I1 Process ticket 3 (frontier/water-works.js; process runs only).
   { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
   { id: "pipe", label: "Clay pipe", tier: 4, cost: Object.freeze({ Clay: PIPE_CLAY }), learned: "water-works", why: "Buried from the pump to the tank, with spurs to the kitchen and fields; laid with the tank (its clay is in the tank's bill)." },
@@ -157,6 +159,7 @@ const CONTENT_FLUIDS = Object.freeze([
   { id: "Water", tier: 1, fluid: true, madeAt: "shore-pump", why: "Pumped from a pond or lake; fields beside a pipe end and the stew pot take it." },
   { id: "Tar", tier: 2, fluid: true, madeAt: "retort", why: "The retort's co-product: seals roofing felt and coats wire, or the retort stops when its tank is full." },
   { id: "Lye", tier: 2, fluid: true, madeAt: "leach", why: "Leached from generator ash with water; soap and storage cells use it." },
+  { id: "Spirit", tier: 5, fluid: true, madeAt: "motor-depot", why: "Distilled from tar at the motor depot's still; the motor wagon burns it." },
 ]);
 
 // M6.5 Relay: the relay's own sites (relay runs only), built by the crew on its own, not from the build menu. The relay is
