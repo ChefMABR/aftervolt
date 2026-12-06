@@ -40,6 +40,16 @@ assert.throws(forge(colony, save => { save.outpost.depot.Ore = 99; }), /outpost 
 assert.throws(forge(colony, save => { save.outpost.depot.Ore += 1; }), /material accounting|outpost record/, "ore from nowhere");
 assert.throws(forge(colony, save => { save.outpost.hands = ["Nobody"]; }), /outpost record/, "a stranger as hand");
 assert.throws(forge(colony, save => { save.configuration.freight = false; }), /record/, "a second camp without freight");
+// A hand who leaves is off the roll at once, so a save straight after loads.
+// (The game lets someone go only between jobs with nothing but tools and food on them.)
+const free = run => run.workers.find(worker => run.outpost.hands.includes(worker.name) && !worker.job && !worker.nextTile && worker.cargo.Tools === 1
+  && Object.entries(worker.cargo).every(([item, count]) => ["Tools", "Berries", "Crops", "Stew"].includes(item) || count === 0));
+runUntil(colony, run => Boolean(free(run)), colony.tick + 4 * day);
+const leaver = free(colony);
+assert.ok(leaver, "a hand between jobs");
+colony.settlerLeaves(leaver, colony.workers.indexOf(leaver));
+assert.ok(!colony.outpost.hands.includes(leaver.name), "the leaver is off the roll");
+roundTrip(colony, "a save straight after a hand leaves round-trips");
 console.log("freight-outpost ok: built", outpost.status, "hands", outpost.hands.join(", "), "depot", JSON.stringify(outpost.depot), "by day", (colony.tick / day).toFixed(1));
 
 function frontierKeyOf([x, y]) { return `${x},${y}`; }
