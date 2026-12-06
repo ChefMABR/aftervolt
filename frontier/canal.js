@@ -42,7 +42,8 @@ frontierMixin(FrontierColony, class {
     for (let i = 0; i < queue.length; i++) {
       const point = queue[i];
       const water = frontierSteps.map(([dx, dy]) => [point[0] + dx, point[1] + dy]).find(next => this.navigable(next, new Set()));
-      if (water && this.tileKnown(point) && !this.nodes.some(node => frontierSameTile(node.tile, point))) out.push({ landing: point, water });
+      // A bridge deck is walkable water: walk over it, never land there.
+      if (water && this.surface(point[0], point[1]) === "land" && this.tileKnown(point) && !this.nodes.some(node => frontierSameTile(node.tile, point))) out.push({ landing: point, water });
       if (steps.get(frontierKey(point)) >= LANDING_REACH) continue;
       for (const [dx, dy] of frontierSteps) {
         const next = [point[0] + dx, point[1] + dy];

@@ -45,4 +45,10 @@ assert.throws(forge(colony, save => { save.canal.home.water = save.canal.home.la
 const oneTile = Colony.fromSave(colony.exportSave());
 oneTile.waterRoute = from => ({ path: [from[0]], cut: [] });
 assert.equal(oneTile.canalPlan(), null, "no canal between landings on one water tile");
+// A landing is always land: a bridge deck (walkable water) is crossed, never landed on.
+const decked = Colony.fromSave(colony.exportSave());
+const [first] = decked.landingsNear(decked.motorDepot.entrance);
+const surface = decked.surface.bind(decked);
+decked.surface = (x, y) => x === first.landing[0] && y === first.landing[1] ? "water" : surface(x, y);
+assert.ok(!decked.landingsNear(decked.motorDepot.entrance).some(end => end.landing[0] === first.landing[0] && end.landing[1] === first.landing[1]), "no landing on a bridge deck");
 console.log("freight-canal ok: cut", canal.cut.length, "loads", canal.barge.loads, "by day", (colony.tick / day).toFixed(1));
