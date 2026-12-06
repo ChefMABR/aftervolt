@@ -34,6 +34,7 @@ assert.ok(colony.walkable(bridge.tiles[0]), "its tiles are walkable");
 const across = colony.route(bridge.from, bridge.to, undefined, false);
 assert.equal(across.length, bridge.tiles.length + 1, "the crew walks straight across");
 assert.ok(!colony.roadCandidate() || !colony.bridgeAt(colony.roadCandidate()), "no road paves a bridge");
+assert.ok(bridge.tiles.every(tile => colony.poleSpot(tile, []) === null), "no power pole stands on a bridge");
 roundTrip(colony, "bridges round-trip");
 // Close a bridge tile: everyone goes round again; open it: back across.
 colony.setTileClosed(...bridge.tiles[0], true);
