@@ -34,7 +34,9 @@ frontierMixin(FrontierColony, class {
 
   wagonHeld(item) { return this.wagon?.cargo[item] ?? 0; }
 
-  wagonFuel() { return this.wagon ? this.wagon.fuelled - Math.floor(this.wagon.driven / WAGON_TILES_PER_SPIRIT) : 0; }
+  // Tiles the spirit in the wagon's can still covers, and whole units of it left.
+  wagonTilesLeft() { return this.wagon ? this.wagon.fuelled * WAGON_TILES_PER_SPIRIT - this.wagon.driven : 0; }
+  wagonFuel() { return Math.floor(this.wagonTilesLeft() / WAGON_TILES_PER_SPIRIT); }
 
   // Where the wagon stands: the depot at home, else its place on the path.
   wagonTile() {
@@ -130,7 +132,8 @@ frontierMixin(FrontierColony, class {
   haulKeys() { return this.wagonOn() ? this.haulRoad().tiles : null; }
 
   // Spirit a round trip burns, on the current road.
-  wagonTripSpirit(path) { return Math.ceil((2 * (path.length - 1) + WAGON_RESERVE_TILES) / WAGON_TILES_PER_SPIRIT); }
+  // Spirit to add before a round trip on this path, after what the can still holds.
+  wagonTripSpirit(path) { return Math.ceil(Math.max(0, 2 * (path.length - 1) + WAGON_RESERVE_TILES - this.wagonTilesLeft()) / WAGON_TILES_PER_SPIRIT); }
 
   advanceWagon() {
     if (!this.wagonOn()) return;
@@ -166,7 +169,7 @@ frontierMixin(FrontierColony, class {
     const load = this.depotTotal();
     wagon.idle = load >= OUTPOST_HAUL_MIN ? wagon.idle + 30 : 0;
     if (load < WAGON_MIN_LOAD && wagon.idle < WAGON_IDLE_DAYS * this.dayTicks() * 60) return;
-    const need = Math.max(0, this.wagonTripSpirit(path) - this.wagonFuel());
+    const need = this.wagonTripSpirit(path);
     if (need > 0 && this.fluidHeld("Spirit") < need) { wagon.wait = "spirit"; return; }
     if (need > 0) { this.fluidUse("Spirit", need, "wagon"); wagon.fuelled += need; }
     Object.assign(wagon, { leg: "out", path, progress: 0, idle: 0 });
@@ -186,7 +189,7 @@ frontierMixin(FrontierColony, class {
       return;
     }
     // Out of spirit before the next tile: stranded where it stands (ticket 8 brings a can).
-    if (Math.floor((wagon.driven + 1) / WAGON_TILES_PER_SPIRIT) > wagon.fuelled && Math.floor(wagon.progress + WAGON_PACE * 1.9 / 60) > before) {
+    if (wagon.driven + 1 > wagon.fuelled * WAGON_TILES_PER_SPIRIT && Math.floor(wagon.progress + WAGON_PACE * 1.9 / 60) > before) {
       wagon.wait = "spirit";
       return;
     }
@@ -275,7 +278,7 @@ function saveWagonBlock(ctx) {
     && typeof saved.progress === "number" && saved.progress >= 0 && (moving ? saved.progress <= saved.path.length - 1 : saved.progress === 0)
     && whole(saved.stop) && saved.stop <= WAGON_STOP && whole(saved.idle) && (saved.leg === "home" || saved.idle === 0) && inventory(saved.cargo, OUTPOST_ITEMS) && countSlots(saved.cargo) <= WAGON_LOAD
     && whole(saved.fuelled) && whole(saved.driven) && whole(saved.loads) && saved.fuelled === used
-    && saved.fuelled - Math.floor(saved.driven / WAGON_TILES_PER_SPIRIT) >= 0
+    && saved.driven <= saved.fuelled * WAGON_TILES_PER_SPIRIT
     && [null, "spirit", "road", "storage"].includes(saved.wait)
     && (["paying", "paid"].includes(saved.leg) ? saved.fuelled === 0 && saved.driven === 0 && countSlots(saved.cargo) === 0 : true), "wagon record");
   run.wagon = { ...saved, path: saved.path.map(tile => [...tile]), cargo: { ...saved.cargo } };

@@ -4,7 +4,7 @@
 // wagon, lays the haul road to the second camp (no site covers it), and the wagon fetches the depot on spirit; it saves
 // mid-drive, loads and refuses forgeries.
 const assert = require("node:assert/strict");
-const { RESEARCH_TECHS, WAGON_LOAD } = require("../frontier");
+const { RESEARCH_TECHS, WAGON_LOAD, WAGON_TILES_PER_SPIRIT } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, runUntil, roundTrip, forge } = require("./helpers");
 
 const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true, freight: true };
@@ -36,6 +36,11 @@ const road = colony.wagonPath(colony.motorDepot.entrance, colony.outpost.entranc
 assert.ok(road && road.slice(1, -1).every(tile => colony.roadAt(tile) || colony.bridgeAt(tile)), "the haul road runs through");
 assert.ok(colony.fluids.used.wagon === wagon.fuelled && wagon.fuelled >= 1, "it burned spirit from the tank");
 assert.ok(colony.events.some(event => event.type === "wagon-unloaded"));
+// A part-burnt unit can't fund another round trip: 20 tiles left need a fresh unit for 80 more.
+const spent = colony.wagon.driven;
+colony.wagon.driven = colony.wagon.fuelled * WAGON_TILES_PER_SPIRIT - 20;
+assert.ok(colony.wagonTripSpirit({ length: 41 }) >= 1, "a part-burnt can is topped up");
+colony.wagon.driven = spent;
 roundTrip(colony, "the wagon round-trips");
 assert.throws(forge(colony, save => { save.wagon.fuelled += 1; }), /wagon record/, "spirit from nowhere");
 assert.throws(forge(colony, save => { save.wagon.cargo.Ore = WAGON_LOAD + 1; }), /wagon record/, "an overloaded wagon");
