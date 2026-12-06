@@ -69,11 +69,12 @@ frontierMixin(FrontierColony, class {
   }
 });
 
-// Load check for a spirit can (saveJobOther): a stranded wagon, the depot until filled, then the wagon.
+// Load check for a spirit can (saveJobOther): a wagon out on the road (it may wait on a closed road meanwhile; the can
+// finishes or is dropped at its next step), the depot until filled, then the wagon.
 function validCanJob(run, saved, ctx) {
   const { between, pair, whole } = ctx;
   const { job } = saved;
-  return Object.keys(job).join() === "stage,purpose,tile,count,filled,work" && job.purpose === "spirit-can" && run.wagonStranded()
+  return Object.keys(job).join() === "stage,purpose,tile,count,filled,work" && job.purpose === "spirit-can" && ["out", "back"].includes(run.wagon?.leg)
     && whole(job.count) && job.count >= 1 && job.count <= CAN_MAX && typeof job.filled === "boolean" && pair(job.tile)
     && frontierSameTile(job.tile, job.filled ? run.wagonTile() : run.motorDepot.entrance)
     && between(job.work, 0, run.workTicks(CAN_WORK)) && job.work < run.workTicks(CAN_WORK);

@@ -35,6 +35,9 @@ runUntil(dry, run => {
   if (!walked && run.workers.some(worker => worker.job?.stage === "can" && worker.job.filled)) {
     walked = true;
     roundTrip(run, "a save with a can on the way round-trips");
+    const both = JSON.parse(run.exportSave());
+    both.wagon.wait = "road";
+    assert.doesNotThrow(() => Colony.fromSave(JSON.stringify(both)), "a can on the way while the wagon also waits at a closed road loads");
   }
   return run.wagon.loads > colony.wagon.loads;
 }, dry.tick + 12 * day);
