@@ -88,7 +88,8 @@ frontierMixin(FrontierColony, class {
   // goods: false leaves out the trade goods batches (M5 ticket 5).
   boardBatchTarget(goods = true) {
     const base = BOARD_GOAL / BOARDS_PER_BATCH + Number(this.spareProductionNeeded())
-      + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH) + Math.ceil(this.upkeepBoardsNeeded() / BOARDS_PER_BATCH);
+      + Math.ceil(this.powerBoardsNeeded() / BOARDS_PER_BATCH) + Math.ceil(this.upkeepBoardsNeeded() / BOARDS_PER_BATCH)
+      + Math.ceil(this.freightBoardsNeeded() / BOARDS_PER_BATCH);
     // Households ticket 4: plus what the next bunkhouse still lacks (frontier/housing.js).
     const extra = this.extraBatches("bench", goods) + this.housingBatches("bench") + this.labBillBatches("bench");
     if (!extra) return base;

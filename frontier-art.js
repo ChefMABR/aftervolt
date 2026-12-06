@@ -1046,7 +1046,7 @@ function supplySquare(pole, fill, stroke, dashed = false) {
 // On the ground, under the buildings: the tile grid, everyone's routes, and supply squares.
 // Will the underlay draw anything this frame? The Pixi renderer uploads its underlay layer only then.
 function mapUnderlayShows() {
-  if (mapView.grid || mapView.routes || colony.closedTiles.size || fogShows() || colony.fluids?.pipes.length || colony.roads?.tiles.length) return true;
+  if (mapView.grid || mapView.routes || colony.closedTiles.size || fogShows() || colony.fluids?.pipes.length || colony.roads?.tiles.length || colony.bridges?.list.length) return true;
   const poles = (colony.power?.poles ?? []).filter(pole => pole.status === "commissioned");
   return poles.length > 0 && (mapView.power || farView() || hoverPoles().length > 0 || poles.some(pole => poleFault(pole)));
 }

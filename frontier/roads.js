@@ -53,7 +53,7 @@ frontierMixin(FrontierColony, class {
     // Every tile walked enough, so paved and reserved tiles never hide the next one.
     for (const { tile } of this.busiestTiles(Infinity, ROAD_MIN_STEPS)) {
       const key = frontierKey(tile);
-      if (taken.has(key) || reserved?.has?.(key) || !this.walkable(tile) || !this.tileKnown(tile)) continue;
+      if (taken.has(key) || reserved?.has?.(key) || !this.walkable(tile) || this.bridgeAt(tile) || !this.tileKnown(tile)) continue;
       return tile;
     }
     return null;

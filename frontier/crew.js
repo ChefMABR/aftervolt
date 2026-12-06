@@ -56,6 +56,8 @@ frontierMixin(FrontierColony, class {
       if (this.chooseRoadWork(worker)) return;
       // Ticket 3: one hand builds a paid handcart (frontier/handcarts.js).
       if (this.chooseCartWork(worker)) return;
+      // Ticket 4: one hand builds a paid bridge (frontier/bridges.js).
+      if (this.chooseBridgeWork(worker)) return;
       // M6 Research ticket 5, I1 ticket 1: samples, bench test and write-up at the field lab rank with station work.
       if (this.chooseLabWork(worker)) return;
       if (this.skilledChoice(worker, "craft", () => this.chooseIndustryWork(worker, food))) return;
@@ -109,7 +111,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout" || job.stage === "road" || job.stage === "cart") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout" || job.stage === "road" || job.stage === "cart" || job.stage === "bridge") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -199,6 +201,7 @@ frontierMixin(FrontierColony, class {
     this.advanceRehousing();
     this.advanceRoads();
     this.advanceCarts();
+    this.advanceBridges();
     this.advanceProjects();
     this.advanceResearchPicks();
     this.advanceMorale();
@@ -315,6 +318,7 @@ frontierMixin(FrontierColony, class {
     if (job.stage === "scout") { job.work += effort; if (job.work >= this.workTicks(SCOUT_WORK)) this.finishScouting(worker); return; }
     if (job.stage === "road") { job.work += effort; if (job.work >= this.workTicks(ROAD_WORK)) this.finishRoad(worker); return; }
     if (job.stage === "cart") { job.work += effort; if (job.work >= this.workTicks(CART_WORK)) this.finishCart(worker); return; }
+    if (job.stage === "bridge") { job.work += effort; if (job.work >= this.bridgeWork(this.bridges.list.find(entry => entry.status === "paid"))) this.finishBridge(worker); return; }
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);
