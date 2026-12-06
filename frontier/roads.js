@@ -153,7 +153,10 @@ function saveRoadsBlock(ctx) {
     valid(save.roads === undefined, "roads record");
     return;
   }
-  const saved = save.roads ?? { ...frontierRoads(), traffic: { day: 0, counts: [] } };
+  const raw = save.roads ?? { ...frontierRoads(), traffic: { day: 0, counts: [] } };
+  // Saves from before the motor wagon carry no tracks count: none were laid then.
+  const saved = record(raw) && Object.keys(raw).join() === "tiles,paid,stone,grit,traffic"
+    ? { tiles: raw.tiles, paid: raw.paid, stone: raw.stone, grit: raw.grit, tracks: 0, traffic: raw.traffic } : raw;
   const { width, height } = run.map;
   const onLand = tile => pair(tile) && tile[0] >= 0 && tile[1] >= 0 && tile[0] < width && tile[1] < height && run.surface(tile[0], tile[1]) === "land";
   valid(record(saved) && Object.keys(saved).join() === "tiles,paid,stone,grit,tracks,traffic" && Array.isArray(saved.tiles) && Array.isArray(saved.paid)

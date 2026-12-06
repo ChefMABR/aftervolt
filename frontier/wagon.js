@@ -199,8 +199,10 @@ frontierMixin(FrontierColony, class {
   // Fullest depot heaps first, up to the wagon's slots.
   loadWagon() {
     const wagon = this.wagon;
-    for (const item of [...OUTPOST_ITEMS].sort((a, b) => this.outpostHeld(b) - this.outpostHeld(a))) {
-      const count = Math.min(this.outpostHeld(item), WAGON_LOAD - countSlots(wagon.cargo));
+    // What a walker already set out to carry home stays for them.
+    const free = item => this.outpostHeld(item) - this.workers.reduce((sum, { job }) => sum + (job?.purpose === "outpost-haul" && job.stage === "pickup" && job.item === item ? job.count : 0), 0);
+    for (const item of [...OUTPOST_ITEMS].sort((a, b) => free(b) - free(a))) {
+      const count = Math.max(0, Math.min(free(item), WAGON_LOAD - countSlots(wagon.cargo)));
       this.outpost.depot[item] -= count;
       wagon.cargo[item] += count;
     }

@@ -43,8 +43,14 @@ assert.throws(forge(colony, save => { save.roads.tiles.push([0, 0], [0, 0]); }),
 assert.throws(forge(colony, save => { save.roads.stone += 1; }), /roads record|material accounting/, "stone spent on nothing");
 assert.throws(forge(colony, save => { save.roads.traffic.counts.push(1e9, 1); }), /road traffic/, "traffic off the map");
 assert.throws(forge(colony, save => { save.configuration.freight = false; }), /roads record/, "roads without freight");
+// A save from before the wagon (no tracks count) still loads.
+if (roads.tracks === 0) {
+  const legacy = JSON.parse(colony.exportSave());
+  delete legacy.roads.tracks;
+  assert.ok(Colony.fromSave(JSON.stringify(legacy)).roads.tiles.length === roads.tiles.length, "an old roads record loads");
+}
 // Grit goes first when the store has it.
 const pile = colony.piles().find(entry => entry.inventory);
 pile.inventory.Grit = (pile.inventory.Grit ?? 0) + 2;
 assert.equal(colony.payRoad(), "Grit");
-console.log("freight-roads ok", roads.tiles.length, "tiles laid by day", (colony.tick / day).toFixed(1));
+console.log("freight-roads ok", roads.tiles.length, "tiles (tracks", roads.tracks + ") laid by day", (colony.tick / day).toFixed(1));
