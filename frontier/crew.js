@@ -54,6 +54,8 @@ frontierMixin(FrontierColony, class {
       if (this.householdsOn() && this.homeSites().some(site => site.status === "supplying") && this.skilledChoice(worker, "build", () => this.chooseCampWork(worker))) return;
       // I2 Freight ticket 2: one hand at a time lays paid gravel or fetches stone for it (frontier/roads.js).
       if (this.chooseRoadWork(worker)) return;
+      // Ticket 3: one hand builds a paid handcart (frontier/handcarts.js).
+      if (this.chooseCartWork(worker)) return;
       // M6 Research ticket 5, I1 ticket 1: samples, bench test and write-up at the field lab rank with station work.
       if (this.chooseLabWork(worker)) return;
       if (this.skilledChoice(worker, "craft", () => this.chooseIndustryWork(worker, food))) return;
@@ -107,7 +109,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout" || job.stage === "road") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout" || job.stage === "road" || job.stage === "cart") return job.tile;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
     if (job.purpose === "district-supply" && job.stage === "deliver") return this.district.site.entrance;
     if (job.purpose === "waystation-build") return this.district.site.entrance;
@@ -196,6 +198,7 @@ frontierMixin(FrontierColony, class {
     this.advanceTarGoods();
     this.advanceRehousing();
     this.advanceRoads();
+    this.advanceCarts();
     this.advanceProjects();
     this.advanceResearchPicks();
     this.advanceMorale();
@@ -225,7 +228,7 @@ frontierMixin(FrontierColony, class {
       if (worker.job && worker.energy < (this.continuity.startedTick !== null ? 24 : HUNGER_FLOOR)) this.eatCarried(worker);
       const effort = (0.32 + 0.68 * Math.min(worker.energy / 50, 1)) * this.moraleEffort(worker);
       if (worker.nextTile) {
-        this.advance(worker, 1.9 * this.haulEffort(worker, effort) * this.roadPace(worker) / 60);
+        this.advance(worker, 1.9 * this.haulEffort(worker, effort) * this.walkPace(worker) / 60);
         continue;
       }
       if (worker.job && this.closedTiles.size) {
@@ -245,7 +248,7 @@ frontierMixin(FrontierColony, class {
       if (!route) continue;
       if (route.length) {
         worker.nextTile = route[0];
-        this.advance(worker, 1.9 * this.haulEffort(worker, effort) * this.roadPace(worker) / 60);
+        this.advance(worker, 1.9 * this.haulEffort(worker, effort) * this.walkPace(worker) / 60);
         continue;
       }
       // Households ticket 9: practice in the job's family speeds the work (frontier/people.js).
@@ -311,6 +314,7 @@ frontierMixin(FrontierColony, class {
     // M6 Research ticket 9: a scout looks round at the edge of the known ground (frontier/scouting.js).
     if (job.stage === "scout") { job.work += effort; if (job.work >= this.workTicks(SCOUT_WORK)) this.finishScouting(worker); return; }
     if (job.stage === "road") { job.work += effort; if (job.work >= this.workTicks(ROAD_WORK)) this.finishRoad(worker); return; }
+    if (job.stage === "cart") { job.work += effort; if (job.work >= this.workTicks(CART_WORK)) this.finishCart(worker); return; }
     if (job.stage === "clear") {
       job.work += effort;
       if (job.work >= this.workTicks(SPACE_CLEAR_WORK)) this.finishClearing(worker);

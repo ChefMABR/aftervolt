@@ -163,7 +163,8 @@ function workerAction(worker) {
   const fps = WORKER_ACTION_FPS[action];
   const index = Math.max(0, colony.workers?.indexOf(worker.source ?? worker) ?? 0);
   const frame = fps && typeof animFrame === "function" ? animFrame(`worker-${action}`, fps, WORKER_FRAMES, index * 0.37 % 1) : 0;
-  return { action, frame, stride, cargo, ...(worker.job?.stage === "scout" ? { scout: true } : {}) };
+  const cart = typeof colony.cartOf === "function" && colony.carts?.list.length && colony.cartOf(worker.source ?? worker);
+  return { action, frame, stride, cargo, ...(worker.job?.stage === "scout" ? { scout: true } : {}), ...(cart ? { cart: true } : {}) };
 }
 
 // Which frame of a sprite strip of `count` frames a pose shows: work poses use their own frame,
@@ -240,6 +241,27 @@ function drawToolHead(kind, grip, head) {
 
 // `pose` freezes what is drawn (the Pixi renderer bakes one texture per pose frame); without it
 // the worker's own action this frame is drawn.
+// I2 Freight ticket 3: a handcart pushed ahead of the worker: plank bed with dark iron corners, two spoked wheels
+// across the way it rolls, the load heaped in it.
+const CART_WOOD = ["#c48a4c", "#8e5a2c", "#5f3a1c"];
+function drawHandcart(cx, cy, dx, dy, cargo) {
+  const across = [dy, dx];
+  for (const side of [-1, 1]) {
+    const [wx, wy] = iso(cx + across[0] * side * 0.24, cy + across[1] * side * 0.24, 4);
+    pen.beginPath();
+    pen.ellipse(wx, wy, dx ? 3 : 5, dx ? 5 : 3, 0, 0, Math.PI * 2);
+    pen.fillStyle = "#2b2219";
+    pen.fill();
+    pen.strokeStyle = "#9a7a52";
+    pen.stroke();
+  }
+  block(cx - 0.2, cy - 0.2, 0.4, 0.4, 5, 6, CART_WOOD);
+  floor(cx - 0.2, cy - 0.2, 0.06, 0.06, 11, "#3a3530");
+  floor(cx + 0.14, cy + 0.14, 0.06, 0.06, 11, "#3a3530");
+  line([iso(cx - dx * 0.2, cy - dy * 0.2, 11), iso(cx - dx * 0.42, cy - dy * 0.42, 14)], "#6e4a2a", 2);
+  if (cargo) block(cx - 0.13, cy - 0.13, 0.26, 0.26, 11, 4, cargoColors[cargo] || frontierItemColor[cargo] || CART_WOOD);
+}
+
 function drawWorker(worker, active, pose = workerAction(worker)) {
   if (worker.child) return drawChild(worker, active, pose);
   const { x, y } = worker;
@@ -268,6 +290,7 @@ function drawWorker(worker, active, pose = workerAction(worker)) {
     pen.lineWidth = 1;
   }
   const cargo = pose.cargo !== undefined ? pose.cargo : workerCargo(worker);
+  if (pose.cart) drawHandcart(x + dx * 0.5, y + dy * 0.5, dx, dy, cargo);
   // Look 2 D1: a sprite sheet body (`worker:<action>:<facing>`, else `worker:<action>`) replaces the
   // drawn one; the shadow, ring and carried item stay code-drawn.
   if (drawWorkerSprite(action, facing, pose, sx, sy)) {

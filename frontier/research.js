@@ -25,9 +25,9 @@ const RESEARCH_ABILITIES = Object.freeze([
 const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
 // I2 Freight (docs/context/freight.md): each ticket adds its rows to content.js and drops its lines here.
 const RESEARCH_PLANNED = Object.freeze([
-  ...planned("building", ["cart-shed", "Cart shed"], ["bridge", "Timber bridge"], ["outpost", "Second camp"],
+  ...planned("building", ["bridge", "Timber bridge"], ["outpost", "Second camp"],
     ["still", "Spirit still"], ["spirit-tank", "Spirit tank"], ["motor-depot", "Motor depot"], ["landing", "Barge landing"], ["canal-cut", "Canal cut"]),
-  ...planned("recipe", ["handcart", "Handcart"], ["spirit", "Spirit"], ["wagon", "Motor wagon"], ["barge", "Barge"]),
+  ...planned("recipe", ["spirit", "Spirit"], ["wagon", "Motor wagon"], ["barge", "Barge"]),
 ]);
 
 const RESEARCH_KNOWN_TIER = 2;
@@ -94,7 +94,7 @@ const RESEARCH_TECHS = Object.freeze([
   // I2 Freight (`freight: true`): roads and carts early, the wagon late, canals after the relay (docs/context/freight.md).
   freightTech("roads", "Roads", 3, ["fired-clay", "camp"], { buildings: ["road"] },
     "Gravel on the most walked tiles: the crew walks half again as fast there.", { Stone: 6, Clay: 2 }, 1),
-  freightTech("cartwright", "Cartwright", 3, ["carpentry", "smelting"], { buildings: ["cart-shed"], recipes: ["handcart"] },
+  freightTech("cartwright", "Cartwright", 3, ["carpentry", "smelting"], { buildings: ["handcart"] },
     "Handcarts carry twice a load on long hauls.", { Boards: 4, Fittings: 2 }, 1.5),
   freightTech("bridges", "Bridges", 4, ["roads", "coppicing"], { buildings: ["bridge"] },
     "Timber bridges cut long walks round rivers and lakes.", { Boards: 6, Fittings: 2 }, 3),

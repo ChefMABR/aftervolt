@@ -512,7 +512,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     const pose = workerAction(worker);
     const step = Math.round(pose.stride / 0.08 * 4);
     const cargo = pose.cargo ?? "";
-    const key = `${worker.child ? "child|" : ""}${worker.color}|${facing}|${pose.action}|${pose.frame}|${step}|${cargo}|${pose.scout ? "scout" : ""}|${active ? 1 : 0}|${things.scale}`;
+    const key = `${worker.child ? "child|" : ""}${worker.color}|${facing}|${pose.action}|${pose.frame}|${step}|${cargo}|${pose.scout ? "scout" : ""}|${pose.cart ? "cart" : ""}|${active ? 1 : 0}|${things.scale}`;
     let found = things.workerTex.get(key);
     if (!found) {
       const [ox, oy] = iso(0, 0);

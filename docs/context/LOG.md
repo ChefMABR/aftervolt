@@ -2,6 +2,7 @@
 
 Grep this file; do not read it whole. Every PR adds one line at the top of the list in the same PR: `- YYYY-MM-DD #PR short-name: what changed for the player or the code (tests run, or NOT RUN)`. Current state is in [STATUS.md](STATUS.md), not here. Older detail (Pickup notes, ticket write-ups) is in `docs/aftervolt/roadmap-archive.md`.
 
+- 2026-12-05 handcarts: I2 Freight ticket 3: with Cartwright known the crew builds handcarts (Boards 3, Fittings 1; 1 per 3 people) and takes one on far gathers for 6 a trip instead of 3; wear and board mends; `save.carts` (freight-handcarts and touched suites; full suite in the PR)
 - 2026-12-05 roads: I2 Freight ticket 2: with Roads known the crew pays grit or stone for its most walked tiles and lays gravel (1.5x walking, up to 80 tiles, one hand at a time); `save.roads` keeps the tiles and traffic; gravel art (freight-roads and touched suites; full suite in the PR)
 - 2026-12-05 freight-registry: I2 Freight ticket 1: opt-in `freight` flag (counts with process) and six freight techs, tiers 3 to 6 (planned content only, nothing to build yet); per-tile traffic count and `FreightLedger` walking share in `frontier/freight.js` (freight-registry, frontier-research, frontier-content and touched suites; full suite in the PR)
 - 2026-12-05 freight-plan: I2 Freight plan (docs/context/freight.md): walking is 60 to 76% of crew time on days 11 to 40, so roads, handcarts, bridges, a second camp, spirit from tar, a motor wagon, recovery and canal freight in 11 tickets (docs only, no tests)

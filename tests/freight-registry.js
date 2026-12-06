@@ -15,7 +15,7 @@ const tree = colony.researchTree().columns;
 assert.deepEqual(tree.map(column => column.tier).slice(-1), [6], "tier 6 is the last column");
 const freight = colony.researchTechs().filter(row => row.flag === "freight").map(row => row.id);
 assert.deepEqual(freight, ["roads", "cartwright", "bridges", "second-camp", "motor-works", "canal"]);
-for (const id of ["cart-shed", "bridge", "outpost", "motor-depot"]) {
+for (const id of ["bridge", "outpost", "motor-depot"]) {
   assert.ok(RESEARCH_PLANNED.some(entry => entry.id === id && entry.kind === "building"), `${id} is planned`);
   assert.equal(colony.available(id, "building"), false, `${id} waits on its tech`);
 }
