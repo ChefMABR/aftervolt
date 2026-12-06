@@ -25,7 +25,7 @@ const RESEARCH_ABILITIES = Object.freeze([
 const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
 // I2 Freight (docs/context/freight.md): each ticket adds its rows to content.js and drops its lines here.
 const RESEARCH_PLANNED = Object.freeze([
-  ...planned("building", ["road", "Gravel road"], ["cart-shed", "Cart shed"], ["bridge", "Timber bridge"], ["outpost", "Second camp"],
+  ...planned("building", ["cart-shed", "Cart shed"], ["bridge", "Timber bridge"], ["outpost", "Second camp"],
     ["still", "Spirit still"], ["spirit-tank", "Spirit tank"], ["motor-depot", "Motor depot"], ["landing", "Barge landing"], ["canal-cut", "Canal cut"]),
   ...planned("recipe", ["handcart", "Handcart"], ["spirit", "Spirit"], ["wagon", "Motor wagon"], ["barge", "Barge"]),
 ]);

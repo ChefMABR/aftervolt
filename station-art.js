@@ -249,6 +249,29 @@ function drawWaterPipes() {
   }
 }
 
+// I2 Freight ticket 2: gravel roads (frontier/roads.js), under everything: a packed ochre-grey bed, darker kerb stones
+// on the sides with no road beside them, and crisp pebbles placed by the tile (no randomness, so frames never flicker).
+const ROAD_BED = "#a08d6c";
+const ROAD_KERB = "#5e5040";
+const ROAD_PEBBLES = ["#d6c7a4", "#7b6a52", "#c2a878", "#4d4236"];
+function drawRoads() {
+  const tiles = colony.roads?.tiles ?? [];
+  if (!tiles.length) return;
+  const laid = new Set(tiles.map(frontierKey));
+  for (const [x, y] of tiles) {
+    floor(x, y, 1, 1, 0, ROAD_BED, null);
+    for (const [dx, dy] of frontierSteps) {
+      if (!laid.has(frontierKey([x + dx, y + dy]))) floor(dx > 0 ? x + 0.9 : x, dy > 0 ? y + 0.9 : y, dx ? 0.1 : 1, dy ? 0.1 : 1, 0, ROAD_KERB, null);
+    }
+    for (let index = 0; index < 5; index++) {
+      const seed = (x * 73856093 ^ y * 19349663 ^ index * 83492791) >>> 0;
+      const u = 0.16 + (seed % 61) / 100;
+      const v = 0.16 + ((seed >>> 8) % 61) / 100;
+      floor(x + u, y + v, 0.07, 0.07, 0, ROAD_PEBBLES[(seed >>> 16) % ROAD_PEBBLES.length], null);
+    }
+  }
+}
+
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).
 function drawFishGround(node) {
   const [nx, ny] = node.tile;

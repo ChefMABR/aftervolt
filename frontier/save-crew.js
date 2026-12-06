@@ -346,6 +346,11 @@ function saveJobOther(ctx, saved) {
   }
   // M6 Research ticket 9: a scout's trip; its tile and the cap are checked in saveFogChecks (frontier/scouting.js).
   if (job.stage === "scout") return true;
+  // I2 Freight ticket 2: laying a paid road tile (frontier/roads.js).
+  if (job.stage === "road") {
+    valid(validRoadJob(run, job, ctx), "road job");
+    return true;
+  }
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)

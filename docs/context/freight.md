@@ -8,7 +8,7 @@
 ## How freight works
 
 - **Traffic** (every game, read only, `frontier/freight.js`): each tile counts the steps walked on it, halved each day (roads will save it). `FreightLedger` (observer) gives the walking share.
-- **Roads:** the crew lays gravel on the most walked tiles between camp and its far stops (Stone 1 or Grit 2 a tile: a use for the leach's grit). Walking on a road is 1.5 times faster. Sites keep off roads. Belts never block walkers here, so no overpass is needed.
+- **Roads** (`frontier/roads.js`): Grit 2 (the leach's waste) or Stone 1 past a reserve of 4 pays for the busiest known tile with 12+ steps; one hand at a time lays it or fetches stone (while deposits hold 30). Road walking is 1.5x. 80 tiles at most; sites may cover them. Belts never block walkers, no overpass.
 - **Handcarts:** made at the carpentry bench (Boards 3, Fittings 1), kept at a cart shed. A worker takes one for a haul over 12 tiles: 16 slots, but 0.85 speed off road. A cart wears out after 40 trips; a board mends it.
 - **Bridges:** a timber bridge over 1 to 4 water tiles, only where it cuts a walk the crew makes by 15 tiles or more (Boards 3 and Fittings 1 a tile). Its tiles become walkable; closing one reroutes everyone.
 - **Second camp (outpost):** at a deposit cluster 20 or more tiles out, the crew builds a depot, a shelter and a campfire. Workers assigned there gather into the depot and sleep there; a household may move out. Food goes out and ore, stone and wood come in by cart and later by wagon.
@@ -33,7 +33,7 @@
 ## Tickets (one PR each; each building, vehicle and road draws its own art in its ticket)
 
 1. Done. `freight-registry`: flag, the six techs (planned content in `RESEARCH_PLANNED`), traffic count, `FreightLedger`.
-2. `roads` (`frontier/roads.js`): road plan from traffic, lay job, road speed, sites keep off; saved block `save.roads`.
+2. Done. `roads`: `save.roads` (tiles, paid, stone, grit, traffic), job stage `road`, gravel art under the pipes.
 3. `handcarts` (`frontier/handcarts.js`): cart shed, cart recipe, taking a cart, wear and mending.
 4. `bridges` (`frontier/bridges.js`): site search by detour saved, bill, build, walkable bridge tiles, a closed bridge reroutes.
 5. `second-camp` (`frontier/outpost.js`): site at a far cluster, depot, shelter, campfire; assigned workers live and gather there.

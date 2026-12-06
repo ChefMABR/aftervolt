@@ -216,7 +216,7 @@ frontierMixin(FrontierColony, class {
       && (known("leaching") || !saved.kilnGrit && !saved.gritFired && !this.carriedItem("Grit")), "leaching sites");
     valid(!harvested.Ash && !harvested.Grit
       && (pan?.batches ?? 0) === (pan?.output ?? 0) + this.stored("Ash") + this.carriedItem("Ash") + (leach?.input ?? 0) + started("leach") * LEACH_ASH
-      && (leach?.batches ?? 0) * LEACH_GRIT === (leach?.output ?? 0) + this.stored("Grit") + this.carriedItem("Grit") + saved.kilnGrit + saved.gritFired + tipped
+      && (leach?.batches ?? 0) * LEACH_GRIT === (leach?.output ?? 0) + this.stored("Grit") + this.carriedItem("Grit") + saved.kilnGrit + saved.gritFired + tipped + this.roads.grit
       && saved.gritFired <= started("kiln") && (kiln || !saved.kilnGrit && !saved.gritFired)
       && (this.fluids.made.Lye ?? 0) === (leach?.batches ?? 0) * LEACH_LYE && this.fluidHeld("Lye") <= LYE_CAPACITY
       && (this.fluids.used.leach ?? 0) === started("leach") * LEACH_WATER, "leaching accounting");

@@ -649,7 +649,7 @@ if (typeof document !== "undefined" && typeof mapBase === "function") (() => {
     // Redraw and upload only when what it shows can have changed (a still far view stays free).
     const poles = colony.power?.poles ?? [];
     const sig = [camera.x, camera.y, camera.zoom, canvas.width, canvas.height, view.scale, JSON.stringify(mapView), mapHover?.key ?? "",
-      colony.closedTiles.size, colony.fluids?.pipes.length ?? 0, fogArtKey(), poles.map(pole => pole.status + (poleFault(pole) ? "!" : "")).join(), mapView.routes ? `${colony.tick}/${worker?.name ?? ""}` : 0,
+      colony.closedTiles.size, colony.fluids?.pipes.length ?? 0, colony.roads?.tiles.length ?? 0, fogArtKey(), poles.map(pole => pole.status + (poleFault(pole) ? "!" : "")).join(), mapView.routes ? `${colony.tick}/${worker?.name ?? ""}` : 0,
       colony === things.underlayColony].join("|");
     if (sig === things.underlaySig) return;
     things.underlaySig = sig;

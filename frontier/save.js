@@ -41,6 +41,8 @@ frontierMixin(FrontierColony, class {
       ...(this.processOn() ? { manifold: this.manifold } : {}),
       // M6.5 Relay ticket 3: the beacon heard and the stages done, only with the relay on (frontier/relay.js).
       ...(this.relayOn() ? { relay: this.relayState() } : {}),
+      // I2 Freight ticket 2: roads and the traffic they plan from, only with freight on (frontier/roads.js).
+      ...(this.freightOn() ? { roads: this.roadsState() } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -69,6 +71,8 @@ frontierMixin(FrontierColony, class {
     saveFindsBlock(ctx);
     // M6.5 Relay ticket 3: the beacon and stages, before the footing's site check reads them (frontier/relay.js).
     saveRelayBlock(ctx);
+    // I2 Freight ticket 2: roads, before the crew's road jobs and the stone and grit accounting (frontier/roads.js).
+    saveRoadsBlock(ctx);
     saveBasics(ctx);
     saveExtraPiles(ctx);
     saveIndustry(ctx);

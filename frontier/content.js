@@ -121,6 +121,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   // `learned`: new content a tier 3 tech unlocks (research runs only); researchProblems checks it is locked behind it.
   { id: "radio-mast", label: INDUSTRY.mast.label, tier: 3, cost: INDUSTRY.mast.cost, learned: "radio-repair", why: "Spends radio parts to call the caravan a day sooner (Radio repair, research runs only)." },
   { id: "scout-post", label: INDUSTRY.scout.label, tier: 3, cost: INDUSTRY.scout.cost, learned: "field-survey", why: "Idle hands walk out from it and reveal unknown ground (Field survey, fog runs only)." },
+  // I2 Freight ticket 2 (frontier/roads.js; freight runs only): laid by the crew on the most walked tiles, never placed.
+  { id: "road", label: "Gravel road", tier: 3, cost: Object.freeze({ Stone: 1 }), learned: "roads", why: "Walking on it is half again as fast; paid with 2 grit from the leach, or 1 stone past a reserve." },
   // I1 Process ticket 3 (frontier/water-works.js; process runs only).
   { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
   { id: "pipe", label: "Clay pipe", tier: 4, cost: Object.freeze({ Clay: PIPE_CLAY }), learned: "water-works", why: "Buried from the pump to the tank, with spurs to the kitchen and fields; laid with the tank (its clay is in the tank's bill)." },
