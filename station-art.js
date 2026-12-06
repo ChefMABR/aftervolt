@@ -290,6 +290,27 @@ function drawBridges() {
   }
 }
 
+// I2 Freight ticket 5: the second camp (frontier/outpost.js): a packed-earth yard with a plank lean-to over its depot
+// heaps, a stone fire ring with embers by the door; while paying, stakes and the timber and stone set aside.
+function drawOutpost(site) {
+  const frame = structureFrame(site, STOCKPILE_SIZE, STOCKPILE_SIZE);
+  const built = site.status === "built";
+  frameFloor(frame, 0, 0, STOCKPILE_SIZE, STOCKPILE_SIZE, 1, built ? "#86704e" : "#7a684c90", "#c9ad7e");
+  if (!built) {
+    for (const [u, v] of [[0.08, 0.08], [1.82, 0.08], [0.08, 1.82], [1.82, 1.82]]) frameBlock(frame, u, v, 0.1, 0.1, 1, 12, LOOK.plank);
+    if (site.boards) frameBlock(frame, 0.35, 0.5, 0.6, 0.4, 1, 2 + 2 * site.boards, LOOK.plank);
+    if (site.stone) frameBlock(frame, 1.05, 0.5, 0.55, 0.45, 1, 2 + site.stone, [LOOK.stone, "#6e695f", "#54504a"]);
+    return;
+  }
+  frameBlock(frame, 0.12, 0.12, 1.76, 0.9, 1, 2, [LOOK.stone, "#6e695f", "#54504a"]);
+  for (const u of [0.16, 1.74]) for (const v of [0.16, 0.9]) frameBlock(frame, u, v, 0.1, 0.1, 3, 20, LOOK.plank);
+  frameBlock(frame, 0.1, 0.1, 1.8, 0.95, 23, 3, LOOK.roof);
+  const heaps = OUTPOST_ITEMS.filter(item => site.depot[item] > 0);
+  heaps.forEach((item, index) => frameBlock(frame, 0.22 + index * 0.4, 0.3, 0.34, 0.5, 3, 2 + Math.min(14, site.depot[item]), frontierItemColor[item]));
+  frameBlock(frame, 0.75, 1.35, 0.5, 0.4, 1, 3, ["#8a8378", "#5f5a52", "#45413b"]);
+  frameFloor(frame, 0.85, 1.43, 0.3, 0.24, 4, nightDepth() > 0.5 ? "#ffb347" : "#e2683a", null);
+}
+
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).
 function drawFishGround(node) {
   const [nx, ny] = node.tile;

@@ -959,6 +959,8 @@ function frontierJobLabel(worker) {
   if (job.stage === "road") return colony.roadLabel(job);
   if (job.stage === "cart") return colony.cartLabel(job);
   if (job.stage === "bridge") return colony.bridgeLabel(job);
+  if (job.stage === "outpost" || job.purpose === "outpost" || job.purpose === "outpost-haul") return colony.outpostLabel(job);
+  if (job.stage === "outpost" || job.purpose === "outpost" || job.purpose === "outpost-haul") return colony.outpostLabel(job);
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";

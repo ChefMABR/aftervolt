@@ -313,6 +313,11 @@ function saveJobSupply(ctx, saved) {
 function saveJobOther(ctx, saved) {
   const { between, gatherWork, paced, pair, run, shipmentsCarried, valid, whole } = ctx;
   const { job } = saved;
+  // I2 Freight ticket 5: building the second camp, or carrying its depot home (frontier/outpost.js).
+  if (job.stage === "outpost" || job.purpose === "outpost-haul") {
+    valid(validOutpostJob(run, saved, ctx), "outpost job");
+    return true;
+  }
   if (job.stage === "replant") {
     valid(job.purpose === "replant" && pair(job.tile) && run.plantGround(job.tile)
       && between(job.work, 0, paced(TREE_PLANT_WORK)) && job.work < paced(TREE_PLANT_WORK)
@@ -438,6 +443,8 @@ function saveJobGather(ctx, saved) {
       : job.purpose === "storage" ? project?.status === "commissioned" && ["Wood", "Stone", "Clay", "Ore"].includes(job.item)
       // M6 Research ticket 10: a cache carried to storage (frontier/finds.js).
       : job.purpose === "cache" ? node.cache === true
+      // I2 Freight ticket 5: a hand filling the second camp's depot (frontier/outpost.js).
+      : job.purpose === "outpost" ? run.outpostLive() && OUTPOST_ITEMS.includes(job.item) && job.count <= 3
       : job.purpose === "farm-seed" ? Boolean(farm) && job.item === "Seed" && job.count === 1
         : (job.purpose === "forage" && job.stage === "gather" && job.item === "Berries")
           || job.purpose === "wood-yield"), "gather or delivery claim");

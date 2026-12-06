@@ -206,7 +206,7 @@ const STOCKPILE_COST = Object.freeze({ Wood: 2, Stone: 2 });
 const EXTRA_COST = Object.freeze({ Wood: 1, Stone: 3 });
 const EXTRA_SITES = [[13, 6], [15, 8], [12, 11], [9, 3], [5, 10]];
 const PRIMARY_PILE = "stockpile-1";
-const INTO_PILE = ["storage", "cache", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in", "trade-return"];
+const INTO_PILE = ["storage", "cache", "board-store", "farm-stock", "industry-store", "fabrication-store", "trade-in", "trade-return", "outpost-haul"];
 const OUT_OF_PILE = ["bench-supply", "bench-input", "farm-supply", "stock-meal", "pile-supply", "industry-supply", "industry-input", "industry-sample", "fabrication-input", "workshop-supply", "tool-kit", "district-supply", "post-supply", "camp-supply"];
 // M6.5 Relay ticket 2: the four stages of the relay's restoration (docs/context/relay.md). Ticket 3 builds stage 1 (frontier/relay.js),
 // tickets 4 to 6 the rest: `needs` are techs, `bill` is what the site takes (Signal valves come only from the caravan), `work` crew-days, `people`

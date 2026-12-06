@@ -10,7 +10,7 @@
 - **Roads** (`frontier/roads.js`): Grit 2 (the leach's waste) or Stone 1 past a reserve of 4 pays for the busiest known tile with 12+ steps; one hand at a time lays it or fetches stone (while deposits hold 30). Road walking is 1.5x. 80 tiles at most; sites may cover them. Belts never block walkers, no overpass.
 - **Handcarts** (`frontier/handcarts.js`): Boards 3, Fittings 1, built at the bench (1 per 3 people, 4 at most), parked at the stockpile. A far gather (12+ tiles) for storage or a station carries 6, not 3; 0.85 pace off road. 40 trips wear one; a board mends it.
 - **Bridges** (`frontier/bridges.js`): a straight span of 1 to 4 water tiles between known banks the crew walks near, where the walk round is 15+ tiles longer (3 at most). Boards 3 and Fittings 1 a tile; set aside piece by piece. Walkable, never built on; a closed tile reroutes.
-- **Second camp (outpost):** at a deposit cluster 20 or more tiles out, the crew builds a depot, a shelter and a campfire. Workers assigned there gather into the depot and sleep there; a household may move out. Food goes out and ore, stone and wood come in by cart and later by wagon.
+- **Second camp** (`frontier/outpost.js`): at the best far cluster (20+ steps, ore weighs most) a 2 x 2 yard with a lean-to depot (24) and a fire ring; Boards 4, Stone 6. One hand (two from 9 people), the newest arrivals, fill the depot; free hands carry it home (a cart doubles it), later the wagon.
 - **Spirit:** a still turns Tar 2 into Spirit 1 (a fluid, like water and tar) into a spirit tank at the motor depot.
 - **Motor wagon:** built at the workshop (Alloy 6, Drive assemblies 2, Fittings 4, Boards 6), parked at the motor depot at camp. It drives roads and bridges only, 3 times walking speed, 32 slots, burns spirit per tile and a little idling. Before it leaves it budgets the trip there and back plus a reserve; short of that it waits and says so.
 - **Recovery:** short of spirit, the wagon waits and carts cover its loads; a wagon stranded mid-route keeps its cargo and a worker walks a can of spirit to it. A closed road or bridge makes it reroute on roads, or wait while the crew lays a bypass. Loads survive a reload.
@@ -23,7 +23,7 @@
 | Roads | 3 | Fired clay, Frontier camp | gravel road | Stone 6, Clay 2; 1 |
 | Cartwright | 3 | Carpentry, Smelting | handcart | Boards 4, Fittings 2; 1.5 |
 | Bridges | 4 | Roads, Coppicing | timber bridge | Boards 6, Fittings 2; 3 |
-| Second camp | 4 | Roads, Housing, Field survey | outpost depot, shelter | Boards 4, Stone 6; 3 |
+| Second camp | 4 | Roads, Housing, Field survey | outpost | Boards 4, Stone 6; 3 |
 | Motor works | 5 | Tar works, Workshop, Roads | still, spirit tank, motor depot, motor wagon | Fittings 4, Radio parts 2, Glass 2; 6 |
 | Canal freight | 6 | Bridges, Motor works, Water works | landing, barge, canal cut | Boards 6, Roofing felt 2; 5 |
 
@@ -35,7 +35,7 @@
 2. Done. `roads`: `save.roads` (tiles, paid, stone, grit, traffic), job stage `road`, gravel art under the pipes.
 3. Done. `handcarts`: `save.carts`, job stage `cart`, cart art ahead of the worker.
 4. Done. `bridges`: `save.bridges`, job stage `bridge`, plank art; v8 197 builds two by day 24 once known.
-5. `second-camp` (`frontier/outpost.js`): site at a far cluster, depot, shelter, campfire; assigned workers live and gather there.
+5. Done. `second-camp`: `save.outpost`, job stage `outpost`, purposes `outpost` and `outpost-haul`.
 6. `spirit` (`frontier/spirit.js`): Spirit fluid row, still and spirit tank on the fluids network.
 7. `motor-wagon` (`frontier/wagon.js`): depot, wagon, road-only drive, fuel budget, dispatch between the camp and the outpost depots.
 8. `freight-recovery`: fuel shortage, stranded wagon and can, closed route reroute or bypass, reload checks.
