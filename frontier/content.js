@@ -127,6 +127,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "handcart", label: "Handcart", tier: 3, cost: Object.freeze({ Boards: 3, Fittings: 1 }), learned: "cartwright", why: "A far gather carries 6 instead of 3; slower off a road; worn after 40 trips, a board mends it." },
   // Ticket 4 (frontier/bridges.js): chosen and built by the crew where a river forces a long walk round.
   { id: "bridge", label: "Timber bridge", tier: 4, cost: Object.freeze({ Boards: 3, Fittings: 1 }), learned: "bridges", why: "A span of 1 to 4 water tiles (cost per tile) where the walk round is 15+ tiles longer; walkable, never built on." },
+  // Ticket 5 (frontier/outpost.js): marked by the crew at the best far deposit cluster.
+  { id: "outpost", label: "Second camp", tier: 4, cost: Object.freeze({ Boards: 4, Stone: 6 }), learned: "second-camp", why: "A depot 20+ steps out among the far deposits: a hand lives there and fills it, the crew carries it home." },
   // I1 Process ticket 3 (frontier/water-works.js; process runs only).
   { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
   { id: "pipe", label: "Clay pipe", tier: 4, cost: Object.freeze({ Clay: PIPE_CLAY }), learned: "water-works", why: "Buried from the pump to the tank, with spurs to the kitchen and fields; laid with the tank (its clay is in the tank's bill)." },

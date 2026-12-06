@@ -224,6 +224,8 @@ frontierMixin(FrontierColony, class {
     this.workers.splice(index, 1);
     this.morale.splice(index, 1);
     this.householdLoses(worker);
+    // I2 Freight ticket 5: a second-camp hand who leaves is off its roll at once (a save between would name a stranger).
+    if (this.outpost) this.outpost.hands = this.outpost.hands.filter(name => name !== worker.name);
     this.dropRequests(worker);
     this.washerLeaves(worker);
     // Their clothes go with them: no more people clothed than the crew (found in households ticket 5; a save refused it).

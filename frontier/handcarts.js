@@ -17,7 +17,7 @@ const CART_MAX = 4;
 const CART_BOARDS = 3;
 const CART_FITTINGS = 1;
 const CART_WORK = 120;
-const CART_PURPOSES = Object.freeze(["storage", "industry-input"]);
+const CART_PURPOSES = Object.freeze(["storage", "industry-input", "outpost-haul"]);
 // A cart is taken only within this many tiles of the stockpile, where carts are parked.
 const CART_PARK = 8;
 
@@ -70,7 +70,7 @@ frontierMixin(FrontierColony, class {
     for (const cart of carts.list) {
       if (cart.holder === null) continue;
       const holder = this.workers.find(worker => worker.name === cart.holder);
-      if (!holder?.job || !CART_PURPOSES.includes(holder.job.purpose) || !["gather", "deliver"].includes(holder.job.stage)) cart.holder = null;
+      if (!holder?.job || !CART_PURPOSES.includes(holder.job.purpose) || !["gather", "pickup", "deliver"].includes(holder.job.stage)) cart.holder = null;
     }
     if (this.tick % 30 !== 0 || !this.cartsOn()) return;
     const worn = carts.list.find(cart => cart.holder === null && cart.trips >= CART_WEAR);

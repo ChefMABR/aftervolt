@@ -186,11 +186,11 @@ function validBridgeJob(run, job, ctx) {
 }
 
 frontierMixin(FrontierColony, class {
-  // Boards the freight work has taken or owes next (carts and bridges), added to the bench's cumulative target.
+  // Boards the freight work has taken or owes next (carts, bridges and the second camp), added to the bench's cumulative target.
   freightBoardsNeeded() {
     if (!this.freightOn()) return 0;
     const cartOwed = this.cartsOn() && !this.carts.paid && this.carts.list.length < this.cartCap() ? CART_BOARDS : 0;
-    return this.cartBoards() + cartOwed + this.bridgeBoardsNeeded();
+    return this.cartBoards() + cartOwed + this.bridgeBoardsNeeded() + this.outpostBoardsNeeded();
   }
 
   // Fittings the next cart and the planned bridge still lack beyond the free stock (fittingsShort adds it).
