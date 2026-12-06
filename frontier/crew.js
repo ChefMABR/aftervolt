@@ -62,7 +62,7 @@ frontierMixin(FrontierColony, class {
       if (this.chooseBridgeWork(worker)) return;
       // Ticket 5: build the second camp, then carry its depot home (frontier/outpost.js).
       // Ticket 6: build the motor depot, then run its still (frontier/spirit.js).
-      if (this.chooseOutpostBuild(worker) || this.chooseOutpostHaul(worker) || this.chooseMotorWork(worker)) return;
+      if (this.chooseOutpostBuild(worker) || this.chooseOutpostHaul(worker) || this.chooseMotorWork(worker) || this.chooseWagonWork(worker)) return;
       // M6 Research ticket 5, I1 ticket 1: samples, bench test and write-up at the field lab rank with station work.
       if (this.chooseLabWork(worker)) return;
       if (this.skilledChoice(worker, "craft", () => this.chooseIndustryWork(worker, food))) return;
@@ -116,7 +116,7 @@ frontierMixin(FrontierColony, class {
   jobTile(worker) {
     const { job } = worker;
     if (!job) return null;
-    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout" || job.stage === "road" || job.stage === "cart" || job.stage === "bridge" || job.stage === "outpost" || job.stage === "depot" || job.stage === "distil") return job.tile;
+    if (job.stage === "clear" || job.stage === "replant" || job.stage === "extinguish" || job.stage === "arrive" || job.stage === "care" || job.stage === "roof" || job.stage === "lab" || job.stage === "scout" || job.stage === "road" || job.stage === "cart" || job.stage === "bridge" || job.stage === "outpost" || job.stage === "depot" || job.stage === "distil" || job.stage === "wagon") return job.tile;
     // I2 Freight ticket 5: the second camp's depot (frontier/outpost.js).
     if (job.purpose === "outpost" && job.stage === "deliver" || job.purpose === "outpost-haul" && job.stage === "pickup") return this.outpost.entrance;
     if (job.purpose === "district-supply" && job.stage === "pickup") return this.pile(job.pileId).entrance;
@@ -211,6 +211,7 @@ frontierMixin(FrontierColony, class {
     this.advanceBridges();
     this.advanceOutpost();
     this.advanceMotorDepot();
+    this.advanceWagon();
     this.advanceProjects();
     this.advanceResearchPicks();
     this.advanceMorale();
@@ -327,7 +328,7 @@ frontierMixin(FrontierColony, class {
     if (job.stage === "scout") { job.work += effort; if (job.work >= this.workTicks(SCOUT_WORK)) this.finishScouting(worker); return; }
     if (job.stage === "road") { job.work += effort; if (job.work >= this.workTicks(ROAD_WORK)) this.finishRoad(worker); return; }
     if (job.stage === "cart") { job.work += effort; if (job.work >= this.workTicks(CART_WORK)) this.finishCart(worker); return; }
-    if (job.stage === "depot" || job.stage === "distil") { this.motorWork(worker, effort); return; }
+    if (job.stage === "depot" || job.stage === "distil" || job.stage === "wagon") { this.motorWork(worker, effort); return; }
     if (job.stage === "outpost") { job.work += effort; if (job.work >= this.workTicks(OUTPOST_WORK)) this.finishOutpost(worker); return; }
     if (job.stage === "bridge") { job.work += effort; if (job.work >= this.bridgeWork(this.bridges.list.find(entry => entry.status === "paid"))) this.finishBridge(worker); return; }
     if (job.stage === "clear") {

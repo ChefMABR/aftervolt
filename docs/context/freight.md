@@ -12,7 +12,7 @@
 - **Bridges** (`frontier/bridges.js`): a straight span of 1 to 4 water tiles between known banks the crew walks near, where the walk round is 15+ tiles longer (3 at most). Boards 3 and Fittings 1 a tile; set aside piece by piece. Walkable, never built on; a closed tile reroutes.
 - **Second camp** (`frontier/outpost.js`): at the best far cluster (20+ steps, ore weighs most) a 2 x 2 yard with a lean-to depot (24) and a fire ring; Boards 4, Stone 6. One hand (two from 9 people), the newest arrivals, fill the depot; free hands carry it home (a cart doubles it), later the wagon.
 - **Spirit** (`frontier/spirit.js`): a 2 x 2 motor depot by the stockpile holds a still (Tar 2 to Spirit 1, a fluid; leaves 2 tar) and a spirit tank (16); the wagon parks there.
-- **Motor wagon:** built at the workshop (Alloy 6, Drive assemblies 2, Fittings 4, Boards 6), parked at the motor depot at camp. It drives roads and bridges only, 3 times walking speed, 32 slots, burns spirit per tile and a little idling. Before it leaves it budgets the trip there and back plus a reserve; short of that it waits and says so.
+- **Motor wagon** (`frontier/wagon.js`): Alloy 4, Boards 6, Fittings 4, assembled at the depot. The haul road to the second camp is laid first (packed tracks if no grit; no site covers it). Roads and bridges only, 3x walking, 32 slots, 1 spirit per 100 tiles, filled for the round trip plus 10 tiles; it leaves at 12 in the depot or after half a day.
 - **Recovery:** short of spirit, the wagon waits and carts cover its loads; a wagon stranded mid-route keeps its cargo and a worker walks a can of spirit to it. A closed road or bridge makes it reroute on roads, or wait while the crew lays a bypass. Loads survive a reload.
 - **Canal freight:** landings on two shores of one water body, a barge (Boards 10, Fittings 4, Roofing felt 2) with 48 slots, poled or burning spirit; a short canal cut (up to 6 tiles, crew-days of digging) joins two waters. Built only where the water route beats the road.
 
@@ -37,8 +37,8 @@
 4. Done. `bridges`: `save.bridges`, job stage `bridge`, plank art; v8 197 builds two by day 24 once known.
 5. Done. `second-camp`: `save.outpost`, job stage `outpost`, purposes `outpost` and `outpost-haul`.
 6. Done. `spirit`: `save.motorDepot`, stages `depot`, `distil`.
-7. `motor-wagon` (`frontier/wagon.js`): depot, wagon, road-only drive, fuel budget, dispatch between the camp and the outpost depots.
-8. `freight-recovery`: fuel shortage, stranded wagon and can, closed route reroute or bypass, reload checks.
+7. Done. `motor-wagon`: `save.wagon`, stage `wagon`, `roads.tracks`.
+8. `freight-recovery`: stranded wagon and can, bypass, a second camp whose deposits run out moves (v8 197 empties its cluster by day 24).
 9. `freight-panel` (display): Freight tab (wagon, carts, loads, waits with Locate), route overlay, fuel gauge on the wagon.
 10. `canal` (`frontier/canal.js`): landings, barge, canal cut.
 11. `freight-gate`: `freight: true` for New Colony; gate tests below.

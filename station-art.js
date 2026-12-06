@@ -341,6 +341,40 @@ function drawMotorDepot(site) {
   if (level > 0) frameBlock(frame, 1.12, 1.71, 0.08, 0.05, 2, Math.max(1, Math.round(14 * level)), ["#9fe0ff", "#5cb8e0", "#3a8fb5"]);
 }
 
+// I2 Freight ticket 7: the motor wagon (frontier/wagon.js): a steel-railed flatbed on four dark wheels, a plank cab at
+// the front with a glass screen, its load heaped behind, and a puff of spirit smoke from the stack while it drives.
+function drawWagon() {
+  const place = colony.wagonPlace();
+  if (!place) return;
+  const { x, y, dx, dy } = place;
+  const across = [dy, dx];
+  for (const along of [-0.3, 0.3]) for (const side of [-1, 1]) {
+    const [wx, wy] = iso(x + dx * along + across[0] * side * 0.3, y + dy * along + across[1] * side * 0.3, 4);
+    pen.beginPath();
+    pen.ellipse(wx, wy, 4, 4, 0, 0, Math.PI * 2);
+    pen.fillStyle = "#1f1b17";
+    pen.fill();
+    pen.strokeStyle = "#7d7468";
+    pen.stroke();
+  }
+  block(x - 0.42, y - 0.42, 0.84, 0.84, 5, 4, LOOK.metal);
+  const cab = [x + dx * 0.2 - 0.18, y + dy * 0.2 - 0.18];
+  block(cab[0], cab[1], 0.36, 0.36, 9, 12, LOOK.plank);
+  floor(cab[0] + dx * 0.1 + 0.08, cab[1] + dy * 0.1 + 0.08, 0.2, 0.2, 21, "#9fd3e0", "#3c3832");
+  const cargo = OUTPOST_ITEMS.filter(item => colony.wagonHeld(item) > 0);
+  cargo.forEach((item, index) => block(x - dx * 0.22 - 0.12 + index * 0.06, y - dy * 0.22 - 0.12, 0.24, 0.24, 9, 2 + Math.min(10, colony.wagonHeld(item)), frontierItemColor[item]));
+  const moving = ["out", "back"].includes(colony.wagon.leg);
+  const [sx, sy] = iso(cab[0] + 0.3, cab[1], 24);
+  block(cab[0] + 0.26, cab[1], 0.06, 0.06, 21, 6, LOOK.metal);
+  if (moving) {
+    const puff = (colony.time * 2) % 1;
+    pen.beginPath();
+    pen.arc(sx - puff * 6, sy - 6 - puff * 10, 2 + puff * 4, 0, Math.PI * 2);
+    pen.fillStyle = `rgba(210, 205, 195, ${0.6 - puff * 0.5})`;
+    pen.fill();
+  }
+}
+
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).
 function drawFishGround(node) {
   const [nx, ny] = node.tile;

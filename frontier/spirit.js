@@ -78,6 +78,7 @@ frontierMixin(FrontierColony, class {
   motorWork(worker, effort) {
     const job = worker.job;
     job.work += effort;
+    if (job.stage === "wagon") { if (job.work >= this.workTicks(WAGON_WORK)) this.finishWagon(worker); return; }
     if (job.work < this.workTicks(job.stage === "depot" ? DEPOT_WORK : SPIRIT_WORK)) return;
     worker.job = null;
     if (job.stage === "depot") {

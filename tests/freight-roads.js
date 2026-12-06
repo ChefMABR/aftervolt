@@ -28,7 +28,7 @@ const { roads } = colony;
 assert.ok(roads.tiles.length >= 6, `six tiles laid by day 18 (${roads.tiles.length} on day ${(colony.tick / day).toFixed(1)})`);
 assert.ok(sawJob, "a worker laid gravel");
 assert.ok(roads.paid.length <= ROAD_PAID_MAX);
-assert.equal(roads.stone + roads.grit / 2, roads.tiles.length + roads.paid.length, "every tile was paid for");
+assert.equal(roads.stone + roads.grit / 2 + roads.tracks, roads.tiles.length + roads.paid.length, "every tile was paid for");
 assert.ok(colony.events.some(event => event.type === "roads-begun") || colony.sequence > 64, "the camp says roads began");
 // Speed: a worker standing on a road walks ROAD_SPEED times as fast.
 const tile = roads.tiles[0];

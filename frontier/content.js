@@ -131,6 +131,8 @@ const CONTENT_BUILDINGS = Object.freeze([
   { id: "outpost", label: "Second camp", tier: 4, cost: Object.freeze({ Boards: 4, Stone: 6 }), learned: "second-camp", why: "A depot 20+ steps out among the far deposits: a hand lives there and fills it, the crew carries it home." },
   // Ticket 6 (frontier/spirit.js): marked by the crew near the camp stockpile; holds the still and the spirit tank.
   { id: "motor-depot", label: "Motor depot", tier: 5, cost: Object.freeze({ Boards: 6, Stone: 4, Fittings: 2 }), learned: "motor-works", why: "By the stockpile: a still turns tar into spirit for the motor wagon, which parks here." },
+  // Ticket 7 (frontier/wagon.js): assembled at the motor depot once the second camp is marked.
+  { id: "wagon", label: "Motor wagon", tier: 5, cost: Object.freeze({ Alloy: 4, Boards: 6, Fittings: 4 }), learned: "motor-works", why: "Drives the roads between the second camp and home with 32 slots, burning spirit." },
   // I1 Process ticket 3 (frontier/water-works.js; process runs only).
   { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
   { id: "pipe", label: "Clay pipe", tier: 4, cost: Object.freeze({ Clay: PIPE_CLAY }), learned: "water-works", why: "Buried from the pump to the tank, with spurs to the kitchen and fields; laid with the tank (its clay is in the tank's bill)." },
