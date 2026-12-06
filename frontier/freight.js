@@ -43,8 +43,14 @@ frontierMixin(FrontierColony, class {
   }
 });
 
-// How a worker spends a tick: walking to a job, at the job, or with no job.
-const freightActivity = worker => !worker.job ? "idle" : worker.nextTile ? "walking" : "working";
+// How a worker spends a tick: walking to a job, at the job, or idle (no job, or standing short of a job it cannot reach,
+// say behind a closed tile: crew.js works a job only on its tile).
+const freightActivity = (worker, colony) => {
+  if (!worker.job) return "idle";
+  if (worker.nextTile) return "walking";
+  const at = colony.jobTile(worker);
+  return at && frontierSameTile(worker.tile, at) ? "working" : "idle";
+};
 
 class FreightLedger {
   constructor() { this.reset(); }
@@ -61,7 +67,7 @@ class FreightLedger {
     const day = Math.floor(colony.tick / 60 / colony.dayTicks()) + 1;
     if (!this.days.has(day)) this.days.set(day, { walking: 0, working: 0, idle: 0 });
     const bucket = this.days.get(day);
-    for (const worker of colony.workers) bucket[freightActivity(worker)]++;
+    for (const worker of colony.workers) bucket[freightActivity(worker, colony)]++;
   }
 
   // Shares (0 to 1) over days `from` to `to`, inclusive.
