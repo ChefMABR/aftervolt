@@ -60,6 +60,9 @@ frontierMixin(FrontierColony, class {
 
   outpostHandTarget() { return !this.outpostLive() ? 0 : this.workers.length >= 9 ? 2 : this.workers.length >= 6 ? 1 : 0; }
 
+  // Boards every second camp has taken or owes, added to the bench's cumulative target.
+  outpostBoardsNeeded() { return this.outpost ? OUTPOST_BILL.Boards * (1 + (this.outpost.moves ?? 0)) : 0; }
+
   isOutpostHand(worker) { return this.outpost?.hands.includes(worker.name) ?? false; }
 
   advanceOutpost() {
@@ -116,6 +119,8 @@ frontierMixin(FrontierColony, class {
   chooseOutpostWork(worker) {
     const outpost = this.outpost;
     if (!this.outpostLive() || !this.isOutpostHand(worker)) return false;
+    // A hand with worn tools fetches a kit first, or wood and ore would stall out there.
+    if (!worker.cargo.Tools && (this.chooseToolKit(worker) || this.patchTools(worker))) return true;
     const claimed = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "outpost" && job.stage !== "outpost" ? job.count : 0), 0);
     const room = DEPOT_CAP - this.depotTotal() - claimed;
     const free = FRONTIER_CAPACITY - countSlots(worker.cargo);
