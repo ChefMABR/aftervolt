@@ -145,7 +145,7 @@ frontierMixin(FrontierColony, class {
   // Anyone free carries depot stock home: the item it holds most of, to the nearest camp stockpile with room.
   chooseOutpostHaul(worker) {
     const outpost = this.outpost;
-    if (!this.outpostLive() || this.isOutpostHand(worker)) return false;
+    if (!this.outpostLive() || this.isOutpostHand(worker) || this.wagonRunning()) return false;
     const hauling = this.workers.filter(({ job }) => job?.purpose === "outpost-haul" && job.stage === "pickup");
     const owed = item => hauling.reduce((sum, { job }) => sum + (job.item === item ? job.count : 0), 0);
     const item = OUTPOST_ITEMS.map(entry => ({ entry, left: this.outpostHeld(entry) - owed(entry) }))

@@ -184,7 +184,9 @@ frontierMixin(FrontierColony, class {
     if (this.power.generator && !this.power.skipped) alloyNeed += GENERATOR_COST.Alloy;
     // I1 Process ticket 9: the cell bench's plates not yet covered by alloy in hand, on top of what the furnace has made
     // (frontier/storage-cells.js), so a furnace that made spare alloy earlier still restarts for them.
-    const alloyBatches = Math.max(Math.ceil(alloyNeed / 2), this.cellAlloyShort() ? (this.industry.furnace?.batches ?? 0) + Math.ceil(this.cellAlloyShort() / 2) : 0);
+    // I2 Freight ticket 7: the wagon's alloy the same way (frontier/bridges.js freightAlloyShort).
+    const plateShort = this.cellAlloyShort() + this.freightAlloyShort();
+    const alloyBatches = Math.max(Math.ceil(alloyNeed / 2), plateShort ? (this.industry.furnace?.batches ?? 0) + Math.ceil(plateShort / 2) : 0);
     if (kind !== "charcoal") return alloyBatches;
     let batches = Math.ceil(alloyBatches / 2);
     // One extra pit batch is the generator's charcoal. It stays in the target after the first burn, or a later alloy batch has no fuel.
@@ -192,7 +194,7 @@ frontierMixin(FrontierColony, class {
     // A commissioned splitter keeps the belt fed, so the pit needs charcoal to divert.
     if (this.logistics.splitter?.status === "commissioned") batches += 4;
     // I1 Process ticket 9: a charcoal for each furnace batch the cell plates still need, beyond what the pit and furnace hold.
-    const plateBatches = Math.ceil(this.cellAlloyShort() / 2);
+    const plateBatches = Math.ceil(plateShort / 2);
     if (plateBatches) {
       const held = (this.industry.charcoal?.output ?? 0) + (this.industry.furnace?.fuel ?? 0);
       batches = Math.max(batches, (this.industry.charcoal?.batches ?? 0) + Math.ceil(Math.max(0, plateBatches - held) / 2));

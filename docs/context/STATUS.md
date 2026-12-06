@@ -37,6 +37,6 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 Nothing starts without chef.
 
-- I2 Freight: tickets 1 to 6 done (opt-in `freight: true`); ticket 7 `motor-wagon` next. [freight.md](freight.md)
+- I2 Freight: tickets 1 to 7 done (opt-in `freight: true`); ticket 8 `freight-recovery` next. [freight.md](freight.md)
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
 - Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

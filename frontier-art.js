@@ -734,6 +734,11 @@ function frontierObjectList() {
     const box = structureFrame(colony.motorDepot, STOCKPILE_SIZE, STOCKPILE_SIZE).box;
     objects.push({ bounds: box, paint: () => drawMotorDepot(colony.motorDepot), height: 32, key: "motor-depot", live: "state" });
   }
+  // Ticket 7: the motor wagon, wherever it is on the road (station-art.js).
+  if (colony.wagonBuilt?.()) {
+    const place = colony.wagonPlace();
+    objects.push({ bounds: { x: place.x - 0.5, y: place.y - 0.5, w: 1, d: 1 }, paint: drawWagon, height: 30, key: "wagon", live: "anim" });
+  }
   // The trade post (M5 ticket 2) is drawn as a yard too: its kit while building, a bare yard once open.
   if (colony.market?.post) {
     const post = colony.market.post;

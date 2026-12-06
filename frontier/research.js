@@ -27,7 +27,7 @@ const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id,
 const RESEARCH_PLANNED = Object.freeze([
   ...planned("building",
     ["landing", "Barge landing"], ["canal-cut", "Canal cut"]),
-  ...planned("recipe", ["wagon", "Motor wagon"], ["barge", "Barge"]),
+  ...planned("recipe", ["barge", "Barge"]),
 ]);
 
 const RESEARCH_KNOWN_TIER = 2;
@@ -101,7 +101,7 @@ const RESEARCH_TECHS = Object.freeze([
   freightTech("second-camp", "Second camp", 4, ["roads", "housing", "field-survey"], { buildings: ["outpost"] },
     "A depot, shelter and campfire at a far deposit, where some of the crew live and work.", { Boards: 4, Stone: 6 }, 3),
   freightTech("motor-works", "Motor works", 5, ["tar-works", "workshop", "roads"],
-    { buildings: ["motor-depot"], recipes: ["wagon"] },
+    { buildings: ["motor-depot", "wagon"] },
     "Spirit distilled from tar runs a motor wagon on the roads.", { Fittings: 4, "Radio parts": 2, Glass: 2 }, 6),
   freightTech("canal", "Canal freight", 6, ["bridges", "motor-works", "water-works"], { buildings: ["landing", "canal-cut"], recipes: ["barge"] },
     "Barges carry big loads across water between landings.", { Boards: 6, Fittings: 2 }, 5),
