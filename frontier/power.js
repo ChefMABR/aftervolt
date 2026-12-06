@@ -348,7 +348,7 @@ frontierMixin(FrontierColony, class {
 
   poleSpot(tile, live, tier = "short") {
     const [x, y] = tile;
-    if (!this.walkable(tile) || frontierSameTile(tile, this.map.camp) || this.powerDoor(tile)) return null;
+    if (!this.walkable(tile) || this.bridgeAt(tile) || frontierSameTile(tile, this.map.camp) || this.powerDoor(tile)) return null;
     if (this.nodes.some(node => frontierSameTile(node.tile, tile))) return null;
     if (this.power.poles.some(pole => frontierSameTile(pole.tile, tile))) return null;
     if (live.length && !live.some(pole => this.polesLink(pole, { tile, tier }))) return null;

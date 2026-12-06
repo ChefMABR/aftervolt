@@ -3,14 +3,13 @@
 - **Status:** plan, written 2026-12-05 under chef's "keep going non-stop". State in [STATUS.md](STATUS.md).
 - **Why:** Hands-off New Colony runs (days 11 to 40) spend 60 to 76% of worker time walking, 12 to 25% working: v8 197 at day 30 walks 76% with ore 29 tiles out; v8 4242 68% with ore 25 out. Freight turns that walk into work, and gives the crew a second camp to live in.
 - **Roadmap gate:** a fuelled vehicle moves a physical shipment between districts and recovers from a fuel shortage and a closed route.
-- **Original design only.**
 
 ## How freight works
 
 - **Traffic** (every game, read only, `frontier/freight.js`): each tile counts the steps walked on it, halved each day (roads will save it). `FreightLedger` (observer) gives the walking share.
 - **Roads** (`frontier/roads.js`): Grit 2 (the leach's waste) or Stone 1 past a reserve of 4 pays for the busiest known tile with 12+ steps; one hand at a time lays it or fetches stone (while deposits hold 30). Road walking is 1.5x. 80 tiles at most; sites may cover them. Belts never block walkers, no overpass.
 - **Handcarts** (`frontier/handcarts.js`): Boards 3, Fittings 1, built at the bench (1 per 3 people, 4 at most), parked at the stockpile. A far gather (12+ tiles) for storage or a station carries 6, not 3; 0.85 pace off road. 40 trips wear one; a board mends it.
-- **Bridges:** a timber bridge over 1 to 4 water tiles, only where it cuts a walk the crew makes by 15 tiles or more (Boards 3 and Fittings 1 a tile). Its tiles become walkable; closing one reroutes everyone.
+- **Bridges** (`frontier/bridges.js`): a straight span of 1 to 4 water tiles between known banks the crew walks near, where the walk round is 15+ tiles longer (3 at most). Boards 3 and Fittings 1 a tile; set aside piece by piece. Walkable, never built on; a closed tile reroutes.
 - **Second camp (outpost):** at a deposit cluster 20 or more tiles out, the crew builds a depot, a shelter and a campfire. Workers assigned there gather into the depot and sleep there; a household may move out. Food goes out and ore, stone and wood come in by cart and later by wagon.
 - **Spirit:** a still turns Tar 2 into Spirit 1 (a fluid, like water and tar) into a spirit tank at the motor depot.
 - **Motor wagon:** built at the workshop (Alloy 6, Drive assemblies 2, Fittings 4, Boards 6), parked at the motor depot at camp. It drives roads and bridges only, 3 times walking speed, 32 slots, burns spirit per tile and a little idling. Before it leaves it budgets the trip there and back plus a reserve; short of that it waits and says so.
@@ -35,7 +34,7 @@
 1. Done. `freight-registry`: flag, the six techs (planned content in `RESEARCH_PLANNED`), traffic count, `FreightLedger`.
 2. Done. `roads`: `save.roads` (tiles, paid, stone, grit, traffic), job stage `road`, gravel art under the pipes.
 3. Done. `handcarts`: `save.carts`, job stage `cart`, cart art ahead of the worker.
-4. `bridges` (`frontier/bridges.js`): site search by detour saved, bill, build, walkable bridge tiles, a closed bridge reroutes.
+4. Done. `bridges`: `save.bridges`, job stage `bridge`, plank art; v8 197 builds two by day 24 once known.
 5. `second-camp` (`frontier/outpost.js`): site at a far cluster, depot, shelter, campfire; assigned workers live and gather there.
 6. `spirit` (`frontier/spirit.js`): Spirit fluid row, still and spirit tank on the fluids network.
 7. `motor-wagon` (`frontier/wagon.js`): depot, wagon, road-only drive, fuel budget, dispatch between the camp and the outpost depots.

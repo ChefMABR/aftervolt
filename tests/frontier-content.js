@@ -82,5 +82,5 @@ for (const stage of RELAY_STAGES) {
 assert.equal(RELAY_STAGES[2].bill["Signal valves"], RELAY_VALVE_OFFER.quantity, "the caravan offers the transmitter's valves");
 
 // Counts today (M5.6 ticket 6 adds the carpentry shop; ticket 5 added reeds, furniture, clothing, lamp oil and their three stations). Raise them in the ticket that adds a chain.
-assert.deepEqual(contentCounts(), { items: 35, recipes: 24, buildings: 43, fluids: 3, relay: 4, technologies: 33 });
+assert.deepEqual(contentCounts(), { items: 35, recipes: 24, buildings: 44, fluids: 3, relay: 4, technologies: 33 });
 console.log("frontier-content ok", JSON.stringify(contentCounts()));

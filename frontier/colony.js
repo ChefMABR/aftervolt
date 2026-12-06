@@ -14,6 +14,8 @@ class FrontierColony {
   roads = frontierRoads();
   // I2 Freight ticket 3: handcarts (frontier/handcarts.js), saved only with freight on.
   carts = frontierCarts();
+  // I2 Freight ticket 4: timber bridges (frontier/bridges.js), saved only with freight on.
+  bridges = frontierBridges();
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
@@ -243,7 +245,7 @@ class FrontierColony {
   walkable(tile, extra, blocked = this.blockedTiles()) {
     const [x, y] = tile;
     return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.map.width && y < this.map.height
-      && this.surface(x, y) === "land"
+      && (this.surface(x, y) === "land" || this.bridgeAt(tile))
       && !this.closedTiles.has(frontierKey(tile))
       && !blocked.has(frontierKey(tile))
       && !(extra && frontierFootprint(extra[0], extra[1], extra[2], extra[3] ?? 0).some(point => frontierSameTile(point, tile)));
@@ -315,7 +317,7 @@ class FrontierColony {
       const footprint = frontierFootprint(tile, width, depth, orientation);
       const draft = [tile, width, depth, orientation];
       // M6 Research ticket 9: the crew marks sites only on known ground; the map edge's road-in sites are always open.
-      if (!footprint.every(point => this.walkable(point) && (kind === "waystation" || this.tileKnown(point)))
+      if (!footprint.every(point => this.walkable(point) && !this.bridgeAt(point) && (kind === "waystation" || this.tileKnown(point)))
         || footprint.some(point => frontierSameTile(point, this.map.camp)
           || sites.some(site => frontierSameTile(point, site.entrance))
           || this.nodes.some(node => frontierSameTile(node.tile, point)) || reserved?.has(frontierKey(point)))) return null;

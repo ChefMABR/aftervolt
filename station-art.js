@@ -272,6 +272,24 @@ function drawRoads() {
   }
 }
 
+// I2 Freight ticket 4: a timber bridge (frontier/bridges.js): tarred piles at each span tile, a deck of warm planks laid
+// across the way it runs with dark gaps between, and a rail on each side. A paid bridge shows only its piles.
+const BRIDGE_PLANK = ["#d29a5c", "#a46c38", "#744a24"];
+function drawBridges() {
+  for (const bridge of colony.bridges?.list ?? []) {
+    const [dx, dy] = [Math.sign(bridge.to[0] - bridge.from[0]), Math.sign(bridge.to[1] - bridge.from[1])];
+    for (const [x, y] of bridge.tiles) {
+      for (const side of [0.12, 0.76]) block(x + (dx ? 0.44 : side), y + (dy ? 0.44 : side), 0.12, 0.12, -4, 6, ["#4a3a2a", "#2f251b", "#201913"]);
+      if (bridge.status !== "built") continue;
+      for (let plank = 0; plank < 4; plank++) {
+        const u = plank * 0.25 + 0.02;
+        block(x + (dx ? u : 0.06), y + (dy ? u : 0.06), dx ? 0.21 : 0.88, dy ? 0.21 : 0.88, 2, 2, BRIDGE_PLANK);
+      }
+      for (const side of [0.04, 0.9]) block(x + (dx ? 0 : side), y + (dy ? 0 : side), dx ? 1 : 0.06, dy ? 1 : 0.06, 4, 5, BRIDGE_PLANK);
+    }
+  }
+}
+
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).
 function drawFishGround(node) {
   const [nx, ny] = node.tile;

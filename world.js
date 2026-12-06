@@ -546,6 +546,7 @@ let mapObjects = drawFrontierObjects;
 // not part of it: it changes every step, so it stays on #map (above the sprites under Pixi).
 function canvasMapUnderlay(worker) {
   drawRoads(); // I2 Freight ticket 2: gravel under the pipes (station-art.js)
+  drawBridges(); // Ticket 4: timber bridges over the water (station-art.js)
   drawWaterPipes(); // I1 Process ticket 3: buried clay pipe (station-art.js)
   drawFog(); // M6 Research ticket 9: unknown ground under the haze (fog-art.js)
   for (const key of colony.closedTiles) {
@@ -957,6 +958,7 @@ function frontierJobLabel(worker) {
   if (job.stage === "scout") return colony.scoutLabel(job);
   if (job.stage === "road") return colony.roadLabel(job);
   if (job.stage === "cart") return colony.cartLabel(job);
+  if (job.stage === "bridge") return colony.bridgeLabel(job);
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";

@@ -104,7 +104,7 @@ frontierMixin(FrontierColony, class {
   }
 
   // Fittings still short: the lab's, (M6.5 Relay ticket 4) the wire dips owed (frontier/pole-tiers.js) and (ticket 5) the transmitter's.
-  fittingsShort() { return this.labShort("Fittings") + this.wireFittingsShort() + this.relayFittingsShort(); }
+  fittingsShort() { return this.labShort("Fittings") + this.wireFittingsShort() + this.relayFittingsShort() + this.freightFittingsShort(); }
 
   // Fittings batches the bench makes: the drive's line, plus enough for the lab's instruments and owed wire.
   fittingsBatchTarget() {
@@ -118,7 +118,7 @@ frontierMixin(FrontierColony, class {
   // fittings samples take (saveProjects loads them first).
   fittingsCap(batches) {
     return FITTINGS_BATCH_TARGET + (this.researchOn() ? batches.instruments + LAB_FITTINGS_SLACK
-      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0) + this.wireFittingsCap() + this.relayFittingsCap();
+      + Math.ceil(this.labSampleTotal("Fittings") / FABRICATION.fittings.count) : 0) + this.wireFittingsCap() + this.relayFittingsCap() + this.freightFittingsCap();
   }
 
   // Extra station batches the lab's instruments need (industryBatchTarget adds them, like housingBatches).

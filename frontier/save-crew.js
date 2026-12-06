@@ -356,6 +356,11 @@ function saveJobOther(ctx, saved) {
     valid(validCartJob(run, job, ctx), "cart job");
     return true;
   }
+  // Ticket 4: building a paid bridge from a bank (frontier/bridges.js).
+  if (job.stage === "bridge") {
+    valid(validBridgeJob(run, job, ctx), "bridge job");
+    return true;
+  }
   if (job.stage === "extinguish") {
     valid(run.stakesOn() && job.purpose === "pit-fire" && pair(job.tile)
       && between(job.work, 0, paced(FIRE_OUT_WORK)) && job.work < paced(FIRE_OUT_WORK)
