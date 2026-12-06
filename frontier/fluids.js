@@ -174,11 +174,11 @@ function validFluidBlock(run, block) {
       || pipe.tile[0] >= run.map.width || pipe.tile[1] >= run.map.height || seen.has(frontierKey(pipe.tile))) return false;
     seen.add(frontierKey(pipe.tile));
   }
-  // Water's uses (water-works.js), tar's (tar-goods.js) and lye's (wash-house.js, storage-cells.js).
-  const uses = { Water: WATER_USES, Tar: TAR_USES, Lye: LYE_USES };
+  // Water's uses (water-works.js), tar's (tar-goods.js, spirit.js), lye's (wash-house.js, storage-cells.js) and spirit's.
+  const uses = { Water: WATER_USES, Tar: TAR_USES, Lye: LYE_USES, Spirit: SPIRIT_USES };
   const used = fluid => (uses[fluid] ?? []).reduce((sum, use) => sum + (record(block.used) ? block.used[use] ?? 0 : 0), 0);
   return counts(block.held, key => fluids.has(key)) && counts(block.made, key => fluids.has(key))
-    && counts(block.used, key => WATER_USES.includes(key) || TAR_USES.includes(key) || LYE_USES.includes(key))
+    && counts(block.used, key => Object.values(uses).some(list => list.includes(key)))
     && [...fluids].every(fluid => (block.made[fluid] ?? 0) === (block.held[fluid] ?? 0) + used(fluid))
     && (block.pond === null || record(block.pond) && Object.keys(block.pond).join() === "level" && whole(block.pond.level))
     && whole(block.pumpWork);

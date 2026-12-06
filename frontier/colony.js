@@ -18,6 +18,8 @@ class FrontierColony {
   bridges = frontierBridges();
   // I2 Freight ticket 5: the second camp (frontier/outpost.js), null until marked; saved only with freight on.
   outpost = null;
+  // Ticket 6: the motor depot (frontier/spirit.js), null until marked; saved only with freight on.
+  motorDepot = null;
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
@@ -222,7 +224,7 @@ class FrontierColony {
       [this.market.post, STOCKPILE_SIZE, STOCKPILE_SIZE],
       ...this.fields.map(field => [field, FARM_SIZE, FARM_SIZE]),
       ...this.homeSites().map(shelter => [shelter, STOCKPILE_SIZE, STOCKPILE_SIZE]),
-      [this.outpost, STOCKPILE_SIZE, STOCKPILE_SIZE],
+      [this.outpost, STOCKPILE_SIZE, STOCKPILE_SIZE], [this.motorDepot, STOCKPILE_SIZE, STOCKPILE_SIZE],
     ];
     return boxes.filter(([site]) => site?.tile).map(([site, width, depth]) =>
       ({ tile: site.tile, width, depth, orientation: frontierOrientation(site) }));
@@ -303,7 +305,7 @@ class FrontierColony {
     const locations = siteList || this.map.sites[kind];
     if (!locations?.length) return null;
     const sites = [this.project, this.bench, this.farm, this.workshop, this.power?.generator, ...(this.power?.poles ?? []),
-      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites(), this.outpost].filter(Boolean);
+      ...this.extraPiles, ...Object.values(this.industry), this.district?.site, this.market.post, ...this.fields, ...this.homeSites(), this.outpost, this.motorDepot].filter(Boolean);
     const reserved = this.blueprints.length ? this.blueprintTiles(options.except) : null;
     // I1 ticket 1: sand bars the camp still reaches stay in reach (v8 5150's stations boxed its shore in, so it never
     // fired glass for the field lab or gathered Drainage's sand).

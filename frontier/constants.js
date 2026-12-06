@@ -120,7 +120,8 @@ const TAR_DIPS = Object.freeze({
   "Insulated wire": Object.freeze({ input: "Fittings", tar: 1, use: "wire" }),
 });
 const TAR_WEAVES = Object.freeze(Object.keys(TAR_DIPS));
-const TAR_USES = Object.freeze(TAR_WEAVES.map(weave => TAR_DIPS[weave].use));
+// I2 Freight ticket 6: the still takes tar for spirit (frontier/spirit.js).
+const TAR_USES = Object.freeze([...TAR_WEAVES.map(weave => TAR_DIPS[weave].use), "spirit"]);
 // I1 Process ticket 7 `leaching` (frontier/leaching.js): Leaching's ash pan stands beside the generator (door within
 // ASH_REACH of its door) and catches ASH_PER_CHARCOAL ash for each charcoal it burns, up to ASH_PAN (the rest falls under
 // the grate). The leach (piped water)
