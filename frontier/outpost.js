@@ -197,7 +197,8 @@ function saveOutpostBlock(ctx) {
     valid(save.outpost === undefined || run.freightOn() && save.outpost === null, "outpost record");
     return;
   }
-  const saved = save.outpost;
+  // Saves from before ticket 8 have no moves: the camp has not moved yet.
+  const saved = save.outpost && typeof save.outpost === "object" && !("moves" in save.outpost) ? { ...save.outpost, moves: 0 } : save.outpost;
   const names = new Set((save.workers ?? []).map(worker => worker?.name));
   valid(record(saved) && Object.keys(saved).join() === "tile,entrance,orientation,status,boards,stone,depot,hands,moves" && pair(saved.tile) && pair(saved.entrance)
     && [0, 1, 2, 3].includes(saved.orientation) && frontierSameTile(frontierEntrance(saved.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, saved.orientation), saved.entrance)
