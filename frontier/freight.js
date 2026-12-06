@@ -34,11 +34,11 @@ frontierMixin(FrontierColony, class {
     return this.freightTrafficGrid()[y * this.map.width + x];
   }
 
-  // The `count` most walked tiles, busiest first: { tile, steps }.
-  busiestTiles(count = 20) {
+  // The `count` most walked tiles with at least `min` steps, busiest first: { tile, steps }.
+  busiestTiles(count = 20, min = 1) {
     const counts = this.freightTrafficGrid();
     const out = [];
-    for (let i = 0; i < counts.length; i++) if (counts[i]) out.push({ tile: [i % this.map.width, Math.floor(i / this.map.width)], steps: counts[i] });
+    for (let i = 0; i < counts.length; i++) if (counts[i] >= min) out.push({ tile: [i % this.map.width, Math.floor(i / this.map.width)], steps: counts[i] });
     return out.sort((a, b) => b.steps - a.steps || a.tile[1] - b.tile[1] || a.tile[0] - b.tile[0]).slice(0, count);
   }
 });
