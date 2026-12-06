@@ -10,10 +10,14 @@ assert.deepEqual(researchProblems(), []);
 assert.ok(RESEARCH_TECHS.filter(researchKnownTech).length >= 13, "known techs sum up today's content");
 assert.ok(RESEARCH_TECHS.some(row => row.tier > RESEARCH_KNOWN_TIER), "at least one tech to learn");
 for (const row of RESEARCH_TECHS.filter(row => row.tier === 3)) assert.ok(row.work >= 1 && row.work <= 2, `${row.id}: tier 3 takes 1 to 2 lab days`);
-for (const row of RESEARCH_TECHS.filter(row => row.tier === 4)) assert.ok(row.work >= 3 && row.work <= 5 && row.flag === "process", `${row.id}: tier 4 is process, 3 to 5 lab days`);
+for (const row of RESEARCH_TECHS.filter(row => row.tier === 4 && row.flag !== "freight")) assert.ok(row.work >= 3 && row.work <= 5 && row.flag === "process", `${row.id}: tier 4 is process, 3 to 5 lab days`);
 // Samples the lab can fetch (a deposit or a stockpiled craft) and the save's accounting counts with labSamples (save-checks.js).
 const { FRONTIER_NODES } = require("../frontier");
-for (const row of RESEARCH_TECHS.filter(row => row.tier === 5)) assert.ok(row.work >= 3 && row.work <= 6 && row.flag === "relay", `${row.id}: tier 5 is relay, 3 to 6 lab days`);
+for (const row of RESEARCH_TECHS.filter(row => row.tier === 5 && row.flag !== "freight")) assert.ok(row.work >= 3 && row.work <= 6 && row.flag === "relay", `${row.id}: tier 5 is relay, 3 to 6 lab days`);
+// I2 Freight: tiers 3 to 6 behind `freight`; a tier N freight tech takes the lab days of tier N (tier 6 up to 6 days).
+const days = { 3: [1, 2], 4: [3, 5], 5: [3, 6], 6: [4, 6] };
+for (const row of RESEARCH_TECHS.filter(row => row.flag === "freight")) assert.ok(row.work >= days[row.tier][0] && row.work <= days[row.tier][1], `${row.id}: freight lab days`);
+assert.deepEqual(RESEARCH_TECHS.filter(row => row.tier === 6).map(row => row.flag), ["freight"], "only freight reaches tier 6");
 const fetchable = new Set([...FRONTIER_NODES.map(node => node[1]), "Sand", "Reeds", "Scrap", "Boards", "Fittings", "Glass", "Radio parts"]);
 for (const row of RESEARCH_TECHS.filter(row => row.tier > 0)) for (const item of Object.keys(row.samples)) assert.ok(fetchable.has(item), `${row.id}: sample ${item} the lab can fetch and saves count`);
 
@@ -53,16 +57,24 @@ fires(forged("tar-works", { unlocks: { recipes: ["moon-glue"] } }), /unknown rec
 fires(RESEARCH_TECHS, /bricks: planned but already built/, "a planned recipe that already exists", { planned: [{ id: "bricks", kind: "recipe" }] });
 fires(forged("field-survey", { needs: ["camp", "water-works"] }), /field-survey: needs water-works, which only process runs have/, "an unflagged tech needing a process one");
 fires(forged("water-works", { needs: ["drainage", "signal-work"] }), /water-works: needs signal-work, which only relay runs have/, "a process tech needing a relay one");
-fires(forged("signal-work", { flag: "moon" }), /signal-work: only a tier 3\+ tech takes a run flag, and only process or relay/, "an unknown run flag");
+fires(forged("signal-work", { flag: "moon" }), /signal-work: only a tier 3\+ tech takes a run flag, and only process, relay or freight/, "an unknown run flag");
 fires(forged("farming", { flag: "process" }), /farming: only a tier 3\+ tech takes a run flag/, "a flagged known tech");
 const { FrontierColony } = require("../frontier");
 const { prototype } = FrontierColony;
-const tree = configuration => prototype.researchTechs.call({ configuration, processOn: prototype.processOn, relayOn: prototype.relayOn });
+const tree = configuration => prototype.researchTechs.call({ configuration, processOn: prototype.processOn, relayOn: prototype.relayOn, freightOn: prototype.freightOn });
+const FREIGHT = RESEARCH_TECHS.filter(row => row.flag === "freight").length;
+assert.equal(FREIGHT, 6, "six freight techs");
+const base = RESEARCH_TECHS.length - FREIGHT;
 assert.ok(tree({ research: true }).every(row => !row.flag), "without process the tree is today's");
-assert.equal(tree({ research: true }).length, RESEARCH_TECHS.length - 9);
-assert.equal(tree({ research: true, process: true }).length, RESEARCH_TECHS.length - 2, "process adds the seven tier 4 techs");
-assert.equal(tree({ research: true, relay: true }).length, RESEARCH_TECHS.length - 9, "relay without process adds nothing (its techs need tier 4)");
-assert.equal(tree({ research: true, process: true, relay: true }), RESEARCH_TECHS, "relay adds the two tier 5 techs");
+assert.equal(tree({ research: true }).length, base - 9);
+assert.equal(tree({ research: true, process: true }).length, base - 2, "process adds the seven tier 4 techs");
+assert.equal(tree({ research: true, relay: true }).length, base - 9, "relay without process adds nothing (its techs need tier 4)");
+assert.equal(tree({ research: true, process: true, relay: true }).length, base, "relay adds the two tier 5 techs");
+assert.equal(tree({ research: true, freight: true }).length, base - 9, "freight without process adds nothing");
+assert.equal(tree({ research: true, process: true, freight: true }).length, base - 2 + FREIGHT, "freight adds its six techs");
+assert.deepEqual(tree({ research: true, process: true, relay: true, freight: true }), [...RESEARCH_TECHS], "every flag gives the full list");
+assert.equal(tree({ research: true, process: true }), tree({ process: true }), "one list per flag set");
+fires(forged("roads", { needs: ["fired-clay", "relay-survey"] }), /roads: needs relay-survey, which only relay runs have/, "a freight tech needing a relay one");
 // A process run saves a tier 4 pick and loads it; a run without process refuses that research block.
 const { Colony, NEW_COLONY, frontierConfig } = require("./helpers");
 const run = flags => new Colony(frontierConfig({ version: 8, flags: { ...NEW_COLONY, research: true, ...flags } }));
@@ -73,10 +85,13 @@ const saved = processRun.exportSave();
 assert.equal(Colony.fromSave(saved).research.pick, "water-works");
 // A relay run saves its flag and offers the tier 5 techs; without process the flag does nothing.
 const relayRun = run({ process: true, relay: true });
-assert.equal(relayRun.researchTechs(), RESEARCH_TECHS);
+assert.equal(relayRun.researchTechs().length, base);
 assert.equal(JSON.parse(relayRun.exportSave()).configuration.relay, true);
-assert.equal(Colony.fromSave(relayRun.exportSave()).researchTechs(), RESEARCH_TECHS, "the flag survives a save");
-assert.notEqual(run({ relay: true }).researchTechs(), RESEARCH_TECHS);
+assert.equal(Colony.fromSave(relayRun.exportSave()).researchTechs(), relayRun.researchTechs(), "the flag survives a save");
+assert.notEqual(run({ relay: true }).researchTechs(), relayRun.researchTechs());
+const freightRun = run({ process: true, freight: true });
+assert.ok(freightRun.researchTechs().some(row => row.id === "roads") && JSON.parse(freightRun.exportSave()).configuration.freight === true);
+assert.equal(Colony.fromSave(freightRun.exportSave()).researchTechs(), freightRun.researchTechs(), "the freight flag survives a save");
 const plain = JSON.parse(run({}).exportSave());
 assert.ok(!("process" in plain.configuration) && !("relay" in plain.configuration) && JSON.parse(saved).configuration.process === true, "only a process run saves the flag");
 assert.throws(() => Colony.fromSave(JSON.stringify({ ...plain, research: JSON.parse(saved).research })), /research/);

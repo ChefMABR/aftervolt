@@ -125,6 +125,8 @@ class FrontierColony {
       ...(configuration.process === true ? { process: true } : {}),
       // M6.5 Relay ticket 2: relay true adds the tier 5 techs (frontier/research.js; needs process); later tickets add the relay. Off unless asked for.
       ...(configuration.relay === true ? { relay: true } : {}),
+      // I2 Freight ticket 1: freight true adds the freight techs (frontier/research.js; needs process). Off unless asked for.
+      ...(configuration.freight === true ? { freight: true } : {}),
       // M6.5 Relay ticket 9: the New Colony scenario picked (frontier/scenarios.js), kept only when it is one.
       ...(scenarioRow(configuration.scenarioId) ? { scenarioId: configuration.scenarioId } : {}),
       // Map generator v8 ticket 1: validated map settings, kept only when given (frontier/mapsettings.js).
