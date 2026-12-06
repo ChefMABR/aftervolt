@@ -185,7 +185,8 @@ frontierMixin(FrontierColony, class {
   // house (frontier/wash-house.js).
   waterUsers() { return [this.industry.kitchen, this.industry.retort, this.industry.leach, this.industry.wash, ...this.fields].filter(site => site?.status === "commissioned"); }
 
-  // A spur from the pipe to a tile beside each user out of reach, within SPUR_RUN and the PIPE_TILES budget. Asked once
+  // A spur from the pipe to a tile beside each user out of reach, within the PIPE_TILES budget. Sites stand within SPUR_RUN
+  // king steps of the pipe, so a 4-way spur may need twice that (v8 197's retort needed 11). Asked once
   // a minute; the same users and pipe are not searched again (pipe paths cross only land, which never changes).
   layWaterSpurs(worker = null) {
     if (!this.pipeLaid()) return;
@@ -195,7 +196,7 @@ frontierMixin(FrontierColony, class {
     this.spurCheck = key;
     for (const site of users) {
       const tiles = this.siteTiles(site);
-      const run = this.pipePath(this.fluids.pipes.map(pipe => pipe.tile), tile => tiles.some(point => this.kingDistance(point, tile) <= WATER_REACH), SPUR_RUN);
+      const run = this.pipePath(this.fluids.pipes.map(pipe => pipe.tile), tile => tiles.some(point => this.kingDistance(point, tile) <= WATER_REACH), SPUR_RUN * 2);
       if (!run?.length || this.fluids.pipes.length + run.length > PIPE_TILES || this.layPipe(run, "Water")) continue;
       const label = site.kind === "kitchen" ? "the kitchen" : site.kind === "retort" ? "the retort" : site.kind === "leach" ? "the leach" : site.kind === "wash" ? "the wash house" : `field ${site.id.split("-")[1]}`;
       this.note("pipe-laid", worker, { tiles: run.length });

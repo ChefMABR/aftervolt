@@ -8,7 +8,7 @@ const path = require("path");
 const CONCURRENCY = 2;
 const TIMEOUT_MS = 10 * 60 * 1000;
 // The relay gate plays 90-day runs (M6.5 ticket 10): minutes allowed per suite.
-const LONG_MINUTES = { "relay-gate.js": 30, "relay-gate-maps.js": 45, "relay-gate-taught.js": 20 };
+const LONG_MINUTES = { "freight-gate.js": 25, "freight-gate-taught.js": 20, "relay-gate.js": 30, "relay-gate-maps.js": 45, "relay-gate-taught.js": 20 };
 // Known slow suites go first so the two lanes finish at about the same time.
 const SLOW_FIRST = ["relay-gate-maps.js", "relay-gate.js", "m01.js", "frontier-ambition.js", "m3a6.js"];
 

@@ -14,7 +14,7 @@ const { RELAY_ENDING } = require("../frontier");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runUntil, roundTrip } = require("./helpers");
 
 const DAYS = 90;
-const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true };
+const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true, freight: true };
 
 const world = fs.readFileSync(path.join(__dirname, "..", "world.js"), "utf8");
 assert.match(world, /const MORE_TO_BUILD = \{[^}]*relay: true[^}]*\}/, "New Colony plays with the relay on");

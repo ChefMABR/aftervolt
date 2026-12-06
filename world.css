@@ -427,3 +427,5 @@ header{min-height:48px;padding-block:6px}
 .research-cost-item[data-short=true]{border-color:#9b7a35;color:var(--amber)}
 .research-block{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0;padding-left:6px;border-left:2px solid var(--amber);font-size:12px}
 @media(max-width:520px){.research-tree{grid-auto-flow:row;grid-auto-columns:auto;overflow-x:visible}}
+/* I2 Freight ticket 9: the Freight list grows with its rows (the global ul rule is a fixed box). */
+.freight-rows{height:auto;overflow:visible}.freight-row{display:flex;align-items:center;gap:8px}.freight-row span{flex:1;font-variant-numeric:tabular-nums}.freight-row button{padding:2px 8px;font-size:12px}

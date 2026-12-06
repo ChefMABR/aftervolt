@@ -78,3 +78,60 @@ class FreightLedger {
     return Object.fromEntries(Object.entries(sum).map(([key, value]) => [key, total ? value / total : 0]));
   }
 }
+
+// I2 Freight ticket 9: one row per freight system the colony has started, for the Goals panel's Freight list
+// (freight-pane.js): { id, label, text, tile } where `tile` is what Locate moves to (or null).
+frontierMixin(FrontierColony, class {
+  freightRows() {
+    if (!this.freightOn()) return [];
+    const rows = [];
+    const { roads, carts, bridges, outpost, motorDepot, wagon } = this;
+    if (roads.tiles.length || roads.paid.length) {
+      rows.push({ id: "roads", label: "Roads", text: `${roads.tiles.length} laid${roads.paid.length ? `, ${roads.paid.length} to lay` : ""}`, tile: roads.paid[0] ?? null });
+    }
+    if (carts.list.length) {
+      const out = carts.list.filter(cart => cart.holder).length;
+      rows.push({ id: "carts", label: "Handcarts", text: `${carts.list.length}${out ? `, ${out} out` : ""}`, tile: null });
+    }
+    if (bridges.list.length || bridges.plan) {
+      const built = bridges.list.filter(bridge => bridge.status === "built");
+      const waiting = bridges.list.length - built.length + Number(Boolean(bridges.plan));
+      rows.push({ id: "bridges", label: "Bridges", text: `${built.length} built${waiting ? `, ${waiting} under way` : ""}`, tile: (bridges.plan ?? bridges.list.at(-1)).tiles[0] });
+    }
+    if (outpost) {
+      const state = outpost.status === "built" ? `depot ${this.depotTotal()} of ${DEPOT_CAP}` : outpost.status === "paid" ? "ready to build" : "setting aside timber and stone";
+      rows.push({ id: "outpost", label: "Second camp", text: state, tile: outpost.tile });
+    }
+    if (motorDepot) {
+      const state = motorDepot.status === "built" ? `spirit ${this.fluidHeld("Spirit")} of ${SPIRIT_CAPACITY}` : motorDepot.status === "paid" ? "ready to build" : "setting aside its bill";
+      rows.push({ id: "depot", label: "Motor depot", text: state, tile: motorDepot.tile });
+    }
+    if (wagon) {
+      const legs = { paying: "setting aside its bill", paid: "ready to assemble", home: "at the depot", out: "driving out", loading: "loading", back: "driving home", unloading: "unloading" };
+      const wait = this.wagonWaitText();
+      rows.push({ id: "wagon", label: "Motor wagon", text: `${wait ?? legs[wagon.leg]}${this.wagonBuilt() ? ` · ${wagon.loads} load${wagon.loads === 1 ? "" : "s"} · spirit ${this.wagonFuel()}` : ""}`, tile: this.wagonTile() });
+    }
+    return rows;
+  }
+});
+
+// I2 Freight ticket 11 (the gate): what presses on each freight tech, for the crew's research picks (research-picks.js
+// researchNeeds), or null. Roads and carts when the crew walks far; after the relay's techs, the second camp when ore is
+// far, the motor works once the second camp stands, bridges when a river detour is worth one. Nothing presses on the canal.
+frontierMixin(FrontierColony, class {
+  freightResearchNeed(row) {
+    if (row.flag !== "freight") return null;
+    const busiest = this.busiestTiles(1)[0]?.steps ?? 0;
+    const ore = this.nodes.filter(node => node.item === "Ore" && node.remaining > 0 && !node.district && this.tileKnown(node.tile))
+      .map(node => this.route(this.project?.entrance ?? this.map.camp, node.tile)?.length ?? Infinity);
+    const near = Math.min(Infinity, ...ore);
+    if (row.id === "roads" && busiest >= 2 * ROAD_MIN_STEPS) return { score: 2, why: `The crew walks the same paths, ${busiest} steps a day on the busiest tile. Gravel would speed them half again.` };
+    // The rest wait for the relay's techs (Signal work known), so the relay still answers by day 90.
+    if (this.relayOn() && !this.knows("signal-work")) return null;
+    if (row.id === "cartwright" && near >= CART_REACH) return { score: 2, why: `The nearest ore is ${near} steps out. A handcart carries 6 a trip, not 3.` };
+    if (row.id === "second-camp" && near >= OUTPOST_MIN) return { score: 2, why: `The nearest ore is ${near} steps out. A second camp out there would gather it where it lies.` };
+    if (row.id === "motor-works" && this.outpostLive()) return { score: 2, why: "The second camp's depot fills faster than the crew can walk it home. A motor wagon would fetch it." };
+    if (row.id === "bridges" && this.bridgeSite?.()) return { score: 1, why: `${row.why}` };
+    return null;
+  }
+});

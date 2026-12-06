@@ -186,11 +186,11 @@ function validBridgeJob(run, job, ctx) {
 }
 
 frontierMixin(FrontierColony, class {
-  // Boards the freight work has taken or owes next (carts, bridges, the second camp, the motor depot and the wagon), added to the bench's cumulative target.
+  // Boards the freight work has taken or owes next (carts, bridges, the second camp, the motor depot, the wagon and the canal), added to the bench's cumulative target.
   freightBoardsNeeded() {
     if (!this.freightOn()) return 0;
     const cartOwed = this.cartsOn() && !this.carts.paid && this.carts.list.length < this.cartCap() ? CART_BOARDS : 0;
-    return this.cartBoards() + cartOwed + this.bridgeBoardsNeeded() + this.outpostBoardsNeeded() + this.depotBoardsNeeded() + (this.wagonOn() ? WAGON_BILL.Boards : 0);
+    return this.cartBoards() + cartOwed + this.bridgeBoardsNeeded() + this.outpostBoardsNeeded() + this.depotBoardsNeeded() + (this.wagonOn() ? WAGON_BILL.Boards : 0) + (this.canal ? CANAL_BILL.Boards : 0);
   }
 
   // Fittings the next cart and the planned bridge still lack beyond the free stock (fittingsShort adds it).
@@ -198,7 +198,7 @@ frontierMixin(FrontierColony, class {
     if (!this.freightOn()) return 0;
     const plan = this.bridges.plan;
     const owed = (this.cartsOn() && !this.carts.paid && this.carts.list.length < this.cartCap() ? CART_FITTINGS : 0)
-      + (plan ? this.bridgeBill(plan).Fittings - plan.fittings : 0) + this.depotFittingsOwed() + this.wagonOwed("Fittings");
+      + (plan ? this.bridgeBill(plan).Fittings - plan.fittings : 0) + this.depotFittingsOwed() + this.wagonOwed("Fittings") + this.canalOwed("Fittings");
     return Math.max(0, owed + 1 - this.freeStock("Fittings"));
   }
 
@@ -207,6 +207,6 @@ frontierMixin(FrontierColony, class {
 
   // The save's bound on the fittings batches freight can call for: every cart and every bridge tile.
   freightFittingsCap() {
-    return this.freightOn() ? Math.ceil((CART_MAX * CART_FITTINGS + BRIDGE_MAX * BRIDGE_SPAN * BRIDGE_FITTINGS + DEPOT_BILL.Fittings + WAGON_BILL.Fittings) / FABRICATION.fittings.count) : 0;
+    return this.freightOn() ? Math.ceil((CART_MAX * CART_FITTINGS + BRIDGE_MAX * BRIDGE_SPAN * BRIDGE_FITTINGS + DEPOT_BILL.Fittings + WAGON_BILL.Fittings + CANAL_BILL.Fittings) / FABRICATION.fittings.count) : 0;
   }
 });

@@ -319,6 +319,14 @@ function saveJobOther(ctx, saved) {
     return true;
   }
   // Ticket 6: building the motor depot, or a still run (frontier/spirit.js).
+  if (job.purpose === "canal") {
+    valid(validCanalJob(run, saved, ctx), "canal job");
+    return true;
+  }
+  if (job.stage === "can") {
+    valid(validCanJob(run, saved, ctx), "spirit can job");
+    return true;
+  }
   if (job.stage === "wagon") {
     valid(validWagonJob(run, saved, ctx), "wagon job");
     return true;

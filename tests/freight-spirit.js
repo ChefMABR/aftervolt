@@ -29,9 +29,11 @@ runUntil(colony, run => {
 }, 30 * day);
 const depot = colony.motorDepot;
 assert.ok(depot?.status === "built", `the motor depot stands (${depot?.status})`);
-assert.ok(colony.route(colony.project.entrance, depot.entrance).length <= 12, "it is by the stockpile");
+// (Sites built later may lengthen the walk round; the site itself is marked beside the stockpile.)
+assert.ok(colony.kingDistance(colony.project.entrance, depot.entrance) <= 8, "it is by the stockpile");
 assert.ok(colony.fluidHeld("Spirit") >= 2 && colony.fluidHeld("Spirit") <= SPIRIT_CAPACITY, `the still made spirit (${colony.fluidHeld("Spirit")})`);
-assert.equal(colony.fluids.used.spirit, depot.batches * SPIRIT_TAR, "each batch took its tar");
+assert.equal(colony.fluids.used.spirit ?? 0, (depot.batches - depot.wood) * SPIRIT_TAR, "each tar batch took its tar (a wood batch, Wood 4)");
+assert.throws(forge(colony, save => { save.motorDepot.wood += 1; }), /motor depot record|material accounting/, "a wood batch that took no wood");
 assert.ok(colony.blockedTiles().has(`${depot.tile[0]},${depot.tile[1]}`), "its yard blocks building like any site");
 roundTrip(colony, "the motor depot round-trips");
 assert.throws(forge(colony, save => { save.fluids.made.Spirit += 1; save.fluids.held.Spirit += 1; }), /motor depot record/, "spirit from nowhere");

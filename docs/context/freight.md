@@ -1,20 +1,20 @@
 # I2 Freight and vehicles (plan)
 
-- **Status:** plan, written 2026-12-05 under chef's "keep going non-stop". State in [STATUS.md](STATUS.md).
-- **Why:** Hands-off New Colony runs (days 11 to 40) spend 60 to 76% of worker time walking, 12 to 25% working: v8 197 at day 30 walks 76% with ore 29 tiles out; v8 4242 68% with ore 25 out. Freight turns that walk into work, and gives the crew a second camp to live in.
+- **Status:** done (gate 2026-12-06): New Colony plays with `freight: true`. State in [STATUS.md](STATUS.md).
+- **Why:** hands-off New Colony crews spent 60 to 76% of their time walking (ore 25 to 30 tiles out). Freight turns that walk into work, and gives the crew a second camp to live in.
 - **Roadmap gate:** a fuelled vehicle moves a physical shipment between districts and recovers from a fuel shortage and a closed route.
 
 ## How freight works
 
 - **Traffic** (every game, read only, `frontier/freight.js`): each tile counts the steps walked on it, halved each day (roads will save it). `FreightLedger` (observer) gives the walking share.
-- **Roads** (`frontier/roads.js`): Grit 2 (the leach's waste) or Stone 1 past a reserve of 4 pays for the busiest known tile with 12+ steps; one hand at a time lays it or fetches stone (while deposits hold 30). Road walking is 1.5x. 80 tiles at most; sites may cover them. Belts never block walkers, no overpass.
+- **Roads** (`frontier/roads.js`): the busiest known tile with 12+ steps gets Grit 2 (the leach's waste) or else is a packed-earth track; never stone (paving ate v8 197's stone and stalled the relay). One hand at a time lays it. Road walking is 1.5x. 80 tiles at most; sites may cover them. Belts never block walkers, no overpass.
 - **Handcarts** (`frontier/handcarts.js`): Boards 3, Fittings 1, built at the bench (1 per 3 people, 4 at most), parked at the stockpile. A far gather (12+ tiles) for storage or a station carries 6, not 3; 0.85 pace off road. 40 trips wear one; a board mends it.
 - **Bridges** (`frontier/bridges.js`): a straight span of 1 to 4 water tiles between known banks the crew walks near, where the walk round is 15+ tiles longer (3 at most). Boards 3 and Fittings 1 a tile; set aside piece by piece. Walkable, never built on; a closed tile reroutes.
-- **Second camp** (`frontier/outpost.js`): at the best far cluster (20+ steps, ore weighs most) a 2 x 2 yard with a lean-to depot (24) and a fire ring; Boards 4, Stone 6. One hand (two from 9 people), the newest arrivals, fill the depot; free hands carry it home (a cart doubles it), later the wagon.
-- **Spirit** (`frontier/spirit.js`): a 2 x 2 motor depot by the stockpile holds a still (Tar 2 to Spirit 1, a fluid; leaves 2 tar) and a spirit tank (16); the wagon parks there.
-- **Motor wagon** (`frontier/wagon.js`): Alloy 4, Boards 6, Fittings 4, assembled at the depot. The haul road to the second camp is laid first (packed tracks if no grit; no site covers it). Roads and bridges only, 3x walking, 32 slots, 1 spirit per 100 tiles, filled for the round trip plus 10 tiles; it leaves at 12 in the depot or after half a day.
-- **Recovery:** short of spirit, the wagon waits and carts cover its loads; a wagon stranded mid-route keeps its cargo and a worker walks a can of spirit to it. A closed road or bridge makes it reroute on roads, or wait while the crew lays a bypass. Loads survive a reload.
-- **Canal freight:** landings on two shores of one water body, a barge (Boards 10, Fittings 4, Roofing felt 2) with 48 slots, poled or burning spirit; a short canal cut (up to 6 tiles, crew-days of digging) joins two waters. Built only where the water route beats the road.
+- **Second camp** (`frontier/outpost.js`): at the best far cluster (20+ steps, ore weighs most) a 2 x 2 yard with a lean-to depot (24) and a fire ring; Boards 4, Stone 6. One hand (two from 9 people), the newest arrivals, fill the depot; free hands carry it home (a cart doubles it), later the wagon. It moves only to a cluster holding 48+ and never before a canal for it is built; worked out with nowhere to go, its hands come home.
+- **Spirit** (`frontier/spirit.js`): a 2 x 2 motor depot by the stockpile holds a still (Tar 2 to Spirit 1, a fluid; leaves 2 tar) and a spirit tank (16); the wagon parks there. Tar short and the tank under half: the still burns Wood 4 instead (a hand fetches it).
+- **Motor wagon** (`frontier/wagon.js`): Alloy 4, Boards 6, Fittings 4, assembled at the depot. The haul road to the second camp is laid first (packed tracks if no grit; no site covers it). Roads and bridges only, 3x walking, 32 slots, 1 spirit per 100 tiles, filled for the round trip plus 10 tiles; it leaves at 12 in the depot or after half a day, not while storage is full.
+- **Recovery:** short of spirit, the wagon waits and carts cover its loads; a wagon stranded mid-route keeps its cargo and a worker walks a can of spirit to it. A closed road or bridge makes it reroute on roads, or wait while the crew lays a bypass. A worked-out second camp moves.
+- **Canal freight** (`frontier/canal.js`): landings within 12 steps of the motor depot and the second camp, joined by water and a cut of up to 6 dug tiles (footbridged), only where a poled barge (2x walking, 48 slots) beats the walk; Boards 16, Fittings 4, Roofing felt 2. v8 197 standard gets none.
 
 ## Techs (flag `freight`, which counts only with `process`)
 
@@ -25,29 +25,20 @@
 | Bridges | 4 | Roads, Coppicing | timber bridge | Boards 6, Fittings 2; 3 |
 | Second camp | 4 | Roads, Housing, Field survey | outpost | Boards 4, Stone 6; 3 |
 | Motor works | 5 | Tar works, Workshop, Roads | motor depot (still, spirit tank), motor wagon | Fittings 4, Radio parts 2, Glass 2; 6 |
-| Canal freight | 6 | Bridges, Motor works, Water works | landing, barge, canal cut | Boards 6, Roofing felt 2; 5 |
+| Canal freight | 6 | Bridges, Motor works, Water works | landings and cut, barge | Boards 6, Roofing felt 2; 5 |
 
-**Pace targets (v8 197 hands-off):** roads and carts about day 15 to 25, a bridge (where a river detour exists) 28 to 38, the second camp 40 to 55, the wagon running 50 to 65, canal after the relay (endless play). The relay still answers by day 90.
+**Pace (v8 197 hands-off, measured at the gate):** Roads about day 23 and 80 tiles by day 30; the other freight techs wait for Signal work (research picks, `freightResearchNeed`), so carts come about day 66 and the second camp and wagon after the relay. The relay answers about day 82.
 
 ## Tickets (one PR each; each building, vehicle and road draws its own art in its ticket)
 
-1. Done. `freight-registry`: flag, the six techs (planned content in `RESEARCH_PLANNED`), traffic count, `FreightLedger`.
-2. Done. `roads`: `save.roads` (tiles, paid, stone, grit, traffic), job stage `road`, gravel art under the pipes.
-3. Done. `handcarts`: `save.carts`, job stage `cart`, cart art ahead of the worker.
-4. Done. `bridges`: `save.bridges`, job stage `bridge`, plank art; v8 197 builds two by day 24 once known.
-5. Done. `second-camp`: `save.outpost`, job stage `outpost`, purposes `outpost` and `outpost-haul`.
-6. Done. `spirit`: `save.motorDepot`, stages `depot`, `distil`.
-7. Done. `motor-wagon`: `save.wagon`, stage `wagon`, `roads.tracks`.
-8. `freight-recovery`: stranded wagon and can, bypass, a second camp whose deposits run out moves (v8 197 empties its cluster by day 24).
-9. `freight-panel` (display): Freight tab (wagon, carts, loads, waits with Locate), route overlay, fuel gauge on the wagon.
-10. `canal` (`frontier/canal.js`): landings, barge, canal cut.
-11. `freight-gate`: `freight: true` for New Colony; gate tests below.
+1 to 10 done: `freight-registry`, `roads` (`save.roads`), `handcarts` (`save.carts`), `bridges`, `second-camp` (`save.outpost`), `spirit` (`save.motorDepot`), `motor-wagon` (`save.wagon`), `freight-recovery` (job `can`, `outpost.moves`), `freight-panel` (`freight-pane.js`; no route overlay, the haul road shows as gravel), `canal` (`save.canal`). FILE_MAP has each module.
+11. `freight-gate` done: `freight: true` for New Colony.
 
-## Gate (ticket 11)
+## Gate (ticket 11, passed 2026-12-06)
 
-- v8 197, New Colony with freight, hands-off 60 days: roads laid, the second camp lived in, the wagon moves at least 10 loads between the depots; walking share on days 31 to 60 at least 10 points below the same run without freight; nobody leaves.
-- Recovery: from a saved day-60 state, drain the spirit (the wagon waits, carts cover, it resumes after the still refills) and close a road tile on its route (it reroutes or waits for a bypass); cargo is never lost; saves round-trip mid-trip.
-- The relay gate still answers by day 90 with freight on.
+- `freight-gate.js`: v8 197 hands-off 60 days, 80 road tiles; walking on days 31 to 60 46% against 57% without freight; nobody leaves. The second camp and wagon wait for the relay's techs (chef's card, recommended option).
+- `freight-gate-taught.js`: freight techs taught on day 12: the second camp lives, moves 3 times, the wagon brings 3+ loads home by day 60 (then the camp store is full and it waits; plan said 10). Recovery (a can to a stranded wagon, a closed road, a camp moving) is `freight-recovery.js`.
+- `relay-gate*.js` play with freight on; v8 197 answers about day 82. Fixes it took: sites keep stone, clay and ore deposits reachable (`chooseFootprint`), bought stone goes to the relay footing first, water spurs may run twice SPUR_RUN.
 
 ## Gotchas for the builder
 

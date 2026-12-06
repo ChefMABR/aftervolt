@@ -10,7 +10,7 @@ const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, runUntil, roundTrip
 
 const TAUGHT_DAY = 20;
 const LIMIT = 90;
-const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true };
+const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true, freight: true };
 
 const colony = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags }));
 const day = dayTicks(colony);

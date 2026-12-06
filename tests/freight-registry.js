@@ -10,15 +10,13 @@ const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earl
 const colony = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags }));
 const day = dayTicks(colony);
 
-// The tree: freight techs join, tier 6 is a column, and each unlocks only planned content until its ticket.
+// The tree: freight techs join, tier 6 is a column, and nothing freight is buildable before its tech.
 const tree = colony.researchTree().columns;
 assert.deepEqual(tree.map(column => column.tier).slice(-1), [6], "tier 6 is the last column");
 const freight = colony.researchTechs().filter(row => row.flag === "freight").map(row => row.id);
 assert.deepEqual(freight, ["roads", "cartwright", "bridges", "second-camp", "motor-works", "canal"]);
-for (const id of ["landing", "canal-cut"]) {
-  assert.ok(RESEARCH_PLANNED.some(entry => entry.id === id && entry.kind === "building"), `${id} is planned`);
-  assert.equal(colony.available(id, "building"), false, `${id} waits on its tech`);
-}
+assert.deepEqual(RESEARCH_PLANNED, [], "every freight building is built by its ticket");
+for (const id of ["road", "handcart", "bridge", "outpost", "motor-depot", "wagon", "landing", "barge"]) assert.equal(colony.available(id, "building"), false, `${id} waits on its tech`);
 const off = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags: { ...flags, freight: false } }));
 assert.ok(!off.researchTechs().some(row => row.flag === "freight"), "no freight techs without the flag");
 

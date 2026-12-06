@@ -66,7 +66,8 @@ frontierMixin(FrontierColony, class {
   // Felt the roofs still owe, plus the spare rolls kept, less what is in hand.
   feltOwed() {
     if (!this.tarWorksOn()) return 0;
-    const rolls = this.feltOwedHomes().reduce((sum, site) => sum + this.feltRolls(site), 0) + this.tarGoods.spare;
+    // I2 Freight ticket 10: the barge's felt too (frontier/canal.js).
+    const rolls = this.feltOwedHomes().reduce((sum, site) => sum + this.feltRolls(site), 0) + this.tarGoods.spare + this.canalOwed("Roofing felt");
     return Math.max(0, rolls - this.tarGoodsHeld("Roofing felt"));
   }
 
@@ -94,7 +95,10 @@ frontierMixin(FrontierColony, class {
     if (!this.tarWorksOn() || !tar?.woven) return false;
     const running = this.industryOperator("tar")?.job.started === true;
     if (!running && !tar.input && !tar.output && !this.industryClaims("tar", "industry-input") && !this.industryClaims("tar", "industry-store")) {
-      const weave = TAR_WEAVES.find(entry => this.tarOwes(entry) > 0) ?? tar.weave;
+      // I2 Freight ticket 11: while a relay pylon waits for wire, wire goes before felt (roofs on v8 197 took every drop
+      // and the relay line stayed down past day 90).
+      const relayWire = this.relayPylons?.().some(pole => pole.status === "supplying") && this.tarOwes(POLE_WIRE) > 0;
+      const weave = (relayWire ? [POLE_WIRE, ...TAR_WEAVES.filter(entry => entry !== POLE_WIRE)] : TAR_WEAVES).find(entry => this.tarOwes(entry) > 0) ?? tar.weave;
       if (weave !== tar.weave) {
         tar.weave = weave;
         this.say("Camp", `The tar tank is set to dip ${weave.toLowerCase()}.`);
@@ -225,7 +229,7 @@ frontierMixin(FrontierColony, class {
     const used = weave => (tar?.woven[weave] ?? 0) + this.dipping(weave);
     valid(TAR_WEAVES.every(weave => !harvested[weave]
       && (tar?.woven[weave] ?? 0) * TAR_DIP_OUT === (tar?.weave === weave ? tar.output : 0) + this.stored(weave) + this.carriedItem(weave)
-        + (weave === "Roofing felt" ? this.tarGoods.laid : this.powerStaged(weave))
+        + (weave === "Roofing felt" ? this.tarGoods.laid + (this.canal?.felt ?? 0) : this.powerStaged(weave))
       && (this.fluids.used[TAR_DIPS[weave].use] ?? 0) === used(weave) * TAR_DIPS[weave].tar), "tar goods accounting");
   }
 

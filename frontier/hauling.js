@@ -20,6 +20,16 @@ frontierMixin(FrontierColony, class {
       && purposes.includes(job.purpose) && (!item || job.item === item) && (!stage || job.stage === stage) ? job.count : 0), 0);
   }
 
+  // A pile pickup takes what is still there: two haulers that both counted on the last few (pole supply keeps its own
+  // claims) leave the second one short, never the pile below zero. False when nothing is left to take.
+  takeFromPile(job) {
+    const pile = this.pile(job.pileId);
+    job.count = Math.min(job.count, pile.inventory[job.item]);
+    if (job.count <= 0) return false;
+    pile.inventory[job.item] -= job.count;
+    return true;
+  }
+
   freeStock(item, id) {
     if (id === undefined) return this.piles().reduce((sum, pile) => sum + this.freeStock(item, pile.id), 0);
     return (this.pile(id)?.inventory?.[item] ?? 0) - this.pileClaims(id, OUT_OF_PILE, item, "pickup");
@@ -110,6 +120,9 @@ frontierMixin(FrontierColony, class {
     count = Math.min(count, 3, FRONTIER_CAPACITY - countSlots(worker.cargo));
     if (count <= 0) return false;
     const incoming = INTO_PILE.includes(purpose);
+    // I2 Freight ticket 11: with no stone left in reach, stored (bought) stone goes to the relay footing first (v7 197 spent
+    // the caravan's on a stockpile and the pump, and the footing waited past day 90).
+    if (item === "Stone" && !incoming && target !== this.industry.relay && this.relayKeepsStone()) return false;
     const station = ({ "board-store": this.bench, "bench-input": this.bench, "bench-supply": this.bench,
       "farm-supply": this.farm, "farm-stock": this.farm, "pile-supply": target, "camp-supply": target,
       "industry-supply": target, "industry-input": target, "industry-sample": target, "industry-store": target,

@@ -132,6 +132,9 @@ const CONTENT_BUILDINGS = Object.freeze([
   // Ticket 6 (frontier/spirit.js): marked by the crew near the camp stockpile; holds the still and the spirit tank.
   { id: "motor-depot", label: "Motor depot", tier: 5, cost: Object.freeze({ Boards: 6, Stone: 4, Fittings: 2 }), learned: "motor-works", why: "By the stockpile: a still turns tar into spirit for the motor wagon, which parks here." },
   // Ticket 7 (frontier/wagon.js): assembled at the motor depot once the second camp is marked.
+  // Ticket 10 (frontier/canal.js): planned by the crew where the water beats the walk to the second camp.
+  { id: "landing", label: "Barge landings", tier: 6, cost: Object.freeze({ Boards: 6 }), learned: "canal", why: "Plank landings by the depot and the second camp; the crew digs a cut of up to 6 tiles to join two waters." },
+  { id: "barge", label: "Barge", tier: 6, cost: Object.freeze({ Boards: 10, Fittings: 4, "Roofing felt": 2 }), learned: "canal", why: "A poled barge with 48 slots that carries the second camp's depot home by water." },
   { id: "wagon", label: "Motor wagon", tier: 5, cost: Object.freeze({ Alloy: 4, Boards: 6, Fittings: 4 }), learned: "motor-works", why: "Drives the roads between the second camp and home with 32 slots, burning spirit." },
   // I1 Process ticket 3 (frontier/water-works.js; process runs only).
   { id: "shore-pump", label: INDUSTRY.pump.label, tier: 4, cost: INDUSTRY.pump.cost, learned: "water-works", why: "Draws water from a pond or lake on 15 W while the tank has room; a pond can run dry." },
@@ -161,7 +164,7 @@ const CONTENT_FLUIDS = Object.freeze([
   { id: "Water", tier: 1, fluid: true, madeAt: "shore-pump", why: "Pumped from a pond or lake; fields beside a pipe end and the stew pot take it." },
   { id: "Tar", tier: 2, fluid: true, madeAt: "retort", why: "The retort's co-product: seals roofing felt and coats wire, or the retort stops when its tank is full." },
   { id: "Lye", tier: 2, fluid: true, madeAt: "leach", why: "Leached from generator ash with water; soap and storage cells use it." },
-  { id: "Spirit", tier: 5, fluid: true, madeAt: "motor-depot", why: "Distilled from tar at the motor depot's still; the motor wagon burns it." },
+  { id: "Spirit", tier: 5, fluid: true, madeAt: "motor-depot", why: "Distilled from tar (or wood, when tar is short) at the motor depot's still; the motor wagon burns it." },
 ]);
 
 // M6.5 Relay: the relay's own sites (relay runs only), built by the crew on its own, not from the build menu. The relay is
