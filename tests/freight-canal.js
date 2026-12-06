@@ -41,4 +41,8 @@ assert.throws(forge(colony, save => { save.canal.barge.cargo.Ore += 1; }), /mate
 assert.throws(forge(colony, save => { save.canal.dug = 0; }), /canal record/, "a barge on an undug cut");
 assert.throws(forge(colony, save => { save.canal.felt -= 1; }), /canal record|tar goods accounting/, "felt short");
 assert.throws(forge(colony, save => { save.canal.home.water = save.canal.home.landing; }), /canal record/, "a landing on dry land");
+// Landings that share one water tile make no plan: a barge out or back needs a path of two tiles or more.
+const oneTile = Colony.fromSave(colony.exportSave());
+oneTile.waterRoute = from => ({ path: [from[0]], cut: [] });
+assert.equal(oneTile.canalPlan(), null, "no canal between landings on one water tile");
 console.log("freight-canal ok: cut", canal.cut.length, "loads", canal.barge.loads, "by day", (colony.tick / day).toFixed(1));

@@ -105,7 +105,8 @@ frontierMixin(FrontierColony, class {
     if (!homes.length || !fars.length) return null;
     const route = this.waterRoute(homes.map(end => end.water), fars.map(end => end.water));
     const walk = this.route(this.motorDepot.entrance, this.outpost.entrance);
-    if (!route || !walk || (route.path.length - 1) / BARGE_PACE >= walk.length) return null;
+    // Landings on one water tile are no trip at all (and a moving barge needs a path of two tiles or more).
+    if (!route || !walk || route.path.length < 2 || (route.path.length - 1) / BARGE_PACE >= walk.length) return null;
     const home = homes.find(end => frontierSameTile(end.water, route.path[0]));
     const far = fars.find(end => frontierSameTile(end.water, route.path.at(-1)));
     return frontierSameTile(home.landing, far.landing) ? null : { home, far, cut: route.cut };
@@ -127,7 +128,7 @@ frontierMixin(FrontierColony, class {
     const route = fars.length ? this.waterRoute([canal.home.water], fars.map(end => end.water), 0) : null;
     const walk = this.route(this.motorDepot.entrance, this.outpost.entrance);
     const far = route && fars.find(end => frontierSameTile(end.water, route.path.at(-1)));
-    if (!far || !walk || (route.path.length - 1) / BARGE_PACE >= walk.length || frontierSameTile(far.landing, canal.home.landing)) return;
+    if (!far || !walk || route.path.length < 2 || (route.path.length - 1) / BARGE_PACE >= walk.length || frontierSameTile(far.landing, canal.home.landing)) return;
     Object.assign(canal, { far, outpost: [...this.outpost.tile] });
   }
 
