@@ -85,3 +85,4 @@ The user named these while the pit work was in flight. They are not tickets. Do 
 - Tool wear eats a map's ore (v8 197: about 95 replacement kits by day 95); a later sink or recycling could leave ore for late tiers.
 - Relay on v8 4242 and v7 197: past stage 1 by day 90 (both stop at power by day 120).
 - Freight: the motor wagon idles once camp storage is full (v8 197 taught, about day 25); haul what is short, or grow storage for the far camp's goods.
+- Director cards: every few minutes the crew pitches 2 or 3 choices (build, research, expand) and the player picks; could sit on top of Steward's orders.
