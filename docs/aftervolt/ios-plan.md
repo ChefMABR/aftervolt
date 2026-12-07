@@ -64,7 +64,7 @@ Needs from chef before any purchase can go live: the paid Apple Developer Progra
 
 ## How the work runs
 
-- **Repo:** `kinkyrascal/aftervolt-ios` (private; chef created it and added it to the project on 2026-11-28) keeps the two games' rules apart; this repo's AGENTS.md (plain JS, no second runtime) stays true for the web game. The iOS repo gets its own CLAUDE.md, AGENTS.md and STATUS in N0.
+- **Repo:** `ChefMABR/aftervolt-ios` (private; chef created it and added it to the project on 2026-11-28) keeps the two games' rules apart; this repo's AGENTS.md (plain JS, no second runtime) stays true for the web game. The iOS repo gets its own CLAUDE.md, AGENTS.md and STATUS in N0.
 - **Cloud threads:** write Swift, tests and docs, and open PRs. chef allowed `download.swift.org` on 2026-11-28, so a cloud thread can install the Swift toolchain on Linux and build and test `AftervoltCore` there (no SpriteKit, SwiftUI or StoreKit on Linux: those build only on the Mac).
 - **chef's MacBook Air through Remote Control** (Claude Code on the Mac, after chef approves each session): Xcode builds, the iOS Simulator, running on the iPhone over a cable, Instruments for fps, memory and battery, UI tests. The Mac must be awake and plugged in while it runs. Swift and Xcode builds are heavy on a MacBook Air; expect a few minutes per full build.
 - **CI:** GitHub Actions is down for the web repo; when it runs, a macOS runner can build and test the iOS repo (macOS minutes cost more). Until then, the Mac is the check.

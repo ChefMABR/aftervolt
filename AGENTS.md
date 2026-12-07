@@ -43,7 +43,7 @@ Secrets, API keys, tokens, passwords, `.env*`, private keys, certificates, perso
 
 ## Git and pull requests
 
-1. GitHub (`kinkyrascal/aftervolt`) is the main copy; anything not merged to `main` does not exist. Work from a fresh clone.
+1. GitHub (`ChefMABR/aftervolt`) is the main copy; anything not merged to `main` does not exist. Work from a fresh clone.
 2. `main` always works and changes only through a merged PR. Never push to `main`.
 3. One task per thread, one branch and one PR per task. Use the branch your session assigns (`claude/...`); other tools may use `ticket/<short-name>`. At most 2 of your PRs open at once.
 4. PR body in plain English chef can read without code knowledge: what changed, what the player will notice, tests run (or NOT RUN).

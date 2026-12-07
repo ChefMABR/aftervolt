@@ -23,7 +23,7 @@ Inspired by the factory-builder genre. All art, code and data are original.
 Play online at the link above, or locally:
 
 ```
-git clone https://github.com/kinkyrascal/aftervolt.git
+git clone https://github.com/ChefMABR/aftervolt.git
 cd aftervolt
 open index.html        # or double-click it; works offline
 ```

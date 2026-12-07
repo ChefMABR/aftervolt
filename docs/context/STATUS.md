@@ -40,4 +40,4 @@ Nothing starts without chef.
 
 - I3 Controls needs a plan chef approves (`docs/aftervolt/roadmap.md`).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
-- Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
+- Native iOS game (approved 2026-11-28): state lives in the `ChefMABR/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
