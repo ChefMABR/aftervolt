@@ -18,6 +18,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Camp reach: the build radius grows with the camp; crew station sites (kiln, water works) still use the campfire box.
 - Code health lane: [CODE_HEALTH.md](CODE_HEALTH.md). Live co-op (two players, PeerJS, no TURN): [coop.md](coop.md).
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main).
+- Public-ready (2026-12-07): history scanned clean (no secrets); README landing page with Frontier Ledger banner and hero, source-available LICENSE, CONTRIBUTING and issue templates added. chef flips visibility.
 - GitHub Actions `run-all` hits its 30 min limit; use the local-check merge rule in `AGENTS.md`.
 
 ## Known bugs and gaps
@@ -39,4 +40,4 @@ Nothing starts without chef.
 
 - I3 Controls needs a plan chef approves (`docs/aftervolt/roadmap.md`).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
-- Native iOS game (approved 2026-11-28): state lives in the `kinkyrascal/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).
+- Native iOS game (approved 2026-11-28): state lives in the `ChefMABR/aftervolt-ios` repo's STATUS; milestones N0 to N9 in [ios-plan.md](../aftervolt/ios-plan.md).

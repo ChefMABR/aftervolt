@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Aftervolt banner">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a1e"/>
+      <stop offset="1" stop-color="#150e09"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7d5f2c"/>
+      <stop offset="0.5" stop-color="#ecc97f"/>
+      <stop offset="1" stop-color="#7d5f2c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" fill="url(#wood)"/>
+  <!-- ledger rules -->
+  <g stroke="#5a4530" stroke-width="1" opacity="0.7">
+    <line x1="0" y1="60" x2="1200" y2="60"/>
+    <line x1="0" y1="240" x2="1200" y2="240"/>
+  </g>
+  <!-- parchment label -->
+  <rect x="70" y="78" width="1060" height="144" rx="4" fill="#f1e5c8" stroke="#7d5f2c" stroke-width="4"/>
+  <rect x="82" y="90" width="1036" height="120" rx="2" fill="none" stroke="#c9a15a" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="600" y="172" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="700" letter-spacing="6" fill="#3a2a1a">AFTERVOLT</text>
+  <text x="600" y="208" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-style="italic" fill="#6d5532">A colony sim where you steer and an AI crew builds</text>
+  <!-- brass rivets -->
+  <g fill="url(#brass)">
+    <circle cx="48" cy="150" r="9"/><circle cx="1152" cy="150" r="9"/>
+  </g>
+  <rect x="0" y="0" width="1200" height="8" fill="url(#brass)"/>
+  <rect x="0" y="292" width="1200" height="8" fill="url(#brass)"/>
+</svg>

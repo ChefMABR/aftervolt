@@ -1,34 +1,67 @@
-﻿# Aftervolt
+<p align="center">
+  <img src="docs/readme/banner.svg" alt="Aftervolt" width="100%">
+</p>
 
-Aftervolt is a local, single-player colony observer. In Frontier, an autonomous crew builds up an industrial settlement from a campsite.
+<p align="center">
+  <a href="https://aftervolt-5ma3.vercel.app"><img alt="Play now" src="https://img.shields.io/badge/PLAY%20NOW-aftervolt--5ma3.vercel.app-c9a15a?style=for-the-badge&labelColor=3a2a1e&color=c9a15a"></a>
+  <img alt="No build step" src="https://img.shields.io/badge/no%20build%20step-plain%20JavaScript-3a2a1e?style=for-the-badge&labelColor=241910">
+  <img alt="Source-available" src="https://img.shields.io/badge/license-source--available-3a2a1e?style=for-the-badge&labelColor=241910">
+</p>
 
-**Agents: read [CLAUDE.md](CLAUDE.md) and [docs/context/STATUS.md](docs/context/STATUS.md) first; rules are in [AGENTS.md](AGENTS.md).** The [systems handoff](docs/aftervolt/README.md) indexes the system specifications.
+<p align="center"><b>Start with a campfire and four settlers. Let an AI crew build the rest.</b></p>
 
-## Run it on Windows
+<p align="center">
+  <img src="docs/readme/hero.jpg" alt="The Aftervolt camp on day 1: workers, stockpiles and the Prepare the workshop goal" width="100%">
+</p>
 
-Double-click **index.html** to open it in your browser. The prototype runs offline without installing dependencies, creating an account, or entering an API key. Each page load starts a fresh colony. Use **Export** and **Load** in the Colony session panel to continue a saved run.
+<p align="center">
+  <a href="https://aftervolt-5ma3.vercel.app"><b>&#9654; Play in your browser</b></a> · desktop or phone · no install · no account
+</p>
 
-**Restart** recreates the starting colony with its active settings. **New Colony** opens Frontier map generation. Both ask for confirmation and offer to export the current save. **Load** supports earlier saves.
+---
 
-## Observe and interact
+### Set the direction. The crew does the work.
 
-- Drag the map to pan, or focus it and use the arrow keys. Scroll to zoom around the cursor. The zoom buttons and Home control sit beneath the map.
-- Select a worker or station on the map to inspect it. Cargo labels show the quantity and destination. Brief notices mark pickups and deliveries, and the worker inspector keeps the latest transfer.
-- Select a worker to inspect their specialty, current job, energy, and completed work.
-- Open **Food forecast and plans** after selecting a worker to see the forecast, alternatives, and outcomes of recent food decisions.
-- Open **Peer requests and commitments** to follow a ration handoff, select either worker, or locate the linked haul.
-- Select **Plan** in the worker inspector for a live diagram. Pin an older decision to review it while the colony keeps running, or toggle **Text view**.
-- Choose **New Colony** to preview a generated Frontier map and adjust its size and seed. Choose a resource to set its patch frequency, patch size, and richness, then compare achieved counts and reachable yields. Use **Load** for Frontier saves. The **Frontier supplies** panel tracks renewable and finite nodes, construction staging, and stockpile contents.
-- In Frontier, select a stockpile on the map or in **Frontier supplies** to see its construction progress, stock, reservations and incoming deliveries.
-- Select a HUD indicator to open its inspector. **Blockers** can lead to a backed-up farm, where links open the stockpile, carrier or goal. Pause, speed and **Colony session** stay in the header.
-- In Frontier, **Colony goals** shows the active goal, its evidence and alternatives, and completed projects. The crew continues routine upkeep after the workshop and reconsiders when food or logistics conditions change.
-- In Frontier, **Boards for the workshop** shows workbench construction and production. **Alloy for the workshop** shows the charcoal pit, furnace, and their fuel and hauling buffers on generated worlds. **Workshop and drive assembly** shows site staging and fabrication. Use **Request spare hand-tool kit** to schedule one spare after the first drive.
-- **Food and farm** shows the crew's food forecast, water access, harvest countdown, and protected seed. Worker rows show an active job or what they are waiting for.
-- Use pause or change simulation speed in the header.
-Workers slow down as their energy falls. Frontier gathering, hauling, and crafting stay on the map and in the site inspector.
+| | |
+| --- | --- |
+| **A crew with its own plans** | Workers have names, traits, needs and skills. They pick goals, share food, haul, build and bring newcomers in. |
+| **Real production chains** | Wood, stone, ore, clay, glass, belts, power, fluids, roads and carts. Techs are researched, not handed to you. |
+| **A frontier you scout** | Seeded maps with biomes, rivers and deposits hidden under fog. |
+| **Co-op, no server** | One player hosts, a friend joins from a link, browser to browser. |
+| **Plain JavaScript** | No build step. WebGL (PixiJS) drawing with a Canvas fallback. |
 
-## Project files
+### The arc
 
-The rules live in `frontier/*.js`, the drawing in `world.js` and the `*-art.js` files, and the Node test suites in `tests/`. Which file owns what: [docs/context/FILE_MAP.md](docs/context/FILE_MAP.md). Test commands: [docs/context/TESTING.md](docs/context/TESTING.md) (`node tests/run-all.js` runs every suite).
+Hand tools, then process industry, freight, and a rebuilt radio relay. Next up: controls and blueprints, advanced fabrication, and off-world. Full plan: [docs/aftervolt/roadmap.md](docs/aftervolt/roadmap.md).
 
-Agents use rule-based planning and improve through practice. The map draws with WebGL (PixiJS) by default, with Canvas as the fallback. What is built and what comes next: [docs/context/STATUS.md](docs/context/STATUS.md). Relay Nine is not part of this build; old Relay Nine saves do not load.
+### How to play
+
+- Drag to pan, scroll to zoom, and select a worker or station to inspect it.
+- Watch the **Goals** tab for what the crew is doing and why.
+- Open **Research** when you want the next tech.
+
+### Run it locally
+
+```
+git clone https://github.com/ChefMABR/aftervolt.git
+cd aftervolt
+open index.html        # or double-click it; works offline
+```
+
+Tests need only Node 22: `node tests/run-all.js` (about 25 minutes), or one suite with `node tests/<name>.js`. See [docs/context/TESTING.md](docs/context/TESTING.md).
+
+### Project map
+
+- Rules: `frontier/*.js`. Drawing: `world.js` and the `*-art.js` files. Tests: `tests/`.
+- Which file owns what: [docs/context/FILE_MAP.md](docs/context/FILE_MAP.md).
+- System specs: [docs/aftervolt/README.md](docs/aftervolt/README.md).
+
+### Feedback
+
+Ideas and bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Aftervolt is source-available, not open source. You may read and fork it for personal study and feedback. Everything else is reserved. See [LICENSE](LICENSE).
+
+---
+
+<sub>Agents: read [CLAUDE.md](CLAUDE.md) and [docs/context/STATUS.md](docs/context/STATUS.md) first. Rules are in [AGENTS.md](AGENTS.md). Old Relay Nine saves do not load in this build.</sub>

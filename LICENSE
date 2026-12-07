@@ -1,0 +1,25 @@
+Aftervolt Source-Available License
+
+Copyright (c) 2026 ChefMABR (the author). All rights reserved.
+
+Permission is granted, free of charge, to any person to:
+  1. view and read the source code and documentation in this repository;
+  2. fork the repository on GitHub, and run and modify the code on their own
+     devices, for personal study, evaluation and giving feedback to the author.
+
+Everything else is reserved. Without the author's prior written permission you
+may not:
+  - copy, publish, host, sell, sublicense or redistribute the code, art or
+    documentation, in whole or in part, modified or not;
+  - use it in a commercial product or service, or to train a commercial model
+    or product;
+  - present it, or a derivative of it, as your own work.
+
+Third-party components keep their own licenses: vendor/pixi.min.js is PixiJS
+(MIT License, see vendor/PIXI-LICENSE).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+SOFTWARE OR ITS USE.

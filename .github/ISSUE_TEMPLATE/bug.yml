@@ -1,0 +1,17 @@
+name: Bug report
+description: Something broke or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "And what you expected"}
+    validations: {required: true}
+  - type: input
+    id: where
+    attributes: {label: "Map seed and day", placeholder: "v8 seed 197, day 12"}
+  - type: input
+    id: device
+    attributes: {label: Browser and device, placeholder: "iPhone Safari / Windows Chrome"}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce}
