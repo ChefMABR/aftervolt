@@ -86,7 +86,8 @@ frontierMixin(FrontierColony, class {
         && kiln.input + this.freeStock("Clay") < industryBatchIn("kiln")) {
         return { score: 2, why: "The kiln waits for clay. Leaching turns the generator's ash into grit, so bricks take 2 clay, not 3." };
       }
-      return this.relayResearchNeed(row) ?? { score: 0, why: `Nothing presses on it yet. ${row.why}` };
+      // I2 Freight ticket 11: roads, carts, the second camp and the wagon when the walk is long (frontier/freight.js).
+      return this.relayResearchNeed(row) ?? this.freightResearchNeed(row) ?? { score: 0, why: `Nothing presses on it yet. ${row.why}` };
     };
     return rows.map((row, index) => ({ row, index, ...need(row) }))
       .sort((a, b) => b.score - a.score || a.index - b.index).map(({ row, score, why }) => ({ row, score, why }));

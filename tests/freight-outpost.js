@@ -39,6 +39,9 @@ roundTrip(colony, "the second camp round-trips");
 assert.throws(forge(colony, save => { save.outpost.depot.Ore = 99; }), /outpost record/, "a depot past its cap");
 assert.throws(forge(colony, save => { save.outpost.depot.Ore += 1; }), /material accounting|outpost record/, "ore from nowhere");
 assert.throws(forge(colony, save => { save.outpost.hands = ["Nobody"]; }), /outpost record/, "a stranger as hand");
+const older = JSON.parse(colony.exportSave());
+delete older.outpost.moves;
+assert.equal(Colony.fromSave(JSON.stringify(older)).outpost.moves, 0, "a save from before camps moved loads with no moves");
 assert.throws(forge(colony, save => { save.configuration.freight = false; }), /record/, "a second camp without freight");
 // A hand whose tools wore out fetches a kit before gathering more out there.
 const worn = Colony.fromSave(colony.exportSave());

@@ -22,6 +22,8 @@ class FrontierColony {
   motorDepot = null;
   // Ticket 7: the motor wagon (frontier/wagon.js), null until its bill starts; saved only with freight on.
   wagon = null;
+  // Ticket 10: the canal (frontier/canal.js), null until planned; saved only with freight on.
+  canal = null;
   // M5.6 ticket 5: what the camp has made use of (frontier/comforts.js). Saved only with comforts on.
   comforts = { furnished: 0, lamps: 0, issued: 0, burned: 0, night: -1, lit: 0, worn: [] };
   // M5.6 ticket 6: carpentry shop, station wear and repairs (frontier/upkeep.js). Saved only with upkeep on.
@@ -314,6 +316,24 @@ class FrontierColony {
     // I1 ticket 1: sand bars the camp still reaches stay in reach (v8 5150's stations boxed its shore in, so it never
     // fired glass for the field lab or gathered Drainage's sand).
     const sand = this.glassOn() ? this.nodes.filter(node => node.item === "Sand" && this.route(this.map.camp, node.tile) !== null).map(node => node.tile) : [];
+    // I2 Freight ticket 11: so do stone, clay and ore deposits (v8 197's battery bank closed the last gap past the joinery
+    // and the stone, and the relay stalled). One deposit per cluster; checked only for the best site, then the next best
+    // (a check per candidate cost large maps 5 ms a tick); only a route the footprint crosses is searched again.
+    let deposits = null;
+    const keepsDeposits = ({ tile, orientation }) => {
+      if (!deposits) {
+        deposits = [];
+        for (const node of this.nodes) {
+          if (!["Stone", "Clay", "Ore"].includes(node.item) || node.district || node.remaining <= 0
+            || deposits.some(kept => this.kingDistance(kept.to, node.tile) <= 3)) continue;
+          const path = this.route(this.map.camp, node.tile);
+          if (path) deposits.push({ to: node.tile, path: new Set(path.map(frontierKey)) });
+        }
+      }
+      const footprint = frontierFootprint(tile, width, depth, orientation);
+      const draft = [tile, width, depth, orientation];
+      return !deposits.some(deposit => footprint.some(point => deposit.path.has(frontierKey(point))) && this.route(this.map.camp, deposit.to, draft, false) === null);
+    };
     // M6.5 Relay ticket 10: a site never cuts a worker off from the job under way (v8 197's leach walled in a fisher, and
     // the save refused the stranded job). Only a route the footprint crosses is searched again.
     const jobs = this.workers.filter(worker => worker.job).map(worker => {
@@ -343,7 +363,7 @@ class FrontierColony {
       const haul = demand.reduce((sum, stop) => sum + this.route(entrance, stop, draft, false).length, 0);
       return { tile, entrance, orientation, haul, distance: approach.reduce((sum, path) => sum + path.length, 0) + delivery.length * 2 + haul * 4 };
     };
-    const best = candidates => candidates.filter(Boolean).sort((a, b) => a.distance - b.distance || a.orientation - b.orientation)[0] || null;
+    const best = candidates => candidates.filter(Boolean).sort((a, b) => a.distance - b.distance || a.orientation - b.orientation).find(keepsDeposits) || null;
     // South stays the default so existing layouts do not move. A turned site is used only
     // when no south-facing site works, so rotation fills gaps without reshuffling the colony.
     if (options.orientations) return best(locations.flatMap(tile => options.orientations.map(orientation => score(tile, orientation))));

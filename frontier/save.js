@@ -53,6 +53,8 @@ frontierMixin(FrontierColony, class {
       ...(this.freightOn() ? { motorDepot: this.motorDepot } : {}),
       // Ticket 7: the motor wagon, only with freight on (frontier/wagon.js).
       ...(this.freightOn() ? { wagon: this.wagon } : {}),
+      // Ticket 10: the canal and barge, only with freight on (frontier/canal.js).
+      ...(this.freightOn() ? { canal: this.canal } : {}),
       // M5.8 Households ticket 3: stew eaten, only with households on.
       ...(this.householdsOn() ? { stewMeals: this.stewMeals } : {}),
       // Stakes ticket 3: meals eaten by settlers who left, so the meal accounting still adds up.
@@ -88,6 +90,7 @@ frontierMixin(FrontierColony, class {
     saveOutpostBlock(ctx);
     saveMotorDepotBlock(ctx);
     saveWagonBlock(ctx);
+    saveCanalBlock(ctx);
     saveBasics(ctx);
     saveExtraPiles(ctx);
     saveIndustry(ctx);

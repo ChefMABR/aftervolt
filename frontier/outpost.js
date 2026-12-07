@@ -45,8 +45,10 @@ frontierMixin(FrontierColony, class {
     let best = null;
     for (const node of this.nodes) {
       if (!OUTPOST_ITEMS.includes(node.item) || node.remaining <= 0 || node.district || !this.tileKnown(node.tile)) continue;
-      const score = this.outpostNodes(node.tile).reduce((sum, other) => sum + other.remaining * OUTPOST_WEIGHT[other.item], 0);
-      if (best && score <= best.score) continue;
+      const cluster = this.outpostNodes(node.tile);
+      const score = cluster.reduce((sum, other) => sum + other.remaining * OUTPOST_WEIGHT[other.item], 0);
+      // I2 Freight ticket 11: a cluster worth a camp holds at least a full depot (v8 197's moved 13 times in 40 days).
+      if (best && score <= best.score || cluster.reduce((sum, other) => sum + other.remaining, 0) < 2 * DEPOT_CAP) continue;
       const path = this.route(home, node.tile);
       if (path && path.length >= OUTPOST_MIN) best = { node, score };
     }
@@ -58,7 +60,8 @@ frontierMixin(FrontierColony, class {
     return this.chooseFootprint("outpost", [], tiles.slice(0, 40));
   }
 
-  outpostHandTarget() { return !this.outpostLive() ? 0 : this.workers.length >= 9 ? 2 : this.workers.length >= 6 ? 1 : 0; }
+  // A worked-out camp that has nowhere to move keeps nobody out there.
+  outpostHandTarget() { return !this.outpostLive() || !this.outpostNodes(this.outpost.entrance).length ? 0 : this.workers.length >= 9 ? 2 : this.workers.length >= 6 ? 1 : 0; }
 
   // Boards every second camp has taken or owes, added to the bench's cumulative target.
   outpostBoardsNeeded() { return this.outpost ? OUTPOST_BILL.Boards * (1 + (this.outpost.moves ?? 0)) : 0; }
@@ -73,7 +76,7 @@ frontierMixin(FrontierColony, class {
       const site = this.outpostSite();
       if (!site) return;
       this.outpost = { tile: [...site.tile], entrance: [...site.entrance], orientation: site.orientation, status: "paying", boards: 0, stone: 0,
-        depot: frontierDepot(), hands: [] };
+        depot: frontierDepot(), hands: [], moves: 0 };
       this.cache.clear();
       this.navigationRevision++;
       this.note("outpost-proposed", null, { tile: [...site.tile] });
@@ -86,7 +89,9 @@ frontierMixin(FrontierColony, class {
       if (outpost.stone < OUTPOST_BILL.Stone && this.freeStock("Stone") >= 2) { this.takeStored("Stone"); outpost.stone++; }
       if (outpost.boards === OUTPOST_BILL.Boards && outpost.stone === OUTPOST_BILL.Stone) outpost.status = "paid";
     }
-    if (outpost.status === "built" && this.tick % 30 === 0) {
+    // Ticket 8: a worked-out camp moves (frontier/freight-recovery.js).
+    if (outpost.status === "built") this.moveOutpost();
+    if (outpost.status === "built" && this.outpost === outpost && this.tick % 30 === 0) {
       const names = new Set(this.workers.map(worker => worker.name));
       outpost.hands = outpost.hands.filter(name => names.has(name)).slice(0, this.outpostHandTarget());
       // The newest arrivals go out: founders keep the camp's stations.
@@ -98,6 +103,18 @@ frontierMixin(FrontierColony, class {
         }
       }
     }
+  }
+
+  // I2 Freight ticket 11: stone the second camp's or the motor depot's bill still owes is fetched into storage, one hand
+  // at a time (v8 197's camp waited weeks for stone nobody gathered).
+  // The still's wood too, while the spirit tank is under half and the tar tank is short (spirit.js spiritFromWood).
+  chooseFreightStone(worker) {
+    const owed = (this.outpost?.status === "paying" ? OUTPOST_BILL.Stone - this.outpost.stone : 0)
+      + (this.motorDepot?.status === "paying" ? DEPOT_BILL.Stone - this.motorDepot.stone : 0);
+    const item = owed && this.freeStock("Stone") < 2 ? "Stone" : this.stillShortOfWood() ? "Wood" : null;
+    if (!item || this.claimed("storage", item) > 0) return false;
+    const pile = this.piles().find(entry => entry.inventory && this.stockpileFree(entry.id) >= 3 && this.route(worker.tile, entry.entrance) !== null);
+    return Boolean(pile) && this.chooseGather(worker, item, 3, "storage", pile);
   }
 
   // Building the paid site, one hand at a time.
@@ -121,6 +138,8 @@ frontierMixin(FrontierColony, class {
     if (!this.outpostLive() || !this.isOutpostHand(worker)) return false;
     // A hand with worn tools fetches a kit first, or wood and ore would stall out there.
     if (!worker.cargo.Tools && (this.chooseToolKit(worker) || this.patchTools(worker))) return true;
+    // And food to eat out there: a far camp is a long walk back to the farm for every meal.
+    if (frontierFood(worker) < 2 && this.chooseFoodPickup(worker)) return true;
     const claimed = this.workers.reduce((sum, { job }) => sum + (job?.purpose === "outpost" && job.stage !== "outpost" ? job.count : 0), 0);
     const room = DEPOT_CAP - this.depotTotal() - claimed;
     const free = FRONTIER_CAPACITY - countSlots(worker.cargo);
@@ -145,12 +164,16 @@ frontierMixin(FrontierColony, class {
   // Anyone free carries depot stock home: the item it holds most of, to the nearest camp stockpile with room.
   chooseOutpostHaul(worker) {
     const outpost = this.outpost;
-    if (!this.outpostLive() || this.isOutpostHand(worker) || this.wagonRunning()) return false;
+    if (!this.outpostLive() || this.isOutpostHand(worker) || this.wagonRunning() || this.bargeRunning()) return false;
+    // A canal being paid or dug for this camp will fetch the depot: nobody walks it home meanwhile.
+    if (this.canal && this.canal.status !== "built" && frontierSameTile(this.canal.outpost, outpost.tile)) return false;
     const hauling = this.workers.filter(({ job }) => job?.purpose === "outpost-haul" && job.stage === "pickup");
     const owed = item => hauling.reduce((sum, { job }) => sum + (job.item === item ? job.count : 0), 0);
     const item = OUTPOST_ITEMS.map(entry => ({ entry, left: this.outpostHeld(entry) - owed(entry) }))
       .sort((a, b) => b.left - a.left)[0];
-    if (item.left < OUTPOST_HAUL_MIN || hauling.length >= 2 || this.route(worker.tile, outpost.entrance) === null) return false;
+    // A worked-out camp's last few go too, so the camp can move on (freight-recovery.js moveOutpost).
+    const last = item.left > 0 && !this.outpostNodes(outpost.entrance).length;
+    if ((item.left < OUTPOST_HAUL_MIN && !last) || hauling.length >= 2 || this.route(worker.tile, outpost.entrance) === null) return false;
     const load = Math.min(item.left, this.tripLoad(worker, { tile: outpost.entrance }, "outpost-haul"), FRONTIER_CAPACITY - countSlots(worker.cargo));
     const pile = this.piles().filter(entry => entry.inventory && this.stockpileFree(entry.id) >= load && this.route(outpost.entrance, entry.entrance) !== null)
       .sort((a, b) => this.route(outpost.entrance, a.entrance).length - this.route(outpost.entrance, b.entrance).length)[0];
@@ -174,9 +197,10 @@ function saveOutpostBlock(ctx) {
     valid(save.outpost === undefined || run.freightOn() && save.outpost === null, "outpost record");
     return;
   }
-  const saved = save.outpost;
+  // Saves from before ticket 8 have no moves: the camp has not moved yet.
+  const saved = save.outpost && typeof save.outpost === "object" && !("moves" in save.outpost) ? { ...save.outpost, moves: 0 } : save.outpost;
   const names = new Set((save.workers ?? []).map(worker => worker?.name));
-  valid(record(saved) && Object.keys(saved).join() === "tile,entrance,orientation,status,boards,stone,depot,hands" && pair(saved.tile) && pair(saved.entrance)
+  valid(record(saved) && Object.keys(saved).join() === "tile,entrance,orientation,status,boards,stone,depot,hands,moves" && pair(saved.tile) && pair(saved.entrance)
     && [0, 1, 2, 3].includes(saved.orientation) && frontierSameTile(frontierEntrance(saved.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, saved.orientation), saved.entrance)
     && frontierFootprint(saved.tile, STOCKPILE_SIZE, STOCKPILE_SIZE, saved.orientation).every(([x, y]) => x >= 0 && y >= 0 && x < run.map.width && y < run.map.height && run.surface(x, y) === "land")
     && ["paying", "paid", "built"].includes(saved.status) && whole(saved.boards) && whole(saved.stone)
@@ -185,7 +209,7 @@ function saveOutpostBlock(ctx) {
     && inventory(saved.depot, OUTPOST_ITEMS) && countSlots(saved.depot) <= DEPOT_CAP
     && (saved.status === "built" || countSlots(saved.depot) === 0)
     && Array.isArray(saved.hands) && saved.hands.length <= 2 && saved.hands.every(name => names.has(name)) && new Set(saved.hands).size === saved.hands.length
-    && (saved.status === "built" || !saved.hands.length), "outpost record");
+    && (saved.status === "built" || !saved.hands.length) && whole(saved.moves), "outpost record");
   run.outpost = { ...saved, tile: [...saved.tile], entrance: [...saved.entrance], depot: { ...saved.depot }, hands: [...saved.hands] };
 }
 

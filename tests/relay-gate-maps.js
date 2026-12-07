@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, roundTrip } = require("./helpers");
 
 const DAYS = 90;
-const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true };
+const flags = { ...NEW_COLONY, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true, freight: true };
 
 for (const [version, seed] of [[8, 4242], [7, 197]]) {
   const label = `v${version} ${seed}`;

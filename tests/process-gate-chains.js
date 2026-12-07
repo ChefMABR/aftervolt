@@ -13,6 +13,7 @@
 //   say so; refuelling brings the water back.
 const assert = require("node:assert/strict");
 const { Colony, NEW_COLONY, frontierConfig, dayTicks, runTo, runUntil, roundTrip } = require("./helpers");
+const { BATTERY_BANK_COST } = require("../frontier");
 
 const TAUGHT_DAY = 10;
 const DAYS = 40;
@@ -51,9 +52,12 @@ for (const [version, seed] of [[8, 197], [8, 4242], [7, 197]]) {
   // v7 197 has one stone patch (70 stone), spent by about day 20: its bank waits on stone (STATUS), so no outage there.
   const banked = label !== "v7 197";
   for (const check of STATIONS) if (banked || check !== "bankLive") assert.ok(facts.built[check], `${label}: ${check} by day ${DAYS} (${JSON.stringify(facts.built)})`);
-  // Since the relay gate the caravan's partial loads can bring it stone, so either its bank stands or no stone is left.
-  if (!banked) assert.ok(facts.built.bankLive || colony.nodes.filter(node => node.item === "Stone").every(node => node.remaining === 0) && !colony.stored("Stone"),
-    `${label}: no stone left (stored ${colony.stored("Stone")})`);
+  // Since the relay gate the caravan's partial loads can bring it stone, so its bank stands, or holds its stone and waits on
+  // cells (cleared ground still turns up the odd 2 stone), or no stone is left.
+  const bank = colony.industry.bank;
+  if (!banked) assert.ok(facts.built.bankLive || bank?.staged?.Stone === BATTERY_BANK_COST.Stone
+    || colony.nodes.filter(node => node.item === "Stone").every(node => node.remaining === 0) && !colony.stored("Stone"),
+    `${label}: bank short of stone with stone left (stored ${colony.stored("Stone")}, staged ${JSON.stringify(bank?.staged)})`);
 
   // The leach's grit blocks it; the crew names it, tips the bin and the leach makes lye again.
   assert.ok(facts.tipped, `${label}: the crew tips a blocked grit bin`);

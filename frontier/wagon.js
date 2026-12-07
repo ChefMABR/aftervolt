@@ -129,7 +129,12 @@ frontierMixin(FrontierColony, class {
   }
 
   // Tiles no site may cover: the haul road (colony.js chooseFootprint).
-  haulKeys() { return this.wagonOn() ? this.haulRoad().tiles : null; }
+  haulKeys() {
+    if (!this.wagonOn()) return null;
+    // Ticket 10: the canal's landings and cut too (frontier/canal.js).
+    const canal = this.canal;
+    return canal ? new Set([...this.haulRoad().tiles, frontierKey(canal.home.landing), frontierKey(canal.far.landing), ...canal.cut.map(frontierKey)]) : this.haulRoad().tiles;
+  }
 
   // Spirit a round trip burns, on the current road.
   // Spirit to add before a round trip on this path, after what the can still holds.
@@ -167,8 +172,12 @@ frontierMixin(FrontierColony, class {
     if (!path) { wagon.wait = "road"; return; }
     wagon.wait = null;
     const load = this.depotTotal();
+    // A worked-out camp's last few go at once, so the camp can move on (freight-recovery.js moveOutpost).
+    const last = load > 0 && !this.outpostNodes(this.outpost.entrance).length && !this.workers.some(({ job }) => job?.purpose === "outpost-haul");
     wagon.idle = load >= OUTPOST_HAUL_MIN ? wagon.idle + 30 : 0;
-    if (load < WAGON_MIN_LOAD && wagon.idle < WAGON_IDLE_DAYS * this.dayTicks() * 60) return;
+    if (load < WAGON_MIN_LOAD && !last && wagon.idle < WAGON_IDLE_DAYS * this.dayTicks() * 60) return;
+    // I2 Freight ticket 11: no trip while the camp's store has no room for the load (it would wait at the depot for days).
+    if (this.piles().filter(entry => entry.inventory).reduce((sum, pile) => sum + Math.max(0, this.stockpileFree(pile.id)), 0) < Math.min(load, WAGON_LOAD)) { wagon.wait = "storage"; return; }
     const need = this.wagonTripSpirit(path);
     if (need > 0 && this.fluidHeld("Spirit") < need) { wagon.wait = "spirit"; return; }
     if (need > 0) { this.fluidUse("Spirit", need, "wagon"); wagon.fuelled += need; }
@@ -202,7 +211,7 @@ frontierMixin(FrontierColony, class {
   // Fullest depot heaps first, up to the wagon's slots.
   loadWagon() {
     const wagon = this.wagon;
-    // What a walker already set out to carry home stays for them.
+    // What a walker already set out to carry home stays for them (a camp's last few may go both ways).
     const free = item => this.outpostHeld(item) - this.workers.reduce((sum, { job }) => sum + (job?.purpose === "outpost-haul" && job.stage === "pickup" && job.item === item ? job.count : 0), 0);
     for (const item of [...OUTPOST_ITEMS].sort((a, b) => free(b) - free(a))) {
       const count = Math.max(0, Math.min(free(item), WAGON_LOAD - countSlots(wagon.cargo)));
@@ -277,7 +286,7 @@ function saveWagonBlock(ctx) {
     && paid && (saved.leg === "paying" || full) && path && (moving ? saved.path.length >= 2 : saved.path.length === 0)
     && typeof saved.progress === "number" && saved.progress >= 0 && (moving ? saved.progress <= saved.path.length - 1 : saved.progress === 0)
     && whole(saved.stop) && saved.stop <= WAGON_STOP && whole(saved.idle) && (saved.leg === "home" || saved.idle === 0) && inventory(saved.cargo, OUTPOST_ITEMS) && countSlots(saved.cargo) <= WAGON_LOAD
-    && whole(saved.fuelled) && whole(saved.driven) && whole(saved.loads) && saved.fuelled === used
+    && whole(saved.fuelled) && whole(saved.driven) && whole(saved.loads) && saved.fuelled + savedCanSpirit(save) === used
     && saved.driven <= saved.fuelled * WAGON_TILES_PER_SPIRIT
     && [null, "spirit", "road", "storage"].includes(saved.wait)
     && (["paying", "paid"].includes(saved.leg) ? saved.fuelled === 0 && saved.driven === 0 && countSlots(saved.cargo) === 0 : true), "wagon record");

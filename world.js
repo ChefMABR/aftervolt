@@ -4,7 +4,7 @@ const FRONTIER_GENERATOR_VERSION = 8; // map generator v8 is the default since t
 // M5.6 ticket 7: New Colony plays with the More to build chains on; M5.8 ticket 12 adds Households, M6 ticket 11 Research and fog,
 // I1 ticket 11 Process, M6.5 ticket 10 Relay.
 // Saves keep their own configuration.
-const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true };
+const MORE_TO_BUILD = { bricks: true, glass: true, salvage: true, comforts: true, upkeep: true, households: true, research: true, fog: true, earlyResearch: true, process: true, relay: true, freight: true };
 let colony = new FrontierColony({
   scenario: "frontier", terrain: "frontier-generated", generatorVersion: FRONTIER_GENERATOR_VERSION,
   seed: 197, size: FRONTIER_MAP_DEFAULTS.size, patchSettings: FRONTIER_PATCH_DEFAULTS,
@@ -962,6 +962,8 @@ function frontierJobLabel(worker) {
   if (job.stage === "outpost" || job.purpose === "outpost" || job.purpose === "outpost-haul") return colony.outpostLabel(job);
   if (job.stage === "depot" || job.stage === "distil") return colony.motorLabel(job);
   if (job.stage === "wagon") return colony.wagonLabel(job);
+  if (job.stage === "can") return colony.canLabel(job);
+  if (job.purpose === "canal") return colony.canalLabel(job);
   if (job.stage === "water") return "Watering from the bank";
   if (job.stage === "harvest") return "Harvesting crops and next-cycle seed";
   if (job.stage === "craft") return job.started ? "Crafting boards" : "Taking the workbench operator slot";
@@ -1477,6 +1479,7 @@ function refreshColonyGoals() {
   refreshQuestion();
   if (typeof refreshMilestones === "function") refreshMilestones(document, colony, tick => dayClock(tick).day);
   if (typeof refreshCharts === "function") refreshCharts(document, colony);
+  if (typeof refreshFreight === "function") refreshFreight(document, colony, locateAlert);
   if (typeof refreshRelayEnding === "function") refreshRelayEnding(document, colony, tick => dayClock(tick).day);
   if (typeof refreshScenarioResult === "function") refreshScenarioResult(document, colony, tick => dayClock(tick).day);
   refreshPressure();

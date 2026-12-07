@@ -2,27 +2,23 @@
 
 // I2 Freight ticket 2: gravel roads (docs/context/freight.md). With roads on (freight, research, Roads known) the crew
 // pays for gravel on the most walked tiles (traffic, frontier/freight.js) and a free hand lays it (job stage `road`).
-// - One hand at a time (ranked before lab work in crew.js decide) lays a paid tile, or fetches 3 stone into storage when
-//   none is paid, a tile is worth paving and the deposits hold ROAD_STONE_LEFT stone.
+// - One hand at a time (ranked before lab work in crew.js decide) lays a paid tile.
 // - Paying: every half minute, while fewer than ROAD_PAID_MAX tiles wait, the busiest walkable known tile with at least
-//   ROAD_MIN_STEPS steps on it gets Grit 2 (the leach's co-product) or, past a stone reserve, Stone 1, taken from storage.
+//   ROAD_MIN_STEPS steps on it gets Grit 2 (the leach's co-product) taken from storage, or else is a packed-earth track.
+//   I2 Freight ticket 11: roads never spend stone (paving took every deposit on v8 197 and stalled the relay pylons).
 // - Walking: a worker on a road tile walks ROAD_SPEED times as fast (half as much again with one foot on it).
 // - Roads never block anything: a site may be built over one (the tile stays laid, under the building), and a paid tile
 //   built over is laid at once (its gravel is under the floor).
 // State `colony.roads`, saved as `save.roads` only with freight on: `tiles` laid, `paid` (tiles waiting for a worker),
-// `stone` and `grit` spent and haul `tracks` (stone + grit / 2 + tracks is every tile laid or paid), and `traffic` (the count roads plan from).
+// `stone` (older saves only) and `grit` spent and `tracks` (stone + grit / 2 + tracks is every tile laid or paid), and `traffic` (the count roads plan from).
 const ROAD_SPEED = 1.5;
 const ROAD_MIN_STEPS = 12;
 const ROAD_CAP = 80;
 const ROAD_PAID_MAX = 4;
 const ROAD_STONE = 1;
 const ROAD_GRIT = 2;
-const ROAD_STONE_RESERVE = 4;
-// Stone is gathered for roads only while this much is left in deposits (a stone-poor map keeps it for buildings).
-const ROAD_STONE_LEFT = 30;
 const ROAD_WORK = 60;
-// I2 Freight ticket 7: the wagon's haul road (frontier/wagon.js) is outside ROAD_CAP, up to this many tiles more; with no
-// grit spare a haul tile is a packed-earth track (no stone: the far walk would eat the camp's building stone).
+// I2 Freight ticket 7: the wagon's haul road (frontier/wagon.js) is outside ROAD_CAP, up to this many tiles more.
 const ROAD_HAUL_MAX = 120;
 
 const frontierRoads = () => ({ tiles: [], paid: [], stone: 0, grit: 0, tracks: 0 });
@@ -68,23 +64,15 @@ frontierMixin(FrontierColony, class {
     return null;
   }
 
-  // Grit first (it is waste to the leach), then a track on the haul road or stone past the reserve. Returns what paid, or null.
-  payRoad(haul = false) {
+  // Grit first (it is waste to the leach), else a packed-earth track. Returns what paid.
+  payRoad() {
     if (this.freeStock("Grit") >= ROAD_GRIT) {
       for (let count = 0; count < ROAD_GRIT; count++) this.takeStored("Grit");
       this.roads.grit += ROAD_GRIT;
       return "Grit";
     }
-    if (haul) {
-      this.roads.tracks++;
-      return "Track";
-    }
-    if (this.freeStock("Stone") >= ROAD_STONE + ROAD_STONE_RESERVE) {
-      this.takeStored("Stone");
-      this.roads.stone += ROAD_STONE;
-      return "Stone";
-    }
-    return null;
+    this.roads.tracks++;
+    return "Track";
   }
 
   advanceRoads() {
@@ -94,32 +82,24 @@ frontierMixin(FrontierColony, class {
     for (const tile of [...roads.paid]) if (!this.walkable(tile) && !this.workers.some(({ job }) => job?.stage === "road" && frontierSameTile(job.tile, tile))) this.layRoad(tile);
     if (!this.roadsOn() || roads.paid.length >= ROAD_PAID_MAX) return;
     const tile = this.roadCandidate();
-    if (!tile || !this.payRoad(frontierSameTile(tile, this.haulRoadTile() ?? [-1, -1]))) return;
+    if (!tile) return;
+    this.payRoad();
     roads.paid.push([...tile]);
-    if (!roads.tiles.length && roads.paid.length === 1 && roads.stone + roads.grit <= ROAD_GRIT) {
+    if (!roads.tiles.length && roads.paid.length === 1 && roads.stone + roads.grit + roads.tracks <= ROAD_GRIT) {
       this.note("roads-begun", null, { tile: [...tile] });
       this.say("Camp", "The crew starts laying gravel on the paths it walks most.");
     }
   }
 
-  // A free hand lays the paid tile nearest them, or, with none paid and a tile worth paving, fetches stone into storage.
+  // A free hand lays the paid tile nearest them.
   chooseRoadWork(worker) {
     if (this.workers.some(({ job }) => job?.stage === "road")) return false;
-    if (!this.roads.paid.length) return this.chooseRoadStone(worker);
+    if (!this.roads.paid.length) return false;
     const options = this.roads.paid.map(tile => ({ tile, path: this.route(worker.tile, tile) })).filter(option => option.path)
       .sort((a, b) => a.path.length - b.path.length);
     if (!options.length) return false;
     worker.job = { stage: "road", purpose: "road", tile: [...options[0].tile], work: 0 };
     return true;
-  }
-
-  chooseRoadStone(worker) {
-    if (!this.roadsOn() || this.freeStock("Grit") >= ROAD_GRIT || this.freeStock("Stone") >= ROAD_STONE + ROAD_STONE_RESERVE
-      || this.claimed("storage", "Stone") > 0) return false;
-    if (this.nodes.reduce((sum, node) => sum + (node.item === "Stone" && !node.district ? node.remaining : 0), 0) < ROAD_STONE_LEFT) return false;
-    if (!this.roadCandidate()) return false;
-    const pile = this.piles().find(entry => entry.inventory && this.stockpileFree(entry.id) >= 3 && this.route(worker.tile, entry.entrance) !== null);
-    return Boolean(pile) && this.chooseGather(worker, "Stone", 3, "storage", pile);
   }
 
   layRoad(tile) {

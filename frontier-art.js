@@ -739,6 +739,19 @@ function frontierObjectList() {
     const place = colony.wagonPlace();
     objects.push({ bounds: { x: place.x - 0.5, y: place.y - 0.5, w: 1, d: 1 }, paint: drawWagon, height: 30, key: "wagon", live: "anim" });
   }
+  // Ticket 10: the canal's landings, cut tiles and barge (station-art.js).
+  if (colony.canal) {
+    const canal = colony.canal;
+    for (const [name, end] of [["home", canal.home], ["far", canal.far]]) {
+      const [x, y] = end.landing;
+      objects.push({ bounds: { x: Math.min(x, end.water[0]), y: Math.min(y, end.water[1]), w: 1 + Math.abs(end.water[0] - x), d: 1 + Math.abs(end.water[1] - y) },
+        paint: () => drawLanding(end), height: 8, key: `landing:${name}`, live: "still", watch: [end.landing, end.water] });
+    }
+    canal.cut.forEach((tile, index) => objects.push({ bounds: { x: tile[0], y: tile[1], w: 1, d: 1 }, paint: () => drawCutTile(tile, index < canal.dug),
+      height: 8, key: `cut:${index}`, live: "still", watch: [tile, index < canal.dug] }));
+    const place = colony.bargePlace();
+    if (place) objects.push({ bounds: { x: place.x - 0.5, y: place.y - 0.5, w: 1, d: 1 }, paint: drawBarge, height: 40, key: "barge", live: "anim" });
+  }
   // The trade post (M5 ticket 2) is drawn as a yard too: its kit while building, a bare yard once open.
   if (colony.market?.post) {
     const post = colony.market.post;

@@ -91,6 +91,12 @@ frontierMixin(FrontierColony, class {
   }
 
   // No known deposit of the item with anything left is in reach of camp.
+  relayKeepsStone() {
+    const footing = this.industry.relay;
+    return footing?.status === "supplying" && footing.staged.Stone + this.industryClaims("relay", "industry-supply", "Stone") < RELAY_STAGES[0].bill.Stone
+      && this.relayOutOfReach("Stone");
+  }
+
   relayOutOfReach(item) {
     return !this.nodes.some(node => node.item === item && node.remaining > 0 && this.tileKnown(node.tile) && this.route(this.map.camp, node.tile) !== null);
   }

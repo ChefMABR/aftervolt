@@ -23,12 +23,8 @@ const RESEARCH_ABILITIES = Object.freeze([
 // Content a tech unlocks that no ticket has built yet: { id, kind, label }, kind "building" or "recipe". The ticket that
 // adds the content row removes its line here; the test refuses an id that is in both. I1 Process (docs/context/process.md):
 const planned = (kind, ...rows) => rows.map(([id, label]) => Object.freeze({ id, kind, label }));
-// I2 Freight (docs/context/freight.md): each ticket adds its rows to content.js and drops its lines here.
-const RESEARCH_PLANNED = Object.freeze([
-  ...planned("building",
-    ["landing", "Barge landing"], ["canal-cut", "Canal cut"]),
-  ...planned("recipe", ["barge", "Barge"]),
-]);
+// I2 Freight (docs/context/freight.md): each ticket added its rows to content.js and dropped its lines here; none is left.
+const RESEARCH_PLANNED = Object.freeze([]);
 
 const RESEARCH_KNOWN_TIER = 2;
 
@@ -103,7 +99,7 @@ const RESEARCH_TECHS = Object.freeze([
   freightTech("motor-works", "Motor works", 5, ["tar-works", "workshop", "roads"],
     { buildings: ["motor-depot", "wagon"] },
     "Spirit distilled from tar runs a motor wagon on the roads.", { Fittings: 4, "Radio parts": 2, Glass: 2 }, 6),
-  freightTech("canal", "Canal freight", 6, ["bridges", "motor-works", "water-works"], { buildings: ["landing", "canal-cut"], recipes: ["barge"] },
+  freightTech("canal", "Canal freight", 6, ["bridges", "motor-works", "water-works"], { buildings: ["landing", "barge"] },
     "Barges carry big loads across water between landings.", { Boards: 6, Fittings: 2 }, 5),
 ]);
 

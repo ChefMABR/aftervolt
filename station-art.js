@@ -363,6 +363,13 @@ function drawWagon() {
   floor(cab[0] + dx * 0.1 + 0.08, cab[1] + dy * 0.1 + 0.08, 0.2, 0.2, 21, "#9fd3e0", "#3c3832");
   const cargo = OUTPOST_ITEMS.filter(item => colony.wagonHeld(item) > 0);
   cargo.forEach((item, index) => block(x - dx * 0.22 - 0.12 + index * 0.06, y - dy * 0.22 - 0.12, 0.24, 0.24, 9, 2 + Math.min(10, colony.wagonHeld(item)), frontierItemColor[item]));
+  // Ticket 9: a fuel gauge over the cab, one notch a spirit on board (amber when empty).
+  const fuel = colony.wagonFuel();
+  const [gx, gy] = iso(x, y, 38);
+  pen.fillStyle = "#1f1b17";
+  pen.fillRect(gx - 9, gy - 2, 18, 4);
+  pen.fillStyle = fuel > 0 ? "#7fdc8f" : "#f2b84b";
+  pen.fillRect(gx - 8, gy - 1, fuel > 0 ? Math.min(16, fuel * 6) : 3, 2);
   const moving = ["out", "back"].includes(colony.wagon.leg);
   const [sx, sy] = iso(cab[0] + 0.3, cab[1], 24);
   block(cab[0] + 0.26, cab[1], 0.06, 0.06, 21, 6, LOOK.metal);
@@ -373,6 +380,31 @@ function drawWagon() {
     pen.fillStyle = `rgba(210, 205, 195, ${0.6 - puff * 0.5})`;
     pen.fill();
   }
+}
+
+// I2 Freight ticket 10: the canal (frontier/canal.js): a plank landing on piles from shore to water, a cut tile as a water
+// channel with a plank footbridge across (bare earth while undug), and the barge, a tarred hull with its load and a pole.
+function drawLanding(end) {
+  const [x, y] = end.landing;
+  const [wx, wy] = end.water;
+  block(Math.min(x, wx) + 0.15, Math.min(y, wy) + 0.15, Math.abs(wx - x) + 0.7, Math.abs(wy - y) + 0.7, 0, 3, LOOK.plank);
+}
+
+function drawCutTile([x, y], dug) {
+  if (!dug) { floor(x + 0.1, y + 0.1, 0.8, 0.8, 1, "#75634a", "#574936"); return; }
+  floor(x, y, 1, 1, 0, LOOK.water, LOOK.shallows);
+  block(x + 0.35, y, 0.3, 1, 3, 2, LOOK.plank);
+}
+
+function drawBarge() {
+  const place = colony.bargePlace();
+  if (!place) return;
+  const { x, y, dx } = place;
+  const long = dx ? [0.9, 0.5] : [0.5, 0.9];
+  block(x - long[0] / 2, y - long[1] / 2, long[0], long[1], 1, 5, ["#4a3a2a", "#3a2c20", "#2b2118"]);
+  const cargo = OUTPOST_ITEMS.filter(item => colony.bargeHeld(item) > 0);
+  cargo.forEach((item, index) => block(x - 0.3 + index * 0.15, y - 0.15, 0.2, 0.3, 6, 2 + Math.min(10, colony.bargeHeld(item)), frontierItemColor[item]));
+  if (["out", "back"].includes(colony.canal.barge.leg)) line([iso(x + 0.3, y, 6), iso(x + 0.45, y - 0.2, 34)], "#a07a52", 2);
 }
 
 // A fishing ground: a dark eddy at the bank with fish turning in it, more while it is full (none once fished out).
