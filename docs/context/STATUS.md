@@ -18,6 +18,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Camp reach: the build radius grows with the camp; crew station sites (kiln, water works) still use the campfire box.
 - Code health lane: [CODE_HEALTH.md](CODE_HEALTH.md). Live co-op (two players, PeerJS, no TURN): [coop.md](coop.md).
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main).
+- Public-ready (2026-12-07): history scanned clean (no secrets); README, source-available LICENSE, CONTRIBUTING and issue templates added. chef flips visibility.
 - GitHub Actions `run-all` hits its 30 min limit; use the local-check merge rule in `AGENTS.md`.
 
 ## Known bugs and gaps

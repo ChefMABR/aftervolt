@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest a feature, mechanic or change
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: The idea}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: What problem it solves or what it adds to play}

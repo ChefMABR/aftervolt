@@ -1,16 +1,48 @@
-﻿# Aftervolt
+# Aftervolt
 
-Aftervolt is a local, single-player colony observer. In Frontier, an autonomous crew builds up an industrial settlement from a campsite.
+**A colony sim where you steer and an AI crew builds.** Start with a campfire and four settlers. Research your way from hand tools to process industry, freight and a rebuilt radio relay. The crew gathers, hauls, builds and argues about it. Your job is to set direction and keep the colony alive.
+
+[![Play it](https://img.shields.io/badge/play-aftervolt--5ma3.vercel.app-b8863b)](https://aftervolt-5ma3.vercel.app)
+
+![Aftervolt: the camp on day 1](docs/img/screenshot.jpg)
+
+**Play now: https://aftervolt-5ma3.vercel.app** (desktop or phone, nothing to install, no account).
+
+## What it is
+
+- **A crew with its own plans.** Workers have names, traits, needs and skills. They pick goals, share food, haul, build and bring in newcomers.
+- **Real production chains.** Wood, stone, ore, clay, water, glass, belts, power, fluids, roads and carts. Techs are researched, not known from the start.
+- **A generated frontier.** Seeded maps with biomes, rivers, deposits and fog you scout.
+- **Co-op.** One player hosts, a friend joins from a link (browser to browser, no server).
+- **Plain JavaScript.** No build step. The map draws with WebGL (PixiJS) and falls back to Canvas.
+
+Inspired by the factory-builder genre. All art, code and data are original.
+
+## Run it
+
+Play online at the link above, or locally:
+
+```
+git clone https://github.com/kinkyrascal/aftervolt.git
+cd aftervolt
+open index.html        # or double-click it; works offline
+```
+
+Tests need only Node 22: `node tests/run-all.js` (about 25 minutes) or one suite with `node tests/<name>.js`. See [docs/context/TESTING.md](docs/context/TESTING.md).
+
+## Roadmap
+
+Done: the colony core, trade and contracts, households and people, research with fog, process industry, the relay ending, and freight (roads, carts, bridges, a second camp, a motor wagon).
+Next: controls and blueprints (I3), advanced fabrication (I4), off-world (O1), then polish. Details: [docs/aftervolt/roadmap.md](docs/aftervolt/roadmap.md).
+
+## Feedback
+
+Ideas and bug reports are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). This is source-available, not open source: see [LICENSE](LICENSE).
 
 **Agents: read [CLAUDE.md](CLAUDE.md) and [docs/context/STATUS.md](docs/context/STATUS.md) first; rules are in [AGENTS.md](AGENTS.md).** The [systems handoff](docs/aftervolt/README.md) indexes the system specifications.
 
-## Run it on Windows
+## Playing
 
-Double-click **index.html** to open it in your browser. The prototype runs offline without installing dependencies, creating an account, or entering an API key. Each page load starts a fresh colony. Use **Export** and **Load** in the Colony session panel to continue a saved run.
-
-**Restart** recreates the starting colony with its active settings. **New Colony** opens Frontier map generation. Both ask for confirmation and offer to export the current save. **Load** supports earlier saves.
-
-## Observe and interact
 
 - Drag the map to pan, or focus it and use the arrow keys. Scroll to zoom around the cursor. The zoom buttons and Home control sit beneath the map.
 - Select a worker or station on the map to inspect it. Cargo labels show the quantity and destination. Brief notices mark pickups and deliveries, and the worker inspector keeps the latest transfer.
