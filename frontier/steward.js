@@ -19,7 +19,7 @@ const STEWARD_CHAPTERS = Object.freeze([
 // Goals that count heads show "5/8"; goals with a site show how far the site has got.
 const STEWARD_PEOPLE = Object.freeze({ "people-8": 8, "people-12": 12 });
 // Goals a run can only meet with its feature on; an older save without the feature never shows them.
-const STEWARD_NEEDS = Object.freeze({ lab: "research", "lab-tech": "research", child: "households", water: "process", battery: "process", contract: "contracts" });
+const STEWARD_NEEDS = Object.freeze({ lab: "research", "lab-tech": "research", child: "households", "people-12": "households", water: "process", battery: "process", contract: "contracts" });
 const STEWARD_SITES = Object.freeze(["shelter", "workshop", "power", "trade-post", "lab", "water", "battery"]);
 
 frontierMixin(FrontierColony, class {

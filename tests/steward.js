@@ -24,7 +24,7 @@ assert.ok(!quiet.stewardChapters().some(chapter => chapter.id === "relay"), "no 
 // An older run without research, households, process or contracts never shows goals it cannot meet.
 const plain = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags: {} }));
 const plainIds = plain.stewardChapters().flatMap(chapter => chapter.goals.map(goal => goal.id));
-for (const id of ["lab", "lab-tech", "child", "water", "battery", "contract"]) assert.ok(!plainIds.includes(id), `${id} is left out without its feature`);
+for (const id of ["lab", "lab-tech", "child", "people-12", "water", "battery", "contract"]) assert.ok(!plainIds.includes(id), `${id} is left out without its feature`);
 assert.ok(!plain.stewardChapters().some(chapter => chapter.id === "learn" || chapter.goals.length === 0), "a chapter with no goals left is dropped");
 
 // A new colony: the first goal is the player's.
