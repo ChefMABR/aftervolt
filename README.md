@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://aftervolt-5ma3.vercel.app"><img alt="Play now" src="https://img.shields.io/badge/PLAY%20NOW-aftervolt--5ma3.vercel.app-c9a15a?style=for-the-badge&labelColor=3a2a1e&color=c9a15a"></a>
   <img alt="No build step" src="https://img.shields.io/badge/no%20build%20step-plain%20JavaScript-3a2a1e?style=for-the-badge&labelColor=241910">
-  <img alt="Source-available" src="https://img.shields.io/badge/license-source--available-3a2a1e?style=for-the-badge&labelColor=241910">
+  <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-3a2a1e?style=for-the-badge&labelColor=241910"></a>
 </p>
 
 <p align="center"><b>Start with a campfire and four settlers. Let an AI crew build the rest.</b></p>
@@ -29,6 +29,10 @@
 | **A frontier you scout** | Seeded maps with biomes, rivers and deposits hidden under fog. |
 | **Co-op, no server** | One player hosts, a friend joins from a link, browser to browser. |
 | **Plain JavaScript** | No build step. WebGL (PixiJS) drawing with a Canvas fallback. |
+
+### Why it exists
+
+Read the [Vision](VISION.md): an AI crew builds the colony, and the people are the heart of it.
 
 ### The arc
 
@@ -58,9 +62,9 @@ Tests need only Node 22: `node tests/run-all.js` (about 25 minutes), or one suit
 
 ### Feedback
 
-Ideas and bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributors are welcome. Start with [VISION.md](VISION.md), then [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/ChefMABR/aftervolt/labels/good%20first%20issue).
 
-Aftervolt is source-available, not open source. You may read and fork it for personal study and feedback. Everything else is reserved. See [LICENSE](LICENSE).
+The code is free software under the [GNU GPL v3.0](LICENSE), copyright ChefMABR. The Aftervolt name, logo and images stay all rights reserved ([ASSETS.md](ASSETS.md)). Contributions come with a short [CLA](CLA.md). The vendored PixiJS keeps its MIT license ([vendor/PIXI-LICENSE](vendor/PIXI-LICENSE)).
 
 ---
 
