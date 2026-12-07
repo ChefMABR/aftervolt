@@ -73,6 +73,23 @@ output#clock{font:600 17px/1.1 var(--serif);color:var(--ink);margin:0 4px 0 0;wh
 .colony-hud #hud-goal{grid-column:1/-1;order:-1;padding:7px 12px 5px;border-bottom:1px solid #c7b184}
 .colony-hud #hud-goal span{display:none}
 .colony-hud #hud-goal strong{font:700 16px var(--serif)}
+/* Steward: the plaque is the player's goal. Chapter and step, the goal, then a count or three pips; it stamps when the goal moves on. */
+.colony-hud #hud-goal{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left}
+#hud-goal-chapter{font:italic 600 11px var(--serif);color:var(--paper-muted);white-space:nowrap}
+.goal-progress{display:flex;gap:4px;font:700 13px var(--serif);color:var(--paper-ink)}
+.goal-progress i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid #8a6a32;background:transparent}
+.goal-progress i.on{background:#b8862e}
+#hud-goal.stamped{animation:goal-stamp .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes goal-stamp{0%{transform:scale(1.18);background:rgba(201,161,90,.55)}100%{transform:scale(1);background:transparent}}
+@media (prefers-reduced-motion:reduce){#hud-goal.stamped{animation:none;background:rgba(201,161,90,.35)}}
+.chapter-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chapter-rows>li>b{font:700 14px var(--serif);color:var(--brass,#c9a15a)}
+.chapter-rows>li[data-done=true]>b::after{content:" \2713"}
+.chapter-rows ol{list-style:none;margin:2px 0 0;padding:0 0 0 10px;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px}
+.chapter-rows li{border:0;padding:0;margin:0}
+.chapter-rows ol li[data-state=done]{opacity:.55;text-decoration:line-through}
+.chapter-rows ol li[data-state=now]{font-weight:700;color:#f4c96a}
+.chapter-rows ol li[data-state=now]::before{content:"\25B8 "}
 .colony-hud button[data-urgent=true]{background:rgba(214,105,79,.18);box-shadow:none}
 .colony-hud button[data-urgent=true] strong{color:#8a2a14}
 .colony-hud button+button:not(#hud-goal){border-left:1px solid #d3bf93}
@@ -399,3 +416,16 @@ body.notebook-open .menu-bar{z-index:31}
 .scenario-result{padding-top:4px}
 .scenario-result-target{margin-block:-6px 12px;color:var(--muted);font-size:13px}
 .scenario-missed .relay-ending-stats dd{color:#e08a5a}
+
+/* Steward `clean-screen` (docs/context/steward.md): with Stats off (View panel, key I; the default) the screen keeps only the
+   goal plaque, crew faces, a short resource strip (food days, wood, stone, and anything running short) and the menu bar. */
+body:not(.show-stats) .colony-hud{grid-template-columns:1fr}
+body:not(.show-stats) .colony-hud button:not(#hud-goal){display:none}
+body:not(.show-stats) .colony-hud #hud-goal{border-bottom:0}
+body:not(.show-stats) #frontier-continuity,body:not(.show-stats) #frontier-milestones,body:not(.show-stats) #frontier-freight,body:not(.show-stats) #frontier-charts,body:not(.show-stats) #frontier-pressure,body:not(.show-stats) #frontier-space,body:not(.show-stats) .fuel-line,body:not(.show-stats) #map-help,body:not(.show-stats) #map-inventory,body:not(.show-stats) #map-plan{display:none}
+body:not(.show-stats) .resource-bar{display:flex;align-items:center;gap:2px 12px;width:auto;max-width:calc(100vw - 20px);padding:5px 12px;overflow:visible}
+body:not(.show-stats) .res-group{display:flex;align-items:center;gap:10px;padding:0;border:0}
+body:not(.show-stats) .res-group[data-group=made],body:not(.show-stats) .res-status,body:not(.show-stats) .res-label,body:not(.show-stats) .res-trend,body:not(.show-stats) .res-chip .res-icon:not(:empty)+.res-name{display:none}
+body:not(.show-stats) .res-chip{display:inline-flex;align-items:center;gap:4px;width:auto;padding:1px 3px;font-size:15px;font-weight:700}
+body:not(.show-stats) .res-chip:not([data-core=true]):not([data-state=short]):not([data-state=dry]){display:none}
+@media (max-width:600px){body:not(.show-stats) .resource-bar{padding:2px 10px;max-width:none}body:not(.show-stats) .res-chip{font-size:13px;padding:0 3px}body:not(.show-stats) .res-chip .res-icon svg,body:not(.show-stats) .res-chip .res-icon img,body:not(.show-stats) .res-chip .res-icon canvas{width:18px;height:18px}}

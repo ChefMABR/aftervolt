@@ -212,7 +212,7 @@ function setHoveredSite(site, pointer) {
 // pointer; the panel's switches (also keys N, P, M, R, G) turn map layers on and off and are
 // remembered in this browser only.
 const mapTip = byId("map-tip");
-const LAYER_KEYS = { n: "names", p: "power", m: "machines", r: "routes", g: "grid" };
+const LAYER_KEYS = { n: "names", p: "power", m: "machines", r: "routes", g: "grid", i: "stats" };
 
 function storedView() {
   try {
@@ -227,6 +227,7 @@ function setLayer(layer, on) {
   const input = document.querySelector(`#map-view input[data-layer="${layer}"]`);
   if (input) input.checked = on;
   byId("map-legend").hidden = !mapView.machines;
+  document.body?.classList.toggle("show-stats", mapView.stats);
   try {
     localStorage.setItem("aftervolt-map-view", JSON.stringify(mapView));
   } catch {
@@ -243,6 +244,7 @@ for (const input of document.querySelectorAll("#map-view input[data-layer]")) {
   input.onchange = () => setLayer(input.dataset.layer, input.checked);
 }
 byId("map-legend").hidden = !mapView.machines;
+document.body?.classList.toggle("show-stats", mapView.stats);
 if (matchMedia("(max-width: 520px)").matches) byId("map-view").open = false;
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
@@ -1201,7 +1203,6 @@ function refreshFrontierBuffers() {
 
 function refreshHud() {
   const forecast = colony.foodReserve();
-  const goal = colony.continuity?.decision;
   const work = colony.workers.filter(worker => worker.job);
   const routeBlocker = colony.workers.findIndex(worker =>
     worker.job && !colony.route(worker.nextTile || worker.tile, colony.jobTile(worker)));
@@ -1214,8 +1215,8 @@ function refreshHud() {
   const horizon = forecast.demand ? Math.floor(150 * supply / forecast.demand) : 150;
   const runway = horizon >= 150 ? "150+ sim s" : `≈${horizon} sim s`;
   byId("hud-food-value").textContent = runway;
-  byId("hud-goal-value").textContent = ({ food: "Replenish food", clear: "Clear deliveries", expand: "Add storage", wait: "Routine upkeep" }[goal?.chosen]
-    ?? (colony.workshop ? "Build the drive assembly" : "Prepare the workshop"));
+  // Steward ticket 1: the plaque is the player's goal (steward-pane.js); the crew's goal is in the Goals panel.
+  if (typeof refreshSteward === "function") refreshSteward(document, colony, { onStamp: () => sound?.chime?.() });
   // Workers with no haul or craft job are not idle when a goal is holding them, but with no
   // goal open they rest on routine upkeep. Say which, so the header never contradicts the crew
   // rows (it used to claim "waiting on the colony goal" while every row read "Routine upkeep").
@@ -1230,11 +1231,8 @@ function refreshHud() {
   byId("hud-blocker-value").textContent = blocker;
   byId("hud-blocker").setAttribute("data-urgent", String(blocker !== "No urgent blockers"));
   byId("hud-food").onclick = () => inspectFrontierSite("farm", true);
-  byId("hud-goal").onclick = () => {
-    if (!goal && colony.workshop) inspectFrontierSite("workshop", true);
-    else if (!goal) inspectFrontierSite(colony.bench ? "bench" : "farm");
-    else showInspector("goals");
-  };
+  byId("hud-goal").onclick = () => typeof stewardGo === "function" && stewardGo(document, colony, { moveCamera, iso, inspectFrontierSite, showInspector });
+
   // The operator's only input, Request spare hand-tool kit, sits inside the Workshop site view.
   // Show it on the work indicator once the crew can accept it, so it is findable without
   // hunting through locations.

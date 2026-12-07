@@ -25,7 +25,7 @@
 <nav id="crew-bar" class="crew-bar" aria-label="Crew"></nav>
 <nav class="colony-hud" aria-label="Colony overview">
 <button id="hud-food" type="button"><span>Food</span><strong id="hud-food-value"></strong></button>
-<button id="hud-goal" type="button"><span>Goal</span><strong id="hud-goal-value"></strong></button>
+<button id="hud-goal" type="button"><span>Goal</span><em id="hud-goal-chapter"></em><strong id="hud-goal-value"></strong><b id="hud-goal-progress" class="goal-progress"></b></button>
 <button id="hud-work" type="button"><span>Work</span><strong id="hud-work-value"></strong></button>
 <button id="hud-blocker" type="button"><span>Blockers</span><strong id="hud-blocker-value"></strong></button>
 <button id="hud-power" type="button"><span>Power</span><strong id="hud-power-value"></strong></button>
@@ -54,6 +54,7 @@
 <label><input type="checkbox" role="switch" data-layer="machines"><span>Machine states</span><kbd>M</kbd></label>
 <label><input type="checkbox" role="switch" data-layer="routes"><span>Routes</span><kbd>R</kbd></label>
 <label><input type="checkbox" role="switch" data-layer="grid"><span>Grid</span><kbd>G</kbd></label>
+<label><input type="checkbox" role="switch" data-layer="stats"><span>Stats</span><kbd>I</kbd></label>
 <label title="Draws the map with WebGL (PixiJS). Turn off to use Canvas, the fallback."><input type="checkbox" role="switch" id="renderer-pixi"><span>WebGL map</span></label>
 <p id="renderer-note" class="renderer-note" hidden></p>
 <p id="map-legend" class="map-legend"><span><i class="running"></i>Running</span><span><i class="idle"></i>Idle</span><span><i class="waiting"></i>Waiting</span><span><i class="blocked"></i>Blocked</span><span><i class="none"></i>No power</span></p>
@@ -80,7 +81,7 @@
 <div id="plan-diagram" tabindex="-1" aria-label="Worker plan diagram"></div>
 </div>
 <div id="worker-activity"></div></section>
-</div><div id="dock-goals-panel" class="dock-panel" hidden><section id="frontier-question" class="crew-question" aria-label="Crew question" hidden><h3>Crew question</h3>
+</div><div id="dock-goals-panel" class="dock-panel" hidden><section id="steward-chapters" aria-label="Chapters"><h3>Chapters</h3><ol id="steward-chapters-rows" class="chapter-rows"></ol></section><section id="frontier-question" class="crew-question" aria-label="Crew question" hidden><h3>Crew question</h3>
 <p id="frontier-question-text"></p>
 <div id="frontier-question-options" role="group" aria-label="Answers"></div>
 <p id="frontier-question-status"></p></section><section id="frontier-pin" class="crew-question" aria-label="Pin a priority" hidden><h3>Pin a priority</h3>
@@ -370,6 +371,7 @@
 <script src="frontier/wagon.js"></script>
 <script src="frontier/freight-recovery.js"></script>
 <script src="frontier/canal.js"></script>
+<script src="frontier/steward.js"></script>
 <script src="anim-clock.js"></script>
 <script src="sprite-sheets.js"></script>
 <script src="item-art.js"></script>
@@ -395,6 +397,7 @@
 <script src="resource-bar.js"></script>
 <script src="alerts.js"></script>
 <script src="milestones-pane.js"></script>
+<script src="steward-pane.js"></script>
 <script src="charts-pane.js"></script>
 <script src="freight-pane.js"></script>
 <script src="relay-ending-pane.js"></script>
