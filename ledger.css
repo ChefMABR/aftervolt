@@ -416,3 +416,16 @@ body.notebook-open .menu-bar{z-index:31}
 .scenario-result{padding-top:4px}
 .scenario-result-target{margin-block:-6px 12px;color:var(--muted);font-size:13px}
 .scenario-missed .relay-ending-stats dd{color:#e08a5a}
+
+/* Steward `clean-screen` (docs/context/steward.md): with Stats off (View panel, key I; the default) the screen keeps only the
+   goal plaque, crew faces, a short resource strip (food days, wood, stone, and anything running short) and the menu bar. */
+body:not(.show-stats) .colony-hud{grid-template-columns:1fr}
+body:not(.show-stats) .colony-hud button:not(#hud-goal){display:none}
+body:not(.show-stats) .colony-hud #hud-goal{border-bottom:0}
+body:not(.show-stats) #frontier-continuity,body:not(.show-stats) #frontier-milestones,body:not(.show-stats) #frontier-freight,body:not(.show-stats) #frontier-charts,body:not(.show-stats) #frontier-pressure,body:not(.show-stats) #frontier-space,body:not(.show-stats) .fuel-line,body:not(.show-stats) #map-help,body:not(.show-stats) #map-inventory,body:not(.show-stats) #map-plan{display:none}
+body:not(.show-stats) .resource-bar{display:flex;align-items:center;gap:2px 12px;width:auto;max-width:calc(100vw - 20px);padding:5px 12px;overflow:visible}
+body:not(.show-stats) .res-group{display:flex;align-items:center;gap:10px;padding:0;border:0}
+body:not(.show-stats) .res-group[data-group=made],body:not(.show-stats) .res-status,body:not(.show-stats) .res-label,body:not(.show-stats) .res-trend,body:not(.show-stats) .res-chip .res-icon:not(:empty)+.res-name{display:none}
+body:not(.show-stats) .res-chip{display:inline-flex;align-items:center;gap:4px;width:auto;padding:1px 3px;font-size:15px;font-weight:700}
+body:not(.show-stats) .res-chip:not([data-core=true]):not([data-state=short]):not([data-state=dry]){display:none}
+@media (max-width:600px){body:not(.show-stats) .resource-bar{padding:2px 10px;max-width:none}body:not(.show-stats) .res-chip{font-size:13px;padding:0 3px}body:not(.show-stats) .res-chip .res-icon svg,body:not(.show-stats) .res-chip .res-icon img,body:not(.show-stats) .res-chip .res-icon canvas{width:18px;height:18px}}

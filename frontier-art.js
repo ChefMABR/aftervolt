@@ -985,7 +985,7 @@ function fuelLegLights() {
 
 // Look-power: the map is clean by default. Hovering a site explains it; the view panel turns
 // layers on. world.js owns the panel and the pointer and writes these two; the art only reads.
-const mapView = { names: false, power: false, machines: true, routes: false, grid: false };
+const mapView = { names: false, power: false, machines: true, routes: false, grid: false, stats: false };
 let mapHover = null;
 
 // Every site a pointer can land on: [key, site, width, depth, roof height].

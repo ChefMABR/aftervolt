@@ -119,6 +119,8 @@ const rates = new ResourceRateLedger();
 const fresh = new Colony(configuration);
 while (fresh.tick < day * 2 + 200) { fresh.step(); watched.observe(fresh); rates.observe(fresh); }
 page.refreshResourceBar(fresh, rates, open, id => id, watched);
+// Steward clean-screen: with Stats off only these chips show (plus any item running short).
+assert.deepEqual([...bar.chips.values()].filter(entry => entry.chip.dataset.core === "true").map(entry => entry.key), ["runway", "Wood", "Stone"], "the clean screen keeps food days, wood and stone");
 const card = key => bar.chips.get(key).lines;
 const yesterday = watched.report(fresh).yesterday;
 let foodChips = 0;

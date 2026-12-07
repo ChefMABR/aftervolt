@@ -39,6 +39,11 @@ Reshaped 2026-12-07 (DECISIONS): `next-goal`, then `clean-screen`, then `orders`
 - "Order a build" reads `blueprintNext > 1`, so it needs no save field. Gotcha: on day 1 nothing can be ordered until the crew's first stockpile stands (a few hours in); ticket 2's Build menu work should make that visible.
 - The stamp skips a new or loaded colony (the pane remembers the colony object), so a load or a co-op guest's first sync never chimes.
 
+## Clean screen (ticket 2, built)
+
+- A View panel switch, Stats (key I, saved with the other layers in `aftervolt-map-view`), sets `body.show-stats`. Off by default: ledger.css (end) hides the four HUD cells, the fuel-line strip, Inventory and Plan buttons, the map help line, and the Goals panel's bookkeeping (crew goal, milestones list, freight, charts, pressure, space). Crew questions, pins, contracts, market and district stay: they are player verbs.
+- The resource strip keeps food days (Rations icon), Wood and Stone (`RESOURCE_CORE` in `resource-bar.js`, `data-core`), plus any chip running short or dry. Made goods, credits, crew and power show with Stats on or in the Inventory.
+
 ## Checks
 
 - Each ticket: its own test (fake page like `tests/hud-*.js`), the touched suites, and a phone-size screenshot in the PR (the layout is the point here).

@@ -11,6 +11,8 @@
 const RESOURCE_BAR_EVERY = 15;
 const RESOURCE_TREND_MARK = { up: "▲", down: "▼", flat: "" };
 const RESOURCE_BAR_GROUPS = [["food", "Food"], ["raw", "Raw"], ["made", "Made"]];
+// Steward `clean-screen`: with Stats off only these chips show (and any item running short); ledger.css hides the rest.
+const RESOURCE_CORE = Object.freeze(["runway", "Wood", "Stone"]);
 const resourceBar = { root: null, chips: new Map(), groups: new Map(), card: null, tick: -Infinity, colony: null, shown: null };
 
 function resourceNode(tag, className, text) {
@@ -50,10 +52,13 @@ function buildResourceBar(colony) {
     group.dataset.group = id;
     const items = RESOURCE_GROUPS.find(entry => entry.id === id).items;
     const entries = [];
-    if (id === "food") entries.push(resourceChip("runway", "Runway", ""));
+    if (id === "food") entries.push(resourceChip("runway", "Runway", itemIconHtml("Rations", 22)));
     for (const item of items) entries.push(resourceChip(item, item, itemIconHtml(item, 22)));
     group.append(resourceNode("span", "res-label", label), ...entries.map(entry => entry.chip));
-    for (const entry of entries) resourceBar.chips.set(entry.key, entry);
+    for (const entry of entries) {
+      resourceBar.chips.set(entry.key, entry);
+      if (RESOURCE_CORE.includes(entry.key)) entry.chip.dataset.core = "true";
+    }
     resourceBar.groups.set(id, { group, keys: entries.map(entry => entry.key) });
     children.push(group);
   }
