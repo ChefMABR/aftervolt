@@ -1,11 +1,7 @@
 # Steward: make the game clear to play
 
 - **Status:** plan approved by chef 2026-12-07 (picked "Steward" over "Director" and "Foreman" on the card). State and progress live in [STATUS.md](STATUS.md).
-- **Why:** chef played the live game and did not know what to do. A fresh play on 2026-12-07 (desktop and iPhone size) found four gaps:
-  1. **No player goal.** The top card ("Prepare the workshop") is the crew's goal; the Goals panel shows crew bookkeeping ("Wood · nothing owed"). Nothing says what the player should do next.
-  2. **The player is not needed.** With no input the crew built the furnace, lab and smelter and researched up to Glass by day 4.
-  3. **Few clear verbs.** Build shows 12 cards on day 1, most greyed. Tapping a building or a crew member gives no actions. The real verbs (orders, pins, focus, research pick, veto) are spread over panels.
-  4. **Jargon, little feedback.** "150+ sim s", "1/4 workers o…" (cut off), the fuel-line strip of "not built" chips, which loses its names and covers the map on a phone.
+- **Why:** chef played the live game and did not know what to do. A fresh play on 2026-12-07 (desktop and iPhone size) found four gaps: no player goal (the top card was the crew's), the crew reached Glass by day 4 with no input, few clear verbs (12 greyed Build cards, nothing on tap), and jargon over feedback ("150+ sim s", the fuel-line strip covering the phone map).
 - **Direction:** the crew stays autonomous and is still the heart. The player is the steward: one clear next goal, a few strong orders that change what the crew does, and visible feedback when they work.
 - **chef's rules kept:** no explanations or walls of text, one- or two-word labels, short hands-on onboarding; Frontier Ledger look; phone portrait first; display code stays out of `frontier/*.js` rules.
 
