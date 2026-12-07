@@ -1201,7 +1201,6 @@ function refreshFrontierBuffers() {
 
 function refreshHud() {
   const forecast = colony.foodReserve();
-  const goal = colony.continuity?.decision;
   const work = colony.workers.filter(worker => worker.job);
   const routeBlocker = colony.workers.findIndex(worker =>
     worker.job && !colony.route(worker.nextTile || worker.tile, colony.jobTile(worker)));
@@ -1214,8 +1213,8 @@ function refreshHud() {
   const horizon = forecast.demand ? Math.floor(150 * supply / forecast.demand) : 150;
   const runway = horizon >= 150 ? "150+ sim s" : `≈${horizon} sim s`;
   byId("hud-food-value").textContent = runway;
-  byId("hud-goal-value").textContent = ({ food: "Replenish food", clear: "Clear deliveries", expand: "Add storage", wait: "Routine upkeep" }[goal?.chosen]
-    ?? (colony.workshop ? "Build the drive assembly" : "Prepare the workshop"));
+  // Steward ticket 1: the plaque is the player's goal (steward-pane.js); the crew's goal is in the Goals panel.
+  if (typeof refreshSteward === "function") refreshSteward(document, colony, { onStamp: () => sound?.chime?.() });
   // Workers with no haul or craft job are not idle when a goal is holding them, but with no
   // goal open they rest on routine upkeep. Say which, so the header never contradicts the crew
   // rows (it used to claim "waiting on the colony goal" while every row read "Routine upkeep").
@@ -1231,9 +1230,12 @@ function refreshHud() {
   byId("hud-blocker").setAttribute("data-urgent", String(blocker !== "No urgent blockers"));
   byId("hud-food").onclick = () => inspectFrontierSite("farm", true);
   byId("hud-goal").onclick = () => {
-    if (!goal && colony.workshop) inspectFrontierSite("workshop", true);
-    else if (!goal) inspectFrontierSite(colony.bench ? "bench" : "farm");
-    else showInspector("goals");
+    const where = byId("hud-goal").dataset.where;
+    const target = colony.stewardGoal?.();
+    if (where === "site" && target?.tile) {
+      moveCamera(...iso(target.tile[0] + 0.5, target.tile[1] + 0.5));
+      if (target.site) inspectFrontierSite(target.site);
+    } else showInspector(where === "site" || !where ? "goals" : where);
   };
   // The operator's only input, Request spare hand-tool kit, sits inside the Workshop site view.
   // Show it on the work indicator once the crew can accept it, so it is findable without

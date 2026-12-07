@@ -28,6 +28,13 @@
 4. `first-play`: hands-on start in three steps.
    - Replace the six-card tour with three things the player does: place a stockpile (ghost pre-placed near camp), Rush it, watch it go up (the plaque's first goal closes). Then one card points at Research. Skippable, replay in the session menu as now (`tour.js`, key `aftervolt:first-play`).
 
+## Next goal (ticket 1, built)
+
+- Rules `frontier/steward.js`, display `steward-pane.js`; the plaque is `#hud-goal` (chapter and step, goal, a head count or three pips: marked, building, done). Tap: Build for "Order a build", Crew for a head count, Locate for a marked site, otherwise Goals.
+- Chapter order is measured, not guessed (v8 197 hands-off): Landfall (order, workshop day 2, power 2.5, harvest 3.2), Settle (trade post 6.8, trade 8.1, shelter 10.2, 8 people 14.5), Learn (lab 18.2, lab tech 20.9), Grow (12 people 30.9, child 31.7, water 36.8), Thrive (contract and battery bank: not met by day 60), Relay. A goal met out of order shows as done; the plaque shows the first one not met.
+- "Order a build" reads `blueprintNext > 1`, so it needs no save field. Gotcha: on day 1 nothing can be ordered until the crew's first stockpile stands (a few hours in); ticket 2's Build menu work should make that visible.
+- The stamp skips a new or loaded colony (the pane remembers the colony object), so a load or a co-op guest's first sync never chimes.
+
 ## Checks
 
 - Each ticket: its own test (fake page like `tests/hud-*.js`), the touched suites, and a phone-size screenshot in the PR (the layout is the point here).

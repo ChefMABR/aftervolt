@@ -182,6 +182,14 @@ function createSound({ storage = null, AudioContextClass = null, now = () => Dat
       note({ type: "triangle", from: 880, length: 0.05, gain: 0.05 });
       note({ type: "triangle", from: 660, length: 0.06, gain: 0.05, delay: 0.07 });
     },
+    // Steward: a goal met. Three rising notes, rate-limited like the blip.
+    chime() {
+      if (!audible()) return;
+      const at = now();
+      if (at - lastBlip < BLIP_GAP_MS) return;
+      lastBlip = at;
+      [523, 659, 784].forEach((from, step) => note({ type: "triangle", from, length: 0.14, gain: 0.08, delay: step * 0.09 }));
+    },
     update(state) {
       mix = soundMix(state);
       applyMix();

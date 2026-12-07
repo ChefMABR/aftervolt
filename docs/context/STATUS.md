@@ -14,7 +14,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 ## In flight
 
-- Steward (chef's pick 2026-12-07): player goal, orders, feedback, hands-on start; 4 tickets in [steward.md](steward.md). Next: ticket 1 `next-goal`.
+- Steward (chef's pick 2026-12-07): player goal, orders, feedback, hands-on start; 4 tickets in [steward.md](steward.md). Ticket 1 `next-goal` built (the plaque shows the player's goal by chapter). Next: ticket 2 `orders`.
 - Web UI rehaul (Frontier Ledger): HUD, menus, research tree, hands-on first play and a phone pass done. Next: chef's look on a real iPhone.
 - Camp reach: the build radius grows with the camp; crew station sites (kiln, water works) still use the campfire box.
 - Code health lane: [CODE_HEALTH.md](CODE_HEALTH.md). Live co-op (two players, PeerJS, no TURN): [coop.md](coop.md).
@@ -37,7 +37,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 
 ## Next
 
-Steward ticket 1 `next-goal` ([steward.md](steward.md)). Anything else waits for chef.
+Steward ticket 2 `orders` ([steward.md](steward.md)). Anything else waits for chef.
 
 - I3 Controls needs a plan chef approves (`docs/aftervolt/roadmap.md`).
 - Open for chef: households idle gate (above); clear land for goods wood (approved 2026-11-26, not started).
