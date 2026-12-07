@@ -19,7 +19,7 @@ The one source of truth for state. Replace stale lines; history goes in [LOG.md]
 - Camp reach: the build radius grows with the camp; crew station sites (kiln, water works) still use the campfire box.
 - Code health lane: [CODE_HEALTH.md](CODE_HEALTH.md). Live co-op (two players, PeerJS, no TURN): [coop.md](coop.md).
 - Play on iPhone: https://aftervolt-5ma3.vercel.app (Vercel, auto-deploys main).
-- Public-ready (2026-12-07): history scanned clean (no secrets); README landing page with Frontier Ledger banner and hero, source-available LICENSE, CONTRIBUTING and issue templates added. chef flips visibility.
+- Public and open to contributors (2026-12-07): code under GPL-3.0, art/name reserved (`ASSETS.md`), `CLA.md`, `VISION.md`, CONTRIBUTING, Code of Conduct, PR template; good first issues labelled on GitHub.
 - GitHub Actions `run-all` hits its 30 min limit; use the local-check merge rule in `AGENTS.md`.
 
 ## Known bugs and gaps
