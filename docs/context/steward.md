@@ -11,6 +11,10 @@
 
 ## Tickets, one PR each, most impactful first
 
+Reshaped 2026-12-07 (DECISIONS): `next-goal`, then `clean-screen`, then `orders` (made physical: drag to chop or mine, tap to Rush), then `feedback`, then `first-play`.
+
+- `clean-screen`: strip the HUD to the goal plaque, crew faces, a few resource icons and the menu bar. The four stat cells, the fuel-line strip, the left resource panel's rows and the dock's bookkeeping go behind a tap (View panel or the panel itself). Phone first.
+
 1. `next-goal`: one player goal on screen.
    - Replace the crew-goal strip with a Ledger plaque: chapter name, one goal in two to four words ("Build a shelter", "Light the furnace", "Power on"), a progress tick (2/5 boards), and a Go button that locates the site.
    - Goals come from `frontier/milestones.js` in list order (shelter, harvest, workshop, power, lab...), plus early "your move" goals that need the player ("Order a field", "Pick a research"). New module `frontier/steward.js`: `stewardGoal()` (read-only: next goal, progress, site) and the chapter list. Never saved beyond what milestones already save.
