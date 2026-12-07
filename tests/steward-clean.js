@@ -16,7 +16,7 @@ const css = read("ledger.css");
 assert.match(html, /<input type="checkbox" role="switch" data-layer="stats"><span>Stats<\/span><kbd>I<\/kbd>/, "the View panel has a Stats switch");
 assert.match(read("frontier-art.js"), /const mapView = \{[^}]*stats: false/, "Stats start off");
 assert.match(world, /LAYER_KEYS = \{[^}]*i: "stats"/, "key I toggles Stats");
-assert.equal((world.match(/document\.body\.classList\.toggle\("show-stats", mapView\.stats\)/g) ?? []).length, 2, "the body class follows Stats on load and on toggle");
+assert.equal((world.match(/document\.body\?\.classList\.toggle\("show-stats", mapView\.stats\)/g) ?? []).length, 2, "the body class follows Stats on load and on toggle");
 
 // With Stats off these are hidden; the goal plaque and player verbs (questions, pins, contracts) are not.
 const hidden = ["\\.colony-hud button:not\\(#hud-goal\\)", "\\.fuel-line", "#map-inventory", "#map-plan", "#frontier-pressure", "#frontier-charts", "#frontier-continuity", "\\.res-status", "\\.res-trend"];

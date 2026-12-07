@@ -227,7 +227,7 @@ function setLayer(layer, on) {
   const input = document.querySelector(`#map-view input[data-layer="${layer}"]`);
   if (input) input.checked = on;
   byId("map-legend").hidden = !mapView.machines;
-  document.body.classList.toggle("show-stats", mapView.stats);
+  document.body?.classList.toggle("show-stats", mapView.stats);
   try {
     localStorage.setItem("aftervolt-map-view", JSON.stringify(mapView));
   } catch {
@@ -245,7 +245,7 @@ for (const input of document.querySelectorAll("#map-view input[data-layer]")) {
 }
 byId("map-legend").hidden = !mapView.machines;
 // Steward `clean-screen`: Stats off (the default) leaves only the goal, crew faces, a few resources and the menu bar.
-document.body.classList.toggle("show-stats", mapView.stats);
+document.body?.classList.toggle("show-stats", mapView.stats);
 if (matchMedia("(max-width: 520px)").matches) byId("map-view").open = false;
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
