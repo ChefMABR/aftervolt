@@ -244,7 +244,6 @@ for (const input of document.querySelectorAll("#map-view input[data-layer]")) {
   input.onchange = () => setLayer(input.dataset.layer, input.checked);
 }
 byId("map-legend").hidden = !mapView.machines;
-// Steward `clean-screen`: Stats off (the default) leaves only the goal, crew faces, a few resources and the menu bar.
 document.body?.classList.toggle("show-stats", mapView.stats);
 if (matchMedia("(max-width: 520px)").matches) byId("map-view").open = false;
 document.addEventListener("keydown", event => {
@@ -1232,14 +1231,8 @@ function refreshHud() {
   byId("hud-blocker-value").textContent = blocker;
   byId("hud-blocker").setAttribute("data-urgent", String(blocker !== "No urgent blockers"));
   byId("hud-food").onclick = () => inspectFrontierSite("farm", true);
-  byId("hud-goal").onclick = () => {
-    const where = byId("hud-goal").dataset.where;
-    const target = colony.stewardGoal?.();
-    if (where === "site" && target?.tile) {
-      moveCamera(...iso(target.tile[0] + 0.5, target.tile[1] + 0.5));
-      if (target.site) inspectFrontierSite(target.site);
-    } else showInspector(where === "site" || !where ? "goals" : where);
-  };
+  byId("hud-goal").onclick = () => typeof stewardGo === "function" && stewardGo(document, colony, { moveCamera, iso, inspectFrontierSite, showInspector });
+
   // The operator's only input, Request spare hand-tool kit, sits inside the Workshop site view.
   // Show it on the work indicator once the crew can accept it, so it is findable without
   // hunting through locations.

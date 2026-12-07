@@ -60,9 +60,19 @@ function refreshStewardChapters(document, colony) {
   }));
 }
 
+// The plaque's tap, from world.js: Build, Crew or Goals, or Locate the goal's site (and open it when it has a Sites view).
+function stewardGo(document, colony, { moveCamera, iso, inspectFrontierSite, showInspector }) {
+  const where = document.getElementById("hud-goal")?.dataset.where;
+  const goal = colony.stewardGoal?.();
+  if (where === "site" && goal?.tile) {
+    moveCamera(...iso(goal.tile[0] + 0.5, goal.tile[1] + 0.5));
+    if (goal.site) inspectFrontierSite(goal.site);
+  } else showInspector(where && where !== "site" ? where : "goals");
+}
+
 function refreshSteward(document, colony, { onStamp } = {}) {
   refreshStewardPlaque(document, colony, onStamp);
   refreshStewardChapters(document, colony);
 }
 
-if (typeof module !== "undefined") module.exports = { refreshSteward, stewardWhere, stewardPane };
+if (typeof module !== "undefined") module.exports = { refreshSteward, stewardGo, stewardWhere, stewardPane };

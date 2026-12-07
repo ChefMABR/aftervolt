@@ -21,6 +21,11 @@ assert.deepEqual([...ids].filter(id => id !== "order").sort(), colony.milestoneL
 assert.ok(STEWARD_CHAPTERS.flatMap(chapter => chapter.goals).every(goal => goal.label.split(" ").length <= 4), "goals read in four words or fewer");
 const quiet = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags: { ...flags, relay: false } }));
 assert.ok(!quiet.stewardChapters().some(chapter => chapter.id === "relay"), "no Relay chapter without the relay");
+// An older run without research, households, process or contracts never shows goals it cannot meet.
+const plain = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags: {} }));
+const plainIds = plain.stewardChapters().flatMap(chapter => chapter.goals.map(goal => goal.id));
+for (const id of ["lab", "lab-tech", "child", "water", "battery", "contract"]) assert.ok(!plainIds.includes(id), `${id} is left out without its feature`);
+assert.ok(!plain.stewardChapters().some(chapter => chapter.id === "learn" || chapter.goals.length === 0), "a chapter with no goals left is dropped");
 
 // A new colony: the first goal is the player's.
 const before = colony.exportSave();
@@ -74,7 +79,7 @@ const element = () => ({
 });
 const nodes = {};
 const page = { getElementById: id => (nodes[id] ??= element()), createElement: () => element() };
-const { refreshSteward } = require("../steward-pane.js");
+const { refreshSteward, stewardGo } = require("../steward-pane.js");
 let stamps = 0;
 const onStamp = () => { stamps += 1; };
 const fresh = new Colony(frontierConfig({ version: 8, seed: 197, preset: "standard", flags }));
@@ -82,6 +87,10 @@ refreshSteward(page, fresh, { onStamp });
 assert.equal(nodes["hud-goal-value"].textContent, "Order a build");
 assert.equal(nodes["hud-goal-chapter"].textContent, "Landfall 1/4");
 assert.equal(nodes["hud-goal"].dataset.where, "build", "the plaque opens Build for an order");
+const calls = [];
+const hooks = { moveCamera: (...at) => calls.push(["camera", ...at]), iso: (x, y) => [x, y], inspectFrontierSite: key => calls.push(["site", key]), showInspector: view => calls.push(["view", view]) };
+stewardGo(page, fresh, hooks);
+assert.deepEqual(calls, [["view", "build"]], "tapping the plaque opens Build");
 assert.equal(stamps, 0, "a new colony does not stamp");
 refreshSteward(page, fresh, { onStamp });
 assert.equal(stamps, 0, "no change, no stamp");
