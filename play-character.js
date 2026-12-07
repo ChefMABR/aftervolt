@@ -22,7 +22,8 @@
   }
 
   const BAG_CAP = 40;
-  const REACH = 1.7;
+  const REACH = 1.7; // hand reach: gathering
+  const MOUSE_REACH = 10; // open a station or stockpile from this far with the mouse, like Factorio
   const SPEED = 4.2; // tiles a second
   const HIRE_COST = { Wood: 6 };
   const HAND_KINDS = ["charcoal", "furnace", "kiln", "glassworks", "salvage", "joinery", "press"];
@@ -254,14 +255,15 @@
       player.moving = true;
       if (d > 0.01) player.facing = faceFrom(dx, dy);
       const target = player.openOnArrive;
-      if (target && distanceTo(target) <= REACH - 0.2) {
+      if (target && distanceTo(target) <= (target.type === "node" ? REACH - 0.2 : MOUSE_REACH)) {
         player.path = [];
         player.openOnArrive = null;
         openThing(target);
+        if (target.type === "node") startGather(target.node);
       }
     }
     if (player.moving) player.gathering = null;
-    if (open && open.type !== "worker" && distanceTo(open) > REACH + 0.6) closePanel();
+    if (open && open.type !== "worker" && distanceTo(open) > (open.type === "node" ? REACH + 0.6 : MOUSE_REACH + 1)) closePanel();
     // Gathering by hand
     if (player.gathering && now >= gatherAt) {
       const node = player.gathering;
@@ -275,12 +277,74 @@
       }
       drawPanel();
     }
-    [camera.x, camera.y] = iso(player.x, player.y);
-    if (open) camera.y += canvas.viewH * 0.16 / camera.zoom; // keep yourself above the window
+    followCamera(dt);
     if (paused || document.hidden) render();
     refreshDock();
     if (open && now - lastPanelDraw > 200) drawPanel();
     requestAnimationFrame(update);
+  }
+
+  // ---- Camera: follows you; drag (or zoom) to look around, it eases back once you move ----
+  let follow = true;
+  let lastCamera = null;
+  function followCamera(dt) {
+    if (lastCamera && (Math.abs(camera.x - lastCamera[0]) > 0.5 || Math.abs(camera.y - lastCamera[1]) > 0.5 || camera.zoom !== lastCamera[2])) follow = false;
+    if (player.moving) follow = true;
+    if (follow) {
+      const [tx, ty0] = iso(player.x, player.y);
+      const ty = ty0 + (open && phone() ? canvas.viewH * 0.16 / camera.zoom : 0); // keep yourself above the window
+      const ease = Math.min(1, dt * 10);
+      camera.x += (tx - camera.x) * ease;
+      camera.y += (ty - camera.y) * ease;
+    }
+    lastCamera = [camera.x, camera.y, camera.zoom];
+  }
+  const phone = () => matchMedia("(pointer:coarse)").matches || innerWidth < 700;
+
+  // ---- Mouse: hover shows what is under the cursor, while you walk ---------------------------
+  let hover = null;
+  canvas.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse") return;
+    const [x, y] = mapPoint(pointerPosition(event));
+    const worker = workerAt(x, y, 17);
+    const [tx, ty] = unproject(x, y).map(Math.floor);
+    hover = worker !== null ? { type: "worker", index: worker } : thingAtTile(tx, ty);
+    canvas.style.cursor = hover ? "pointer" : "";
+  });
+  canvas.addEventListener("pointerleave", () => { hover = null; canvas.style.cursor = ""; });
+  function workerAt(x, y, radius) {
+    const hit = colony.workers.map((worker, index) => {
+      const [sx, sy] = iso(...drawnPosition(worker), 13);
+      return { index, distance: Math.hypot(x - sx, y - sy) };
+    }).sort((a, b) => a.distance - b.distance)[0];
+    return hit && hit.distance < radius ? hit.index : null;
+  }
+  function footprint(thing) {
+    if (thing.type === "machine") return [...colony.industry[thing.id].tile, 2, 2];
+    if (thing.type === "pile") return [...colony.pile(thing.id).tile, STOCKPILE_SIZE, STOCKPILE_SIZE];
+    return [...thing.at, 1, 1];
+  }
+  function drawHover() {
+    if (!hover) return;
+    ctx.lineWidth = 2;
+    if (hover.type === "worker") {
+      const worker = colony.workers[hover.index];
+      if (!worker) return;
+      const [sx, sy] = iso(...drawnPosition(worker));
+      ctx.strokeStyle = "#ecc97f";
+      ctx.beginPath(); ctx.ellipse(sx, sy + 2, 16, 8, 0, 0, Math.PI * 2); ctx.stroke();
+      return;
+    }
+    const fresh = thingAtTile(...hover.at);
+    if (!fresh) { hover = null; return; }
+    const [x, y, w, h] = footprint(fresh);
+    const inReach = distanceTo(fresh) <= (fresh.type === "node" ? REACH : MOUSE_REACH);
+    ctx.strokeStyle = inReach ? "#ecc97f" : "rgba(236,201,127,.45)";
+    ctx.setLineDash(inReach ? [] : [5, 4]);
+    ctx.beginPath();
+    for (const [px, py] of [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) ctx.lineTo(...iso(px, py, 1));
+    ctx.closePath(); ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   // ---- Drawing the character --------------------------------------------------------------
@@ -292,6 +356,7 @@
       ctx.save();
       ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
       applyCamera(ctx);
+      drawHover();
       const target = !open && nearest();
       if (target) {
         const [sx, sy] = iso(target.at[0] + 0.5, target.at[1] + 0.5, 34);
@@ -346,15 +411,14 @@
   buildOnClick = function (mapXY, event) {
     if (baseBuildClick?.(mapXY, event)) return true;
     const [x, y] = mapXY;
-    const hit = colony.workers.map((worker, index) => {
-      const [sx, sy] = iso(...drawnPosition(worker), 13);
-      return { index, distance: Math.hypot(x - sx, y - sy) };
-    }).sort((a, b) => a.distance - b.distance)[0];
-    if (hit && hit.distance < (event?.pointerType === "touch" ? 26 : 17)) { openWorker(hit.index); return true; }
+    const worker = workerAt(x, y, event?.pointerType === "touch" ? 26 : 17);
+    if (worker !== null) { openWorker(worker); return true; }
     const [tx, ty] = unproject(x, y).map(Math.floor);
     const thing = thingAtTile(tx, ty);
     if (thing) {
-      if (distanceTo(thing) <= REACH) openThing(thing);
+      // Stations and stockpiles open from a distance; deposits need your hands on them.
+      const reach = thing.type === "node" ? REACH : MOUSE_REACH;
+      if (distanceTo(thing) <= reach) { openThing(thing); if (thing.type === "node") startGather(thing.node); }
       else { closePanel(); walkTo(thing.at[0], thing.at[1], thing); }
       return true;
     }
@@ -404,7 +468,7 @@
   const panel = Object.assign(document.createElement("section"), { className: "pc-panel", hidden: true });
   panel.setAttribute("aria-live", "polite");
   const flashEl = Object.assign(document.createElement("div"), { className: "pc-flash", hidden: true });
-  const help = Object.assign(document.createElement("div"), { className: "pc-help", textContent: "WASD move · E open · click to walk" });
+  const help = Object.assign(document.createElement("div"), { className: "pc-help", textContent: "WASD move · click a station to open it · click ground to walk · drag to look" });
   document.body.append(badge, dock, panel, flashEl, help);
 
   let flashTimer;
