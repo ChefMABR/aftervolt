@@ -12,9 +12,9 @@
 
 ## Checklist
 
-- [ ] One task per PR, and it fits [VISION.md](../VISION.md)
+- [ ] One task per PR, and it fits [VISION.md](https://github.com/ChefMABR/aftervolt/blob/main/VISION.md)
 - [ ] `docs/context/STATUS.md` updated if behaviour, known bugs or next step changed
 - [ ] One line added at the top of `docs/context/LOG.md`
 - [ ] No secrets, save files, screenshots or scratch files committed
 - [ ] No Factorio code, art, names or data
-- [ ] I agree to the [Contributor License Agreement](../CLA.md) and to my work being released under the repository's [LICENSE](../LICENSE)
+- [ ] I agree to the [Contributor License Agreement](https://github.com/ChefMABR/aftervolt/blob/main/CLA.md) and to my work being released under the repository's [LICENSE](https://github.com/ChefMABR/aftervolt/blob/main/LICENSE)
